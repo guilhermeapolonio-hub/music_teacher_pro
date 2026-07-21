@@ -1,13 +1,15 @@
 /* ================= Exportação do diagrama =================
-   Gera o diagrama do braço (exercício atual, na visão e região
-   correntes, tema escuro premium) e exporta como imagem (PNG) ou
-   documento PDF legível, para o professor enviar ao aluno (WhatsApp)
-   ou imprimir. Sem dependências: o PNG vem do canvas e o PDF embute
-   um JPEG do mesmo canvas num arquivo PDF montado à mão. */
+   Gera o material do exercício — diagrama do braço (na visão e região
+   correntes) MAIS a tablatura rítmica abaixo dele, tema escuro premium
+   — e exporta como imagem (PNG) ou documento PDF legível, para o
+   professor enviar ao aluno (WhatsApp) ou imprimir. Sem dependências:
+   o PNG vem do canvas e o PDF embute um JPEG do mesmo canvas num
+   arquivo PDF montado à mão. */
 
 import { $ } from './dom.js';
 import { STRINGS, MARK_SINGLE, MARK_DOUBLE, noteName } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
+import { gerarTabDados } from './tablatura.js';
 
 /* --- Medidas do desenho (px lógicos) --- */
 const PAD = 28, HEADER_H = 104, FRETNUM_H = 28, ROW_H = 48, LABEL_W = 36, FOOT_H = 34;
@@ -35,6 +37,23 @@ function retanguloArredondado(ctx, x, y, w, h, r) {
 /* Rótulo curto da visão. */
 const rotuloVisao = () => estado.view === 'teacher' ? 'Professor de frente' : 'Instrumentista';
 
+/* Desenha uma linha de tab em monoespaçado, char a char, colorindo as
+   casas (dígitos) em neon; corFixa pinta a linha toda (dedos = âmbar). */
+function desenharLinhaMono(ctx, x, y, str, charW, corFixa) {
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === ' ') continue;
+    let cor;
+    if (corFixa) cor = corFixa;
+    else if (ch === '|') cor = COR.muted;
+    else if (ch === '-') cor = '#4a4a52';
+    else if (ch >= '0' && ch <= '9') cor = COR.neon;
+    else cor = COR.muted;
+    ctx.fillStyle = cor;
+    ctx.fillText(ch, x + i * charW, y);
+  }
+}
+
 /* Desenha o diagrama num canvas novo e o devolve com as medidas lógicas. */
 function desenharDiagrama() {
   /* colunas (casas) na ordem da visão */
@@ -52,10 +71,35 @@ function desenharDiagrama() {
   const boardW = cx - boardX0;
   const labelX = estado.view === 'teacher' ? boardX0 + boardW : PAD;
 
-  const wLog = PAD + LABEL_W + boardW + PAD;
+  let wLog = PAD + LABEL_W + boardW + PAD;
   const boardY0 = PAD + HEADER_H + FRETNUM_H;
   const boardBottom = boardY0 + rows * ROW_H;
-  const hLog = boardBottom + 18 + FOOT_H + PAD;
+
+  /* ---- Layout da tablatura (abaixo do braço) ---- */
+  const tab = gerarTabDados();
+  const GAP = 16, TAB_TITLE_H = 26, TAB_LH = 19, SYS_GAP = 14, PP = 14;
+  const MONO = `13px 'Cascadia Code', 'Consolas', monospace`;
+  let tabL = null;
+  if (tab) {
+    const medidor = document.createElement('canvas').getContext('2d');
+    medidor.font = MONO;
+    const charW = medidor.measureText('0').width;
+    const linhas = tab.cordas.length + (tab.lhBars ? 1 : 0) + (tab.rhBars ? 1 : 0);
+    const prefixo = 2;                       /* 'G|' ou 'E ' */
+    const celaBar = tab.barLen + 1;          /* casas do compasso + separador */
+    const innerW = wLog - 2 * PAD - 2 * PP;
+    let barsPorSistema = Math.max(1, Math.floor((innerW / charW - prefixo) / celaBar));
+    barsPorSistema = Math.min(barsPorSistema, tab.nBars);
+    const nSistemas = Math.ceil(tab.nBars / barsPorSistema);
+    const maxChars = prefixo + barsPorSistema * celaBar;
+    wLog = Math.max(wLog, Math.ceil(2 * PAD + 2 * PP + maxChars * charW));   /* alarga se um sistema não couber */
+    const panelH = (linhas * TAB_LH * nSistemas) + (nSistemas - 1) * SYS_GAP + 2 * PP;
+    tabL = { charW, linhas, barsPorSistema, nSistemas, panelH };
+  }
+
+  const hLog = tab
+    ? boardBottom + GAP + TAB_TITLE_H + tabL.panelH + GAP + FOOT_H + PAD
+    : boardBottom + 18 + FOOT_H + PAD;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(wLog * ESCALA);
@@ -195,6 +239,48 @@ function desenharDiagrama() {
       }
     });
   });
+
+  /* ---- Tablatura rítmica (abaixo do braço) ---- */
+  if (tab) {
+    const tabTop = boardBottom + GAP;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = COR.muted; ctx.font = '700 12px Inter, sans-serif';
+    ctx.fillText('TABLATURA RÍTMICA', PAD, tabTop + TAB_TITLE_H / 2);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#55555c'; ctx.font = '500 11px Inter, sans-serif';
+    ctx.fillText('espaçamento = ritmo · números = casas', wLog - PAD, tabTop + TAB_TITLE_H / 2);
+    ctx.textAlign = 'left';
+
+    const panelTop = tabTop + TAB_TITLE_H;
+    ctx.fillStyle = COR.painel2;
+    retanguloArredondado(ctx, PAD, panelTop, wLog - 2 * PAD, tabL.panelH, 10); ctx.fill();
+    ctx.strokeStyle = COR.borda; ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.font = MONO;
+    const x0 = PAD + PP;
+    let y = panelTop + PP + TAB_LH / 2;
+    for (let s = 0; s < tabL.nSistemas; s++) {
+      const b0 = s * tabL.barsPorSistema, b1 = Math.min(tab.nBars, b0 + tabL.barsPorSistema);
+      tab.cordas.forEach(c => {
+        let linha = c.nome + '|';
+        for (let b = b0; b < b1; b++) linha += c.bars[b] + '|';
+        desenharLinhaMono(ctx, x0, y, linha, tabL.charW);
+        y += TAB_LH;
+      });
+      if (tab.lhBars) {
+        let linha = 'E ';
+        for (let b = b0; b < b1; b++) linha += tab.lhBars[b] + ' ';
+        desenharLinhaMono(ctx, x0, y, linha, tabL.charW, COR.amber);
+        y += TAB_LH;
+      }
+      if (tab.rhBars) {
+        let linha = 'D ';
+        for (let b = b0; b < b1; b++) linha += tab.rhBars[b] + ' ';
+        desenharLinhaMono(ctx, x0, y, linha, tabL.charW, COR.amber);
+        y += TAB_LH;
+      }
+      y += SYS_GAP;
+    }
+  }
 
   /* ---- Rodapé ---- */
   ctx.fillStyle = COR.muted;

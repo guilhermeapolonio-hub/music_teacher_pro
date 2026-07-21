@@ -1,15 +1,17 @@
 /* ================= Gerador de tablatura =================
-   Monta a tab em texto (uma linha por corda) para copiar e colar em
-   WhatsApp, e-mail etc. */
+   Monta a tab do exercício (uma linha por corda, ritmo preservado pela
+   posição das notas). gerarTabDados devolve os dados segmentados por
+   compasso — reaproveitados pelo texto (modal) e pelo diagrama exportado. */
 
 import { $ } from './dom.js';
 import { STRINGS, TPB } from './modelo.js';
 import { estado } from './estado.js';
 import { totalTicks } from './linhaDoTempo.js';
 
-/* Gera a tablatura do exercício e abre o modal. */
-export function generateTab() {
-  if (!estado.events.some(e => !e.rest)) return;
+/* Dados da tab segmentados por compasso, ou null se não houver notas.
+   { cordas:[{nome,bars[]}], lhBars|null, rhBars|null, nBars, barLen, bpm, sig, name } */
+export function gerarTabDados() {
+  if (!estado.events.some(e => !e.rest)) return null;
   const T = totalTicks(), CW = 2, bar = estado.beatsPerBar * TPB;
   const lanes = STRINGS.map(() => Array(T * CW).fill('-'));
   const lhLine = Array(T * CW).fill(' '), rhLine = Array(T * CW).fill(' ');
@@ -21,16 +23,38 @@ export function generateTab() {
     if (e.lh) { lhLine[col] = e.lh; hasLH = true; }
     if (e.rh) { rhLine[col] = e.rh; hasRH = true; }
   });
-  const seg = (arr, sep) => {
-    let out = '';
-    for (let m = 0; m < T / bar; m++) out += arr.slice(m * bar * CW, (m + 1) * bar * CW).join('') + sep;
+  const barLen = bar * CW, nBars = T / bar;
+  const segBars = arr => {
+    const out = [];
+    for (let m = 0; m < nBars; m++) out.push(arr.slice(m * barLen, (m + 1) * barLen).join(''));
     return out;
   };
-  const name = $('exName').value.trim() || 'Exercício — Bass Teacher Pro';
-  let txt = name + '\n' + $('bpm').value + ' BPM · compasso ' + estado.beatsPerBar + '/4\n\n';
-  STRINGS.forEach((st, i) => { txt += st.name + '|' + seg(lanes[i], '|') + '\n'; });
-  if (hasLH) txt += 'E ' + seg(lhLine, ' ') + '  <- dedos mao esquerda (1-4, 0=solta)\n';
-  if (hasRH) txt += 'D ' + seg(rhLine, ' ') + '  <- mao direita (P/I/M/A)\n';
+  return {
+    cordas: STRINGS.map((st, i) => ({ nome: st.name, bars: segBars(lanes[i]) })),
+    lhBars: hasLH ? segBars(lhLine) : null,
+    rhBars: hasRH ? segBars(rhLine) : null,
+    nBars, barLen,
+    bpm: $('bpm').value, sig: estado.beatsPerBar,
+    name: ($('exName').value.trim() || 'Exercício — Bass Teacher Pro')
+  };
+}
+
+/* Texto da tab para copiar/colar (formato idêntico ao anterior). */
+export function gerarTabTexto() {
+  const d = gerarTabDados();
+  if (!d) return null;
+  const seg = (bars, sep) => bars.map(b => b + sep).join('');
+  let txt = d.name + '\n' + d.bpm + ' BPM · compasso ' + d.sig + '/4\n\n';
+  d.cordas.forEach(c => { txt += c.nome + '|' + seg(c.bars, '|') + '\n'; });
+  if (d.lhBars) txt += 'E ' + seg(d.lhBars, ' ') + '  <- dedos mao esquerda (1-4, 0=solta)\n';
+  if (d.rhBars) txt += 'D ' + seg(d.rhBars, ' ') + '  <- mao direita (P/I/M/A)\n';
+  return txt;
+}
+
+/* Gera a tablatura do exercício e abre o modal. */
+export function generateTab() {
+  const txt = gerarTabTexto();
+  if (!txt) return;
   $('tabText').value = txt;
   $('tabModal').style.display = 'flex';
 }

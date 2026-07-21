@@ -150,6 +150,9 @@ input[type=range]{padding:0; height:6px;}
 .ex-item b{color:var(--text); font-weight:600;}
 .ex-item small{color:var(--muted);}
 .ex-item .sp{flex:1;}
+.ex-rename{background:var(--panel); border:1px solid var(--neon); color:var(--text);
+  border-radius:7px; padding:4px 8px; font-family:inherit; font-size:12px; min-width:160px;
+  outline:none;}
 .ex-empty{color:#55555c; font-size:12px; padding:8px 2px;}
 .fc-mini{font-size:11px; padding:7px 10px;}
 

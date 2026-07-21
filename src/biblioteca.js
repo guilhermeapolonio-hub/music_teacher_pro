@@ -1,6 +1,6 @@
 /* ================= Biblioteca de exercícios =================
-   Salvar, abrir e excluir exercícios. A persistência passa pelo
-   storage.js (nunca localStorage direto aqui). */
+   Salvar, abrir, renomear e excluir exercícios (lista no localStorage).
+   A persistência passa pelo storage.js (nunca localStorage direto aqui). */
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
@@ -38,10 +38,46 @@ export function loadExercise(id) {
   renderTimeline();
 }
 
+/* Renomeia um exercício salvo (nome vazio mantém o atual). */
+export function renameExercise(id, novoNome) {
+  const nome = (novoNome || '').trim();
+  const lib = carregarBiblioteca();
+  const ex = lib.find(x => x.id === id);
+  if (!ex) return;
+  if (nome) ex.name = nome;
+  salvarBiblioteca(lib);
+  renderLib();
+}
+
 /* Exclui um exercício salvo. */
 export function deleteExercise(id) {
   salvarBiblioteca(carregarBiblioteca().filter(x => x.id !== id));
   renderLib();
+}
+
+/* Troca o nome (b) por um campo de edição inline; Enter salva, Esc cancela. */
+function iniciarRename(item, ex, bEl) {
+  const inp = document.createElement('input');
+  inp.className = 'ex-rename';
+  inp.type = 'text';
+  inp.value = ex.name;
+  inp.maxLength = 60;
+  let feito = false;
+  const concluir = salvar => {
+    if (feito) return;
+    feito = true;
+    if (salvar) renameExercise(ex.id, inp.value);
+    else renderLib();
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();   /* não vaza para os atalhos globais */
+    if (e.key === 'Enter') { e.preventDefault(); concluir(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); concluir(false); }
+  });
+  inp.addEventListener('blur', () => concluir(true));
+  item.replaceChild(inp, bEl);
+  inp.focus();
+  inp.select();
 }
 
 /* Renderiza a lista de exercícios salvos. */
@@ -62,9 +98,11 @@ export function renderLib() {
     const sp = document.createElement('span'); sp.className = 'sp';
     const open = document.createElement('button'); open.className = 'btn fc-mini'; open.textContent = 'Abrir';
     open.addEventListener('click', () => loadExercise(ex.id));
+    const renom = document.createElement('button'); renom.className = 'btn fc-mini ghost'; renom.textContent = 'Renomear'; renom.title = 'Renomear';
+    renom.addEventListener('click', () => iniciarRename(d, ex, b));
     const del = document.createElement('button'); del.className = 'btn fc-mini ghost'; del.textContent = '✕'; del.title = 'Excluir';
     del.addEventListener('click', () => deleteExercise(ex.id));
-    d.append(b, s, sp, open, del);
+    d.append(b, s, sp, open, renom, del);
     list.appendChild(d);
   });
 }
