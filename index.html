@@ -1,13 +1,191 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>vite-scaffold</title>
+    <title>Bass Teacher Pro — Editor Rítmico</title>
   </head>
   <body>
-    <div id="app"></div>
+
+    <header>
+      <div class="brand">
+        <div class="logo">B</div>
+        <h1>BASS <span>TEACHER</span><small>Editor rítmico (grade de ticks)</small></h1>
+      </div>
+      <div class="transport">
+        <div class="pill">
+          <label>Compasso</label>
+          <select id="timeSig">
+            <option value="4">4/4</option>
+            <option value="3">3/4</option>
+          </select>
+        </div>
+        <div class="pill" style="min-width:220px;">
+          <label>BPM</label>
+          <input type="range" id="bpm" min="40" max="220" value="80" style="flex:1;">
+          <span id="bpmVal">80</span>
+        </div>
+        <div class="pill">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="loop" checked style="accent-color:var(--neon);"> Loop
+          </label>
+        </div>
+        <div class="pill">
+          <label>Clique</label>
+          <input type="range" id="clickVolCtl" min="0" max="100" value="60" style="width:80px;">
+          <span id="clickIcon" title="Volume do metrônomo">🔔</span>
+        </div>
+        <button class="btn play" id="playBtn">▶ Tocar</button>
+        <button class="btn ghost" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+        <button class="btn ghost" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
+        <button class="btn ghost" id="clearBtn">✕ Limpar</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="lib-grid">
+        <div>
+          <div class="panel-title"><b>Biblioteca de escalas</b><span>montagem automática do exercício</span></div>
+          <div class="lib-row">
+            <select id="scaleRoot" title="Tonalidade"></select>
+            <select id="scaleType" title="Escala"></select>
+            <button class="btn" id="insertScale">＋ Inserir no cursor</button>
+          </div>
+          <div class="lib-note">as notas entram com a figura rítmica selecionada e sugestão de digitação de mão esquerda — ajuste o que quiser depois</div>
+        </div>
+        <div>
+          <div class="panel-title"><b>Biblioteca de exercícios</b><span>salvos neste navegador</span></div>
+          <div class="lib-row">
+            <input id="exName" type="text" placeholder="Nome do exercício (ex.: Pentatônica G — aluno João)" maxlength="60">
+            <button class="btn" id="saveEx">Salvar atual</button>
+          </div>
+          <div class="ex-list" id="exList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><b>Braço do instrumento</b><span>clique escreve a nota · Shift+clique empilha na mesma batida (acorde) · casa 0 = corda solta</span></div>
+      <div class="fb-controls">
+        <div class="seg">
+          <span class="seg-lbl">Visão</span>
+          <button data-view="player" class="on">Instrumentista</button>
+          <button data-view="teacher">Professor de frente</button>
+        </div>
+        <div class="seg" id="regionSeg">
+          <span class="seg-lbl">Região</span>
+          <button data-lo="0" data-hi="21" class="on">Tudo</button>
+          <button data-lo="0" data-hi="12">0–12</button>
+          <button data-lo="12" data-hi="21">12–21</button>
+        </div>
+      </div>
+      <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
+      <div class="figures" id="figures">
+        <div class="fig" data-dur="8"><span class="sym">𝅗𝅥</span><span class="lbl">Mínima · 1/2</span></div>
+        <div class="fig sel" data-dur="4"><span class="sym">♩</span><span class="lbl">Semínima · 1/4 <kbd>1</kbd></span></div>
+        <div class="fig" data-dur="2"><span class="sym">♪</span><span class="lbl">Colcheia · 1/8</span></div>
+        <div class="fig" data-dur="1"><span class="sym">𝅘𝅥𝅯</span><span class="lbl">Semicolcheia · 1/16</span></div>
+        <div class="sep"></div>
+        <div class="fig toggle" id="dotBtn"><span class="sym">·</span><span class="lbl">Pontuado ×1,5</span></div>
+        <div class="sep"></div>
+        <div class="fig" id="restBtn"><span class="sym">𝄽</span><span class="lbl">Pausa</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><b>Linha do tempo</b><span style="display:flex; gap:10px; align-items:center;"><span id="tlInfo">1 compasso</span><button class="btn fc-mini" id="tabBtn">Gerar tab</button></span></div>
+      <div class="tl-scroll" id="tlScroll">
+        <div class="tl" id="tl">
+          <div class="tl-grid" id="tlGrid"></div>
+          <div class="cursor-line" id="cursorLine"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+      </div>
+      <div class="tl-hint">
+        Atalhos: <kbd>1</kbd>–<kbd>4</kbd> figuras · <kbd>.</kbd> pontuado · <kbd>P</kbd> pausa ·
+        <kbd>Shift</kbd>+clique acorde (empilha na mesma batida) · <kbd>V</kbd> alternar visão ·
+        <kbd>Espaço</kbd> tocar/parar · <kbd>Z</kbd> desfazer · <kbd>Delete</kbd> apagar deixando o espaço em branco ·
+        <kbd>Shift</kbd>+<kbd>Delete</kbd> apagar puxando as notas seguintes ·
+        <kbd>←</kbd><kbd>→</kbd> navegar entre blocos · <kbd>Esc</kbd> desmarcar · clique na régua para mover o cursor
+        <br>Uma faixa por corda, como numa tab — na mesma corda, nota nova corta a anterior (monofonia real do instrumento)
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
+      <div class="fingering">
+        <div class="hand-box">
+          <svg viewBox="0 0 170 150" width="150" height="132" aria-label="Mão esquerda">
+            <rect class="finger" x="32" y="88" width="94" height="52" rx="18"/>
+            <rect class="finger" x="122" y="84" width="17" height="46" rx="8" transform="rotate(-45 130 100)"/>
+            <rect class="finger" id="lh4" x="34" y="42" width="19" height="52" rx="9"/>
+            <rect class="finger" id="lh3" x="57" y="26" width="19" height="68" rx="9"/>
+            <rect class="finger" id="lh2" x="80" y="20" width="19" height="74" rx="9"/>
+            <rect class="finger" id="lh1" x="103" y="30" width="19" height="64" rx="9"/>
+            <text class="flabel" id="lb-lh4" x="43.5" y="60" text-anchor="middle">4</text>
+            <text class="flabel" id="lb-lh3" x="66.5" y="44" text-anchor="middle">3</text>
+            <text class="flabel" id="lb-lh2" x="89.5" y="38" text-anchor="middle">2</text>
+            <text class="flabel" id="lb-lh1" x="112.5" y="48" text-anchor="middle">1</text>
+          </svg>
+          <div class="hand-name">Mão esquerda</div>
+        </div>
+        <div class="finger-controls">
+          <div id="perNote" class="dis">
+            <div class="fc-row"><label>Mão esquerda</label>
+              <button class="fbtn" data-lh="0" title="Corda solta">0</button>
+              <button class="fbtn" data-lh="1">1</button>
+              <button class="fbtn" data-lh="2">2</button>
+              <button class="fbtn" data-lh="3">3</button>
+              <button class="fbtn" data-lh="4">4</button>
+            </div>
+            <div class="fc-row"><label>Mão direita</label>
+              <button class="fbtn" data-rh="P">P</button>
+              <button class="fbtn" data-rh="I">I</button>
+              <button class="fbtn" data-rh="M">M</button>
+              <button class="fbtn" data-rh="A">A</button>
+            </div>
+          </div>
+          <div class="fc-row">
+            <button class="btn fc-mini" id="altIM">Alternar I–M em toda a sequência</button>
+            <button class="btn fc-mini ghost" id="clearFing">Limpar digitação</button>
+          </div>
+        </div>
+        <div class="hand-box">
+          <svg viewBox="0 0 170 150" width="150" height="132" aria-label="Mão direita">
+            <rect class="finger" x="44" y="88" width="94" height="52" rx="18"/>
+            <rect class="finger" id="rhP" x="31" y="84" width="17" height="46" rx="8" transform="rotate(45 40 100)"/>
+            <rect class="finger" id="rhI" x="48" y="30" width="19" height="64" rx="9"/>
+            <rect class="finger" id="rhM" x="71" y="20" width="19" height="74" rx="9"/>
+            <rect class="finger" id="rhA" x="94" y="26" width="19" height="68" rx="9"/>
+            <rect class="finger" x="117" y="42" width="19" height="52" rx="9"/>
+            <text class="flabel" id="lb-rhP" x="20" y="102" text-anchor="middle">P</text>
+            <text class="flabel" id="lb-rhI" x="57.5" y="48" text-anchor="middle">I</text>
+            <text class="flabel" id="lb-rhM" x="80.5" y="38" text-anchor="middle">M</text>
+            <text class="flabel" id="lb-rhA" x="103.5" y="44" text-anchor="middle">A</text>
+          </svg>
+          <div class="hand-name">Mão direita</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal" id="tabModal">
+      <div class="modal-box">
+        <div class="panel-title" style="margin-bottom:0;"><b>Tablatura do exercício</b><span>copie e cole no WhatsApp, e-mail ou onde quiser</span></div>
+        <textarea id="tabText" readonly spellcheck="false"></textarea>
+        <div class="modal-actions">
+          <button class="btn" id="copyTab">Copiar</button>
+          <button class="btn ghost" id="closeTab">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>Bass Teacher Pro</footer>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

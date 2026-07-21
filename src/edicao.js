@@ -1,0 +1,159 @@
+/* ================= Edição =================
+   Escrita, remoção e edição rítmica dos eventos. Cuida da fidelidade
+   física (monofonia por corda) e do desfazer. */
+
+import { $ } from './dom.js';
+import { estado, curDur } from './estado.js';
+import { STRINGS } from './modelo.js';
+import { previewSound } from './audio.js';
+import { renderTimeline } from './linhaDoTempo.js';
+
+/* Guarda um ponto de desfazer e invalida a âncora de acorde. */
+export function snapshot() {
+  estado.undoStack.push(JSON.stringify({ events: estado.events, cursor: estado.cursor }));
+  if (estado.undoStack.length > 60) estado.undoStack.shift();
+  estado.lastNoteStart = null;   /* qualquer edição invalida a âncora de acorde; placeNote redefine */
+}
+
+/* Fidelidade física: cada corda é monofônica. Se uma nota invade a
+   seguinte na MESMA corda, ela é cortada no ponto onde a nova começa
+   (como no instrumento). Duas notas no mesmo instante e mesma corda:
+   a mais recente substitui a antiga. Sem mensagens de erro. */
+export function normalize() {
+  const toRemove = new Set();
+  for (let s = 0; s < STRINGS.length; s++) {
+    const ns = estado.events.map((e, i) => ({ e, i }))
+      .filter(x => !x.e.rest && x.e.string === s)
+      .sort((a, b) => a.e.start - b.e.start || a.i - b.i);
+    for (let k = 0; k < ns.length - 1; k++) {
+      const cur = ns[k], nxt = ns[k + 1];
+      if (toRemove.has(cur.i)) continue;
+      if (cur.e.start === nxt.e.start) { toRemove.add(cur.i); continue; }
+      if (cur.e.start + cur.e.dur > nxt.e.start) cur.e.dur = nxt.e.start - cur.e.start;
+    }
+  }
+  if (toRemove.size) {
+    estado.events = estado.events.filter((_, i) => !toRemove.has(i));
+    estado.selectedEv = null;
+  }
+}
+
+/* Escreve uma nota no cursor. Shift (chord) empilha na mesma batida. */
+export function placeNote(s, f, cellEl, chord) {
+  snapshot();
+  const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
+  const start = stack ? estado.lastNoteStart : estado.cursor;
+  estado.events.push({ string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '' });
+  if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += curDur(); }
+  else estado.lastNoteStart = start;
+  cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
+  previewSound(s, f);
+  renderTimeline();
+}
+
+/* Insere uma pausa (silêncio explícito) no cursor. */
+export function placeRest() {
+  snapshot();
+  estado.events.push({ string: -1, fret: -1, start: estado.cursor, dur: curDur(), rest: true });
+  estado.cursor += curDur();
+  renderTimeline();
+}
+
+/* Desfaz a última edição. */
+export function undo() {
+  if (!estado.undoStack.length) return;
+  const st = JSON.parse(estado.undoStack.pop());
+  estado.events = st.events; estado.cursor = st.cursor; estado.selectedEv = null;
+  renderTimeline();
+}
+
+/* Limpa tudo. */
+export function clearAll() {
+  if (!estado.events.length && estado.cursor === 0) return;
+  snapshot();
+  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  renderTimeline();
+}
+
+/* Apaga o evento selecionado. compact=true (Shift+Delete) puxa as
+   notas seguintes; padrão deixa o espaço em branco. */
+export function deleteSelected(compact) {
+  if (estado.selectedEv === null) return;
+  snapshot();
+  const e = estado.events[estado.selectedEv];
+  const at = e.start + e.dur, d = e.dur;
+  estado.events.splice(estado.selectedEv, 1);
+  if (compact) {   /* Shift+Delete: fecha o buraco, tudo desliza pra trás */
+    estado.events.forEach(x => { if (x.start >= at) x.start -= d; });
+    if (estado.cursor >= at) estado.cursor = Math.max(0, estado.cursor - d);
+  }
+  /* padrão: o espaço fica em branco — silêncio implícito, a grade de tempo é preservada */
+  estado.selectedEv = null;
+  renderTimeline();
+}
+
+/* ---- Edição rítmica de notas já escritas (ripple edit) ---- */
+
+/* Aplica a figura corrente à nota selecionada, empurrando o restante. */
+export function applyDurToSelected() {
+  const e = estado.events[estado.selectedEv]; if (!e) return;
+  const nd = curDur();
+  if (nd === e.dur) { renderTimeline(); return; }
+  snapshot();
+  const oldEnd = e.start + e.dur;
+  const delta = nd - e.dur;
+  estado.events.forEach(x => { if (x !== e && x.start >= oldEnd) x.start += delta; });  /* cascata */
+  if (estado.cursor >= oldEnd) estado.cursor = Math.max(0, estado.cursor + delta);
+  e.dur = nd;
+  renderTimeline();
+}
+
+/* Insere uma pausa logo após a nota selecionada, empurrando o resto. */
+export function insertRestAfterSelected() {
+  const e = estado.events[estado.selectedEv]; if (!e) return;
+  snapshot();
+  const at = e.start + e.dur, d = curDur();
+  estado.events.forEach(x => { if (x.start >= at) x.start += d; });   /* empurra o que vem depois */
+  if (estado.cursor >= at) estado.cursor += d;
+  estado.events.push({ string: -1, fret: -1, start: at, dur: d, rest: true });
+  renderTimeline();
+}
+
+/* Ao selecionar um bloco, reflete sua duração nos controles de figura. */
+export function syncFromSelection() {
+  if (estado.selectedEv === null) return;
+  const e = estado.events[estado.selectedEv]; if (!e) return;
+  const dottedDurs = { 12: 8, 6: 4, 3: 2 };
+  if (dottedDurs[e.dur]) { estado.dotted = true; estado.selDur = dottedDurs[e.dur]; }
+  else if ([8, 4, 2, 1].includes(e.dur)) { estado.dotted = false; estado.selDur = e.dur; }
+  $('dotBtn').classList.toggle('sel', estado.dotted);
+  document.querySelectorAll('.fig[data-dur]').forEach(x =>
+    x.classList.toggle('sel', parseInt(x.dataset.dur) === estado.selDur));
+}
+
+/* Move a seleção para o bloco anterior/seguinte (por ordem temporal). */
+export function moveSelection(dir) {
+  if (!estado.events.length) return;
+  const order = estado.events.map((e, i) => ({ i, s: e.start })).sort((a, b) => a.s - b.s);
+  let pos = order.findIndex(o => o.i === estado.selectedEv);
+  if (pos === -1) pos = dir > 0 ? -1 : order.length;
+  pos = Math.min(order.length - 1, Math.max(0, pos + dir));
+  estado.selectedEv = order[pos].i;
+  syncFromSelection();
+  renderTimeline();
+}
+
+/* Atualiza a dica da seção de figura conforme haja bloco selecionado. */
+export function updateFigHint() {
+  const h = $('figHint'); if (!h) return;
+  if (estado.selectedEv !== null) {
+    const e = estado.events[estado.selectedEv];
+    h.textContent = e && e.rest
+      ? 'editando a pausa selecionada — clique numa figura para mudar sua duração'
+      : 'editando a nota selecionada — figuras mudam a duração dela · pausa insere silêncio depois dela';
+    h.style.color = 'var(--amber)';
+  } else {
+    h.textContent = 'a próxima nota escrita terá esta duração';
+    h.style.color = '';
+  }
+}
