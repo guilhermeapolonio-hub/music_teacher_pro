@@ -16,6 +16,7 @@ import { setFinger, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale } from './escalas.js';
 import { saveExercise } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
+import { exportarPNG, exportarPDF } from './exportar.js';
 import { PX_PER_TICK } from './modelo.js';
 
 export function inicializarControles() {
@@ -66,6 +67,17 @@ export function inicializarControles() {
     document.querySelectorAll('#regionSeg button').forEach(x => x.classList.toggle('on', x === b));
     buildFretboard();
   }));
+
+  /* --- Exportação do diagrama (PNG / PDF) --- */
+  const exportarCom = (btn, fn, rotulo) => {
+    if (btn.disabled) return;
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Gerando…';
+    Promise.resolve(fn()).catch(e => console.error('Falha ao exportar', rotulo, e))
+      .finally(() => { btn.disabled = false; btn.textContent = original; });
+  };
+  $('exportPngBtn').addEventListener('click', () => exportarCom($('exportPngBtn'), exportarPNG, 'PNG'));
+  $('exportPdfBtn').addEventListener('click', () => exportarCom($('exportPdfBtn'), exportarPDF, 'PDF'));
 
   /* --- BPM / compasso --- */
   $('bpm').addEventListener('input', () => $('bpmVal').textContent = $('bpm').value);

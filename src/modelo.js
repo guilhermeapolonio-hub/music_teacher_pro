@@ -40,6 +40,16 @@ export const SCALES = {
   'Mixolídio':         [0, 2, 4, 5, 7, 9, 10]
 };
 
+/* Arpejos: intervalos em semitons a partir da tônica (só as notas do acorde). */
+export const ARPEGGIOS = {
+  'Arpejo Maior':       [0, 4, 7],
+  'Arpejo Menor':       [0, 3, 7],
+  'Arpejo Maior 7':     [0, 4, 7, 11],
+  'Arpejo Menor 7':     [0, 3, 7, 10],
+  'Arpejo Dominante 7': [0, 4, 7, 10],
+  'Arpejo Diminuto':    [0, 3, 6]
+};
+
 /* Nome da nota de uma corda/casa. */
 export const noteName = (s, f) => NOTE_NAMES[(STRINGS[s].open + f) % 12];
 

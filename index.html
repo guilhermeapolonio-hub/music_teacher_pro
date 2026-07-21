@@ -46,13 +46,15 @@
     <section class="panel">
       <div class="lib-grid">
         <div>
-          <div class="panel-title"><b>Biblioteca de escalas</b><span>montagem automática do exercício</span></div>
+          <div class="panel-title"><b>Escalas e arpejos</b><span>montagem automática do exercício</span></div>
           <div class="lib-row">
             <select id="scaleRoot" title="Tonalidade"></select>
-            <select id="scaleType" title="Escala"></select>
+            <select id="scaleType" title="Escala ou arpejo"></select>
             <button class="btn" id="insertScale">＋ Inserir no cursor</button>
           </div>
           <div class="lib-note">as notas entram com a figura rítmica selecionada e sugestão de digitação de mão esquerda — ajuste o que quiser depois</div>
+          <div class="panel-title presets-title"><b>Presets rápidos</b><span>um clique preenche o braço na tônica escolhida</span></div>
+          <div id="presetsRapidos" class="presets"></div>
         </div>
         <div>
           <div class="panel-title"><b>Biblioteca de exercícios</b><span>salvos neste navegador</span></div>
@@ -78,6 +80,11 @@
           <button data-lo="0" data-hi="21" class="on">Tudo</button>
           <button data-lo="0" data-hi="12">0–12</button>
           <button data-lo="12" data-hi="21">12–21</button>
+        </div>
+        <div class="seg">
+          <span class="seg-lbl">Exportar</span>
+          <button id="exportPngBtn" title="Baixar o diagrama do braço como imagem PNG">⤓ PNG</button>
+          <button id="exportPdfBtn" title="Baixar o diagrama do braço como PDF (A4)">⤓ PDF</button>
         </div>
       </div>
       <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
