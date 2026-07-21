@@ -69,7 +69,44 @@ export const cellOf = (s, f) => document.querySelector(`.cell[data-s="${s}"][dat
 export function resetCellVisuals() {
   document.querySelectorAll('.cell.playing,.cell.upcoming').forEach(c => {
     c.classList.remove('playing', 'upcoming');
+    c.style.removeProperty('--antec');
     c.querySelector('.dot').textContent = noteName(+c.dataset.s, +c.dataset.f);
     c.querySelector('.rhb').textContent = '';
   });
+}
+
+/* Antecipação rítmica no braço durante o playback:
+   - nota(s) em execução no instante lt: destaque neon intenso (.playing);
+   - próximas notas do compasso atual (ainda por tocar): anel translúcido
+     e brilho suave (.upcoming), decaindo conforme ficam mais distantes.
+   Devolve a última nota ativa para o player sincronizar timeline e dedos. */
+export function destacarPlaybackBraco(lt, barTicks) {
+  resetCellVisuals();
+  const fimCompasso = Math.floor(lt / barTicks) * barTicks + barTicks;
+
+  /* nota(s) em execução — pode haver simultâneas em cordas diferentes */
+  let ativa = null;
+  estado.events.forEach(e => {
+    if (e.rest || lt < e.start || lt >= e.start + e.dur) return;
+    ativa = e;
+    const cell = cellOf(e.string, e.fret);
+    if (cell) {
+      cell.classList.add('playing');
+      cell.querySelector('.dot').textContent = e.lh ? e.lh : noteName(e.string, e.fret);
+      cell.querySelector('.rhb').textContent = e.rh || '';
+    }
+  });
+
+  /* próximas notas do compasso atual, em ordem — as mais próximas brilham mais */
+  const proximas = estado.events
+    .filter(e => !e.rest && e.start > lt && e.start < fimCompasso)
+    .sort((a, b) => a.start - b.start);
+  proximas.forEach((e, idx) => {
+    const cell = cellOf(e.string, e.fret);
+    if (!cell || cell.classList.contains('playing')) return;
+    cell.classList.add('upcoming');
+    cell.style.setProperty('--antec', Math.max(0.3, 1 - idx * 0.22).toFixed(3));
+  });
+
+  return ativa;
 }

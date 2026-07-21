@@ -4,11 +4,11 @@
    ou apenas o metrônomo. */
 
 import { $ } from './dom.js';
-import { TPB, PX_PER_TICK, noteName } from './modelo.js';
+import { TPB, PX_PER_TICK } from './modelo.js';
 import { estado } from './estado.js';
 import { audio, playTone, playClick } from './audio.js';
 import { totalTicks } from './linhaDoTempo.js';
-import { resetCellVisuals, cellOf } from './braco.js';
+import { resetCellVisuals, destacarPlaybackBraco } from './braco.js';
 import { highlightFingers, updateFingerUI } from './digitacao.js';
 
 /* Segundos por tick, lidos ao vivo do BPM. */
@@ -83,26 +83,14 @@ export function animate() {
   if (px < sc.scrollLeft + 40 || px > sc.scrollLeft + sc.clientWidth - 60)
     sc.scrollLeft = Math.max(0, px - 80);
 
-  resetCellVisuals();
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
-  let activeEvent = null;
+  /* braço: nota atual em neon intenso + antecipação das próximas do compasso */
+  const activeEvent = destacarPlaybackBraco(lt, estado.beatsPerBar * TPB);
+  /* linha do tempo: acende os blocos das notas em execução */
   estado.events.forEach((e, i) => {
-    if (e.rest) return;
-    const active = lt >= e.start && lt < e.start + e.dur;
-    const upcoming = lt >= e.start - 2 && lt < e.start;  /* antecipação: brilho fraco 2 ticks antes */
-    const cell = cellOf(e.string, e.fret);
-    if (active) {
-      activeEvent = e;
-      if (cell) {
-        cell.classList.add('playing');
-        cell.querySelector('.dot').textContent = e.lh ? e.lh : noteName(e.string, e.fret);
-        cell.querySelector('.rhb').textContent = e.rh || '';
-      }
-      const evEl = document.querySelector(`.ev[data-i="${i}"]`);
-      evEl && evEl.classList.add('playing-ev');
-    } else if (upcoming) {
-      cell && cell.classList.add('upcoming');
-    }
+    if (e.rest || lt < e.start || lt >= e.start + e.dur) return;
+    const evEl = document.querySelector(`.ev[data-i="${i}"]`);
+    evEl && evEl.classList.add('playing-ev');
   });
   highlightFingers(activeEvent ? activeEvent.lh : '', activeEvent ? activeEvent.rh : '');
   estado.rafId = requestAnimationFrame(animate);
