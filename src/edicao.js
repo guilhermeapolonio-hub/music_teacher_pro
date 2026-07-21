@@ -4,7 +4,7 @@
 
 import { $ } from './dom.js';
 import { estado, curDur } from './estado.js';
-import { STRINGS } from './modelo.js';
+import { STRINGS, FIGURAS } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline } from './linhaDoTempo.js';
 
@@ -43,7 +43,7 @@ export function placeNote(s, f, cellEl, chord) {
   snapshot();
   const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
   const start = stack ? estado.lastNoteStart : estado.cursor;
-  estado.events.push({ string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '' });
+  estado.events.push({ string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '', art: '', ghost: false });
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += curDur(); }
   else estado.lastNoteStart = start;
   cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
@@ -119,13 +119,17 @@ export function insertRestAfterSelected() {
   renderTimeline();
 }
 
-/* Ao selecionar um bloco, reflete sua duração nos controles de figura. */
+/* Ao selecionar um bloco, reflete sua duração nos controles de figura.
+   Detecta figura pura ou pontuada (×1,5) a partir das durações válidas. */
 export function syncFromSelection() {
   if (estado.selectedEv === null) return;
   const e = estado.events[estado.selectedEv]; if (!e) return;
-  const dottedDurs = { 12: 8, 6: 4, 3: 2 };
-  if (dottedDurs[e.dur]) { estado.dotted = true; estado.selDur = dottedDurs[e.dur]; }
-  else if ([8, 4, 2, 1].includes(e.dur)) { estado.dotted = false; estado.selDur = e.dur; }
+  const bases = FIGURAS.map(f => f.dur);
+  if (bases.includes(e.dur)) { estado.dotted = false; estado.selDur = e.dur; }
+  else {
+    const base = bases.find(b => Math.round(b * 1.5) === e.dur);   /* pontuada */
+    if (base) { estado.dotted = true; estado.selDur = base; }
+  }
   $('dotBtn').classList.toggle('sel', estado.dotted);
   document.querySelectorAll('.fig[data-dur]').forEach(x =>
     x.classList.toggle('sel', parseInt(x.dataset.dur) === estado.selDur));

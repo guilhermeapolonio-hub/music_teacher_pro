@@ -12,7 +12,7 @@ import {
 import { renderTimeline } from './linhaDoTempo.js';
 import { buildFretboard } from './braco.js';
 import { startPlayback, stopPlayback } from './player.js';
-import { setFinger, alternateIM, clearFingering } from './digitacao.js';
+import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale } from './escalas.js';
 import { saveExercise } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
@@ -93,6 +93,8 @@ export function inicializarControles() {
   $('clearFing').addEventListener('click', clearFingering);
   document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.addEventListener('click', () => setFinger('lh', b.dataset.lh)));
   document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.addEventListener('click', () => setFinger('rh', b.dataset.rh)));
+  document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
+  $('ghostBtn').addEventListener('click', toggleGhost);
 
   /* --- Tablatura --- */
   $('tabBtn').addEventListener('click', generateTab);
@@ -118,7 +120,7 @@ export function inicializarControles() {
     if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;  /* digitando nome: atalhos desligados */
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') e.target.blur();
-    const figs = { '1': 4, '2': 2, '3': 1, '4': 8 };
+    const figs = { '1': 16, '2': 8, '3': 4, '4': 32, '5': 64, '6': 2, '7': 1 };  /* semínima, colcheia, semicolcheia, mínima, semibreve, fusa, semifusa */
     if (e.code === 'Space') {
       e.preventDefault();
       if (estado.playing && !estado.metroOnly) stopPlayback();

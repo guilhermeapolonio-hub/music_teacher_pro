@@ -9,7 +9,7 @@ import { STRINGS } from './modelo.js';
 export const estado = {
   events: [],           /* lista de eventos (notas e pausas) */
   cursor: 0,            /* posição de escrita, em ticks */
-  selDur: 4,            /* duração selecionada (ticks) da próxima nota */
+  selDur: 16,           /* duração selecionada (ticks) da próxima nota (semínima) */
   dotted: false,        /* figura pontuada (×1,5) */
   selectedEv: null,     /* índice do evento selecionado, ou null */
   undoStack: [],        /* pilha de desfazer (JSON de {events, cursor}) */

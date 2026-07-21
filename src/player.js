@@ -59,7 +59,7 @@ export function schedule() {
     if (loopT % TPB === 0) playClick(when, loopT % (estado.beatsPerBar * TPB) === 0);
     if (!estado.metroOnly) {
       estado.events.forEach(e => {
-        if (!e.rest && e.start === loopT) playTone(e.string, e.fret, when, e.dur * spt);
+        if (!e.rest && e.start === loopT) playTone(e.string, e.fret, when, e.dur * spt, e.ghost);
       });
       if (!$('loop').checked && t >= T) { setTimeout(stopPlayback, (when - ac.currentTime) * 1000); return; }
     }

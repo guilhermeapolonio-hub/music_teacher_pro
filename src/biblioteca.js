@@ -3,6 +3,7 @@
    A persistência passa pelo storage.js (nunca localStorage direto aqui). */
 
 import { $ } from './dom.js';
+import { TPB } from './modelo.js';
 import { estado } from './estado.js';
 import { carregarBiblioteca, salvarBiblioteca } from './storage.js';
 import { snapshot } from './edicao.js';
@@ -17,7 +18,7 @@ export function saveExercise() {
   const lib = carregarBiblioteca();
   lib.unshift({
     id: Date.now(), name, bpm: parseInt($('bpm').value), sig: estado.beatsPerBar,
-    events: JSON.parse(JSON.stringify(estado.events))
+    tpb: TPB, events: JSON.parse(JSON.stringify(estado.events))
   });
   salvarBiblioteca(lib);
   $('exName').value = '';
@@ -31,6 +32,9 @@ export function loadExercise(id) {
   if (estado.playing) stopPlayback();
   snapshot();
   estado.events = JSON.parse(JSON.stringify(ex.events));
+  /* migra durações se o exercício foi salvo com outra resolução (TPB antigo=4) */
+  const fator = TPB / (ex.tpb || 4);
+  if (fator !== 1) estado.events.forEach(e => { e.start *= fator; e.dur *= fator; });
   estado.beatsPerBar = ex.sig || 4; $('timeSig').value = estado.beatsPerBar;
   $('bpm').value = ex.bpm || 80; $('bpmVal').textContent = $('bpm').value;
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;

@@ -4,10 +4,11 @@
    da seleção. */
 
 import { $ } from './dom.js';
-import { STRINGS, noteName, TPB, PX_PER_TICK } from './modelo.js';
+import { STRINGS, noteName, TPB, PX_PER_TICK, rhSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
 import { normalize, updateFigHint, syncFromSelection } from './edicao.js';
 import { updateFingerUI } from './digitacao.js';
+import { marcarNotasEstaticas } from './braco.js';
 
 const LANE_H = 32, TL_TOP = 40;
 
@@ -77,11 +78,12 @@ export function renderTimeline() {
       d.innerHTML = `𝄽`;
     } else {
       const li = order.indexOf(e.string);
-      d.className = 'ev' + (i === estado.selectedEv ? ' sel' : '');
+      d.className = 'ev' + (e.ghost ? ' ghost' : '') + (i === estado.selectedEv ? ' sel' : '');
       d.style.top = (TL_TOP + li * LANE_H + 2) + 'px';
       d.style.height = (LANE_H - 4) + 'px';
-      const fing = [e.lh, e.rh].filter(Boolean).join('/');
-      d.innerHTML = `${noteName(e.string, e.fret)}<small>${e.fret}${fing ? '·' + fing : ''}</small>`;
+      const fing = [e.lh, rhSimbolo(e.rh), artSimbolo(e.art)].filter(Boolean).join('/');
+      const cabeca = e.ghost ? 'X' : noteName(e.string, e.fret);
+      d.innerHTML = `${cabeca}<small>${e.ghost ? 'X' : e.fret}${fing ? '·' + fing : ''}</small>`;
     }
     d.addEventListener('click', ev => {
       ev.stopPropagation();
@@ -93,6 +95,7 @@ export function renderTimeline() {
   });
   $('cursorLine').style.left = (estado.cursor * PX_PER_TICK) + 'px';
   $('tlInfo').textContent = (T / barTicks) + (T / barTicks === 1 ? ' compasso' : ' compassos') + ' · ' + estado.events.filter(e => !e.rest).length + ' notas';
+  marcarNotasEstaticas();   /* leitura estática: notas do exercício visíveis no braço */
   updateFigHint();
   updateFingerUI();
 }

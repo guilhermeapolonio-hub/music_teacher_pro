@@ -93,10 +93,13 @@
     <section class="panel">
       <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
       <div class="figures" id="figures">
-        <div class="fig" data-dur="8"><span class="sym">𝅗𝅥</span><span class="lbl">Mínima · 1/2</span></div>
-        <div class="fig sel" data-dur="4"><span class="sym">♩</span><span class="lbl">Semínima · 1/4 <kbd>1</kbd></span></div>
-        <div class="fig" data-dur="2"><span class="sym">♪</span><span class="lbl">Colcheia · 1/8</span></div>
-        <div class="fig" data-dur="1"><span class="sym">𝅘𝅥𝅯</span><span class="lbl">Semicolcheia · 1/16</span></div>
+        <div class="fig" data-dur="64"><span class="sym">𝅝</span><span class="lbl">Semibreve · 1 <kbd>5</kbd></span></div>
+        <div class="fig" data-dur="32"><span class="sym">𝅗𝅥</span><span class="lbl">Mínima · 1/2 <kbd>4</kbd></span></div>
+        <div class="fig sel" data-dur="16"><span class="sym">♩</span><span class="lbl">Semínima · 1/4 <kbd>1</kbd></span></div>
+        <div class="fig" data-dur="8"><span class="sym">♪</span><span class="lbl">Colcheia · 1/8 <kbd>2</kbd></span></div>
+        <div class="fig" data-dur="4"><span class="sym">𝅘𝅥𝅯</span><span class="lbl">Semicolcheia · 1/16 <kbd>3</kbd></span></div>
+        <div class="fig" data-dur="2"><span class="sym">𝅘𝅥𝅰</span><span class="lbl">Fusa · 1/32 <kbd>6</kbd></span></div>
+        <div class="fig" data-dur="1"><span class="sym">𝅘𝅥𝅱</span><span class="lbl">Semifusa · 1/64 <kbd>7</kbd></span></div>
         <div class="sep"></div>
         <div class="fig toggle" id="dotBtn"><span class="sym">·</span><span class="lbl">Pontuado ×1,5</span></div>
         <div class="sep"></div>
@@ -150,11 +153,29 @@
               <button class="fbtn" data-lh="3">3</button>
               <button class="fbtn" data-lh="4">4</button>
             </div>
-            <div class="fc-row"><label>Mão direita</label>
-              <button class="fbtn" data-rh="P">P</button>
-              <button class="fbtn" data-rh="I">I</button>
-              <button class="fbtn" data-rh="M">M</button>
-              <button class="fbtn" data-rh="A">A</button>
+            <div class="fc-row"><label>Articulação ME</label>
+              <button class="fbtn art" data-art="slide" title="Slide">/</button>
+              <button class="fbtn art" data-art="ligado" title="Hammer-on / Pull-off (ligado)">L</button>
+              <button class="fbtn art" data-art="vibrato" title="Vibrato">~</button>
+              <button class="fbtn art" data-art="bend" title="Bend">b</button>
+            </div>
+            <div class="fc-row"><label>MD · Dedos</label>
+              <button class="fbtn" data-rh="P" title="Polegar">P</button>
+              <button class="fbtn" data-rh="I" title="Indicador">I</button>
+              <button class="fbtn" data-rh="M" title="Médio">M</button>
+              <button class="fbtn" data-rh="A" title="Anelar">A</button>
+            </div>
+            <div class="fc-row"><label>MD · Palheta</label>
+              <button class="fbtn" data-rh="↓" title="Palhetada para baixo">↓</button>
+              <button class="fbtn" data-rh="↑" title="Palhetada para cima">↑</button>
+            </div>
+            <div class="fc-row"><label>MD · Ataque</label>
+              <button class="fbtn" data-rh="S" title="Slap">S</button>
+              <button class="fbtn" data-rh="Pop" title="Pop / Pluck">P</button>
+              <button class="fbtn wide" data-rh="PM" title="Palm muting">PM</button>
+            </div>
+            <div class="fc-row"><label>Nota</label>
+              <button class="fbtn" id="ghostBtn" title="Ghost note — abafada, timbre percussivo (X)">X</button>
             </div>
           </div>
           <div class="fc-row">

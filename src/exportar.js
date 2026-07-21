@@ -7,7 +7,7 @@
    arquivo PDF montado à mão. */
 
 import { $ } from './dom.js';
-import { STRINGS, MARK_SINGLE, MARK_DOUBLE, noteName } from './modelo.js';
+import { STRINGS, MARK_SINGLE, MARK_DOUBLE, noteName, rhSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
 import { gerarTabDados } from './tablatura.js';
 
@@ -117,7 +117,7 @@ function desenharDiagrama() {
 
   /* notas usadas: mapa "corda:casa" -> { lh } */
   const usados = new Map();
-  estado.events.forEach(e => { if (!e.rest) usados.set(e.string + ':' + e.fret, { lh: e.lh }); });
+  estado.events.forEach(e => { if (!e.rest) usados.set(e.string + ':' + e.fret, { lh: e.lh, rh: e.rh, art: e.art, ghost: e.ghost }); });
 
   /* ---- Cabeçalho ---- */
   ctx.fillStyle = COR.painel;
@@ -223,20 +223,28 @@ function desenharDiagrama() {
       if (!info) return;
       const x = c.x + c.w / 2;
       const r = Math.min(c.w, ROW_H) / 2 - 7;
-      ctx.save();
-      ctx.shadowColor = 'rgba(57,255,20,.9)'; ctx.shadowBlur = 16;
-      ctx.fillStyle = COR.neon;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = COR.dark;
-      ctx.font = '800 12px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(noteName(si, c.f), x, y + 0.5);
-      if (info.lh) {   /* dedo sugerido, no canto da célula */
-        ctx.fillStyle = COR.amber;
-        ctx.font = '800 10px Inter, sans-serif';
-        ctx.fillText(info.lh, x + r + 6, boardY0 + i * ROW_H + 9);
+      if (info.ghost) {   /* ghost note: anel tracejado com X */
+        ctx.strokeStyle = '#c2c2ca'; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#dcdce2'; ctx.font = '800 13px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('X', x, y + 0.5);
+      } else {
+        ctx.save();
+        ctx.shadowColor = 'rgba(57,255,20,.9)'; ctx.shadowBlur = 16;
+        ctx.fillStyle = COR.neon;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = COR.dark; ctx.font = '800 12px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(noteName(si, c.f), x, y + 0.5);
       }
+      if (info.lh) {   /* dedo sugerido, canto sup. direito */
+        ctx.fillStyle = COR.amber; ctx.font = '800 10px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(info.lh, x + r + 6, boardY0 + i * ROW_H + 10);
+      }
+      const as = artSimbolo(info.art);   /* articulação, canto sup. esquerdo */
+      if (as) { ctx.fillStyle = COR.amber; ctx.font = '800 11px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(as, c.x + 5, boardY0 + i * ROW_H + 11); }
+      const rs = rhSimbolo(info.rh);     /* técnica mão direita, base da célula */
+      if (rs) { ctx.fillStyle = '#cfcfd6'; ctx.font = '800 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(rs, x, boardY0 + (i + 1) * ROW_H - 7); }
     });
   });
 

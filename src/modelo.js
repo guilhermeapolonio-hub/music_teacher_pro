@@ -1,13 +1,16 @@
 /* ================= Modelo =================
-   Coração do app. Resolução: 4 ticks por tempo (semicolcheia).
-   Evento = { string, fret, start, dur, rest, lh, rh } — tempos em ticks.
-   lh = dedo mão esquerda ('0'-'4'), rh = mão direita ('P','I','M','A').
+   Coração do app. Resolução: 16 ticks por tempo (semifusa = 1 tick),
+   para representar todas as figuras até 1/64 com valores inteiros.
+   Evento = { string, fret, start, dur, rest, lh, rh, art, ghost }
+   (tempos em ticks). lh = dedo mão esquerda ('0'-'4'); rh = mão direita
+   (dedo I/M/A/P, palhetada ↓/↑, ou ataque S/Pop/PM); art = articulação
+   ('slide'|'ligado'|'vibrato'|'bend'); ghost = nota abafada (X).
 
    Número de cordas e afinação NÃO são hardcoded na lógica: tudo deriva
    de STRINGS, para preparar 5 cordas e outros instrumentos no futuro. */
 
-/* Ticks por tempo (semicolcheia = 1 tick). */
-export const TPB = 4;
+/* Ticks por tempo (semifusa = 1 tick; semínima = TPB). */
+export const TPB = 16;
 
 /* Afinação padrão do baixo (MIDI). Ordem: da mais aguda para a mais grave. */
 export const STRINGS = [
@@ -19,8 +22,8 @@ export const STRINGS = [
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-/* Pixels por tick na linha do tempo. */
-export const PX_PER_TICK = 22;
+/* Pixels por tick na linha do tempo (semicolcheia ≈ 24px, como antes). */
+export const PX_PER_TICK = 6;
 
 /* Braço com 21 casas. */
 export const MAX_FRET = 21;
@@ -55,3 +58,37 @@ export const noteName = (s, f) => NOTE_NAMES[(STRINGS[s].open + f) % 12];
 
 /* Frequência (Hz) de uma corda/casa. */
 export const freqOf = (s, f) => 440 * Math.pow(2, (STRINGS[s].open + f - 69) / 12);
+
+/* ---- Figuras rítmicas (duração em ticks, com TPB=16) ---- */
+export const FIGURAS = [
+  { dur: 64, nome: 'Semibreve',     frac: '1',    sym: '𝅝' },
+  { dur: 32, nome: 'Mínima',        frac: '1/2',  sym: '𝅗𝅥' },
+  { dur: 16, nome: 'Semínima',      frac: '1/4',  sym: '♩' },
+  { dur: 8,  nome: 'Colcheia',      frac: '1/8',  sym: '♪' },
+  { dur: 4,  nome: 'Semicolcheia',  frac: '1/16', sym: '𝅘𝅥𝅯' },
+  { dur: 2,  nome: 'Fusa',          frac: '1/32', sym: '𝅘𝅥𝅰' },
+  { dur: 1,  nome: 'Semifusa',      frac: '1/64', sym: '𝅘𝅥𝅱' }
+];
+
+/* ---- Mão direita: dedos, palhetadas e técnicas de ataque ----
+   valor guardado no evento -> [rótulo no botão, título] */
+export const RH_GRUPOS = [
+  { grupo: 'Dedos',   ops: [['P', 'P', 'Polegar'], ['I', 'I', 'Indicador'], ['M', 'M', 'Médio'], ['A', 'A', 'Anelar']] },
+  { grupo: 'Palheta', ops: [['↓', '↓', 'Palhetada p/ baixo'], ['↑', '↑', 'Palhetada p/ cima']] },
+  { grupo: 'Ataque',  ops: [['S', 'S', 'Slap'], ['Pop', 'P', 'Pop/Pluck'], ['PM', 'PM', 'Palm muting']] }
+];
+
+/* Símbolo exibido de um valor de mão direita (Pop mostra 'P'). */
+export const rhSimbolo = v => (v === 'Pop' ? 'P' : (v || ''));
+
+/* ---- Articulações da mão esquerda ---- */
+export const ART_OPCOES = [
+  ['slide',   'Slide',   '/'],
+  ['ligado',  'Ligado',  'L'],   /* hammer-on / pull-off */
+  ['vibrato', 'Vibrato', '~'],
+  ['bend',    'Bend',    'b']
+];
+const ART_SIMB = { slide: '/', ligado: 'L', vibrato: '~', bend: 'b' };
+
+/* Símbolo de tab/braço de uma articulação. */
+export const artSimbolo = v => ART_SIMB[v] || '';
