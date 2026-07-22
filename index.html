@@ -43,19 +43,32 @@
       </div>
     </header>
 
-    <section class="panel top-actions">
-      <div class="acoes-esq">
-        <span class="seg-lbl">Escalas e arpejos</span>
-        <select id="scaleRoot" title="Tonalidade / tônica"></select>
-        <select id="scaleType" title="Escala ou arpejo"></select>
-        <button class="btn" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
-      </div>
-      <div class="status-cards" id="statusCards" title="Gestor de estudos — em breve">
-        <div class="status-card" title="Consistência — dias consecutivos de prática"><span class="sc-icone">📅</span><div class="sc-info"><b>—</b><small>Consistência</small></div></div>
-        <div class="status-card" title="Tempo de treino — prática diária"><span class="sc-icone">⏱</span><div class="sc-info"><b>—</b><small>Tempo de treino</small></div></div>
-        <div class="status-card sc-progresso" title="Meta de estudos — conclusão (%)"><div class="sc-info"><div class="sc-barra"><span style="width:0%"></span></div><small>Meta de estudos</small></div></div>
-      </div>
-    </section>
+    <div class="top-grid">
+      <section class="panel top-escalas">
+        <div class="panel-title"><b>Escalas e arpejos</b><span>montagem automática do exercício</span></div>
+        <div class="acoes-esq">
+          <select id="scaleRoot" title="Tonalidade / tônica"></select>
+          <select id="scaleType" title="Escala ou arpejo"></select>
+          <button class="btn" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
+        </div>
+      </section>
+
+      <section class="panel top-gestor">
+        <div class="panel-title"><b>Gestor de estudos</b><span>constância e progresso da sua prática</span></div>
+        <div class="status-cards" id="statusCards">
+          <div class="status-card" title="Consistência — dias consecutivos de prática"><span class="sc-icone">📅</span><div class="sc-info"><b id="consistenciaVal">—</b><small>Consistência</small></div></div>
+          <div class="status-card" title="Tempo de treino — prática ativa hoje / meta diária"><span class="sc-icone">⏱</span><div class="sc-info"><b id="tempoTreinoVal">—</b><small>Tempo de treino</small></div></div>
+          <div class="status-card sc-progresso" title="Seu progresso — meta do dia (tempo de prática + exercícios concluídos)">
+            <svg class="sc-anel" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="Seu progresso">
+              <circle class="sc-anel-fundo" cx="22" cy="22" r="18"/>
+              <circle class="sc-anel-prog" id="anelProg" cx="22" cy="22" r="18"/>
+              <text class="sc-anel-txt" id="anelPct" x="22" y="26" text-anchor="middle">0%</text>
+            </svg>
+            <div class="sc-info"><b id="progressoMsg" class="sc-msg">Hora de aquecer!</b><small>Seu progresso</small></div>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <section class="panel">
       <div class="panel-title"><b>Braço do instrumento</b><span>clique escreve a nota · Shift+clique empilha na mesma batida (acorde) · casa 0 = corda solta</span></div>

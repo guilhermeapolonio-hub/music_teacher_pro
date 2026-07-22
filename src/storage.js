@@ -27,3 +27,22 @@ export function salvarBiblioteca(lib) {
     localStorage.setItem(CHAVE_BIBLIOTECA, JSON.stringify(lib));
   } catch (e) { /* silencioso: mantém apenas em memória */ }
 }
+
+/* ---- Valores avulsos (gestor de estudos etc.) ----
+   Mesmo contrato: localStorage com fallback em memória. */
+let memValores = {};
+
+/* Lê um valor persistido (JSON), com padrão. */
+export function lerValor(chave, padrao) {
+  try {
+    const v = localStorage.getItem(chave);
+    if (v !== null) return JSON.parse(v);
+  } catch (e) { /* cai no fallback */ }
+  return chave in memValores ? memValores[chave] : padrao;
+}
+
+/* Grava um valor persistido (JSON). */
+export function gravarValor(chave, valor) {
+  memValores[chave] = valor;
+  try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
+}

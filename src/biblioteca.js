@@ -9,6 +9,7 @@ import { carregarBiblioteca, salvarBiblioteca } from './storage.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
+import { aoConcluirExercicio, atualizarPainelEstudos } from './gestorEstudos.js';
 
 /* Salva o exercício atual (nome opcional; gera um por data/hora). */
 export function saveExercise() {
@@ -110,12 +111,24 @@ export function renderLib() {
   list.appendChild(head);
   visiveis.forEach(ex => {
     const d = document.createElement('div');
-    d.className = 'bib-row';
+    d.className = 'bib-row' + (ex.concluido ? ' concluido' : '');
     const b = document.createElement('b'); b.textContent = ex.name; b.title = ex.name;
     const nv = document.createElement('span'); nv.className = 'bib-nivel'; nv.textContent = ex.nivel || '—';
     const bpm = document.createElement('span'); bpm.className = 'bib-bpm'; bpm.textContent = ex.bpm;
     const sig = document.createElement('span'); sig.className = 'bib-sig'; sig.textContent = (ex.sig || 4) + '/4';
     const acoes = document.createElement('span'); acoes.className = 'bib-acoes';
+    /* concluído: lição finalizada — conta bônus no anel de progresso */
+    const conc = document.createElement('input');
+    conc.type = 'checkbox'; conc.className = 'bib-conc'; conc.checked = !!ex.concluido;
+    conc.title = 'Marcar como concluído';
+    conc.addEventListener('change', () => {
+      const lib2 = carregarBiblioteca();
+      const alvo = lib2.find(x => x.id === ex.id);
+      if (alvo) { alvo.concluido = conc.checked; salvarBiblioteca(lib2); }
+      d.classList.toggle('concluido', conc.checked);
+      if (conc.checked) aoConcluirExercicio();      /* registra prática + bônus */
+      else atualizarPainelEstudos();                /* só reflete a remoção do bônus */
+    });
     const open = document.createElement('button'); open.className = 'btn fc-mini'; open.textContent = '▶ Carregar';
     open.title = 'Carregar o exercício no editor';
     open.addEventListener('click', () => loadExercise(ex.id));
@@ -123,7 +136,7 @@ export function renderLib() {
     renom.addEventListener('click', () => iniciarRename(d, ex, b));
     const del = document.createElement('button'); del.className = 'btn fc-mini ghost'; del.textContent = '✕'; del.title = 'Excluir';
     del.addEventListener('click', () => deleteExercise(ex.id));
-    acoes.append(open, renom, del);
+    acoes.append(conc, open, renom, del);
     d.append(b, nv, bpm, sig, acoes);
     list.appendChild(d);
   });

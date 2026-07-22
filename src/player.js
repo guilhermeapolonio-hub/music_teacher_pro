@@ -10,6 +10,7 @@ import { audio, playTone, playClick } from './audio.js';
 import { totalTicks } from './linhaDoTempo.js';
 import { resetCellVisuals, atualizarBracoPlayback } from './braco.js';
 import { highlightFingers, updateFingerUI } from './digitacao.js';
+import { iniciarSessaoPratica, pausarSessaoPratica } from './gestorEstudos.js';
 
 /* Segundos por tick, lidos ao vivo do BPM. */
 export const secPerTick = () => 60 / parseInt($('bpm').value) / TPB;
@@ -29,6 +30,7 @@ export function startPlayback(onlyMetro) {
   estado.scheduledUpTo = 0;
   estado.schedTimer = setInterval(schedule, 25);
   estado.rafId = requestAnimationFrame(animate);
+  iniciarSessaoPratica();   /* gestor de estudos: áudio ativo conta como prática */
 }
 
 /* Para a reprodução e limpa os destaques. */
@@ -44,6 +46,7 @@ export function stopPlayback() {
   resetCellVisuals();
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
   updateFingerUI();
+  pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado */
 }
 
 /* Agenda cliques e notas dentro do horizonte de lookahead. */

@@ -14,9 +14,11 @@ import { populateLibSelects } from './escalas.js';
 import { renderLib } from './biblioteca.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { inicializarControles } from './controles.js';
+import { inicializarGestorEstudos } from './gestorEstudos.js';
 
 buildFretboard();
 populateLibSelects();
 renderLib();
 renderTimeline();
 inicializarControles();
+inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
