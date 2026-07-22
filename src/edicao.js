@@ -7,6 +7,7 @@ import { estado, curDur } from './estado.js';
 import { STRINGS, FIGURAS } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline } from './linhaDoTempo.js';
+import { flashNota } from './braco.js';
 
 /* Guarda um ponto de desfazer e invalida a âncora de acorde. */
 export function snapshot() {
@@ -43,12 +44,14 @@ export function placeNote(s, f, cellEl, chord) {
   snapshot();
   const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
   const start = stack ? estado.lastNoteStart : estado.cursor;
-  estado.events.push({ string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '', art: '', ghost: false });
+  const novo = { string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '', art: '', ghost: false };
+  estado.events.push(novo);
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += curDur(); }
   else estado.lastNoteStart = start;
   cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
   previewSound(s, f);
   renderTimeline();
+  flashNota(novo);   /* disco acende agora e faz fade após ~1,5s de inatividade */
 }
 
 /* Insere uma pausa (silêncio explícito) no cursor. */

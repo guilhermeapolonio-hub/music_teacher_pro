@@ -74,8 +74,8 @@ export function playClick(when, accent) {
   o.start(when); o.stop(when + 0.06);
 }
 
-/* Prévia curta ao escrever uma nota no braço. */
-export function previewSound(s, f) {
+/* Prévia curta ao escrever/selecionar uma nota (ghost soa percussivo). */
+export function previewSound(s, f, ghost) {
   const ac = audio();
-  playTone(s, f, ac.currentTime, 0.35);
+  playTone(s, f, ac.currentTime, 0.35, ghost);
 }

@@ -8,7 +8,8 @@ import { STRINGS, noteName, TPB, PX_PER_TICK, rhSimbolo, artSimbolo } from './mo
 import { estado, stringOrder } from './estado.js';
 import { normalize, updateFigHint, syncFromSelection } from './edicao.js';
 import { updateFingerUI } from './digitacao.js';
-import { marcarNotasEstaticas } from './braco.js';
+import { atualizarBracoEdicao } from './braco.js';
+import { previewSound } from './audio.js';
 
 const LANE_H = 32, TL_TOP = 40;
 
@@ -90,12 +91,14 @@ export function renderTimeline() {
       estado.selectedEv = (estado.selectedEv === i) ? null : i;
       syncFromSelection();
       renderTimeline();
+      /* selecionar uma nota acende o disco no braço e toca a referência */
+      if (estado.selectedEv === i && !e.rest && !estado.playing) previewSound(e.string, e.fret, e.ghost);
     });
     grid.appendChild(d);
   });
   $('cursorLine').style.left = (estado.cursor * PX_PER_TICK) + 'px';
   $('tlInfo').textContent = (T / barTicks) + (T / barTicks === 1 ? ' compasso' : ' compassos') + ' · ' + estado.events.filter(e => !e.rest).length + ' notas';
-  marcarNotasEstaticas();   /* leitura estática: notas do exercício visíveis no braço */
+  atualizarBracoEdicao();   /* braço limpo; só a nota selecionada acende (a timeline é o mapa) */
   updateFigHint();
   updateFingerUI();
 }

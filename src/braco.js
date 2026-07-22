@@ -5,7 +5,7 @@
    parâmetros invertidos, NUNCA por scaleX(-1) (espelharia os textos). */
 
 import { $ } from './dom.js';
-import { STRINGS, noteName, intervaloDe, MARK_SINGLE, MARK_DOUBLE, rhSimbolo, artSimbolo } from './modelo.js';
+import { STRINGS, TPB, noteName, intervaloDe, MARK_SINGLE, MARK_DOUBLE, rhSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
 import { placeNote } from './edicao.js';
 
@@ -66,7 +66,7 @@ export function buildFretboard() {
   const ov = document.createElementNS(SVGNS, 'svg');
   ov.setAttribute('class', 'lig-overlay'); ov.id = 'ligOverlay';
   fb.appendChild(ov);
-  marcarNotasEstaticas();   /* mostra as notas do exercício após reconstruir o braço */
+  atualizarBracoEdicao();   /* braço limpo; só a nota selecionada aparece, se houver */
 }
 
 /* Célula do braço para uma corda/casa. */
@@ -86,43 +86,101 @@ function textoDisco(e) {
 /* Troca o modo de rótulo dos discos e re-renderiza (sem resetar a música). */
 export function setLabelMode(modo) {
   estado.labelMode = modo;
-  marcarNotasEstaticas();
+  atualizarBracoEdicao();
 }
 
-/* Reseta o visual de playback: destaque, opacidade e transform dos discos
-   e o neon dos arcos de ligado. As marcações estáticas (.marcada) ficam. */
-export function resetCellVisuals() {
-  document.querySelectorAll('.cell.playing').forEach(c => c.classList.remove('playing'));
-  document.querySelectorAll('.cell .dot').forEach(d => { d.style.opacity = ''; d.style.transform = ''; });
-  document.querySelectorAll('.lig-arc.on').forEach(a => a.classList.remove('on'));
+/* ---- Braço limpo (edição): foco transitório de uma nota ---- */
+let focoKey = null;     /* 's:f' do disco em foco na edição, ou null */
+let focoTimers = [];    /* timers de fade pendentes */
+
+function cancelarTimersFoco() { focoTimers.forEach(clearTimeout); focoTimers = []; }
+
+const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); };
+
+/* Devolve UMA célula ao estado neutro. */
+function limparCelula(c) {
+  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', ...ART_CLASSES);
+  const d = c.querySelector('.dot');
+  d.style.opacity = ''; d.style.transform = '';
+  d.textContent = noteName(+c.dataset.s, +c.dataset.f);
+  c.querySelector('.rhb').textContent = '';
+  const ab = c.querySelector('.artb'); if (ab) ab.textContent = '';
 }
 
-/* Leitura estática: mostra permanentemente no braço todas as notas do
-   exercício (rótulo escolhido, técnica de mão direita, articulação e
-   ghost), para estudo com o player parado. É a camada de base sobre a
-   qual o playback aplica o destaque neon e a opacidade. */
-export function marcarNotasEstaticas() {
-  /* limpa marcações antigas, devolvendo as células ao estado neutro */
-  document.querySelectorAll('.cell.marcada').forEach(c => {
-    c.classList.remove('marcada', 'ghost', ...ART_CLASSES);
-    c.querySelector('.dot').textContent = noteName(+c.dataset.s, +c.dataset.f);
-    c.querySelector('.rhb').textContent = '';
-    const ab = c.querySelector('.artb'); if (ab) ab.textContent = '';
-  });
-  /* uma marcação por posição (última nota que a usa) */
-  const mapa = new Map();
-  estado.events.forEach(e => { if (!e.rest) mapa.set(e.string + ':' + e.fret, e); });
-  mapa.forEach(e => {
-    const cell = cellOf(e.string, e.fret);
-    if (!cell) return;   /* fora da região visível do braço */
-    cell.classList.add('marcada');
-    if (e.ghost) cell.classList.add('ghost');
-    if (e.art) cell.classList.add('art-' + e.art);   /* dispara a micro-animação (vibrato/bend/slide) */
-    cell.querySelector('.dot').textContent = textoDisco(e);
-    cell.querySelector('.rhb').textContent = rhSimbolo(e.rh);
-    const ab = cell.querySelector('.artb'); if (ab) ab.textContent = artSimbolo(e.art);
-  });
+/* Braço completamente limpo (nenhum disco visível). */
+function limparCelulas() {
+  document.querySelectorAll('.cell.marcada,.cell.playing,.cell.foco').forEach(limparCelula);
+  focoKey = null;
+}
+
+/* Preenche a célula de uma nota (rótulo, técnica, articulação, ghost). */
+function preencherCelula(cell, e) {
+  cell.classList.add('marcada');
+  cell.classList.toggle('ghost', !!e.ghost);
+  ART_CLASSES.forEach(cl => cell.classList.toggle(cl, cl === 'art-' + e.art));
+  cell.querySelector('.dot').textContent = textoDisco(e);
+  cell.querySelector('.rhb').textContent = rhSimbolo(e.rh);
+  const ab = cell.querySelector('.artb'); if (ab) ab.textContent = artSimbolo(e.art);
+}
+
+/* Em playback "de verdade" (com exercício) a edição não mexe no braço;
+   no metrônomo solto o braço continua em modo edição. */
+const emPlaybackVisual = () => estado.playing && !estado.metroOnly;
+
+/* Edição (player parado): o braço fica COMPLETAMENTE limpo — a linha do
+   tempo é o mapa completo. Só a nota selecionada acende (neon) e, ao
+   desmarcar, faz fade-out suave. Chamado a cada renderTimeline. */
+export function atualizarBracoEdicao() {
   atualizarLigados();
+  if (emPlaybackVisual()) return;   /* o frame do playback cuida do braço */
+  cancelarTimersFoco();
+  const sel = estado.selectedEv !== null ? estado.events[estado.selectedEv] : null;
+  const alvo = sel && !sel.rest ? sel : null;
+  if (!alvo && focoKey) {           /* desmarcou: fade-out suave, depois limpa */
+    const c = document.querySelector('.cell.foco');
+    if (c) {
+      c.classList.add('saindo');
+      focoKey = null;
+      focoTimers.push(setTimeout(limparCelulas, 500));
+      return;
+    }
+  }
+  limparCelulas();
+  if (alvo) {
+    const cell = cellOf(alvo.string, alvo.fret);
+    if (cell) {
+      preencherCelula(cell, alvo);
+      cell.classList.add('foco');
+      focoKey = alvo.string + ':' + alvo.fret;
+    }
+  }
+}
+
+/* Nota recém-escrita no braço: acende agora e, após ~1,5s de inatividade,
+   faz fade-out e o braço volta a ficar limpo. */
+export function flashNota(e) {
+  if (emPlaybackVisual()) return;
+  cancelarTimersFoco();
+  limparCelulas();
+  const cell = cellOf(e.string, e.fret);
+  if (!cell) return;
+  preencherCelula(cell, e);
+  cell.classList.add('foco');
+  focoKey = e.string + ':' + e.fret;
+  focoTimers.push(setTimeout(() => {
+    cell.classList.add('saindo');
+    focoTimers.push(setTimeout(() => { limparCelulas(); atualizarBracoEdicao(); }, 500));
+  }, 1500));
+}
+
+/* Stop/reset do playback: limpa TODOS os discos imediatamente e restaura
+   o modo de edição (a nota selecionada, se houver, volta a aparecer). */
+export function resetCellVisuals() {
+  cancelarTimersFoco();
+  limparCelulas();
+  document.querySelectorAll('.lig-arc.on').forEach(a => a.classList.remove('on'));
+  const ov = $('ligOverlay'); if (ov) ov.classList.remove('ativo');
+  atualizarBracoEdicao();
 }
 
 /* ================= Arcos de ligado (overlay SVG) ================= */
@@ -157,17 +215,7 @@ export function atualizarLigados() {
   }
 }
 
-/* ================= Playback: opacidade, neon, slide, ligados ================= */
-
-/* Opacidade de antecipação de uma nota que ainda não está tocando:
-   janela = compasso atual + próximo (progressiva ~0.25→0.6);
-   já executada ou distante = discreta (~0.13). */
-function opacidadeAntecipacao(start, lt, barTicks, janelaFim) {
-  const dist = start - lt;
-  if (dist <= 0 || start >= janelaFim) return '0.13';
-  const t = Math.min(1, dist / (2 * barTicks));   /* 0 (perto) .. 1 (longe) */
-  return (0.6 - t * 0.35).toFixed(3);             /* 0.6 .. 0.25 */
-}
+/* ================= Playback: janela rítmica dinâmica ================= */
 
 /* Desliza o disco da nota em execução da casa de origem à casa de destino
    (próxima nota na mesma corda), na duração exata da nota. */
@@ -182,30 +230,66 @@ function aplicarSlide(e, lt, cell, dot) {
   dot.style.transform = `translateX(${(prog * dx).toFixed(1)}px)`;
 }
 
-/* Atualiza o braço a cada frame do playback: nota atual em neon a 100%;
-   próximas com opacidade progressiva (compasso atual + próximo); distantes
-   ou já executadas discretas; aplica slide e acende arcos de ligado.
-   Devolve a última nota ativa para o player sincronizar timeline e dedos. */
+/* Janela adaptativa: quantas notas futuras mostrar, conforme a densidade
+   rítmica vindoura (mediana das durações das próximas notas).
+   Figuras longas (colcheia p/ cima) → 4 · rápidas (≤ semicolcheia) → 6. */
+function tamanhoJanela(futuras) {
+  const durs = futuras.slice(0, 4).map(e => e.dur).sort((a, b) => a - b);
+  if (!durs.length) return 4;
+  const mediana = durs[Math.floor((durs.length - 1) / 2)];
+  return mediana <= TPB / 4 ? 6 : 4;   /* TPB/4 = semicolcheia */
+}
+
+/* Atualiza o braço a cada frame do playback (janela rítmica dinâmica):
+   - notas já executadas somem do braço IMEDIATAMENTE (sem rastro);
+   - apenas as próximas N notas aparecem (N adaptativo), num gradiente de
+     opacidade que cresce conforme a execução se aproxima;
+   - a nota do momento acende em neon a 100% (com slide, se marcado);
+   - todo o resto do exercício fica oculto (braço despoluído).
+   Devolve a nota ativa para o player sincronizar timeline e dedos. */
 export function atualizarBracoPlayback(lt, barTicks) {
-  const janelaFim = Math.floor(lt / barTicks) * barTicks + 2 * barTicks;
-  const info = estado.events.filter(e => !e.rest)
-    .map(e => ({ e, playing: lt >= e.start && lt < e.start + e.dur, dist: e.start - lt }));
-  /* aplica dos mais distantes p/ os mais próximos; a nota tocando por último (prevalece na célula) */
-  info.sort((a, b) => (a.playing - b.playing) || (Math.abs(b.dist) - Math.abs(a.dist)));
-  document.querySelectorAll('.cell.playing').forEach(c => c.classList.remove('playing'));
+  const ov = $('ligOverlay');
+  if (ov && !ov.classList.contains('ativo')) ov.classList.add('ativo');
+  if (focoKey || focoTimers.length) { cancelarTimersFoco(); limparCelulas(); }   /* sai do modo edição */
+
+  const notas = estado.events.filter(e => !e.rest);
+  const futuras = notas.filter(e => e.start > lt).sort((a, b) => a.start - b.start);
+  const N = tamanhoJanela(futuras);
+
+  /* melhor candidato por célula: tocando (2) > janela (1) > oculto (0) */
+  const porCelula = new Map();
+  const put = (k, cand) => {
+    const cur = porCelula.get(k);
+    if (!cur || cand.rank > cur.rank) porCelula.set(k, cand);
+  };
   let ativa = null;
-  info.forEach(({ e, playing }) => {
-    const cell = cellOf(e.string, e.fret);
+  notas.forEach(e => {
+    const k = e.string + ':' + e.fret;
+    if (lt >= e.start && lt < e.start + e.dur) { ativa = e; put(k, { rank: 2, e, op: '' }); }
+    else put(k, { rank: 0, e, op: '' });
+  });
+  futuras.slice(0, N).forEach((e, idx) => {
+    const op = (0.68 - idx * (0.5 / Math.max(1, N - 1))).toFixed(3);   /* 0.68 (próxima) → 0.18 */
+    put(e.string + ':' + e.fret, { rank: 1, e, op });
+  });
+
+  porCelula.forEach((cand, k) => {
+    const cell = cellPorChave(k);
     if (!cell) return;
     const dot = cell.querySelector('.dot');
-    if (playing) {
-      ativa = e;
+    if (cand.rank === 0) {          /* executada ou fora da janela: some */
+      if (cell.classList.contains('marcada') || cell.classList.contains('playing')) limparCelula(cell);
+      return;
+    }
+    preencherCelula(cell, cand.e);
+    if (cand.rank === 2) {          /* tocando: neon a 100% */
       cell.classList.add('playing');
       dot.style.opacity = '';
-      if (e.art === 'slide') aplicarSlide(e, lt, cell, dot);
+      if (cand.e.art === 'slide') aplicarSlide(cand.e, lt, cell, dot);
       else dot.style.transform = '';
-    } else {
-      dot.style.opacity = opacidadeAntecipacao(e.start, lt, barTicks, janelaFim);
+    } else {                        /* janela: gradiente progressivo */
+      cell.classList.remove('playing');
+      dot.style.opacity = cand.op;
       dot.style.transform = '';
     }
   });

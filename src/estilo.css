@@ -54,8 +54,9 @@ input[type=range]{padding:0; height:6px;}
 .fret-wrap{overflow-x:auto; border-radius:12px;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 12px rgba(0,0,0,.3);}
 .fretboard{display:grid; grid-template-columns:44px repeat(13, minmax(56px,1fr)); gap:0; min-width:820px; position:relative;}
-/* overlay dos arcos de ligado (rola junto com o braço) */
-.lig-overlay{position:absolute; left:0; top:0; pointer-events:none; overflow:visible; z-index:4;}
+/* overlay dos arcos de ligado (rola junto com o braço; só no playback) */
+.lig-overlay{position:absolute; left:0; top:0; pointer-events:none; overflow:visible; z-index:4; display:none;}
+.lig-overlay.ativo{display:block;}
 .lig-arc{fill:none; stroke:#8a8a92; stroke-width:2; stroke-linecap:round; opacity:.7; transition:stroke .12s, opacity .12s, filter .12s;}
 .lig-arc.on{stroke:var(--neon); opacity:1; filter:drop-shadow(0 0 6px rgba(57,255,20,.8));}
 .fb-head{font-size:11px; color:var(--muted); text-align:center; padding:4px 0 8px; position:relative;}
@@ -86,8 +87,10 @@ input[type=range]{padding:0; height:6px;}
   box-shadow:0 1px 3px rgba(0,0,0,.5);}
 .cell.marcada.ghost .dot{background:transparent; color:var(--muted); border:1.5px dashed #6f6f77;
   box-shadow:none; transform:scale(.86);}
-.cell.playing .dot{opacity:1; transform:scale(1); background:var(--neon); color:#03210a;
+.cell.playing .dot, .cell.foco .dot{opacity:1; transform:scale(1); background:var(--neon); color:#03210a;
   box-shadow:0 0 20px 5px rgba(57,255,20,.8), 0 0 40px rgba(57,255,20,.45), inset 0 0 6px rgba(255,255,255,.55);}
+/* fade-out suave do foco de edição (desmarcar / inatividade) */
+.cell.foco.saindo .dot{opacity:0; transition:opacity .5s ease;}
 .cell.pulse{animation:placed .3s ease;}
 @keyframes placed{0%{background:var(--neon-dim);}100%{}}
 /* ---- Micro-animações das técnicas no disco da nota ---- */
