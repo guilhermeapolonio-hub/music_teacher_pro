@@ -179,6 +179,7 @@ export function resetCellVisuals() {
   cancelarTimersFoco();
   limparCelulas();
   document.querySelectorAll('.lig-arc.on').forEach(a => a.classList.remove('on'));
+  ligados.forEach(l => { if (l.len) l.el.style.strokeDashoffset = l.len; });   /* arcos esvaziados */
   const ov = $('ligOverlay'); if (ov) ov.classList.remove('ativo');
   atualizarBracoEdicao();
 }
@@ -210,7 +211,10 @@ export function atualizarLigados() {
       path.setAttribute('class', 'lig-arc');
       path.setAttribute('d', `M ${x1} ${y1} Q ${((x1 + x2) / 2).toFixed(1)} ${topo.toFixed(1)} ${x2} ${y2}`);
       ov.appendChild(path);
-      ligados.push({ el: path, ini: ns[i].start, fim: ns[i + 1].start });
+      /* preparado para o desenho progressivo: começa "vazio" (offset = comprimento) */
+      const len = path.getTotalLength();
+      if (len) { path.style.strokeDasharray = len; path.style.strokeDashoffset = len; }
+      ligados.push({ el: path, ini: ns[i].start, fim: ns[i + 1].start, len });
     }
   }
 }
@@ -293,6 +297,23 @@ export function atualizarBracoPlayback(lt, barTicks) {
       dot.style.transform = '';
     }
   });
-  ligados.forEach(l => l.el.classList.toggle('on', lt >= l.ini && lt < l.fim));
+  /* arcos de ligado: 100% ocultos fora do tempo de execução; durante a
+     nota de origem surgem em neon e se desenham progressivamente da
+     origem ao destino ("barra de energia"), via strokeDashoffset
+     sincronizado com o progresso do tempo (len → 0). */
+  ligados.forEach(l => {
+    const dentro = lt >= l.ini && lt < l.fim;
+    l.el.classList.toggle('on', dentro);
+    if (dentro) {
+      if (!l.len) {   /* fallback: comprimento medido com o overlay visível */
+        l.len = l.el.getTotalLength();
+        l.el.style.strokeDasharray = l.len;
+      }
+      const prog = (lt - l.ini) / (l.fim - l.ini);
+      l.el.style.strokeDashoffset = (l.len * (1 - prog)).toFixed(1);
+    } else if (l.len) {
+      l.el.style.strokeDashoffset = l.len;   /* esvazia (pronto p/ a próxima volta do loop) */
+    }
+  });
   return ativa;
 }
