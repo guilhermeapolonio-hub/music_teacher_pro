@@ -15,8 +15,8 @@ export const audio = () => ctx || (ctx = new (window.AudioContext || window.webk
    ghost=true: nota abafada, timbre percussivo (dead note). */
 export function playTone(s, f, when, durSec, ghost) {
   const ac = audio();
+  if (ghost) { playGhost(ac, when); return; }
   const fr = freqOf(s, f);
-  if (ghost) { playGhost(ac, fr, when); return; }
   const osc = ac.createOscillator(), osc2 = ac.createOscillator(), g = ac.createGain();
   osc.type = 'sawtooth'; osc.frequency.value = fr;
   osc2.type = 'sine'; osc2.frequency.value = fr;
@@ -30,29 +30,36 @@ export function playTone(s, f, when, durSec, ghost) {
   osc.stop(when + durSec + 0.1); osc2.stop(when + durSec + 0.1);
 }
 
-/* Ghost note: "chick" percussivo abafado — rajada curta de ruído filtrado
-   somada a um pulso muito curto na altura da corda, decaindo rápido. */
-function playGhost(ac, fr, when) {
-  const dur = 0.09;
-  /* ruído filtrado (o "abafado") */
-  const buf = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = ac.createBufferSource(); src.buffer = buf;
-  const bp = ac.createBiquadFilter(); bp.type = 'lowpass';
-  bp.frequency.value = Math.min(fr * 2.5, 500); bp.Q.value = 0.7;
-  const gn = ac.createGain();
-  gn.gain.setValueAtTime(0.3, when);
-  gn.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-  src.connect(bp); bp.connect(gn); gn.connect(ac.destination);
-  src.start(when); src.stop(when + dur);
-  /* thump curtíssimo na fundamental, bem abafado */
-  const osc = ac.createOscillator(), go = ac.createGain();
-  osc.type = 'triangle'; osc.frequency.value = fr;
-  go.gain.setValueAtTime(0.12, when);
-  go.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
-  osc.connect(go); go.connect(ac.destination);
-  osc.start(when); osc.stop(when + 0.06);
+/* Ghost note: clique/thump seco e percussivo, SEM afinação ressonante
+   (sem oscilador na altura da nota) — só ruído filtrado com decaimento
+   rápido: um corpo abafado (passa-baixa grave) + um clique de ataque
+   curtíssimo (passa-alta). */
+function playGhost(ac, when) {
+  const ruido = dur => {
+    const buf = ac.createBuffer(1, Math.max(1, Math.ceil(ac.sampleRate * dur)), ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf;
+    return src;
+  };
+  /* corpo: thump grave e seco */
+  const durCorpo = 0.055;
+  const corpo = ruido(durCorpo);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.Q.value = 0.6;
+  const gc = ac.createGain();
+  gc.gain.setValueAtTime(0.34, when);
+  gc.gain.exponentialRampToValueAtTime(0.0001, when + durCorpo);
+  corpo.connect(lp); lp.connect(gc); gc.connect(ac.destination);
+  corpo.start(when); corpo.stop(when + durCorpo);
+  /* clique: transiente curtíssimo de ataque */
+  const durClique = 0.02;
+  const clique = ruido(durClique);
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
+  const gk = ac.createGain();
+  gk.gain.setValueAtTime(0.12, when);
+  gk.gain.exponentialRampToValueAtTime(0.0001, when + durClique);
+  clique.connect(hp); hp.connect(gk); gk.connect(ac.destination);
+  clique.start(when); clique.stop(when + durClique);
 }
 
 /* Clique do metrônomo. 'accent' marca o primeiro tempo do compasso. */

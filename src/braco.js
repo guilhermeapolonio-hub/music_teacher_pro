@@ -66,6 +66,14 @@ export function buildFretboard() {
 /* Célula do braço para uma corda/casa. */
 export const cellOf = (s, f) => document.querySelector(`.cell[data-s="${s}"][data-f="${f}"]`);
 
+/* Classes de articulação usadas nas micro-animações do disco. */
+const ART_CLASSES = ['art-slide', 'art-ligado', 'art-vibrato', 'art-bend'];
+
+/* Conjuntos de células destacadas no frame anterior (diff do playback:
+   preserva as animações das notas que continuam ativas). */
+let cellsPlay = new Set(), cellsUp = new Set();
+const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); };
+
 /* Remove apenas os destaques de playback (tocando/antecipação); as
    marcações estáticas do exercício (.marcada) permanecem. */
 export function resetCellVisuals() {
@@ -73,6 +81,7 @@ export function resetCellVisuals() {
     c.classList.remove('playing', 'upcoming');
     c.style.removeProperty('--antec');
   });
+  cellsPlay.clear(); cellsUp.clear();
 }
 
 /* Leitura estática: mostra permanentemente no braço todas as notas do
@@ -82,7 +91,7 @@ export function resetCellVisuals() {
 export function marcarNotasEstaticas() {
   /* limpa marcações antigas, devolvendo as células ao estado neutro */
   document.querySelectorAll('.cell.marcada').forEach(c => {
-    c.classList.remove('marcada', 'ghost');
+    c.classList.remove('marcada', 'ghost', ...ART_CLASSES);
     c.querySelector('.dot').textContent = noteName(+c.dataset.s, +c.dataset.f);
     c.querySelector('.rhb').textContent = '';
     const ab = c.querySelector('.artb'); if (ab) ab.textContent = '';
@@ -95,6 +104,7 @@ export function marcarNotasEstaticas() {
     if (!cell) return;   /* fora da região visível do braço */
     cell.classList.add('marcada');
     if (e.ghost) cell.classList.add('ghost');
+    if (e.art) cell.classList.add('art-' + e.art);   /* dispara a micro-animação (vibrato/bend/slide) */
     cell.querySelector('.dot').textContent = e.ghost ? 'X' : (e.lh ? e.lh : noteName(e.string, e.fret));
     cell.querySelector('.rhb').textContent = rhSimbolo(e.rh);
     const ab = cell.querySelector('.artb'); if (ab) ab.textContent = artSimbolo(e.art);
@@ -105,30 +115,33 @@ export function marcarNotasEstaticas() {
    - nota(s) em execução no instante lt: destaque neon intenso (.playing);
    - próximas notas do compasso atual: anel translúcido e brilho suave
      (.upcoming), decaindo conforme ficam mais distantes.
+   Aplicado por diferença (só adiciona/remove o que mudou), para que a
+   animação de slide toque uma vez ao entrar, sem reiniciar a cada frame.
    Devolve a última nota ativa para o player sincronizar timeline e dedos. */
 export function destacarPlaybackBraco(lt, barTicks) {
-  resetCellVisuals();
   const fimCompasso = Math.floor(lt / barTicks) * barTicks + barTicks;
-
-  /* nota(s) em execução — pode haver simultâneas em cordas diferentes */
+  const novoPlay = new Set(), novoUp = new Map();
   let ativa = null;
   estado.events.forEach(e => {
     if (e.rest || lt < e.start || lt >= e.start + e.dur) return;
     ativa = e;
-    const cell = cellOf(e.string, e.fret);
-    if (cell) cell.classList.add('playing');
+    if (cellOf(e.string, e.fret)) novoPlay.add(e.string + ':' + e.fret);
   });
-
-  /* próximas notas do compasso atual, em ordem — as mais próximas brilham mais */
-  const proximas = estado.events
+  estado.events
     .filter(e => !e.rest && e.start > lt && e.start < fimCompasso)
-    .sort((a, b) => a.start - b.start);
-  proximas.forEach((e, idx) => {
-    const cell = cellOf(e.string, e.fret);
-    if (!cell || cell.classList.contains('playing')) return;
-    cell.classList.add('upcoming');
-    cell.style.setProperty('--antec', Math.max(0.3, 1 - idx * 0.22).toFixed(3));
-  });
-
+    .sort((a, b) => a.start - b.start)
+    .forEach((e, idx) => {
+      const k = e.string + ':' + e.fret;
+      if (novoPlay.has(k) || novoUp.has(k) || !cellOf(e.string, e.fret)) return;
+      novoUp.set(k, Math.max(0.3, 1 - idx * 0.22).toFixed(3));
+    });
+  /* remove os que saíram (mantém a classe dos que continuam) */
+  cellsPlay.forEach(k => { if (!novoPlay.has(k)) { const c = cellPorChave(k); if (c) c.classList.remove('playing'); } });
+  cellsUp.forEach(k => { if (!novoUp.has(k)) { const c = cellPorChave(k); if (c) { c.classList.remove('upcoming'); c.style.removeProperty('--antec'); } } });
+  /* adiciona/atualiza */
+  novoPlay.forEach(k => { const c = cellPorChave(k); if (c) c.classList.add('playing'); });
+  novoUp.forEach((antec, k) => { const c = cellPorChave(k); if (c) { c.classList.add('upcoming'); c.style.setProperty('--antec', antec); } });
+  cellsPlay = novoPlay;
+  cellsUp = new Set(novoUp.keys());
   return ativa;
 }

@@ -91,6 +91,16 @@ input[type=range]{padding:0; height:6px;}
   box-shadow:0 0 calc(5px + 12px*var(--antec,1)) rgba(57,255,20,calc(.12 + .22*var(--antec,1)));}
 .cell.pulse{animation:placed .3s ease;}
 @keyframes placed{0%{background:var(--neon-dim);}100%{}}
+/* ---- Micro-animações das técnicas no disco da nota ---- */
+/* Vibrato: micro-vibração horizontal sutil */
+@keyframes vibratoDisco{0%,100%{transform:scale(.9) translateX(-0.7px);}50%{transform:scale(.9) translateX(0.7px);}}
+.cell.marcada.art-vibrato .dot{animation:vibratoDisco .12s ease-in-out infinite;}
+/* Bend: disco deslocado para cima, com leve bobbing (corda tensionada) */
+@keyframes bendDisco{0%,100%{transform:scale(.9) translateY(-2px);}50%{transform:scale(.9) translateY(-4px);}}
+.cell.marcada.art-bend .dot{animation:bendDisco 1.2s ease-in-out infinite;}
+/* Slide: no playback, o disco desliza em direção à nota */
+@keyframes slideDisco{0%{transform:scale(1) translateX(-14px);opacity:.35;}100%{transform:scale(1) translateX(0);opacity:1;}}
+.cell.playing.art-slide .dot{animation:slideDisco .28s ease-out;}
 
 /* ---------- Figuras rítmicas ---------- */
 .figures{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
@@ -188,9 +198,13 @@ input[type=range]{padding:0; height:6px;}
 .fingering{display:flex; gap:28px; align-items:center; justify-content:center; flex-wrap:wrap;}
 .hand-box{text-align:center;}
 .hand-name{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-top:2px;}
-.finger{fill:#202024; stroke:#3a3a40; stroke-width:1.5; transition:all .12s;}
-.finger.on{fill:rgba(57,255,20,.22); stroke:var(--neon); filter:drop-shadow(0 0 6px rgba(57,255,20,.5));}
-.flabel{fill:#77777e; font-size:12px; font-weight:700; font-family:inherit;}
+.hand-svg{display:block; margin:0 auto; filter:drop-shadow(0 6px 12px rgba(0,0,0,.45));}
+.finger{stroke:#42434b; stroke-width:1.3; transition:fill .14s, stroke .14s, filter .14s;}
+.finger.on{fill:rgba(57,255,20,.30); stroke:var(--neon); stroke-width:1.8;
+  filter:drop-shadow(0 0 8px rgba(57,255,20,.7));}
+.nail{fill:rgba(233,233,240,.14); pointer-events:none;}
+.flabel{fill:#8a8a92; font-size:12px; font-weight:800; font-family:inherit; pointer-events:none;
+  text-shadow:0 1px 2px rgba(0,0,0,.6);}
 .flabel.on{fill:var(--neon);}
 .finger-controls{display:flex; flex-direction:column; gap:12px; min-width:300px;}
 #perNote{display:flex; flex-direction:column; gap:10px; transition:opacity .15s;}
