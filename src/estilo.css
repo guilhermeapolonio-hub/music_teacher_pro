@@ -53,7 +53,11 @@ input[type=range]{padding:0; height:6px;}
 /* ---------- Braço ---------- */
 .fret-wrap{overflow-x:auto; border-radius:12px;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 12px rgba(0,0,0,.3);}
-.fretboard{display:grid; grid-template-columns:44px repeat(13, minmax(56px,1fr)); gap:0; min-width:820px;}
+.fretboard{display:grid; grid-template-columns:44px repeat(13, minmax(56px,1fr)); gap:0; min-width:820px; position:relative;}
+/* overlay dos arcos de ligado (rola junto com o braço) */
+.lig-overlay{position:absolute; left:0; top:0; pointer-events:none; overflow:visible; z-index:4;}
+.lig-arc{fill:none; stroke:#8a8a92; stroke-width:2; stroke-linecap:round; opacity:.7; transition:stroke .12s, opacity .12s, filter .12s;}
+.lig-arc.on{stroke:var(--neon); opacity:1; filter:drop-shadow(0 0 6px rgba(57,255,20,.8));}
 .fb-head{font-size:11px; color:var(--muted); text-align:center; padding:4px 0 8px; position:relative;}
 .fb-head.marker::after{content:''; position:absolute; left:50%; transform:translateX(-50%);
   bottom:-2px; width:5px; height:5px; border-radius:50%; background:#4a4a50;}
@@ -84,11 +88,6 @@ input[type=range]{padding:0; height:6px;}
   box-shadow:none; transform:scale(.86);}
 .cell.playing .dot{opacity:1; transform:scale(1); background:var(--neon); color:#03210a;
   box-shadow:0 0 20px 5px rgba(57,255,20,.8), 0 0 40px rgba(57,255,20,.45), inset 0 0 6px rgba(255,255,255,.55);}
-/* antecipação: anel translúcido; --antec (1 → mais próxima) gradua brilho e opacidade */
-.cell.upcoming .dot{opacity:calc(.45 + .5*var(--antec,1)); transform:scale(.84);
-  background:rgba(57,255,20,calc(.05*var(--antec,1))); color:var(--neon);
-  border:2px solid rgba(57,255,20,calc(.28 + .45*var(--antec,1)));
-  box-shadow:0 0 calc(5px + 12px*var(--antec,1)) rgba(57,255,20,calc(.12 + .22*var(--antec,1)));}
 .cell.pulse{animation:placed .3s ease;}
 @keyframes placed{0%{background:var(--neon-dim);}100%{}}
 /* ---- Micro-animações das técnicas no disco da nota ---- */
@@ -98,9 +97,8 @@ input[type=range]{padding:0; height:6px;}
 /* Bend: disco deslocado para cima, com leve bobbing (corda tensionada) */
 @keyframes bendDisco{0%,100%{transform:scale(.9) translateY(-2px);}50%{transform:scale(.9) translateY(-4px);}}
 .cell.marcada.art-bend .dot{animation:bendDisco 1.2s ease-in-out infinite;}
-/* Slide: no playback, o disco desliza em direção à nota */
-@keyframes slideDisco{0%{transform:scale(1) translateX(-14px);opacity:.35;}100%{transform:scale(1) translateX(0);opacity:1;}}
-.cell.playing.art-slide .dot{animation:slideDisco .28s ease-out;}
+/* Slide: no playback o disco desliza em direção à casa de destino (via JS,
+   translateX proporcional ao tempo da nota — ver braco.js). */
 
 /* ---------- Figuras rítmicas ---------- */
 .figures{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}

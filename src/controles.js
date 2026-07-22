@@ -10,7 +10,7 @@ import {
   applyDurToSelected, insertRestAfterSelected
 } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
-import { buildFretboard } from './braco.js';
+import { buildFretboard, setLabelMode } from './braco.js';
 import { startPlayback, stopPlayback } from './player.js';
 import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale } from './escalas.js';
@@ -66,6 +66,12 @@ export function inicializarControles() {
     estado.fretLo = +b.dataset.lo; estado.fretHi = +b.dataset.hi;
     document.querySelectorAll('#regionSeg button').forEach(x => x.classList.toggle('on', x === b));
     buildFretboard();
+  }));
+
+  /* --- Rótulo dos discos (dedos / notas / intervalos) --- */
+  document.querySelectorAll('#labelSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#labelSeg button').forEach(x => x.classList.toggle('on', x === b));
+    setLabelMode(b.dataset.label);   /* reativo, sem resetar o estado da música */
   }));
 
   /* --- Exportação do diagrama (PNG / PDF) --- */

@@ -5,9 +5,11 @@
    parâmetros invertidos, NUNCA por scaleX(-1) (espelharia os textos). */
 
 import { $ } from './dom.js';
-import { STRINGS, noteName, MARK_SINGLE, MARK_DOUBLE, rhSimbolo, artSimbolo } from './modelo.js';
+import { STRINGS, noteName, intervaloDe, MARK_SINGLE, MARK_DOUBLE, rhSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
 import { placeNote } from './edicao.js';
+
+const SVGNS = 'http://www.w3.org/2000/svg';
 
 /* Monta o braço conforme visão e janela de casas ativas. */
 export function buildFretboard() {
@@ -60,6 +62,10 @@ export function buildFretboard() {
     if (estado.view === 'teacher') { cells.forEach(c => fb.appendChild(c)); fb.appendChild(lbl); }
     else { fb.appendChild(lbl); cells.forEach(c => fb.appendChild(c)); }
   });
+  /* overlay SVG (arcos de ligado) — rola junto com o braço */
+  const ov = document.createElementNS(SVGNS, 'svg');
+  ov.setAttribute('class', 'lig-overlay'); ov.id = 'ligOverlay';
+  fb.appendChild(ov);
   marcarNotasEstaticas();   /* mostra as notas do exercício após reconstruir o braço */
 }
 
@@ -69,25 +75,32 @@ export const cellOf = (s, f) => document.querySelector(`.cell[data-s="${s}"][dat
 /* Classes de articulação usadas nas micro-animações do disco. */
 const ART_CLASSES = ['art-slide', 'art-ligado', 'art-vibrato', 'art-bend'];
 
-/* Conjuntos de células destacadas no frame anterior (diff do playback:
-   preserva as animações das notas que continuam ativas). */
-let cellsPlay = new Set(), cellsUp = new Set();
-const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); };
+/* Texto exibido dentro do disco de uma nota, conforme o modo de rótulo. */
+function textoDisco(e) {
+  if (e.ghost) return 'X';
+  if (estado.labelMode === 'notas') return noteName(e.string, e.fret);
+  if (estado.labelMode === 'intervalos') return intervaloDe(e.string, e.fret, parseInt($('scaleRoot').value) || 0);
+  return e.lh ? e.lh : noteName(e.string, e.fret);   /* dedos (padrão): dedo ME, ou o nome da nota */
+}
 
-/* Remove apenas os destaques de playback (tocando/antecipação); as
-   marcações estáticas do exercício (.marcada) permanecem. */
+/* Troca o modo de rótulo dos discos e re-renderiza (sem resetar a música). */
+export function setLabelMode(modo) {
+  estado.labelMode = modo;
+  marcarNotasEstaticas();
+}
+
+/* Reseta o visual de playback: destaque, opacidade e transform dos discos
+   e o neon dos arcos de ligado. As marcações estáticas (.marcada) ficam. */
 export function resetCellVisuals() {
-  document.querySelectorAll('.cell.playing,.cell.upcoming').forEach(c => {
-    c.classList.remove('playing', 'upcoming');
-    c.style.removeProperty('--antec');
-  });
-  cellsPlay.clear(); cellsUp.clear();
+  document.querySelectorAll('.cell.playing').forEach(c => c.classList.remove('playing'));
+  document.querySelectorAll('.cell .dot').forEach(d => { d.style.opacity = ''; d.style.transform = ''; });
+  document.querySelectorAll('.lig-arc.on').forEach(a => a.classList.remove('on'));
 }
 
 /* Leitura estática: mostra permanentemente no braço todas as notas do
-   exercício (dedo/nota, técnica de mão direita, articulação e ghost),
-   para o aluno estudar com o player parado. É a camada de base sobre a
-   qual o playback aplica o destaque neon. */
+   exercício (rótulo escolhido, técnica de mão direita, articulação e
+   ghost), para estudo com o player parado. É a camada de base sobre a
+   qual o playback aplica o destaque neon e a opacidade. */
 export function marcarNotasEstaticas() {
   /* limpa marcações antigas, devolvendo as células ao estado neutro */
   document.querySelectorAll('.cell.marcada').forEach(c => {
@@ -105,43 +118,97 @@ export function marcarNotasEstaticas() {
     cell.classList.add('marcada');
     if (e.ghost) cell.classList.add('ghost');
     if (e.art) cell.classList.add('art-' + e.art);   /* dispara a micro-animação (vibrato/bend/slide) */
-    cell.querySelector('.dot').textContent = e.ghost ? 'X' : (e.lh ? e.lh : noteName(e.string, e.fret));
+    cell.querySelector('.dot').textContent = textoDisco(e);
     cell.querySelector('.rhb').textContent = rhSimbolo(e.rh);
     const ab = cell.querySelector('.artb'); if (ab) ab.textContent = artSimbolo(e.art);
   });
+  atualizarLigados();
 }
 
-/* Antecipação rítmica durante o playback, sobre as marcações estáticas:
-   - nota(s) em execução no instante lt: destaque neon intenso (.playing);
-   - próximas notas do compasso atual: anel translúcido e brilho suave
-     (.upcoming), decaindo conforme ficam mais distantes.
-   Aplicado por diferença (só adiciona/remove o que mudou), para que a
-   animação de slide toque uma vez ao entrar, sem reiniciar a cada frame.
+/* ================= Arcos de ligado (overlay SVG) ================= */
+let ligados = [];   /* [{ el, ini, fim }] para acender no playback */
+
+/* (Re)desenha os arcos ligando notas sucessivas com art='ligado' na mesma
+   corda (ligadura de tablatura). Chamado ao editar/reconstruir o braço. */
+export function atualizarLigados() {
+  const ov = $('ligOverlay');
+  if (!ov) return;
+  ov.innerHTML = '';
+  ligados = [];
+  const fb = $('fretboard');
+  const w = fb.scrollWidth, h = fb.scrollHeight;
+  ov.setAttribute('width', w); ov.setAttribute('height', h);
+  ov.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  for (let s = 0; s < STRINGS.length; s++) {
+    const ns = estado.events.filter(e => !e.rest && e.string === s).sort((a, b) => a.start - b.start);
+    for (let i = 0; i < ns.length - 1; i++) {
+      if (ns[i].art !== 'ligado') continue;
+      const c1 = cellOf(s, ns[i].fret), c2 = cellOf(s, ns[i + 1].fret);
+      if (!c1 || !c2) continue;
+      const x1 = c1.offsetLeft + c1.offsetWidth / 2, y1 = c1.offsetTop + 10;
+      const x2 = c2.offsetLeft + c2.offsetWidth / 2, y2 = c2.offsetTop + 10;
+      const topo = Math.min(y1, y2) - 16;
+      const path = document.createElementNS(SVGNS, 'path');
+      path.setAttribute('class', 'lig-arc');
+      path.setAttribute('d', `M ${x1} ${y1} Q ${((x1 + x2) / 2).toFixed(1)} ${topo.toFixed(1)} ${x2} ${y2}`);
+      ov.appendChild(path);
+      ligados.push({ el: path, ini: ns[i].start, fim: ns[i + 1].start });
+    }
+  }
+}
+
+/* ================= Playback: opacidade, neon, slide, ligados ================= */
+
+/* Opacidade de antecipação de uma nota que ainda não está tocando:
+   janela = compasso atual + próximo (progressiva ~0.25→0.6);
+   já executada ou distante = discreta (~0.13). */
+function opacidadeAntecipacao(start, lt, barTicks, janelaFim) {
+  const dist = start - lt;
+  if (dist <= 0 || start >= janelaFim) return '0.13';
+  const t = Math.min(1, dist / (2 * barTicks));   /* 0 (perto) .. 1 (longe) */
+  return (0.6 - t * 0.35).toFixed(3);             /* 0.6 .. 0.25 */
+}
+
+/* Desliza o disco da nota em execução da casa de origem à casa de destino
+   (próxima nota na mesma corda), na duração exata da nota. */
+function aplicarSlide(e, lt, cell, dot) {
+  const alvo = estado.events
+    .filter(x => !x.rest && x.string === e.string && x.start > e.start)
+    .sort((a, b) => a.start - b.start)[0];
+  const cellAlvo = alvo && cellOf(alvo.string, alvo.fret);
+  if (!cellAlvo) { dot.style.transform = ''; return; }
+  const prog = Math.min(1, Math.max(0, (lt - e.start) / e.dur));
+  const dx = (cellAlvo.offsetLeft + cellAlvo.offsetWidth / 2) - (cell.offsetLeft + cell.offsetWidth / 2);
+  dot.style.transform = `translateX(${(prog * dx).toFixed(1)}px)`;
+}
+
+/* Atualiza o braço a cada frame do playback: nota atual em neon a 100%;
+   próximas com opacidade progressiva (compasso atual + próximo); distantes
+   ou já executadas discretas; aplica slide e acende arcos de ligado.
    Devolve a última nota ativa para o player sincronizar timeline e dedos. */
-export function destacarPlaybackBraco(lt, barTicks) {
-  const fimCompasso = Math.floor(lt / barTicks) * barTicks + barTicks;
-  const novoPlay = new Set(), novoUp = new Map();
+export function atualizarBracoPlayback(lt, barTicks) {
+  const janelaFim = Math.floor(lt / barTicks) * barTicks + 2 * barTicks;
+  const info = estado.events.filter(e => !e.rest)
+    .map(e => ({ e, playing: lt >= e.start && lt < e.start + e.dur, dist: e.start - lt }));
+  /* aplica dos mais distantes p/ os mais próximos; a nota tocando por último (prevalece na célula) */
+  info.sort((a, b) => (a.playing - b.playing) || (Math.abs(b.dist) - Math.abs(a.dist)));
+  document.querySelectorAll('.cell.playing').forEach(c => c.classList.remove('playing'));
   let ativa = null;
-  estado.events.forEach(e => {
-    if (e.rest || lt < e.start || lt >= e.start + e.dur) return;
-    ativa = e;
-    if (cellOf(e.string, e.fret)) novoPlay.add(e.string + ':' + e.fret);
+  info.forEach(({ e, playing }) => {
+    const cell = cellOf(e.string, e.fret);
+    if (!cell) return;
+    const dot = cell.querySelector('.dot');
+    if (playing) {
+      ativa = e;
+      cell.classList.add('playing');
+      dot.style.opacity = '';
+      if (e.art === 'slide') aplicarSlide(e, lt, cell, dot);
+      else dot.style.transform = '';
+    } else {
+      dot.style.opacity = opacidadeAntecipacao(e.start, lt, barTicks, janelaFim);
+      dot.style.transform = '';
+    }
   });
-  estado.events
-    .filter(e => !e.rest && e.start > lt && e.start < fimCompasso)
-    .sort((a, b) => a.start - b.start)
-    .forEach((e, idx) => {
-      const k = e.string + ':' + e.fret;
-      if (novoPlay.has(k) || novoUp.has(k) || !cellOf(e.string, e.fret)) return;
-      novoUp.set(k, Math.max(0.3, 1 - idx * 0.22).toFixed(3));
-    });
-  /* remove os que saíram (mantém a classe dos que continuam) */
-  cellsPlay.forEach(k => { if (!novoPlay.has(k)) { const c = cellPorChave(k); if (c) c.classList.remove('playing'); } });
-  cellsUp.forEach(k => { if (!novoUp.has(k)) { const c = cellPorChave(k); if (c) { c.classList.remove('upcoming'); c.style.removeProperty('--antec'); } } });
-  /* adiciona/atualiza */
-  novoPlay.forEach(k => { const c = cellPorChave(k); if (c) c.classList.add('playing'); });
-  novoUp.forEach((antec, k) => { const c = cellPorChave(k); if (c) { c.classList.add('upcoming'); c.style.setProperty('--antec', antec); } });
-  cellsPlay = novoPlay;
-  cellsUp = new Set(novoUp.keys());
+  ligados.forEach(l => l.el.classList.toggle('on', lt >= l.ini && lt < l.fim));
   return ativa;
 }

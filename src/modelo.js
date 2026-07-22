@@ -56,6 +56,13 @@ export const ARPEGGIOS = {
 /* Nome da nota de uma corda/casa. */
 export const noteName = (s, f) => NOTE_NAMES[(STRINGS[s].open + f) % 12];
 
+/* Intervalos em relação à tônica (índice = semitons mod 12; TR = trítono). */
+export const INTERVALOS = ['T', '2m', '2M', '3m', '3M', '4J', 'TR', '5J', '6m', '6M', '7m', '7M'];
+
+/* Nome do intervalo de uma corda/casa em relação a uma tônica (classe 0-11). */
+export const intervaloDe = (s, f, tonicaPc) =>
+  INTERVALOS[(((STRINGS[s].open + f) % 12) - tonicaPc + 12) % 12];
+
 /* Frequência (Hz) de uma corda/casa. */
 export const freqOf = (s, f) => 440 * Math.pow(2, (STRINGS[s].open + f - 69) / 12);
 

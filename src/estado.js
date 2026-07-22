@@ -17,6 +17,7 @@ export const estado = {
   view: 'player',       /* 'player' = instrumentista · 'teacher' = professor de frente */
   fretLo: 0,            /* janela de casas visíveis: início */
   fretHi: 21,           /* janela de casas visíveis: fim */
+  labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
 
   /* --- Player / áudio --- */

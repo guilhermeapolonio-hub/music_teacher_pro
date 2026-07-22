@@ -8,7 +8,7 @@ import { TPB, PX_PER_TICK } from './modelo.js';
 import { estado } from './estado.js';
 import { audio, playTone, playClick } from './audio.js';
 import { totalTicks } from './linhaDoTempo.js';
-import { resetCellVisuals, destacarPlaybackBraco } from './braco.js';
+import { resetCellVisuals, atualizarBracoPlayback } from './braco.js';
 import { highlightFingers, updateFingerUI } from './digitacao.js';
 
 /* Segundos por tick, lidos ao vivo do BPM. */
@@ -84,8 +84,8 @@ export function animate() {
     sc.scrollLeft = Math.max(0, px - 80);
 
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
-  /* braço: nota atual em neon intenso + antecipação das próximas do compasso */
-  const activeEvent = destacarPlaybackBraco(lt, estado.beatsPerBar * TPB);
+  /* braço: nota atual em neon + hierarquia de opacidade, slide e ligados */
+  const activeEvent = atualizarBracoPlayback(lt, estado.beatsPerBar * TPB);
   /* linha do tempo: acende os blocos das notas em execução */
   estado.events.forEach((e, i) => {
     if (e.rest || lt < e.start || lt >= e.start + e.dur) return;
