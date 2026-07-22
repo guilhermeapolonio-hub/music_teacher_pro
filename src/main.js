@@ -10,14 +10,13 @@ import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import './estilo.css';
 import { buildFretboard } from './braco.js';
-import { populateLibSelects, renderPresets } from './escalas.js';
+import { populateLibSelects } from './escalas.js';
 import { renderLib } from './biblioteca.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { inicializarControles } from './controles.js';
 
 buildFretboard();
 populateLibSelects();
-renderPresets();
 renderLib();
 renderTimeline();
 inicializarControles();

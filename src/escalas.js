@@ -1,20 +1,13 @@
 /* ================= Escalas e arpejos =================
    Monta automaticamente uma escala ou arpejo a partir da tônica, com
    sugestão de digitação de mão esquerda. As notas entram no cursor com
-   a figura rítmica selecionada. Também alimenta o menu de presets
-   rápidos, que preenche o braço com um clique. */
+   a figura rítmica selecionada (seletores na barra superior de ações). */
 
 import { $ } from './dom.js';
 import { NOTE_NAMES, STRINGS, SCALES, ARPEGGIOS, MAX_FRET } from './modelo.js';
 import { estado, curDur } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
-
-/* Presets rápidos exibidos como botões (um clique preenche o braço). */
-export const PRESETS = [
-  { grupo: 'Escalas', itens: ['Maior', 'Menor natural', 'Pentatônica maior', 'Pentatônica menor', 'Blues'] },
-  { grupo: 'Arpejos', itens: ['Arpejo Maior', 'Arpejo Menor', 'Arpejo Maior 7', 'Arpejo Menor 7', 'Arpejo Dominante 7'] }
-];
 
 /* Intervalos de um tipo, seja escala ou arpejo. */
 export const getIntervalos = tipo => SCALES[tipo] || ARPEGGIOS[tipo] || null;
@@ -32,45 +25,6 @@ export function populateLibSelects() {
   };
   grupo('Escalas', SCALES);
   grupo('Arpejos', ARPEGGIOS);
-}
-
-/* Rótulo curto para os botões de preset (arpejos usam cifra padrão,
-   para não colidir com os nomes de escala). */
-const ROTULOS = {
-  'Menor natural': 'Menor',
-  'Pentatônica maior': 'Pent. maior',
-  'Pentatônica menor': 'Pent. menor',
-  'Arpejo Maior': 'Maj',
-  'Arpejo Menor': 'min',
-  'Arpejo Maior 7': 'Maj7',
-  'Arpejo Menor 7': 'm7',
-  'Arpejo Dominante 7': '7',
-  'Arpejo Diminuto': 'dim'
-};
-const rotuloPreset = tipo => ROTULOS[tipo] || tipo;
-
-/* Renderiza o menu de presets rápidos (botões autoconectados). */
-export function renderPresets() {
-  const cont = $('presetsRapidos');
-  if (!cont) return;
-  cont.innerHTML = '';
-  PRESETS.forEach(g => {
-    const row = document.createElement('div');
-    row.className = 'preset-row';
-    const lbl = document.createElement('span');
-    lbl.className = 'preset-grupo';
-    lbl.textContent = g.grupo;
-    row.appendChild(lbl);
-    g.itens.forEach(tipo => {
-      const b = document.createElement('button');
-      b.className = 'preset-btn';
-      b.textContent = rotuloPreset(tipo);
-      b.title = `Inserir ${tipo} no cursor`;
-      b.addEventListener('click', () => insertPreset(tipo));
-      row.appendChild(b);
-    });
-    cont.appendChild(row);
-  });
 }
 
 /* Calcula posições numa região confortável do braço (escala ou arpejo). */
@@ -116,9 +70,4 @@ function inserirTipo(tipo) {
 /* Insere o tipo escolhido no select (botão "Inserir no cursor"). */
 export function insertScale() {
   inserirTipo($('scaleType').value);
-}
-
-/* Insere um preset rápido (botões do menu), usando a tônica atual. */
-export function insertPreset(tipo) {
-  inserirTipo(tipo);
 }

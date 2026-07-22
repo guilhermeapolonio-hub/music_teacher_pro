@@ -11,7 +11,7 @@ import { updateFingerUI } from './digitacao.js';
 import { atualizarBracoEdicao } from './braco.js';
 import { previewSound } from './audio.js';
 
-const LANE_H = 32, TL_TOP = 40;
+const LANE_H = 28, TL_TOP = 38;   /* faixas compactas p/ a coluna do grid */
 
 /* Total de ticks arredondado para compassos inteiros. */
 export function totalTicks() {

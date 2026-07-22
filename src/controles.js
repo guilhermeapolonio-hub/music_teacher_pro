@@ -14,7 +14,7 @@ import { buildFretboard, setLabelMode } from './braco.js';
 import { startPlayback, stopPlayback } from './player.js';
 import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale } from './escalas.js';
-import { saveExercise } from './biblioteca.js';
+import { saveExercise, renderLib } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
 import { exportarPNG, exportarPDF } from './exportar.js';
 import { PX_PER_TICK } from './modelo.js';
@@ -93,6 +93,8 @@ export function inicializarControles() {
   $('insertScale').addEventListener('click', insertScale);
   $('saveEx').addEventListener('click', saveExercise);
   $('exName').addEventListener('keydown', ev => { if (ev.key === 'Enter') saveExercise(); });
+  $('bibBusca').addEventListener('input', renderLib);    /* busca por texto */
+  $('bibNivel').addEventListener('change', renderLib);   /* filtro por nível */
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);
