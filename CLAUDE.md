@@ -10,6 +10,14 @@ que o aluno assiste "como numa aula ao vivo".
   ao vivo?" Se sim, entra. Se é coisa de jogo, não entra.
 - O professor é o usuário que cria; o aluno é o usuário que assiste.
   O modo aluno (player) deve ser sempre simples e sem fricção.
+- Gestor de Estudos / Painel de Desempenho: os cards de status do
+  cabeçalho — Tempo de Prática/Treino, Consistência Diária (dias
+  consecutivos) e Progresso % (Meta de Estudos) — SÃO permitidos.
+  NÃO são gamificação tradicional de jogos (sem pontuações infantis,
+  XP ou combos): são um gestor de estudos, focado na constância e na
+  organização da rotina de treino do baixista — o acompanhamento que
+  um professor faria com o aluno numa rotina real de prática. Usar
+  sempre nomenclatura profissional de gestão de treino nesses cards.
 
 ## Referência de comportamento
 - O arquivo referencia/prototipo.html é a ESPECIFICAÇÃO VIVA de todo o
@@ -32,9 +40,13 @@ que o aluno assiste "como numa aula ao vivo".
   posicionadas sobre foto em perspectiva.
 
 ## Modelo de dados (coração do app — não alterar sem discussão)
-- Resolução: 4 ticks por tempo (semicolcheia). Constante TPB = 4.
-- Evento de nota: { string, fret, start, dur, lh, rh } — tempos em ticks.
-  lh = dedo mão esquerda ('0'-'4'), rh = mão direita ('P','I','M','A').
+- Resolução: 16 ticks por tempo (semifusa = 1 tick). Constante TPB = 16
+  (figuras de semibreve a semifusa em ticks inteiros; exercícios salvos
+  gravam o tpb e são migrados ao abrir).
+- Evento de nota: { string, fret, start, dur, lh, rh, art, ghost } —
+  tempos em ticks. lh = dedo mão esquerda ('0'-'4'); rh = mão direita
+  (dedo P/I/M/A, palhetada ↓/↑, ou ataque S/Pop/PM); art = articulação
+  ME ('slide'|'ligado'|'vibrato'|'bend'); ghost = nota abafada (X).
 - Pausa: evento com rest: true (silêncio explícito). Espaço vazio na
   grade = silêncio implícito (ambos válidos).
 - Afinação padrão: E1(28) A1(33) D2(38) G2(43) em MIDI. Braço com 21
