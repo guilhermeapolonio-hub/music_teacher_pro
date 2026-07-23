@@ -9,20 +9,17 @@ import { estado } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 
-/* Mapa dedo -> id do elemento SVG. */
+/* Mapa dedo -> id do marcador flutuante na foto da mão. */
 const FINGER_MAP = {
   lh: { '1': 'lh1', '2': 'lh2', '3': 'lh3', '4': 'lh4' },
   rh: { 'P': 'rhP', 'I': 'rhI', 'M': 'rhM', 'A': 'rhA' }
 };
 
-/* Acende os dedos correspondentes nos diagramas das mãos. */
+/* Acende o marcador do dedo correspondente (borda/brilho neon) sobre a
+   foto da mão. A foto em si permanece inalterada. */
 export function highlightFingers(lh, rh) {
-  document.querySelectorAll('.finger.on,.flabel.on').forEach(x => x.classList.remove('on'));
-  const mark = id => {
-    const el = $(id), lb = $('lb-' + id);
-    el && el.classList.add('on');
-    lb && lb.classList.add('on');
-  };
+  document.querySelectorAll('.marcador.on').forEach(x => x.classList.remove('on'));
+  const mark = id => { const el = $(id); if (el) el.classList.add('on'); };
   if (lh && FINGER_MAP.lh[lh]) mark(FINGER_MAP.lh[lh]);
   if (rh && FINGER_MAP.rh[rh]) mark(FINGER_MAP.rh[rh]);
 }

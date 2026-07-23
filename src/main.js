@@ -15,6 +15,7 @@ import { renderLib } from './biblioteca.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { inicializarControles } from './controles.js';
 import { inicializarGestorEstudos } from './gestorEstudos.js';
+import { prepararFotosMaos } from './maos.js';
 
 buildFretboard();
 populateLibSelects();
@@ -22,3 +23,4 @@ renderLib();
 renderTimeline();
 inicializarControles();
 inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
+prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */

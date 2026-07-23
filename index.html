@@ -99,8 +99,6 @@
       <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
     </section>
 
-    <div class="grid-2col">
-    <div class="col-fluxo">
     <section class="panel">
       <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
       <div class="figures" id="figures">
@@ -136,36 +134,18 @@
         <br>Uma faixa por corda, como numa tab — na mesma corda, nota nova corta a anterior (monofonia real do instrumento)
       </div>
     </section>
-    </div>
 
     <section class="panel digitacao-panel">
       <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
       <div class="fingering">
         <div class="hand-box">
-          <svg class="hand-svg" viewBox="0 0 170 172" width="150" height="152" aria-label="Mão esquerda" role="img">
-            <defs>
-              <linearGradient id="fingGradL" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#3a3b43"/><stop offset=".5" stop-color="#26272d"/><stop offset="1" stop-color="#181920"/>
-              </linearGradient>
-              <linearGradient id="palmGradL" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#2f3037"/><stop offset="1" stop-color="#141519"/>
-              </linearGradient>
-            </defs>
-            <path class="palm" d="M50,100 L135,100 Q149,117 141,153 Q125,168 86,168 Q49,168 35,153 Q27,124 50,100 Z" fill="url(#palmGradL)" stroke="#42434b" stroke-width="1.2"/>
-            <path class="thumb" d="M52,108 Q29,110 17,133 Q11,148 26,152 Q41,147 53,128 Q59,116 52,108 Z" fill="url(#fingGradL)" stroke="#42434b" stroke-width="1.2"/>
-            <path class="finger" id="lh1" d="M53,101 L53,51 A9,9 0 0 1 71,51 L71,101 Z" fill="url(#fingGradL)"/>
-            <path class="finger" id="lh2" d="M75,99 L75,41 A9,9 0 0 1 93,41 L93,99 Z" fill="url(#fingGradL)"/>
-            <path class="finger" id="lh3" d="M97,101 L97,53 A9,9 0 0 1 115,53 L115,101 Z" fill="url(#fingGradL)"/>
-            <path class="finger" id="lh4" d="M119,103 L119,69 A8,8 0 0 1 135,69 L135,103 Z" fill="url(#fingGradL)"/>
-            <ellipse class="nail" cx="62" cy="52" rx="5" ry="4.5"/>
-            <ellipse class="nail" cx="84" cy="42" rx="5" ry="4.5"/>
-            <ellipse class="nail" cx="106" cy="54" rx="5" ry="4.5"/>
-            <ellipse class="nail" cx="127" cy="70" rx="4.5" ry="4"/>
-            <text class="flabel" id="lb-lh1" x="62" y="80" text-anchor="middle">1</text>
-            <text class="flabel" id="lb-lh2" x="84" y="74" text-anchor="middle">2</text>
-            <text class="flabel" id="lb-lh3" x="106" y="80" text-anchor="middle">3</text>
-            <text class="flabel" id="lb-lh4" x="127" y="88" text-anchor="middle">4</text>
-          </svg>
+          <div class="hand-foto foto-esquerda">
+            <img class="hand-img" src="/img/maos/mao_esquerda.jpg" alt="Mão esquerda" draggable="false">
+            <div class="marcador" id="lh4" style="--x:38px;--lh:131px"><span class="mk-circ">4</span><span class="mk-line"></span></div>
+            <div class="marcador" id="lh3" style="--x:72px;--lh:95px"><span class="mk-circ">3</span><span class="mk-line"></span></div>
+            <div class="marcador" id="lh2" style="--x:106px;--lh:82px"><span class="mk-circ">2</span><span class="mk-line"></span></div>
+            <div class="marcador" id="lh1" style="--x:140px;--lh:90px"><span class="mk-circ">1</span><span class="mk-line"></span></div>
+          </div>
           <div class="hand-name">Mão esquerda</div>
         </div>
         <div class="finger-controls">
@@ -198,36 +178,19 @@
               <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
             </div>
           </div>
-          <div class="fc-row">
+          <div class="fc-row fc-acoes">
             <button class="btn fc-mini" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">Alternar I–M em toda a sequência</button>
             <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
           </div>
         </div>
         <div class="hand-box">
-          <svg class="hand-svg" viewBox="0 0 170 172" width="150" height="152" aria-label="Mão direita" role="img">
-            <defs>
-              <linearGradient id="fingGradR" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#3a3b43"/><stop offset=".5" stop-color="#26272d"/><stop offset="1" stop-color="#181920"/>
-              </linearGradient>
-              <linearGradient id="palmGradR" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#2f3037"/><stop offset="1" stop-color="#141519"/>
-              </linearGradient>
-            </defs>
-            <path class="palm" d="M35,100 L120,100 Q135,124 127,153 Q113,168 74,168 Q37,168 29,153 Q21,117 35,100 Z" fill="url(#palmGradR)" stroke="#42434b" stroke-width="1.2"/>
-            <path class="finger" id="rhP" d="M118,108 Q141,110 153,133 Q159,148 144,152 Q129,147 117,128 Q111,116 118,108 Z" fill="url(#fingGradR)"/>
-            <path class="finger" d="M35,103 L35,69 A8,8 0 0 1 51,69 L51,103 Z" fill="url(#fingGradR)"/>
-            <path class="finger" id="rhA" d="M55,101 L55,53 A9,9 0 0 1 73,53 L73,101 Z" fill="url(#fingGradR)"/>
-            <path class="finger" id="rhM" d="M77,99 L77,41 A9,9 0 0 1 95,41 L95,99 Z" fill="url(#fingGradR)"/>
-            <path class="finger" id="rhI" d="M99,101 L99,51 A9,9 0 0 1 117,51 L117,101 Z" fill="url(#fingGradR)"/>
-            <ellipse class="nail" cx="43" cy="70" rx="4.5" ry="4"/>
-            <ellipse class="nail" cx="64" cy="54" rx="5" ry="4.5"/>
-            <ellipse class="nail" cx="86" cy="42" rx="5" ry="4.5"/>
-            <ellipse class="nail" cx="108" cy="52" rx="5" ry="4.5"/>
-            <text class="flabel" id="lb-rhA" x="64" y="80" text-anchor="middle">A</text>
-            <text class="flabel" id="lb-rhM" x="86" y="74" text-anchor="middle">M</text>
-            <text class="flabel" id="lb-rhI" x="108" y="80" text-anchor="middle">I</text>
-            <text class="flabel" id="lb-rhP" x="138" y="126" text-anchor="middle">P</text>
-          </svg>
+          <div class="hand-foto foto-direita">
+            <img class="hand-img" src="/img/maos/mao_direita.jpg" alt="Mão direita" draggable="false">
+            <div class="marcador thumb" id="rhP" style="left:-29px;top:218px;--lh:36px"><span class="mk-circ">P</span><span class="mk-line"></span></div>
+            <div class="marcador" id="rhI" style="--x:140px;--lh:93px"><span class="mk-circ">I</span><span class="mk-line"></span></div>
+            <div class="marcador" id="rhM" style="--x:191px;--lh:77px"><span class="mk-circ">M</span><span class="mk-line"></span></div>
+            <div class="marcador" id="rhA" style="--x:227px;--lh:87px"><span class="mk-circ">A</span><span class="mk-line"></span></div>
+          </div>
           <div class="hand-name">Mão direita</div>
         </div>
       </div>
