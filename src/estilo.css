@@ -187,28 +187,25 @@ input[type=range]{padding:0; height:6px;}
   border-radius:8px; padding:5px 6px; font-family:inherit; font-size:12px; text-align:center;}
 .acoes-esq select{background:var(--panel2); border:1px solid var(--border); color:var(--text);
   border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13px;}
-.status-cards{display:flex; align-items:stretch; gap:10px; flex-wrap:wrap;}
-.status-card{display:flex; align-items:center; gap:9px; background:linear-gradient(180deg,#1c1c20,#171719);
-  border:1px solid var(--border); border-radius:12px; padding:7px 12px; box-shadow:var(--hairline); min-width:118px;}
-.sc-icone{font-size:16px; opacity:.8;}
-.sc-info b{display:block; font-size:14px; color:var(--text); line-height:1.1;}
-.sc-info small{color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.5px;}
-/* anel circular de progresso (meta do dia) */
-.sc-anel{flex-shrink:0;}
-.sc-anel-fundo{fill:none; stroke:#26262b; stroke-width:4;}
-.sc-anel-prog{fill:none; stroke:var(--neon); stroke-width:4; stroke-linecap:round;
-  transform:rotate(-90deg); transform-origin:50% 50%;
-  filter:drop-shadow(0 0 4px rgba(57,255,20,.55)); transition:stroke-dashoffset .4s ease;}
-.sc-anel-txt{fill:var(--text); font-size:10px; font-weight:800; font-family:inherit;}
-.sc-msg{font-size:11px; max-width:170px; line-height:1.15;}
-/* meta do dia atingida (100%): destaque de celebração em dourado —
-   distinto do neon (reservado p/ nota ativa/seleção/ação primária) */
-.status-card.sc-progresso.meta-ok{border-color:var(--amber);
-  box-shadow:0 0 16px rgba(240,168,50,.45), var(--hairline);}
-.status-card.sc-progresso.meta-ok .sc-anel-txt{fill:var(--amber);}
-.status-card.sc-progresso.meta-ok .sc-anel-prog{stroke:var(--amber);
-  filter:drop-shadow(0 0 5px rgba(240,168,50,.6));}
-.status-card.sc-progresso.meta-ok .sc-msg{color:var(--amber); font-weight:700;}
+/* Tríplice barra de progresso: Progresso Diário, Meta Semanal e
+   Progresso no Nível — cada uma um "item" com rótulo, trilha e
+   preenchimento (largura em %, animada via transition). */
+.barras-progresso{display:flex; flex-direction:column; gap:12px;}
+.barra-item{background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  border-radius:12px; padding:10px 14px; box-shadow:var(--hairline);}
+.barra-cab{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px;}
+.barra-cab span{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
+.barra-cab b{font-size:13px; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.barra-trilha{height:8px; background:#26262b; border-radius:6px; overflow:hidden;}
+.barra-fill{height:100%; width:0%; background:var(--neon); border-radius:6px;
+  box-shadow:0 0 8px rgba(57,255,20,.45); transition:width .4s ease;}
+.barra-item small{display:block; color:var(--muted); font-size:11px; margin-top:6px;}
+/* meta atingida (100%): destaque de celebração em dourado — distinto
+   do neon (reservado p/ nota ativa/seleção/ação primária) */
+.barra-item.meta-ok{border-color:var(--amber); box-shadow:0 0 16px rgba(240,168,50,.45), var(--hairline);}
+.barra-item.meta-ok .barra-fill{background:var(--amber); box-shadow:0 0 8px rgba(240,168,50,.5);}
+.barra-item.meta-ok .barra-cab b{color:var(--amber);}
+.barra-item.meta-ok small{color:var(--amber); font-weight:700;}
 
 /* ---------- Exportar (segmento do braço) ---------- */
 .seg #exportPngBtn, .seg #exportPdfBtn{background:transparent; border:none; color:var(--muted);
@@ -361,15 +358,15 @@ body.mode-student .gestor-exercicio{display:flex;}
 body.mode-student .top-grid{grid-template-columns:1fr;}
 body.mode-student .top-gestor{order:1;}
 body.mode-student .bib-panel{order:2;}
-/* Gestor de Estudos em destaque: cards centralizados e maiores, único
-   bloco do topo — visual imersivo, focado na constância da prática */
+/* Gestor de Estudos em destaque: barras maiores, único bloco do topo —
+   visual imersivo, focado na constância e no progresso da prática */
 body.mode-student .top-gestor .panel-title{justify-content:center; text-align:center;}
-body.mode-student .status-cards{justify-content:center; gap:22px;}
-body.mode-student .status-card{padding:14px 24px; min-width:160px;}
-body.mode-student .sc-icone{font-size:22px;}
-body.mode-student .sc-info b{font-size:19px;}
-body.mode-student .sc-anel{width:60px; height:60px;}
-body.mode-student .sc-msg{font-size:12px; max-width:210px;}
+body.mode-student .barras-progresso{gap:16px;}
+body.mode-student .barra-item{padding:14px 18px;}
+body.mode-student .barra-cab span{font-size:12px;}
+body.mode-student .barra-cab b{font-size:15px;}
+body.mode-student .barra-trilha{height:10px;}
+body.mode-student .barra-item small{font-size:12px;}
 /* menos espaço entre Gestor de Estudos, transporte e Braço — o
    instrumento e a leitura ganham mais presença na tela de prática */
 body.mode-student{gap:10px;}

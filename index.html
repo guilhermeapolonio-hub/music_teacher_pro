@@ -109,16 +109,20 @@
             <input type="number" id="metaSemanaInput" min="1" max="7" step="1" value="5"> dias/sem
           </label>
         </div>
-        <div class="status-cards" id="statusCards">
-          <div class="status-card" title="Consistência — dias consecutivos de prática"><span class="sc-icone">📅</span><div class="sc-info"><b id="consistenciaVal">—</b><small id="consistenciaLabel">Consistência</small></div></div>
-          <div class="status-card" title="Tempo de treino — prática ativa hoje / meta diária"><span class="sc-icone">⏱</span><div class="sc-info"><b id="tempoTreinoVal">—</b><small>Tempo de treino</small></div></div>
-          <div class="status-card sc-progresso" title="Seu progresso — meta do dia (tempo de prática + exercícios concluídos)">
-            <svg class="sc-anel" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="Seu progresso">
-              <circle class="sc-anel-fundo" cx="22" cy="22" r="18"/>
-              <circle class="sc-anel-prog" id="anelProg" cx="22" cy="22" r="18"/>
-              <text class="sc-anel-txt" id="anelPct" x="22" y="26" text-anchor="middle">0%</text>
-            </svg>
-            <div class="sc-info"><b id="progressoMsg" class="sc-msg">Hora de aquecer!</b><small>Seu progresso</small></div>
+        <div class="barras-progresso" id="barrasProgresso">
+          <div class="barra-item" id="barraDiaria" title="Progresso diário — tempo total praticado hoje, sobre a meta diária">
+            <div class="barra-cab"><span>Progresso Diário</span><b id="barraDiariaTxt">0 de 20 min</b></div>
+            <div class="barra-trilha"><div class="barra-fill" id="barraDiariaFill"></div></div>
+            <small id="barraDiariaMsg">Hora de aquecer!</small>
+          </div>
+          <div class="barra-item" id="barraSemanal" title="Meta semanal — dias com prática nesta semana, sobre a meta de dias/semana">
+            <div class="barra-cab"><span>Meta Semanal</span><b id="barraSemanalTxt">0/5 dias</b></div>
+            <div class="barra-trilha"><div class="barra-fill" id="barraSemanalFill"></div></div>
+            <small id="barraSemanalStreak"></small>
+          </div>
+          <div class="barra-item" id="barraNivel" title="Progresso no nível — tempo total de treino acumulado dentro do nível atual">
+            <div class="barra-cab"><span id="barraNivelLbl">Progresso no Nível — Iniciante</span><b id="barraNivelTxt">0 de 300 min</b></div>
+            <div class="barra-trilha"><div class="barra-fill nivel" id="barraNivelFill"></div></div>
           </div>
         </div>
       </section>

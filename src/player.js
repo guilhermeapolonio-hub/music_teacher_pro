@@ -10,7 +10,7 @@ import { audio, playTone, playClick } from './audio.js';
 import { totalTicks } from './linhaDoTempo.js';
 import { resetCellVisuals, atualizarBracoPlayback } from './braco.js';
 import { highlightFingers, updateFingerUI } from './digitacao.js';
-import { iniciarSessaoPratica, pausarSessaoPratica } from './gestorEstudos.js';
+import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
 
 /* Segundos por tick, lidos ao vivo do BPM. */
 export const secPerTick = () => 60 / parseInt($('bpm').value) / TPB;
@@ -80,7 +80,8 @@ export function schedule() {
 /* Anima o cabeçote, o braço e os blocos conforme o tempo corrente. */
 export function animate() {
   if (!estado.playing) return;
-  if (estado.metroOnly) { estado.rafId = requestAnimationFrame(animate); return; }  /* solto: sem visual */
+  atualizarPainelEstudos();   /* barras do Gestor de Estudos em tempo real, a cada frame */
+  if (estado.metroOnly) { estado.rafId = requestAnimationFrame(animate); return; }  /* solto: sem visual do braço/timeline */
   const ac = audio();
   const spt = secPerTick();
   const T = totalTicks();

@@ -46,3 +46,19 @@ export function gravarValor(chave, valor) {
   memValores[chave] = valor;
   try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
 }
+
+/* Lê todos os valores cujas chaves começam com um prefixo (ex.: somar o
+   histórico inteiro de tempo praticado por dia, sem manter um total à
+   parte que poderia dessincronizar dos dias individuais). */
+export function lerValoresComPrefixo(prefixo) {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i);
+      if (chave && chave.indexOf(prefixo) === 0) {
+        try { out.push(JSON.parse(localStorage.getItem(chave))); } catch (e) { /* ignora entrada corrompida */ }
+      }
+    }
+  } catch (e) { /* localStorage indisponível: sem fallback em memória p/ este caso raro de varredura */ }
+  return out;
+}
