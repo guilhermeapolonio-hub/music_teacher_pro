@@ -5,7 +5,7 @@
 
 import { $ } from './dom.js';
 import { STRINGS, noteName } from './modelo.js';
-import { estado } from './estado.js';
+import { estado, emModoAluno } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 
@@ -27,7 +27,7 @@ export function highlightFingers(lh, rh) {
 /* Define (ou remove, clicando de novo) uma propriedade da nota
    selecionada (lh, rh ou art — todos campos de valor único). */
 export function setFinger(kind, val) {
-  if (estado.selectedEv === null) return;
+  if (emModoAluno() || estado.selectedEv === null) return;
   const e = estado.events[estado.selectedEv];
   if (!e || e.rest) return;
   snapshot();
@@ -42,7 +42,7 @@ export function setArticulacao(val) {
 
 /* Marca/desmarca a nota selecionada como ghost note (abafada). */
 export function toggleGhost() {
-  if (estado.selectedEv === null) return;
+  if (emModoAluno() || estado.selectedEv === null) return;
   const e = estado.events[estado.selectedEv];
   if (!e || e.rest) return;
   snapshot();
@@ -67,6 +67,7 @@ export function updateFingerUI() {
 
 /* Alterna I–M na sequência inteira (mão direita). */
 export function alternateIM() {
+  if (emModoAluno()) return;
   const notes = estado.events.filter(e => !e.rest).sort((a, b) => a.start - b.start);
   if (!notes.length) return;
   snapshot();
@@ -76,7 +77,7 @@ export function alternateIM() {
 
 /* Limpa toda a digitação, articulações e ghosts das notas. */
 export function clearFingering() {
-  if (!estado.events.some(e => e.lh || e.rh || e.art || e.ghost)) return;
+  if (emModoAluno() || !estado.events.some(e => e.lh || e.rh || e.art || e.ghost)) return;
   snapshot();
   estado.events.forEach(e => { if (!e.rest) { e.lh = ''; e.rh = ''; e.art = ''; e.ghost = false; } });
   renderTimeline();

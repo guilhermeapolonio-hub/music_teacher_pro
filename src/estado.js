@@ -40,3 +40,7 @@ export const stringOrder = () => {
 
 /* Duração corrente em ticks, considerando o pontuado. */
 export const curDur = () => estado.dotted ? Math.round(estado.selDur * 1.5) : estado.selDur;
+
+/* Modo aluno: trava a edição manual (notas, digitação, seleção) — o
+   aluno só acompanha; os dedos acendem em sincronia com o playback. */
+export const emModoAluno = () => estado.currentMode === 'student';

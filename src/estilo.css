@@ -312,3 +312,29 @@ body.mode-student .finger-controls{  /* botoeiras de dedos/técnicas/palheta + l
 /* com o quadro de escalas oculto, o Gestor de Estudos ocupa a largura toda
    em vez de ficar espremido na primeira coluna da grade original */
 body.mode-student .top-grid{grid-template-columns:1fr;}
+/* Gestor de Estudos em destaque: cards centralizados e maiores, único
+   bloco do topo — visual imersivo, focado na constância da prática */
+body.mode-student .top-gestor .panel-title{justify-content:center; text-align:center;}
+body.mode-student .status-cards{justify-content:center; gap:22px;}
+body.mode-student .status-card{padding:14px 24px; min-width:160px;}
+body.mode-student .sc-icone{font-size:22px;}
+body.mode-student .sc-info b{font-size:19px;}
+body.mode-student .sc-anel{width:60px; height:60px;}
+body.mode-student .sc-msg{font-size:12px; max-width:210px;}
+/* menos espaço entre Gestor de Estudos, transporte e Braço — o
+   instrumento e a leitura ganham mais presença na tela de prática */
+body.mode-student{gap:10px;}
+body.mode-student .panel{padding:14px 18px;}
+/* Reordena verticalmente os blocos do topo (via flex order do body —
+   sem tocar no HTML): Cabeçalho → Gestor de Estudos → Biblioteca de
+   Exercícios → Braço → Timeline → Digitação. No Modo Professor a
+   Biblioteca permanece no rodapé, no fluxo original do editor (nenhuma
+   destas regras se aplica sem a classe .mode-student). */
+body.mode-student > header{order:1;}
+body.mode-student > .top-grid{order:2;}
+body.mode-student > .bib-panel{order:3;}
+body.mode-student > .braco-panel{order:4;}
+body.mode-student > .fig-panel{order:5;}
+body.mode-student > .tl-panel{order:6;}
+body.mode-student > .digitacao-panel{order:7;}
+body.mode-student > footer{order:8;}

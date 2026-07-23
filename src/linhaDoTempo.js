@@ -5,7 +5,7 @@
 
 import { $ } from './dom.js';
 import { STRINGS, noteName, TPB, PX_PER_TICK, rhSimbolo, artSimbolo } from './modelo.js';
-import { estado, stringOrder } from './estado.js';
+import { estado, stringOrder, emModoAluno } from './estado.js';
 import { normalize, updateFigHint, syncFromSelection } from './edicao.js';
 import { updateFingerUI } from './digitacao.js';
 import { atualizarBracoEdicao } from './braco.js';
@@ -88,6 +88,7 @@ export function renderTimeline() {
     }
     d.addEventListener('click', ev => {
       ev.stopPropagation();
+      if (emModoAluno()) return;   /* modo aluno: timeline é só leitura, sem seleção manual */
       estado.selectedEv = (estado.selectedEv === i) ? null : i;
       syncFromSelection();
       renderTimeline();

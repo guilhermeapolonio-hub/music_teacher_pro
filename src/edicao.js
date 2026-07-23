@@ -3,7 +3,7 @@
    física (monofonia por corda) e do desfazer. */
 
 import { $ } from './dom.js';
-import { estado, curDur } from './estado.js';
+import { estado, curDur, emModoAluno } from './estado.js';
 import { STRINGS, FIGURAS } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline } from './linhaDoTempo.js';
@@ -41,6 +41,7 @@ export function normalize() {
 
 /* Escreve uma nota no cursor. Shift (chord) empilha na mesma batida. */
 export function placeNote(s, f, cellEl, chord) {
+  if (emModoAluno()) return;   /* modo aluno: braço é só leitura */
   snapshot();
   const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
   const start = stack ? estado.lastNoteStart : estado.cursor;
@@ -56,6 +57,7 @@ export function placeNote(s, f, cellEl, chord) {
 
 /* Insere uma pausa (silêncio explícito) no cursor. */
 export function placeRest() {
+  if (emModoAluno()) return;
   snapshot();
   estado.events.push({ string: -1, fret: -1, start: estado.cursor, dur: curDur(), rest: true });
   estado.cursor += curDur();
@@ -64,7 +66,7 @@ export function placeRest() {
 
 /* Desfaz a última edição. */
 export function undo() {
-  if (!estado.undoStack.length) return;
+  if (emModoAluno() || !estado.undoStack.length) return;
   const st = JSON.parse(estado.undoStack.pop());
   estado.events = st.events; estado.cursor = st.cursor; estado.selectedEv = null;
   renderTimeline();
@@ -72,7 +74,7 @@ export function undo() {
 
 /* Limpa tudo. */
 export function clearAll() {
-  if (!estado.events.length && estado.cursor === 0) return;
+  if (emModoAluno() || (!estado.events.length && estado.cursor === 0)) return;
   snapshot();
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   renderTimeline();
@@ -81,7 +83,7 @@ export function clearAll() {
 /* Apaga o evento selecionado. compact=true (Shift+Delete) puxa as
    notas seguintes; padrão deixa o espaço em branco. */
 export function deleteSelected(compact) {
-  if (estado.selectedEv === null) return;
+  if (emModoAluno() || estado.selectedEv === null) return;
   snapshot();
   const e = estado.events[estado.selectedEv];
   const at = e.start + e.dur, d = e.dur;
@@ -99,6 +101,7 @@ export function deleteSelected(compact) {
 
 /* Aplica a figura corrente à nota selecionada, empurrando o restante. */
 export function applyDurToSelected() {
+  if (emModoAluno()) return;
   const e = estado.events[estado.selectedEv]; if (!e) return;
   const nd = curDur();
   if (nd === e.dur) { renderTimeline(); return; }
@@ -113,6 +116,7 @@ export function applyDurToSelected() {
 
 /* Insere uma pausa logo após a nota selecionada, empurrando o resto. */
 export function insertRestAfterSelected() {
+  if (emModoAluno()) return;
   const e = estado.events[estado.selectedEv]; if (!e) return;
   snapshot();
   const at = e.start + e.dur, d = curDur();
@@ -140,7 +144,7 @@ export function syncFromSelection() {
 
 /* Move a seleção para o bloco anterior/seguinte (por ordem temporal). */
 export function moveSelection(dir) {
-  if (!estado.events.length) return;
+  if (emModoAluno() || !estado.events.length) return;
   const order = estado.events.map((e, i) => ({ i, s: e.start })).sort((a, b) => a.s - b.s);
   let pos = order.findIndex(o => o.i === estado.selectedEv);
   if (pos === -1) pos = dir > 0 ? -1 : order.length;

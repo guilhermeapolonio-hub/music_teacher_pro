@@ -4,7 +4,7 @@
    atalhos de teclado. Chamado uma vez na inicialização. */
 
 import { $ } from './dom.js';
-import { estado } from './estado.js';
+import { estado, emModoAluno } from './estado.js';
 import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
   applyDurToSelected, insertRestAfterSelected
@@ -116,6 +116,7 @@ export function inicializarControles() {
 
   /* --- Clique na régua move o cursor --- */
   $('tl').addEventListener('click', ev => {
+    if (emModoAluno()) return;   /* modo aluno: só visualiza o cursor deslizando no play */
     const rect = $('tl').getBoundingClientRect();
     const t = Math.round((ev.clientX - rect.left) / PX_PER_TICK);
     estado.cursor = Math.max(0, t);

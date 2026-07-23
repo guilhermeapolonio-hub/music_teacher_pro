@@ -6,6 +6,7 @@
 
 import { estado } from './estado.js';
 import { lerValor, gravarValor } from './storage.js';
+import { renderTimeline } from './linhaDoTempo.js';
 
 const CHAVE_MODO = 'btp_modo';
 
@@ -23,6 +24,13 @@ function setModo(modo) {
   if (modo === estado.currentMode) return;
   estado.currentMode = modo;
   gravarValor(CHAVE_MODO, modo);
+  if (modo === 'student' && estado.selectedEv !== null) {
+    /* entra em prática sem seleção manual pendente: os dedos só devem
+       acender em sincronia com o playback, nunca por uma nota que ficou
+       selecionada da última sessão de edição */
+    estado.selectedEv = null;
+    renderTimeline();
+  }
   aplicarModo();
 }
 
