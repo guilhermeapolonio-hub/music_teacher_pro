@@ -22,6 +22,8 @@ export const estado = {
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
   exercicioAtivoId: null, /* id (na biblioteca) do exercício carregado — exibido no Gestor de Estudos */
+  anotacao: '',           /* dica/orientação técnica do professor para o exercício ativo */
+  nomeAula: '',           /* nome da aula (agrupamento) — ex.: "Aula 12 — Pentatônicas" */
 
   /* --- Gestor de estudos: metas definidas pelo professor --- */
   metaDiariaMin: lerValor('btp_meta_diaria', 20),   /* tempo alvo de prática por dia (minutos) */

@@ -110,9 +110,15 @@ export function gerarExercicioBiblioteca() {
   if (!built) return;
   const nome = $('exName').value.trim() || nomeGerado(tipo);
   const nivel = $('exNivel') ? $('exNivel').value : '';
-  const id = criarEntradaBiblioteca(nome, nivel, built.events, parseInt($('bpm').value) || 80, estado.beatsPerBar);
+  const nomeAula = $('exAula') ? $('exAula').value.trim() : '';
+  const id = criarEntradaBiblioteca(nome, nivel, built.events, parseInt($('bpm').value) || 80,
+    estado.beatsPerBar, '', nomeAula);
   $('exName').value = '';
   estado.exercicioAtivoId = id;
+  /* exercício novo e isolado: sem dica ainda — não herda o que estava
+     no editor/modal antes de gerar (evita misturar anotações) */
+  estado.anotacao = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
   renderLib();
   atualizarPainelEstudos();
   return id;

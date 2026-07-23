@@ -15,10 +15,13 @@ import { aoConcluirExercicio, atualizarPainelEstudos } from './gestorEstudos.js'
    biblioteca a partir de um array de eventos qualquer (usado tanto por
    "Salvar atual" quanto pelo gerador de escalas/arpejos). Devolve o id
    criado, para quem quiser marcá-lo como exercício ativo. */
-export function criarEntradaBiblioteca(name, nivel, events, bpm, sig) {
+export function criarEntradaBiblioteca(name, nivel, events, bpm, sig, anotacao, nomeAula) {
   const lib = carregarBiblioteca();
   const id = Date.now();
-  lib.unshift({ id, name, nivel, bpm, sig, tpb: TPB, events: JSON.parse(JSON.stringify(events)) });
+  lib.unshift({
+    id, name, nivel, bpm, sig, tpb: TPB, events: JSON.parse(JSON.stringify(events)),
+    anotacao: anotacao || '', nomeAula: nomeAula || ''
+  });
   salvarBiblioteca(lib);
   return id;
 }
@@ -29,9 +32,11 @@ export function saveExercise() {
   const name = $('exName').value.trim() || ('Exercício ' + new Date().toLocaleDateString('pt-BR') + ' ' +
     new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
   const id = criarEntradaBiblioteca(name, $('exNivel') ? $('exNivel').value : '',
-    estado.events, parseInt($('bpm').value), estado.beatsPerBar);
+    estado.events, parseInt($('bpm').value), estado.beatsPerBar, estado.anotacao, estado.nomeAula);
   $('exName').value = '';
+  estado.exercicioAtivoId = id;   /* o recém-salvo passa a ser o exercício ativo */
   renderLib();
+  atualizarPainelEstudos();
   return id;
 }
 
@@ -50,6 +55,10 @@ export function loadExercise(id) {
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
   estado.exercicioAtivoId = id;   /* Gestor de Estudos passa a exibir este exercício */
+  estado.anotacao = ex.anotacao || '';
+  const taAnotacao = $('anotacaoInput'); if (taAnotacao) taAnotacao.value = estado.anotacao;
+  estado.nomeAula = ex.nomeAula || '';
+  const inAula = $('exAula'); if (inAula) inAula.value = estado.nomeAula;
   renderTimeline();
   atualizarPainelEstudos();
 }
@@ -96,8 +105,18 @@ function iniciarRename(item, ex, bEl) {
   inp.select();
 }
 
+/* Opção <option> de um exercício, para o dropdown do Modo Aluno. */
+function criarOpcaoExercicio(ex) {
+  const o = document.createElement('option');
+  o.value = ex.id;
+  o.textContent = ex.name + (ex.nivel ? ' · ' + ex.nivel : '');
+  return o;
+}
+
 /* Dropdown compacto do Modo Aluno ("Exercício ativo"): lista todos os
-   exercícios salvos e mantém selecionado o que estiver ativo. */
+   exercícios salvos, agrupados por nome da aula (nomeAula) quando
+   houver — é exatamente para isso que esse campo existe — e mantém
+   selecionado o que estiver ativo. */
 function renderBibAlunoSelect(lib) {
   const sel = $('bibAlunoSelect');
   if (!sel) return;
@@ -105,11 +124,20 @@ function renderBibAlunoSelect(lib) {
   const optVazio = document.createElement('option');
   optVazio.value = ''; optVazio.textContent = '— nenhum exercício —';
   sel.appendChild(optVazio);
+  const grupos = new Map();   /* nomeAula -> exercícios daquela aula */
+  const semAula = [];
   lib.forEach(ex => {
-    const o = document.createElement('option');
-    o.value = ex.id;
-    o.textContent = ex.name + (ex.nivel ? ' · ' + ex.nivel : '');
-    sel.appendChild(o);
+    const aula = (ex.nomeAula || '').trim();
+    if (!aula) { semAula.push(ex); return; }
+    if (!grupos.has(aula)) grupos.set(aula, []);
+    grupos.get(aula).push(ex);
+  });
+  semAula.forEach(ex => sel.appendChild(criarOpcaoExercicio(ex)));
+  grupos.forEach((exs, aula) => {
+    const g = document.createElement('optgroup');
+    g.label = aula;
+    exs.forEach(ex => g.appendChild(criarOpcaoExercicio(ex)));
+    sel.appendChild(g);
   });
   sel.value = estado.exercicioAtivoId ? String(estado.exercicioAtivoId) : '';
 }

@@ -18,30 +18,6 @@
         <button data-modo="student">🎧 Prática (Aluno)</button>
       </div>
       <div class="transport">
-        <div class="pill">
-          <label>Compasso</label>
-          <select id="timeSig">
-            <option value="4">4/4</option>
-            <option value="3">3/4</option>
-          </select>
-        </div>
-        <div class="pill" style="min-width:220px;">
-          <label>BPM</label>
-          <input type="range" id="bpm" min="40" max="220" value="80" style="flex:1;">
-          <span id="bpmVal">80</span>
-        </div>
-        <div class="pill">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input type="checkbox" id="loop" checked style="accent-color:var(--neon);"> Loop
-          </label>
-        </div>
-        <div class="pill">
-          <label>Clique</label>
-          <input type="range" id="clickVolCtl" min="0" max="100" value="60" style="width:80px;">
-          <span id="clickIcon" title="Volume do metrônomo">🔔</span>
-        </div>
-        <button class="btn play" id="playBtn">▶ Tocar</button>
-        <button class="btn ghost" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
         <button class="btn ghost" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
         <button class="btn ghost" id="clearBtn">✕ Limpar</button>
       </div>
@@ -49,55 +25,59 @@
 
     <div class="top-grid">
       <section class="panel bib-panel">
-        <div class="panel-title">
-          <b>Biblioteca de exercícios</b>
-          <span class="bib-subt-teacher">gerador de escalas/arpejos e exercícios salvos</span>
-          <span class="bib-subt-aluno">escolha o exercício para praticar</span>
-        </div>
+        <div class="panel-title"><b>Cabeçote</b><span>monta a escala/arpejo e toca no braço</span></div>
 
         <div class="acoes-esq bib-gerador">
           <span class="seg-lbl">Gerador</span>
           <select id="scaleRoot" title="Tonalidade / tônica"></select>
           <select id="scaleType" title="Escala ou arpejo"></select>
           <button class="btn ghost" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
-          <button class="btn" id="gerarExercicioBtn" title="Monta a escala/arpejo escolhida e já salva como um novo exercício pronto na biblioteca, sem mexer no que está aberto no editor">⚡ Gerar para a biblioteca</button>
         </div>
 
-        <div class="bib-bar">
-          <input id="bibBusca" type="text" placeholder="Buscar por nome…" title="Filtrar exercícios por texto">
-          <select id="bibNivel" title="Filtrar por nível">
-            <option value="">Todos os níveis</option>
-            <option>Iniciante</option>
-            <option>Intermediário</option>
-            <option>Avançado</option>
-          </select>
-          <span class="bib-sep"></span>
-          <input id="exName" type="text" placeholder="Nome do exercício (ex.: Pentatônica G — aluno João)" maxlength="60">
-          <select id="exNivel" title="Nível do exercício ao salvar">
-            <option>Iniciante</option>
-            <option>Intermediário</option>
-            <option>Avançado</option>
-          </select>
-          <button class="btn" id="saveEx" title="Salvar o exercício atual na biblioteca">Salvar atual</button>
-        </div>
-        <div class="bib-lista" id="exList"></div>
-
-        <div class="bib-aluno">
-          <label class="bib-aluno-label">
-            <span>Exercício ativo</span>
-            <select id="bibAlunoSelect"><option value="">— nenhum exercício —</option></select>
-          </label>
+        <div class="transporte-bib">
+          <div class="pill">
+            <label>Compasso</label>
+            <select id="timeSig">
+              <option value="4">4/4</option>
+              <option value="3">3/4</option>
+            </select>
+          </div>
+          <div class="pill" style="min-width:220px;">
+            <label>BPM</label>
+            <input type="range" id="bpm" min="40" max="220" value="80" style="flex:1;">
+            <span id="bpmVal">80</span>
+          </div>
+          <div class="pill">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="loop" checked style="accent-color:var(--neon);"> Loop
+            </label>
+          </div>
+          <div class="pill">
+            <label>Clique</label>
+            <input type="range" id="clickVolCtl" min="0" max="100" value="60" style="width:80px;">
+            <span id="clickIcon" title="Volume do metrônomo">🔔</span>
+          </div>
+          <button class="btn play" id="playBtn">▶ Tocar</button>
+          <button class="btn ghost" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
         </div>
       </section>
 
-      <section class="panel top-gestor">
-        <div class="panel-title"><b>Gestor de estudos</b><span>constância e progresso da sua prática</span></div>
-        <div class="gestor-exercicio">
-          <div class="ge-info">
-            <b id="geNome">Nenhum exercício selecionado</b>
-            <small id="geDetalhes"></small>
-          </div>
-          <button class="btn play" id="gestorPlayBtn">▶ Tocar</button>
+      <section class="panel gerador-panel">
+        <div class="panel-title"><b>Gerador de estudos</b><span>nome, nível, metas, dicas e exercícios salvos</span></div>
+        <div class="gerador-campos">
+          <label class="gerador-campo"><span>Nome da aula</span>
+            <input id="exAula" type="text" placeholder="ex.: Aula 12 — Pentatônicas" maxlength="60">
+          </label>
+          <label class="gerador-campo"><span>Nome do exercício</span>
+            <input id="exName" type="text" placeholder="ex.: Pentatônica G — aluno João" maxlength="60">
+          </label>
+          <label class="gerador-campo"><span>Nível</span>
+            <select id="exNivel" title="Nível do exercício ao salvar">
+              <option>Iniciante</option>
+              <option>Intermediário</option>
+              <option>Avançado</option>
+            </select>
+          </label>
         </div>
         <div class="meta-config" id="metaConfig">
           <label class="meta-field" title="Tempo alvo de prática por dia">
@@ -109,6 +89,43 @@
             <input type="number" id="metaSemanaInput" min="1" max="7" step="1" value="5"> dias/sem
           </label>
         </div>
+        <div class="gerador-acoes">
+          <button class="btn ghost" id="anotacaoBtn" title="Escrever ou editar a dica que o aluno vai ver no painel de Digitação">💡 Dicas / Orientações do Professor</button>
+          <button class="btn" id="saveEx" title="Salvar o exercício atual na biblioteca">💾 Salvar atual</button>
+          <button class="btn" id="gerarExercicioBtn" title="Monta a escala/arpejo escolhida e já salva como um novo exercício pronto na biblioteca, sem mexer no que está aberto no editor">⚡ Gerar na biblioteca</button>
+        </div>
+
+        <div class="bib-bar">
+          <input id="bibBusca" type="text" placeholder="Buscar por nome…" title="Filtrar exercícios por texto">
+          <select id="bibNivel" title="Filtrar por nível">
+            <option value="">Todos os níveis</option>
+            <option>Iniciante</option>
+            <option>Intermediário</option>
+            <option>Avançado</option>
+          </select>
+        </div>
+        <div class="bib-lista" id="exList"></div>
+      </section>
+
+      <section class="panel aulas-panel">
+        <div class="panel-title"><b>Aulas e exercícios</b><span>escolha o exercício para praticar</span></div>
+        <div class="bib-aluno">
+          <label class="bib-aluno-label">
+            <span>Exercício ativo</span>
+            <select id="bibAlunoSelect"><option value="">— nenhum exercício —</option></select>
+          </label>
+        </div>
+        <div class="gestor-exercicio">
+          <div class="ge-info">
+            <b id="geNome">Nenhum exercício selecionado</b>
+            <small id="geDetalhes"></small>
+          </div>
+          <button class="btn play" id="gestorPlayBtn">▶ Tocar</button>
+        </div>
+      </section>
+
+      <section class="panel acompanhamento-panel">
+        <div class="panel-title"><b>Acompanhamento</b><span>constância e progresso da sua prática</span></div>
         <div class="barras-progresso" id="barrasProgresso">
           <div class="barra-item" id="barraDiaria" title="Progresso diário — tempo total praticado hoje, sobre a meta diária">
             <div class="barra-cab"><span>Progresso Diário</span><b id="barraDiariaTxt">0 de 20 min</b></div>
@@ -206,6 +223,7 @@
           </div>
           <div class="hand-name">Mão esquerda</div>
         </div>
+        <div class="digitacao-centro">
         <div class="finger-controls">
           <div id="perNote" class="dis">
             <div class="fc-row"><label>Mão esquerda</label>
@@ -241,6 +259,11 @@
             <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
           </div>
         </div>
+        <div class="dica-aluno">
+          <span class="dica-aluno-icone">💡</span>
+          <p id="dicaAlunoTexto">Siga a digitação recomendada nas mãos abaixo.</p>
+        </div>
+        </div>
         <div class="hand-box">
           <div class="hand-foto foto-direita">
             <img class="hand-img" src="/img/maos/mao_direita.jpg" alt="Mão direita" draggable="false">
@@ -253,6 +276,17 @@
         </div>
       </div>
     </section>
+
+    <div class="modal" id="anotacaoModal">
+      <div class="modal-box">
+        <div class="panel-title" style="margin-bottom:0;"><b>💡 Dicas / Orientações do Professor</b><span>vai aparecer para o aluno no centro do painel de Digitação</span></div>
+        <textarea id="anotacaoInput" rows="6" placeholder="Escreva aqui uma dica ou orientação técnica sobre este exercício para o aluno…"></textarea>
+        <div class="modal-actions">
+          <button class="btn ghost" id="cancelarAnotacaoBtn">Cancelar</button>
+          <button class="btn" id="salvarAnotacaoBtn">💾 Salvar Dica</button>
+        </div>
+      </div>
+    </div>
 
     <div class="modal" id="tabModal">
       <div class="modal-box">

@@ -176,9 +176,9 @@ export function atualizarPainelEstudos() {
   if (elNivelFill) elNivelFill.style.width = nivel.pct + '%';
 
   /* Modo Aluno: nome/detalhes do exercício ativo (selecionado na Biblioteca) */
+  const ex = exercicioAtivo();
   const elGeNome = $('geNome'), elGeDetalhes = $('geDetalhes');
   if (elGeNome) {
-    const ex = exercicioAtivo();
     elGeNome.textContent = ex ? ex.name : 'Nenhum exercício selecionado';
     if (elGeDetalhes) {
       const minutosNesteExercicio = Math.floor(tempoExercicioHojeSegAoVivo() / 60);
@@ -186,6 +186,13 @@ export function atualizarPainelEstudos() {
         ? `${ex.nivel || '—'} · ${ex.bpm || 80} BPM · ${ex.sig || 4}/4 · ${minutosNesteExercicio} min hoje`
         : '';
     }
+  }
+  /* Modo Aluno: dica/orientação técnica do professor — surge assim que o
+     exercício é carregado; sem anotação cadastrada, mensagem padrão. */
+  const elDicaAluno = $('dicaAlunoTexto');
+  if (elDicaAluno) {
+    const texto = ex && ex.anotacao && ex.anotacao.trim();
+    elDicaAluno.textContent = texto || 'Siga a digitação recomendada nas mãos abaixo.';
   }
 }
 

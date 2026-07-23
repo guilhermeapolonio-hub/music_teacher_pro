@@ -104,6 +104,21 @@ export function inicializarControles() {
   /* Modo Aluno: botão de play embutido no Gestor de Estudos — mesma ação do header */
   const gestorPlayBtn = $('gestorPlayBtn');
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
+  /* Nome da aula (agrupamento) — sincroniza ao digitar */
+  $('exAula').addEventListener('input', () => { estado.nomeAula = $('exAula').value; });
+  /* Modal de dicas: abre sempre com o texto do exercício ATIVO no momento
+     (estado.anotacao) — nunca com o que ficou digitado numa visita
+     anterior ao modal. "Salvar Dica" confirma a troca; "Cancelar"
+     descarta o que foi digitado, sem tocar em estado.anotacao. */
+  $('anotacaoBtn').addEventListener('click', () => {
+    $('anotacaoInput').value = estado.anotacao;
+    $('anotacaoModal').style.display = 'flex';
+  });
+  $('salvarAnotacaoBtn').addEventListener('click', () => {
+    estado.anotacao = $('anotacaoInput').value;
+    $('anotacaoModal').style.display = 'none';
+  });
+  $('cancelarAnotacaoBtn').addEventListener('click', () => { $('anotacaoModal').style.display = 'none'; });
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);
@@ -152,6 +167,7 @@ export function inicializarControles() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(-1); }
     else if (e.key === 'Escape') {
       if ($('tabModal').style.display === 'flex') $('tabModal').style.display = 'none';
+      else if ($('anotacaoModal').style.display === 'flex') $('anotacaoModal').style.display = 'none';
       else { estado.selectedEv = null; renderTimeline(); }
     }
     else if (e.key.toLowerCase() === 'v') {

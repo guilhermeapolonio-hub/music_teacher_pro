@@ -8,6 +8,7 @@ import { STRINGS, FIGURAS } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { flashNota } from './braco.js';
+import { atualizarPainelEstudos } from './gestorEstudos.js';
 
 /* Guarda um ponto de desfazer e invalida a âncora de acorde. */
 export function snapshot() {
@@ -72,12 +73,18 @@ export function undo() {
   renderTimeline();
 }
 
-/* Limpa tudo. */
+/* Limpa tudo — inclusive a identidade do exercício (id ativo e dica),
+   pra não misturar a anotação de um exercício com a de outro que o
+   professor comece a montar do zero em seguida. */
 export function clearAll() {
   if (emModoAluno() || (!estado.events.length && estado.cursor === 0)) return;
   snapshot();
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.exercicioAtivoId = null;
+  estado.anotacao = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
   renderTimeline();
+  atualizarPainelEstudos();
 }
 
 /* Apaga o evento selecionado. compact=true (Shift+Delete) puxa as
