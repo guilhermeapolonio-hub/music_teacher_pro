@@ -16,6 +16,7 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { inicializarControles } from './controles.js';
 import { inicializarGestorEstudos } from './gestorEstudos.js';
 import { prepararFotosMaos } from './maos.js';
+import { inicializarModo } from './modo.js';
 
 buildFretboard();
 populateLibSelects();
@@ -24,3 +25,4 @@ renderTimeline();
 inicializarControles();
 inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
 prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */
+inicializarModo();            /* restaura o modo (professor/aluno) e liga o seletor */

@@ -159,6 +159,8 @@ input[type=range]{padding:0; height:6px;}
   padding:6px 12px; border-radius:8px; cursor:pointer; transition:all .12s;}
 .seg button:hover{color:var(--text);}
 .seg button.on{background:var(--neon-dim); color:var(--neon); font-weight:600;}
+/* seletor de modo no cabeçalho: Editor (professor) x Prática (aluno) */
+.mode-switch button{font-size:12.5px; font-weight:600; padding:7px 14px; white-space:nowrap;}
 .tl-hint{color:var(--muted); font-size:11px; margin-top:8px;}
 .tl-hint kbd{background:var(--panel2); border:1px solid var(--border); border-radius:5px;
   padding:1px 6px; font-size:10px; font-family:inherit; color:var(--text);}
@@ -224,6 +226,13 @@ input[type=range]{padding:0; height:6px;}
    painel de controles equilibrado entre elas. */
 .fingering{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:28px;}
 .hand-box{display:flex; flex-direction:column; align-items:center; justify-content:center;}
+/* colunas fixas por posição (não por ordem no DOM): com o painel de
+   botões oculto no modo aluno, o auto-placement do grid reindexaria a
+   mão direita pra coluna do meio — travando a coluna, ela permanece
+   ancorada na borda direita do card */
+.hand-box:first-child{grid-column:1;}
+.finger-controls{grid-column:2;}
+.hand-box:last-child{grid-column:3;}
 .hand-name{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-top:10px;}
 /* container da foto: espaço no topo p/ os marcadores das pontas (dedos que
    apontam pra cima). O marcador do polegar da mão direita não soma largura
@@ -288,3 +297,18 @@ input[type=range]{padding:0; height:6px;}
 .modal-actions{display:flex; gap:8px; justify-content:flex-end;}
 
 footer{color:#55555c; font-size:11px; text-align:center; padding:4px;}
+
+/* ---------- Modo Aluno (Prática): oculta os controles de montagem/edição
+   do exercício, deixando só o que serve para acompanhar e tocar junto —
+   cabeçalho, transporte, braço/timeline (leitura), gestor de estudos e as
+   fotos das mãos com os marcadores (viram guia visual passivo). ---------- */
+body.mode-student .top-escalas,      /* escalas e arpejos: montagem automática do exercício */
+body.mode-student .fig-panel,        /* figura rítmica: duração/pontuado/pausa da próxima nota */
+body.mode-student #undoBtn,          /* desfazer edição */
+body.mode-student #clearBtn,         /* limpar exercício */
+body.mode-student .finger-controls{  /* botoeiras de dedos/técnicas/palheta + limpar digitação */
+  display:none;
+}
+/* com o quadro de escalas oculto, o Gestor de Estudos ocupa a largura toda
+   em vez de ficar espremido na primeira coluna da grade original */
+body.mode-student .top-grid{grid-template-columns:1fr;}

@@ -13,6 +13,10 @@
         <div class="logo">B</div>
         <h1>BASS <span>TEACHER</span><small>Editor rítmico (grade de ticks)</small></h1>
       </div>
+      <div class="seg mode-switch" id="modeSwitch" title="Alterna entre montar o exercício (Editor) e executá-lo (Prática)">
+        <button data-modo="teacher" class="on">🎓 Editor (Professor)</button>
+        <button data-modo="student">🎧 Prática (Aluno)</button>
+      </div>
       <div class="transport">
         <div class="pill">
           <label>Compasso</label>
@@ -99,7 +103,7 @@
       <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
     </section>
 
-    <section class="panel">
+    <section class="panel fig-panel">
       <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
       <div class="figures" id="figures">
         <div class="fig" data-dur="64"><span class="sym">𝅝</span><span class="lbl">Semibreve · 1 <kbd>5</kbd></span></div>
@@ -195,7 +199,6 @@
         </div>
       </div>
     </section>
-    </div>
 
     <section class="panel bib-panel">
       <div class="panel-title"><b>Biblioteca de exercícios</b><span>salvos neste navegador</span></div>

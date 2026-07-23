@@ -19,6 +19,7 @@ export const estado = {
   fretHi: 21,           /* janela de casas visíveis: fim */
   labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
+  currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
 
   /* --- Player / áudio --- */
   playing: false,
