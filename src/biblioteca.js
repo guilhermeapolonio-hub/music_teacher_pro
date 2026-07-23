@@ -11,20 +11,28 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
 import { aoConcluirExercicio, atualizarPainelEstudos } from './gestorEstudos.js';
 
+/* Núcleo comum de gravação: cria e persiste uma nova entrada na
+   biblioteca a partir de um array de eventos qualquer (usado tanto por
+   "Salvar atual" quanto pelo gerador de escalas/arpejos). Devolve o id
+   criado, para quem quiser marcá-lo como exercício ativo. */
+export function criarEntradaBiblioteca(name, nivel, events, bpm, sig) {
+  const lib = carregarBiblioteca();
+  const id = Date.now();
+  lib.unshift({ id, name, nivel, bpm, sig, tpb: TPB, events: JSON.parse(JSON.stringify(events)) });
+  salvarBiblioteca(lib);
+  return id;
+}
+
 /* Salva o exercício atual (nome opcional; gera um por data/hora). */
 export function saveExercise() {
   if (!estado.events.length) return;
   const name = $('exName').value.trim() || ('Exercício ' + new Date().toLocaleDateString('pt-BR') + ' ' +
     new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-  const lib = carregarBiblioteca();
-  lib.unshift({
-    id: Date.now(), name, nivel: $('exNivel') ? $('exNivel').value : '',
-    bpm: parseInt($('bpm').value), sig: estado.beatsPerBar,
-    tpb: TPB, events: JSON.parse(JSON.stringify(estado.events))
-  });
-  salvarBiblioteca(lib);
+  const id = criarEntradaBiblioteca(name, $('exNivel') ? $('exNivel').value : '',
+    estado.events, parseInt($('bpm').value), estado.beatsPerBar);
   $('exName').value = '';
   renderLib();
+  return id;
 }
 
 /* Abre um exercício salvo pelo id. */
@@ -41,7 +49,9 @@ export function loadExercise(id) {
   $('bpm').value = ex.bpm || 80; $('bpmVal').textContent = $('bpm').value;
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
+  estado.exercicioAtivoId = id;   /* Gestor de Estudos passa a exibir este exercício */
   renderTimeline();
+  atualizarPainelEstudos();
 }
 
 /* Renomeia um exercício salvo (nome vazio mantém o atual). */
@@ -86,6 +96,24 @@ function iniciarRename(item, ex, bEl) {
   inp.select();
 }
 
+/* Dropdown compacto do Modo Aluno ("Exercício ativo"): lista todos os
+   exercícios salvos e mantém selecionado o que estiver ativo. */
+function renderBibAlunoSelect(lib) {
+  const sel = $('bibAlunoSelect');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const optVazio = document.createElement('option');
+  optVazio.value = ''; optVazio.textContent = '— nenhum exercício —';
+  sel.appendChild(optVazio);
+  lib.forEach(ex => {
+    const o = document.createElement('option');
+    o.value = ex.id;
+    o.textContent = ex.name + (ex.nivel ? ' · ' + ex.nivel : '');
+    sel.appendChild(o);
+  });
+  sel.value = estado.exercicioAtivoId ? String(estado.exercicioAtivoId) : '';
+}
+
 /* Renderiza a lista de exercícios salvos (tabela do rodapé), aplicando
    a busca por texto e o filtro de nível da barra da biblioteca. */
 export function renderLib() {
@@ -93,6 +121,7 @@ export function renderLib() {
   const busca = ($('bibBusca') ? $('bibBusca').value : '').trim().toLowerCase();
   const nivelFiltro = $('bibNivel') ? $('bibNivel').value : '';
   const lib = carregarBiblioteca();
+  renderBibAlunoSelect(lib);   /* dropdown do Modo Aluno segue a lista completa, sem busca/filtro */
   const visiveis = lib.filter(ex =>
     (!busca || ex.name.toLowerCase().includes(busca)) &&
     (!nivelFiltro || (ex.nivel || '') === nivelFiltro));

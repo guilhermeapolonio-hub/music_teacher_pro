@@ -13,8 +13,8 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode } from './braco.js';
 import { startPlayback, stopPlayback } from './player.js';
 import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale } from './escalas.js';
-import { saveExercise, renderLib } from './biblioteca.js';
+import { insertScale, gerarExercicioBiblioteca } from './escalas.js';
+import { saveExercise, renderLib, loadExercise } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
 import { exportarPNG, exportarPDF } from './exportar.js';
 import { PX_PER_TICK } from './modelo.js';
@@ -91,10 +91,19 @@ export function inicializarControles() {
 
   /* --- Bibliotecas --- */
   $('insertScale').addEventListener('click', insertScale);
+  $('gerarExercicioBtn').addEventListener('click', gerarExercicioBiblioteca);
   $('saveEx').addEventListener('click', saveExercise);
   $('exName').addEventListener('keydown', ev => { if (ev.key === 'Enter') saveExercise(); });
   $('bibBusca').addEventListener('input', renderLib);    /* busca por texto */
   $('bibNivel').addEventListener('change', renderLib);   /* filtro por nível */
+  /* Modo Aluno: dropdown "Exercício ativo" na Biblioteca */
+  $('bibAlunoSelect').addEventListener('change', () => {
+    const id = parseInt($('bibAlunoSelect').value);
+    if (id) loadExercise(id);
+  });
+  /* Modo Aluno: botão de play embutido no Gestor de Estudos — mesma ação do header */
+  const gestorPlayBtn = $('gestorPlayBtn');
+  if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);

@@ -7,15 +7,18 @@
 import { estado } from './estado.js';
 import { lerValor, gravarValor } from './storage.js';
 import { renderTimeline } from './linhaDoTempo.js';
+import { atualizarPainelEstudos } from './gestorEstudos.js';
 
 const CHAVE_MODO = 'btp_modo';
 
 /* Reflete o modo corrente na UI: classe do body + estado dos botões. */
 function aplicarModo() {
   document.body.classList.toggle('mode-student', estado.currentMode === 'student');
+  document.body.classList.toggle('mode-teacher', estado.currentMode === 'teacher');
   document.querySelectorAll('#modeSwitch [data-modo]').forEach(b => {
     b.classList.toggle('on', b.dataset.modo === estado.currentMode);
   });
+  atualizarPainelEstudos();   /* a legenda de consistência muda de conteúdo conforme o modo */
 }
 
 /* Troca o modo corrente, persiste a escolha e atualiza o DOM. */

@@ -164,11 +164,27 @@ input[type=range]{padding:0; height:6px;}
 .tl-hint{color:var(--muted); font-size:11px; margin-top:8px;}
 .tl-hint kbd{background:var(--panel2); border:1px solid var(--border); border-radius:5px;
   padding:1px 6px; font-size:10px; font-family:inherit; color:var(--text);}
-/* ---------- Barra superior: dois cards independentes ---------- */
-.top-grid{display:grid; grid-template-columns:minmax(280px,.6fr) 1fr; gap:16px; align-items:stretch;}
+/* ---------- Barra superior: Biblioteca/Gerador à esquerda, Gestor de
+   Estudos à direita — dois cards do mesmo tamanho, sem espaços vagos ---------- */
+.top-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch;}
 @media(max-width:820px){.top-grid{grid-template-columns:1fr;}}
-.top-escalas,.top-gestor{display:flex; flex-direction:column;}
+.top-gestor{display:flex; flex-direction:column;}
 .acoes-esq{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+/* Modo Aluno: exercício ativo (nome/detalhes) + play embutido no Gestor
+   de Estudos — só aparece nesse modo (no Professor o foco é a meta) */
+.gestor-exercicio{display:none; align-items:center; justify-content:space-between; gap:12px;
+  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  border-radius:12px; padding:10px 14px; margin-bottom:10px; box-shadow:var(--hairline);}
+.ge-info{display:flex; flex-direction:column; gap:2px; min-width:0;}
+.ge-info b{font-size:14px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.ge-info small{color:var(--muted); font-size:11px;}
+/* metas do Gestor de Estudos (definidas pelo professor) — controle
+   compacto, só aparece no Modo Professor (ver regras de .mode-student) */
+.meta-config{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;}
+.meta-field{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted);}
+.meta-field span{text-transform:uppercase; letter-spacing:.5px; font-size:10px;}
+.meta-field input{width:52px; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+  border-radius:8px; padding:5px 6px; font-family:inherit; font-size:12px; text-align:center;}
 .acoes-esq select{background:var(--panel2); border:1px solid var(--border); color:var(--text);
   border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13px;}
 .status-cards{display:flex; align-items:stretch; gap:10px; flex-wrap:wrap;}
@@ -185,24 +201,37 @@ input[type=range]{padding:0; height:6px;}
   filter:drop-shadow(0 0 4px rgba(57,255,20,.55)); transition:stroke-dashoffset .4s ease;}
 .sc-anel-txt{fill:var(--text); font-size:10px; font-weight:800; font-family:inherit;}
 .sc-msg{font-size:11px; max-width:170px; line-height:1.15;}
+/* meta do dia atingida (100%): destaque de celebração em dourado —
+   distinto do neon (reservado p/ nota ativa/seleção/ação primária) */
+.status-card.sc-progresso.meta-ok{border-color:var(--amber);
+  box-shadow:0 0 16px rgba(240,168,50,.45), var(--hairline);}
+.status-card.sc-progresso.meta-ok .sc-anel-txt{fill:var(--amber);}
+.status-card.sc-progresso.meta-ok .sc-anel-prog{stroke:var(--amber);
+  filter:drop-shadow(0 0 5px rgba(240,168,50,.6));}
+.status-card.sc-progresso.meta-ok .sc-msg{color:var(--amber); font-weight:700;}
 
 /* ---------- Exportar (segmento do braço) ---------- */
 .seg #exportPngBtn, .seg #exportPdfBtn{background:transparent; border:none; color:var(--muted);
   font-family:inherit; font-size:12px; padding:6px 12px; border-radius:8px; cursor:pointer;
   transition:all .12s;}
 .seg #exportPngBtn:hover, .seg #exportPdfBtn:hover{color:var(--neon); background:var(--neon-dim);}
-/* ---------- Biblioteca de exercícios (rodapé, 100%) ---------- */
+/* ---------- Biblioteca de exercícios (Modo Professor: gerador +
+   biblioteca completa, na coluna esquerda do topo; ver .bib-gerador e
+   .bib-aluno abaixo p/ o que muda por modo) ---------- */
+.bib-gerador{margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);}
 .bib-bar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
 .bib-bar input,.bib-bar select{background:var(--panel2); border:1px solid var(--border); color:var(--text);
   border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13px;}
 .bib-bar input::placeholder{color:#55555c;}
-#bibBusca{min-width:180px;}
-#exName{flex:1; min-width:200px;}
-.bib-sep{flex:1;}
+#bibBusca{min-width:140px;}
+#exName{flex:1; min-width:160px;}
+.bib-sep{flex-basis:100%; height:0;}
 .bib-lista{display:flex; flex-direction:column; gap:4px; max-height:230px; overflow-y:auto;}
-.bib-row{display:grid; grid-template-columns:minmax(160px,1fr) 116px 80px 90px auto;
-  gap:10px; align-items:center; background:var(--panel2); border:1px solid var(--border);
-  border-radius:10px; padding:6px 12px; font-size:12px;}
+/* colunas mais compactas que no antigo rodapé de largura total — a
+   biblioteca agora mora numa coluna estreita ao lado do Gestor de Estudos */
+.bib-row{display:grid; grid-template-columns:minmax(90px,1fr) 66px 46px 50px auto;
+  gap:6px; align-items:center; background:var(--panel2); border:1px solid var(--border);
+  border-radius:10px; padding:6px 10px; font-size:12px;}
 .bib-row b{color:var(--text); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .bib-row.bib-head{background:transparent; border-color:transparent; color:var(--muted);
   font-size:10px; text-transform:uppercase; letter-spacing:.6px; padding:2px 12px;}
@@ -219,6 +248,14 @@ input[type=range]{padding:0; height:6px;}
   outline:none;}
 .ex-empty{color:#55555c; font-size:12px; padding:8px 2px;}
 .fc-mini{font-size:11px; padding:7px 10px;}
+/* subtítulo do painel-título da Biblioteca: um texto por modo */
+.bib-subt-aluno{display:none;}
+/* Modo Aluno: dropdown único "Exercício ativo" (sem gerador/busca/lista) */
+.bib-aluno{display:none; align-items:center;}
+.bib-aluno-label{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); width:100%;}
+.bib-aluno-label span{text-transform:uppercase; letter-spacing:.5px; font-size:10px; white-space:nowrap;}
+.bib-aluno-label select{flex:1; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+  border-radius:10px; padding:9px 10px; font-family:inherit; font-size:13px;}
 
 /* ---------- Digitação / mãos (fotos reais + marcadores neon) ---------- */
 /* 3 áreas ancoradas: mão esquerda (canto esquerdo) · painel de botões
@@ -302,16 +339,28 @@ footer{color:#55555c; font-size:11px; text-align:center; padding:4px;}
    do exercício, deixando só o que serve para acompanhar e tocar junto —
    cabeçalho, transporte, braço/timeline (leitura), gestor de estudos e as
    fotos das mãos com os marcadores (viram guia visual passivo). ---------- */
-body.mode-student .top-escalas,      /* escalas e arpejos: montagem automática do exercício */
 body.mode-student .fig-panel,        /* figura rítmica: duração/pontuado/pausa da próxima nota */
 body.mode-student #undoBtn,          /* desfazer edição */
 body.mode-student #clearBtn,         /* limpar exercício */
+body.mode-student .meta-config,      /* definição da meta diária/semanal — só o professor ajusta */
+body.mode-student .bib-gerador,      /* gerador de escalas/arpejos — monta o exercício, é tarefa do professor */
+body.mode-student .bib-bar,          /* busca/filtro/nome/nível/salvar da biblioteca completa */
+body.mode-student .bib-lista,        /* lista completa de exercícios salvos, com renomear/excluir */
+body.mode-student .bib-subt-teacher, /* subtítulo da Biblioteca do Modo Professor */
 body.mode-student .finger-controls{  /* botoeiras de dedos/técnicas/palheta + limpar digitação */
   display:none;
 }
-/* com o quadro de escalas oculto, o Gestor de Estudos ocupa a largura toda
-   em vez de ficar espremido na primeira coluna da grade original */
+/* Modo Aluno: só o dropdown "Exercício ativo" na Biblioteca — o resto
+   do painel (nome, detalhes, meta e play) centraliza no Gestor de Estudos */
+body.mode-student .bib-aluno{display:flex;}
+body.mode-student .bib-subt-aluno{display:inline;}
+body.mode-student .gestor-exercicio{display:flex;}
+/* topo em coluna única: Gestor de Estudos primeiro, Biblioteca (dropdown)
+   logo abaixo dele — no Modo Professor a ordem natural do DOM já é
+   Biblioteca/Gerador à esquerda, Gestor de Estudos à direita */
 body.mode-student .top-grid{grid-template-columns:1fr;}
+body.mode-student .top-gestor{order:1;}
+body.mode-student .bib-panel{order:2;}
 /* Gestor de Estudos em destaque: cards centralizados e maiores, único
    bloco do topo — visual imersivo, focado na constância da prática */
 body.mode-student .top-gestor .panel-title{justify-content:center; text-align:center;}
@@ -325,16 +374,3 @@ body.mode-student .sc-msg{font-size:12px; max-width:210px;}
    instrumento e a leitura ganham mais presença na tela de prática */
 body.mode-student{gap:10px;}
 body.mode-student .panel{padding:14px 18px;}
-/* Reordena verticalmente os blocos do topo (via flex order do body —
-   sem tocar no HTML): Cabeçalho → Gestor de Estudos → Biblioteca de
-   Exercícios → Braço → Timeline → Digitação. No Modo Professor a
-   Biblioteca permanece no rodapé, no fluxo original do editor (nenhuma
-   destas regras se aplica sem a classe .mode-student). */
-body.mode-student > header{order:1;}
-body.mode-student > .top-grid{order:2;}
-body.mode-student > .bib-panel{order:3;}
-body.mode-student > .braco-panel{order:4;}
-body.mode-student > .fig-panel{order:5;}
-body.mode-student > .tl-panel{order:6;}
-body.mode-student > .digitacao-panel{order:7;}
-body.mode-student > footer{order:8;}

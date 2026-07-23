@@ -5,6 +5,7 @@
    por isso usamos um objeto compartilhado.) */
 
 import { STRINGS } from './modelo.js';
+import { lerValor } from './storage.js';
 
 export const estado = {
   events: [],           /* lista de eventos (notas e pausas) */
@@ -20,6 +21,11 @@ export const estado = {
   labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
+  exercicioAtivoId: null, /* id (na biblioteca) do exercício carregado — exibido no Gestor de Estudos */
+
+  /* --- Gestor de estudos: metas definidas pelo professor --- */
+  metaDiariaMin: lerValor('btp_meta_diaria', 20),   /* tempo alvo de prática por dia (minutos) */
+  metaDiasSemana: lerValor('btp_meta_semana', 5),   /* quantidade alvo de dias de prática por semana */
 
   /* --- Player / áudio --- */
   playing: false,

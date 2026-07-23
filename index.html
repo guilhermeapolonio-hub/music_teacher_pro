@@ -48,19 +48,69 @@
     </header>
 
     <div class="top-grid">
-      <section class="panel top-escalas">
-        <div class="panel-title"><b>Escalas e arpejos</b><span>montagem automática do exercício</span></div>
-        <div class="acoes-esq">
+      <section class="panel bib-panel">
+        <div class="panel-title">
+          <b>Biblioteca de exercícios</b>
+          <span class="bib-subt-teacher">gerador de escalas/arpejos e exercícios salvos</span>
+          <span class="bib-subt-aluno">escolha o exercício para praticar</span>
+        </div>
+
+        <div class="acoes-esq bib-gerador">
+          <span class="seg-lbl">Gerador</span>
           <select id="scaleRoot" title="Tonalidade / tônica"></select>
           <select id="scaleType" title="Escala ou arpejo"></select>
-          <button class="btn" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
+          <button class="btn ghost" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
+          <button class="btn" id="gerarExercicioBtn" title="Monta a escala/arpejo escolhida e já salva como um novo exercício pronto na biblioteca, sem mexer no que está aberto no editor">⚡ Gerar para a biblioteca</button>
+        </div>
+
+        <div class="bib-bar">
+          <input id="bibBusca" type="text" placeholder="Buscar por nome…" title="Filtrar exercícios por texto">
+          <select id="bibNivel" title="Filtrar por nível">
+            <option value="">Todos os níveis</option>
+            <option>Iniciante</option>
+            <option>Intermediário</option>
+            <option>Avançado</option>
+          </select>
+          <span class="bib-sep"></span>
+          <input id="exName" type="text" placeholder="Nome do exercício (ex.: Pentatônica G — aluno João)" maxlength="60">
+          <select id="exNivel" title="Nível do exercício ao salvar">
+            <option>Iniciante</option>
+            <option>Intermediário</option>
+            <option>Avançado</option>
+          </select>
+          <button class="btn" id="saveEx" title="Salvar o exercício atual na biblioteca">Salvar atual</button>
+        </div>
+        <div class="bib-lista" id="exList"></div>
+
+        <div class="bib-aluno">
+          <label class="bib-aluno-label">
+            <span>Exercício ativo</span>
+            <select id="bibAlunoSelect"><option value="">— nenhum exercício —</option></select>
+          </label>
         </div>
       </section>
 
       <section class="panel top-gestor">
         <div class="panel-title"><b>Gestor de estudos</b><span>constância e progresso da sua prática</span></div>
+        <div class="gestor-exercicio">
+          <div class="ge-info">
+            <b id="geNome">Nenhum exercício selecionado</b>
+            <small id="geDetalhes"></small>
+          </div>
+          <button class="btn play" id="gestorPlayBtn">▶ Tocar</button>
+        </div>
+        <div class="meta-config" id="metaConfig">
+          <label class="meta-field" title="Tempo alvo de prática por dia">
+            <span>Meta diária</span>
+            <input type="number" id="metaDiariaInput" min="5" max="180" step="5" value="20"> min/dia
+          </label>
+          <label class="meta-field" title="Quantidade alvo de dias de prática por semana">
+            <span>Meta semanal</span>
+            <input type="number" id="metaSemanaInput" min="1" max="7" step="1" value="5"> dias/sem
+          </label>
+        </div>
         <div class="status-cards" id="statusCards">
-          <div class="status-card" title="Consistência — dias consecutivos de prática"><span class="sc-icone">📅</span><div class="sc-info"><b id="consistenciaVal">—</b><small>Consistência</small></div></div>
+          <div class="status-card" title="Consistência — dias consecutivos de prática"><span class="sc-icone">📅</span><div class="sc-info"><b id="consistenciaVal">—</b><small id="consistenciaLabel">Consistência</small></div></div>
           <div class="status-card" title="Tempo de treino — prática ativa hoje / meta diária"><span class="sc-icone">⏱</span><div class="sc-info"><b id="tempoTreinoVal">—</b><small>Tempo de treino</small></div></div>
           <div class="status-card sc-progresso" title="Seu progresso — meta do dia (tempo de prática + exercícios concluídos)">
             <svg class="sc-anel" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="Seu progresso">
@@ -198,28 +248,6 @@
           <div class="hand-name">Mão direita</div>
         </div>
       </div>
-    </section>
-
-    <section class="panel bib-panel">
-      <div class="panel-title"><b>Biblioteca de exercícios</b><span>salvos neste navegador</span></div>
-      <div class="bib-bar">
-        <input id="bibBusca" type="text" placeholder="Buscar por nome…" title="Filtrar exercícios por texto">
-        <select id="bibNivel" title="Filtrar por nível">
-          <option value="">Todos os níveis</option>
-          <option>Iniciante</option>
-          <option>Intermediário</option>
-          <option>Avançado</option>
-        </select>
-        <span class="bib-sep"></span>
-        <input id="exName" type="text" placeholder="Nome do exercício (ex.: Pentatônica G — aluno João)" maxlength="60">
-        <select id="exNivel" title="Nível do exercício ao salvar">
-          <option>Iniciante</option>
-          <option>Intermediário</option>
-          <option>Avançado</option>
-        </select>
-        <button class="btn" id="saveEx" title="Salvar o exercício atual na biblioteca">Salvar atual</button>
-      </div>
-      <div class="bib-lista" id="exList"></div>
     </section>
 
     <div class="modal" id="tabModal">

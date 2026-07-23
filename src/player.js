@@ -15,6 +15,13 @@ import { iniciarSessaoPratica, pausarSessaoPratica } from './gestorEstudos.js';
 /* Segundos por tick, lidos ao vivo do BPM. */
 export const secPerTick = () => 60 / parseInt($('bpm').value) / TPB;
 
+/* Texto do botão de tocar, espelhado no atalho do Gestor de Estudos
+   (Modo Aluno) — os dois disparam a mesma ação (ver controles.js). */
+function setPlayLabel(texto) {
+  $('playBtn').textContent = texto;
+  const gb = $('gestorPlayBtn'); if (gb) gb.textContent = texto;
+}
+
 /* Inicia a reprodução. onlyMetro=true toca só o metrônomo (solto). */
 export function startPlayback(onlyMetro) {
   estado.metroOnly = !!onlyMetro;
@@ -22,7 +29,7 @@ export function startPlayback(onlyMetro) {
   const ac = audio();
   if (ac.state === 'suspended') ac.resume();
   estado.playing = true;
-  $('playBtn').textContent = estado.metroOnly ? '▶ Tocar' : '■ Parar';
+  setPlayLabel(estado.metroOnly ? '▶ Tocar' : '■ Parar');
   $('metroBtn').textContent = estado.metroOnly ? '■ Parar metrônomo' : '⏱ Só metrônomo';
   $('metroBtn').classList.toggle('play', estado.metroOnly);
   $('playhead').style.display = estado.metroOnly ? 'none' : 'block';
@@ -39,7 +46,7 @@ export function stopPlayback() {
   estado.metroOnly = false;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
-  $('playBtn').textContent = '▶ Tocar';
+  setPlayLabel('▶ Tocar');
   $('metroBtn').textContent = '⏱ Só metrônomo';
   $('metroBtn').classList.remove('play');
   $('playhead').style.display = 'none';
