@@ -22,6 +22,15 @@ function setPlayLabel(texto) {
   const gb = $('gestorPlayBtn'); if (gb) gb.textContent = texto;
 }
 
+/* Texto/estado do botão de metrônomo solto, espelhado no transporte do
+   Modo Aluno (ver controles.js). */
+function setMetroLabel(texto, tocandoSolto) {
+  $('metroBtn').textContent = texto;
+  $('metroBtn').classList.toggle('play', tocandoSolto);
+  const mb = $('metroBtnAluno');
+  if (mb) { mb.textContent = texto; mb.classList.toggle('play', tocandoSolto); }
+}
+
 /* Inicia a reprodução. onlyMetro=true toca só o metrônomo (solto). */
 export function startPlayback(onlyMetro) {
   estado.metroOnly = !!onlyMetro;
@@ -30,8 +39,7 @@ export function startPlayback(onlyMetro) {
   if (ac.state === 'suspended') ac.resume();
   estado.playing = true;
   setPlayLabel(estado.metroOnly ? '▶ Tocar' : '■ Parar');
-  $('metroBtn').textContent = estado.metroOnly ? '■ Parar metrônomo' : '⏱ Só metrônomo';
-  $('metroBtn').classList.toggle('play', estado.metroOnly);
+  setMetroLabel(estado.metroOnly ? '■ Parar metrônomo' : '⏱ Só metrônomo', estado.metroOnly);
   $('playhead').style.display = estado.metroOnly ? 'none' : 'block';
   estado.startTime = ac.currentTime + 0.15;
   estado.scheduledUpTo = 0;
@@ -47,8 +55,7 @@ export function stopPlayback() {
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
   setPlayLabel('▶ Tocar');
-  $('metroBtn').textContent = '⏱ Só metrônomo';
-  $('metroBtn').classList.remove('play');
+  setMetroLabel('⏱ Só metrônomo', false);
   $('playhead').style.display = 'none';
   resetCellVisuals();
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));

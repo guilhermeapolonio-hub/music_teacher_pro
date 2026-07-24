@@ -15,13 +15,12 @@
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { lerValor, gravarValor, lerValoresComPrefixo, carregarBiblioteca } from './storage.js';
+import { lerValor, gravarValor, lerValoresComPrefixo, carregarAulas } from './storage.js';
 
 const CHAVE_META_DIARIA = 'btp_meta_diaria';
 const CHAVE_META_SEMANA = 'btp_meta_semana';
 const CHAVE_DIAS_PRATICADOS = 'bass_teacher_dias_praticados';
 const PREFIXO_TEMPO_DIA = 'bass_teacher_tempo_';   /* + YYYY_MM_DD = segundos do dia inteiro */
-const BONUS_CONCLUIDO_PCT = 10;    /* cada exercício concluído soma 10% à meta do dia */
 const INTERVALO_ACUMULO_MS = 5000; /* persiste a cada 5s de prática (a UI atualiza a cada frame — ver player.js) */
 
 /* Progresso no Nível: faixas de tempo TOTAL acumulado (minutos, todos os
@@ -99,12 +98,9 @@ function registrarPraticaDeHoje() {
   }
 }
 
-/* % da meta do dia: tempo ativo (ao vivo) / meta diária + bônus por
-   exercício concluído. */
+/* % da meta do dia: tempo ativo (ao vivo) / meta diária. */
 function progressoPct() {
-  const base = (tempoHojeSegAoVivo() / (estado.metaDiariaMin * 60)) * 100;
-  const bonus = carregarBiblioteca().filter(x => x.concluido).length * BONUS_CONCLUIDO_PCT;
-  return Math.min(100, Math.round(base + bonus));
+  return Math.min(100, Math.round((tempoHojeSegAoVivo() / (estado.metaDiariaMin * 60)) * 100));
 }
 
 /* Nível atual (pela nomenclatura Iniciante/Intermediário/Avançado) e
@@ -121,12 +117,23 @@ function nivelInfo() {
   return { nome: atual.nome, pct: Math.min(100, (dentro / largura) * 100), max: false, dentro: Math.floor(dentro), largura };
 }
 
-/* Exercício ativo (carregado da biblioteca), se houver. Lê direto do
+/* Exercício ativo (dentro de uma aula salva), se houver. Lê direto do
    storage.js (não de biblioteca.js) para não criar import circular —
    biblioteca.js já importa este módulo. */
 function exercicioAtivo() {
   if (estado.exercicioAtivoId == null) return null;
-  return carregarBiblioteca().find(x => x.id === estado.exercicioAtivoId) || null;
+  for (const aula of carregarAulas()) {
+    const ex = (aula.exercicios || []).find(x => x.id === estado.exercicioAtivoId);
+    if (ex) return ex;
+  }
+  return null;
+}
+
+/* Nível da aula ativa (Modo Aluno), se houver. */
+function nivelAulaAtiva() {
+  if (estado.aulaAtivaId == null) return '';
+  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
+  return aula ? (aula.nivel || '') : '';
 }
 
 /* Mensagem dinâmica proporcional ao progresso diário. */
@@ -183,7 +190,7 @@ export function atualizarPainelEstudos() {
     if (elGeDetalhes) {
       const minutosNesteExercicio = Math.floor(tempoExercicioHojeSegAoVivo() / 60);
       elGeDetalhes.textContent = ex
-        ? `${ex.nivel || '—'} · ${ex.bpm || 80} BPM · ${ex.sig || 4}/4 · ${minutosNesteExercicio} min hoje`
+        ? `${nivelAulaAtiva() || '—'} · ${ex.bpm || 80} BPM · ${ex.sig || 4}/4 · ${minutosNesteExercicio} min hoje`
         : '';
     }
   }
@@ -230,13 +237,6 @@ export function pausarSessaoPratica() {
   inicioSessao = null;
   clearInterval(timerAcumulo);
   timerAcumulo = null;
-}
-
-/* Exercício marcado como concluído na biblioteca: conta como prática do
-   dia e reflete o bônus nas barras. */
-export function aoConcluirExercicio() {
-  registrarPraticaDeHoje();
-  atualizarPainelEstudos();
 }
 
 /* Controles de meta (Modo Professor): campos numéricos que atualizam o

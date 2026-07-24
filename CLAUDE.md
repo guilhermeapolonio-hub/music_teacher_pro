@@ -35,9 +35,24 @@ que o aluno assiste "como numa aula ao vivo".
 - Bordas arredondadas: 16px em painéis, 8-12px em controles
 - Fonte: Inter (Google Fonts)
 - Tema escuro sempre. Visual premium de estúdio de gravação.
-- Braço do instrumento: renderizado em código (SVG/CSS) com textura de
-  madeira; foto só como ambientação de fundo desfocada. NUNCA notas
-  posicionadas sobre foto em perspectiva.
+- Braço do instrumento: fotorrealista. Renderizado como background-image
+  CSS do próprio #fretboard (uma foto por visão, em public/assets/,
+  background-size:100% 100% — nunca um elemento &lt;img&gt; no DOM, para
+  não haver alt text nem elemento solto na tela), com bolinhas de notas
+  posicionadas por CÁLCULO sobre a foto — nunca em grade fixa e nunca
+  com posição de casa chumbada por número. As cordas de aço da própria
+  foto são o único elemento visual de corda: NENHUMA linha de corda é
+  desenhada em CSS sobre o instrumento.
+  A calibração (ponto X da pestana, ponto X da casa 21, Y de cada corda
+  na pestana e na casa 21) é obtida por inspeção de pixel de cada foto
+  e vive em constantes no topo de braco.js (CALIBRACAO), para ajuste
+  fino rápido caso o enquadramento de uma foto mude. A posição de cada
+  casa 1–21 e o leque das cordas nunca são hardcoded por casa: são
+  sempre recalculados a partir dessas 2 âncoras pela fórmula real de
+  escala de luthieria (ver "Regras de fidelidade física"). As bolinhas
+  são ancoradas pelo centro (transform: translate(-50%,-50%)), nunca
+  por margem, para que left/top correspondam exatamente ao centro da
+  nota e da hitbox de clique.
 
 ## Modelo de dados (coração do app — não alterar sem discussão)
 - Resolução: 16 ticks por tempo (semifusa = 1 tick). Constante TPB = 16
@@ -59,15 +74,21 @@ que o aluno assiste "como numa aula ao vivo".
 - Notas simultâneas em cordas DIFERENTES são permitidas (double stops).
 - Delete deixa espaço em branco (grade de tempo preservada);
   Shift+Delete compacta.
-- Duas visões do braço: 'player' (instrumentista: pestana à esquerda,
-  corda G em cima) e 'teacher' (espelhada: pestana à direita, E em cima).
-  Implementar por re-renderização com parâmetros invertidos, NUNCA por
-  transform scaleX(-1) (espelha os textos).
+- Duas visões do braço, cada uma com foto e calibração próprias:
+  'player' (instrumentista — public/assets/baixo_braço_intrumentista.jpg)
+  e 'teacher'/aluno (professor de frente —
+  public/assets/baixo_braço_aluno_2.jpg). Trocar de visão troca a foto
+  inteira e recalcula posições — NUNCA usar transform scaleX(-1) para
+  simular a visão espelhada (espelharia a marca/logo da foto e
+  qualquer texto). A ordem das cordas (G em cima no player, E em cima
+  no teacher) é sempre resolvida por stringOrder(), igual antes.
 - A linha do tempo tem uma faixa por corda (formato tab) e segue a ordem
   de cordas da visão ativa.
-- Marcações do braço: pontos simples nas casas 3,5,7,9,15,17,19 e duplo
-  na 12. Espaçamento dos trastes proporcional real na visão panorâmica:
-  w(f) = 2^(-(f-1)/12) - 2^(-f/12).
+- Marcações do braço (pontos nas casas 3,5,7,9,12,15,17,19): já existem
+  na própria foto (inlays reais), não são desenhadas em código.
+  Espaçamento real dos trastes: fórmula de escala de luthieria
+  d(n) = 1 - 2^(-n/12), usada para interpolar a posição de cada casa
+  1–21 entre a pestana e a casa 21 calibradas (ver braco.js).
 
 ## Convenções técnicas
 - Vanilla JS com módulos ES + Vite. Sem framework por enquanto.

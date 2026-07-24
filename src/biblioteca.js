@@ -1,200 +1,320 @@
-/* ================= Biblioteca de exercícios =================
-   Salvar, abrir, renomear e excluir exercícios (lista no localStorage).
-   A persistência passa pelo storage.js (nunca localStorage direto aqui). */
+/* ================= Biblioteca de Aulas =================
+   Uma Aula agrupa vários exercícios (nome, nível, metas de estudo e a
+   lista de exercícios com seus eventos/BPM/dica). O professor monta um
+   exercício por vez no editor principal e vai "Adicionando à Aula"; ao
+   clicar em "Gerar Aula" o conjunto inteiro é persistido de uma vez e
+   fica disponível no Modo Aluno. A persistência passa pelo storage.js
+   (nunca localStorage direto aqui). */
 
 import { $ } from './dom.js';
 import { TPB } from './modelo.js';
-import { estado } from './estado.js';
-import { carregarBiblioteca, salvarBiblioteca } from './storage.js';
+import { estado, emModoAluno } from './estado.js';
+import { carregarAulas, salvarAulas } from './storage.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
-import { aoConcluirExercicio, atualizarPainelEstudos } from './gestorEstudos.js';
+import { atualizarPainelEstudos } from './gestorEstudos.js';
 
-/* Núcleo comum de gravação: cria e persiste uma nova entrada na
-   biblioteca a partir de um array de eventos qualquer (usado tanto por
-   "Salvar atual" quanto pelo gerador de escalas/arpejos). Devolve o id
-   criado, para quem quiser marcá-lo como exercício ativo. */
-export function criarEntradaBiblioteca(name, nivel, events, bpm, sig, anotacao, nomeAula) {
-  const lib = carregarBiblioteca();
-  const id = Date.now();
-  lib.unshift({
-    id, name, nivel, bpm, sig, tpb: TPB, events: JSON.parse(JSON.stringify(events)),
-    anotacao: anotacao || '', nomeAula: nomeAula || ''
-  });
-  salvarBiblioteca(lib);
-  return id;
+/* Escapa texto antes de injetar via innerHTML (nomes vêm de input livre). */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/* Salva o exercício atual (nome opcional; gera um por data/hora). */
-export function saveExercise() {
-  if (!estado.events.length) return;
-  const name = $('exName').value.trim() || ('Exercício ' + new Date().toLocaleDateString('pt-BR') + ' ' +
-    new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-  const id = criarEntradaBiblioteca(name, $('exNivel') ? $('exNivel').value : '',
-    estado.events, parseInt($('bpm').value), estado.beatsPerBar, estado.anotacao, estado.nomeAula);
-  $('exName').value = '';
-  estado.exercicioAtivoId = id;   /* o recém-salvo passa a ser o exercício ativo */
-  renderLib();
-  atualizarPainelEstudos();
-  return id;
-}
-
-/* Abre um exercício salvo pelo id. */
-export function loadExercise(id) {
-  const ex = carregarBiblioteca().find(x => x.id === id);
-  if (!ex) return;
+/* Aplica um exercício (eventos/bpm/compasso/dica) no editor principal,
+   migrando resolução (tpb) se necessário. Núcleo comum entre carregar
+   um item do buffer da aula em construção e carregar o exercício
+   escolhido pelo aluno. */
+function aplicarExercicioNoEditor(ex) {
   if (estado.playing) stopPlayback();
-  snapshot();
   estado.events = JSON.parse(JSON.stringify(ex.events));
-  /* migra durações se o exercício foi salvo com outra resolução (TPB antigo=4) */
-  const fator = TPB / (ex.tpb || 4);
+  const fator = TPB / (ex.tpb || TPB);
   if (fator !== 1) estado.events.forEach(e => { e.start *= fator; e.dur *= fator; });
-  estado.beatsPerBar = ex.sig || 4; $('timeSig').value = estado.beatsPerBar;
-  $('bpm').value = ex.bpm || 80; $('bpmVal').textContent = $('bpm').value;
+  estado.beatsPerBar = ex.sig || 4;
+  $('timeSig').value = estado.beatsPerBar;
+  const tsAluno = $('timeSigAluno'); if (tsAluno) tsAluno.value = estado.beatsPerBar;
+  $('bpm').value = ex.bpm || 80;
+  $('bpm').dispatchEvent(new Event('input'));   /* sincroniza bpmVal + espelho do aluno */
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
-  estado.exercicioAtivoId = id;   /* Gestor de Estudos passa a exibir este exercício */
+  estado.exercicioAtivoId = ex.id;
   estado.anotacao = ex.anotacao || '';
-  const taAnotacao = $('anotacaoInput'); if (taAnotacao) taAnotacao.value = estado.anotacao;
-  estado.nomeAula = ex.nomeAula || '';
-  const inAula = $('exAula'); if (inAula) inAula.value = estado.nomeAula;
+  const ta = $('anotacaoInput'); if (ta) ta.value = estado.anotacao;
   renderTimeline();
   atualizarPainelEstudos();
 }
 
-/* Renomeia um exercício salvo (nome vazio mantém o atual). */
-export function renameExercise(id, novoNome) {
-  const nome = (novoNome || '').trim();
-  const lib = carregarBiblioteca();
-  const ex = lib.find(x => x.id === id);
-  if (!ex) return;
-  if (nome) ex.name = nome;
-  salvarBiblioteca(lib);
-  renderLib();
-}
-
-/* Exclui um exercício salvo. */
-export function deleteExercise(id) {
-  salvarBiblioteca(carregarBiblioteca().filter(x => x.id !== id));
-  renderLib();
-}
-
-/* Troca o nome (b) por um campo de edição inline; Enter salva, Esc cancela. */
-function iniciarRename(item, ex, bEl) {
-  const inp = document.createElement('input');
-  inp.className = 'ex-rename';
-  inp.type = 'text';
-  inp.value = ex.name;
-  inp.maxLength = 60;
-  let feito = false;
-  const concluir = salvar => {
-    if (feito) return;
-    feito = true;
-    if (salvar) renameExercise(ex.id, inp.value);
-    else renderLib();
+/* Monta um objeto de exercício a partir do que está aberto no editor
+   agora. idExistente reaproveita o id (edição in-place no buffer). */
+function criarExercicioDoEditor(idExistente) {
+  const name = $('exName').value.trim() || ('Exercício ' + new Date().toLocaleDateString('pt-BR') + ' ' +
+    new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+  return {
+    id: idExistente || Date.now(),
+    name,
+    bpm: parseInt($('bpm').value) || 80,
+    sig: estado.beatsPerBar,
+    tpb: TPB,
+    events: JSON.parse(JSON.stringify(estado.events)),
+    anotacao: estado.anotacao || ''
   };
-  inp.addEventListener('keydown', e => {
-    e.stopPropagation();   /* não vaza para os atalhos globais */
-    if (e.key === 'Enter') { e.preventDefault(); concluir(true); }
-    else if (e.key === 'Escape') { e.preventDefault(); concluir(false); }
-  });
-  inp.addEventListener('blur', () => concluir(true));
-  item.replaceChild(inp, bEl);
-  inp.focus();
-  inp.select();
 }
 
-/* Opção <option> de um exercício, para o dropdown do Modo Aluno. */
-function criarOpcaoExercicio(ex) {
-  const o = document.createElement('option');
-  o.value = ex.id;
-  o.textContent = ex.name + (ex.nivel ? ' · ' + ex.nivel : '');
-  return o;
+/* ---------------- Construção da aula (Modo Professor) ---------------- */
+
+/* "➕ NOVA AULA": começa uma aula do zero — limpa nome/nível/metas, o
+   buffer de exercícios já adicionados e o editor principal. */
+export function iniciarNovaAula() {
+  if (emModoAluno()) return;
+  estado.aulaEmEdicaoId = null;
+  estado.aulaExercicios = [];
+  $('exAula').value = '';
+  $('exName').value = '';
+  $('exNivel').value = 'Iniciante';
+  $('metaDiariaInput').value = 20; estado.metaDiariaMin = 20;
+  $('metaSemanaInput').value = 5; estado.metaDiasSemana = 5;
+  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.exercicioAtivoId = null; estado.anotacao = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
+  renderTimeline();
+  renderBufferAula();
+  atualizarPainelEstudos();
 }
 
-/* Dropdown compacto do Modo Aluno ("Exercício ativo"): lista todos os
-   exercícios salvos, agrupados por nome da aula (nomeAula) quando
-   houver — é exatamente para isso que esse campo existe — e mantém
-   selecionado o que estiver ativo. */
-function renderBibAlunoSelect(lib) {
-  const sel = $('bibAlunoSelect');
-  if (!sel) return;
-  sel.innerHTML = '';
-  const optVazio = document.createElement('option');
-  optVazio.value = ''; optVazio.textContent = '— nenhum exercício —';
-  sel.appendChild(optVazio);
-  const grupos = new Map();   /* nomeAula -> exercícios daquela aula */
-  const semAula = [];
-  lib.forEach(ex => {
-    const aula = (ex.nomeAula || '').trim();
-    if (!aula) { semAula.push(ex); return; }
-    if (!grupos.has(aula)) grupos.set(aula, []);
-    grupos.get(aula).push(ex);
-  });
-  semAula.forEach(ex => sel.appendChild(criarOpcaoExercicio(ex)));
-  grupos.forEach((exs, aula) => {
-    const g = document.createElement('optgroup');
-    g.label = aula;
-    exs.forEach(ex => g.appendChild(criarOpcaoExercicio(ex)));
-    sel.appendChild(g);
-  });
-  sel.value = estado.exercicioAtivoId ? String(estado.exercicioAtivoId) : '';
+/* "➕ Adicionar Exercício à Aula": inclui o exercício atualmente aberto
+   no editor na lista da aula em construção. Se o exercício já veio do
+   buffer (via "Carregar"), substitui em vez de duplicar. */
+export function adicionarExercicioNaAula() {
+  if (emModoAluno()) return;
+  if (!estado.events.length) { alert('Monte o exercício no editor antes de adicioná-lo à aula.'); return; }
+  const idx = estado.exercicioAtivoId != null
+    ? estado.aulaExercicios.findIndex(x => x.id === estado.exercicioAtivoId) : -1;
+  const exObj = criarExercicioDoEditor(idx !== -1 ? estado.exercicioAtivoId : null);
+  if (idx !== -1) estado.aulaExercicios[idx] = exObj;
+  else estado.aulaExercicios.push(exObj);
+  estado.exercicioAtivoId = exObj.id;
+  renderBufferAula();
 }
 
-/* Renderiza a lista de exercícios salvos (tabela do rodapé), aplicando
-   a busca por texto e o filtro de nível da barra da biblioteca. */
-export function renderLib() {
-  const list = $('exList');
-  const busca = ($('bibBusca') ? $('bibBusca').value : '').trim().toLowerCase();
-  const nivelFiltro = $('bibNivel') ? $('bibNivel').value : '';
-  const lib = carregarBiblioteca();
-  renderBibAlunoSelect(lib);   /* dropdown do Modo Aluno segue a lista completa, sem busca/filtro */
-  const visiveis = lib.filter(ex =>
-    (!busca || ex.name.toLowerCase().includes(busca)) &&
-    (!nivelFiltro || (ex.nivel || '') === nivelFiltro));
+/* Recarrega um exercício do buffer de volta no editor, para ajustes. */
+function carregarExercicioDoBuffer(idx) {
+  const ex = estado.aulaExercicios[idx];
+  if (!ex) return;
+  snapshot();
+  $('exName').value = ex.name;
+  aplicarExercicioNoEditor(ex);
+}
+
+/* Remove um exercício do buffer da aula em construção. */
+function removerExercicioDoBuffer(idx) {
+  estado.aulaExercicios.splice(idx, 1);
+  renderBufferAula();
+}
+
+/* Lista compacta dos exercícios já adicionados à aula em construção. */
+export function renderBufferAula() {
+  const list = $('aulaBufferLista');
+  if (!list) return;
+  const buf = estado.aulaExercicios;
   list.innerHTML = '';
-  if (!lib.length) {
-    list.innerHTML = '<div class="ex-empty">Nenhum exercício salvo ainda — monte um e clique em Salvar.</div>';
+  if (!buf.length) {
+    list.innerHTML = '<div class="ex-empty">Nenhum exercício adicionado ainda — monte um no editor e clique em "Adicionar Exercício à Aula".</div>';
     return;
   }
-  if (!visiveis.length) {
-    list.innerHTML = '<div class="ex-empty">Nenhum exercício corresponde à busca/filtro.</div>';
+  buf.forEach((ex, i) => {
+    const d = document.createElement('div');
+    d.className = 'buffer-row';
+    const b = document.createElement('b'); b.textContent = ex.name; b.title = ex.name;
+    const bpm = document.createElement('span'); bpm.className = 'buffer-bpm'; bpm.textContent = (ex.bpm || 80) + ' BPM';
+    const acoes = document.createElement('span'); acoes.className = 'buffer-acoes';
+    const carregar = document.createElement('button'); carregar.className = 'btn fc-mini ghost'; carregar.textContent = '✎ Carregar';
+    carregar.title = 'Carregar este exercício de volta no editor para ajustar';
+    carregar.addEventListener('click', () => carregarExercicioDoBuffer(i));
+    const del = document.createElement('button'); del.className = 'btn fc-mini ghost'; del.textContent = '✕'; del.title = 'Remover da aula';
+    del.addEventListener('click', () => removerExercicioDoBuffer(i));
+    acoes.append(carregar, del);
+    d.append(b, bpm, acoes);
+    list.appendChild(d);
+  });
+}
+
+/* "⚡ GERAR AULA": persiste a aula em construção (nova ou edição de uma
+   existente) com todos os exercícios do buffer. Bloqueia com um alerta
+   se a aula ainda não tem nenhum exercício. */
+export function gerarAula() {
+  if (emModoAluno()) return;
+  if (!estado.aulaExercicios.length) {
+    alert('Adicione ao menos um exercício à aula antes de gerar.');
+    return;
+  }
+  const nome = $('exAula').value.trim() || ('Aula ' + new Date().toLocaleDateString('pt-BR'));
+  const aula = {
+    id: estado.aulaEmEdicaoId || Date.now(),
+    nome,
+    nivel: $('exNivel').value,
+    metaDiariaMin: parseInt($('metaDiariaInput').value) || 20,
+    metaDiasSemana: parseInt($('metaSemanaInput').value) || 5,
+    exercicios: JSON.parse(JSON.stringify(estado.aulaExercicios))
+  };
+  const aulas = carregarAulas();
+  const idx = aulas.findIndex(a => a.id === aula.id);
+  if (idx !== -1) aulas[idx] = aula; else aulas.unshift(aula);
+  salvarAulas(aulas);
+  estado.aulaEmEdicaoId = null;
+  estado.aulaExercicios = [];
+  $('exAula').value = '';
+  $('exName').value = '';
+  renderBufferAula();
+  renderAulasCriadas();
+  renderAlunoAulaSelect();
+  return aula.id;
+}
+
+/* ---------------- Painel "Aulas criadas" (Modo Professor) ---------------- */
+
+/* "✏️ Editar Aula": carrega nome/nível/metas e todo o buffer de
+   exercícios de uma aula já salva, para o professor ajustar e gerar
+   novamente (sobrescrevendo o mesmo id). */
+export function editarAula(id) {
+  const aula = carregarAulas().find(a => a.id === id);
+  if (!aula) return;
+  estado.aulaEmEdicaoId = aula.id;
+  estado.aulaExercicios = JSON.parse(JSON.stringify(aula.exercicios || []));
+  $('exAula').value = aula.nome;
+  $('exNivel').value = aula.nivel || 'Iniciante';
+  $('metaDiariaInput').value = aula.metaDiariaMin || 20; estado.metaDiariaMin = aula.metaDiariaMin || 20;
+  $('metaSemanaInput').value = aula.metaDiasSemana || 5; estado.metaDiasSemana = aula.metaDiasSemana || 5;
+  $('exName').value = '';
+  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.exercicioAtivoId = null; estado.anotacao = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
+  renderTimeline();
+  renderBufferAula();
+  atualizarPainelEstudos();
+}
+
+/* "👁️ Ver Exercícios": lista somente-leitura dos exercícios de uma
+   aula já salva (sem entrar no fluxo de edição). */
+export function verExercicios(id) {
+  const aula = carregarAulas().find(a => a.id === id);
+  if (!aula) return;
+  const titulo = $('verExerciciosTitulo'); if (titulo) titulo.textContent = aula.nome;
+  const list = $('verExerciciosLista');
+  if (list) {
+    const exs = aula.exercicios || [];
+    list.innerHTML = exs.length
+      ? exs.map(ex => `<div class="buffer-row"><b>${escapeHtml(ex.name)}</b><span class="buffer-bpm">${ex.bpm || 80} BPM</span><span></span></div>`).join('')
+      : '<div class="ex-empty">Esta aula ainda não tem exercícios.</div>';
+  }
+  $('verExerciciosModal').style.display = 'flex';
+}
+
+/* "🗑️ Excluir": remove a aula salva. */
+export function excluirAula(id) {
+  salvarAulas(carregarAulas().filter(a => a.id !== id));
+  if (estado.aulaEmEdicaoId === id) { estado.aulaEmEdicaoId = null; estado.aulaExercicios = []; renderBufferAula(); }
+  if (estado.aulaAtivaId === id) {
+    estado.aulaAtivaId = null; estado.exercicioAtivoId = null; estado.exercicioSelecionadoAlunoId = null;
+    atualizarPainelEstudos();
+  }
+  renderAulasCriadas();
+  renderAlunoAulaSelect();
+}
+
+/* Renderiza a lista de aulas salvas (rodapé, Modo Professor). */
+export function renderAulasCriadas() {
+  const list = $('aulasCriadasLista');
+  if (!list) return;
+  const aulas = carregarAulas();
+  list.innerHTML = '';
+  if (!aulas.length) {
+    list.innerHTML = '<div class="ex-empty">Nenhuma aula criada ainda — monte exercícios e clique em Gerar Aula.</div>';
     return;
   }
   const head = document.createElement('div');
   head.className = 'bib-row bib-head';
-  head.innerHTML = '<span>Nome</span><span class="bib-nivel">Nível</span><span class="bib-bpm">BPM</span><span class="bib-sig">Compasso</span><span></span>';
+  head.innerHTML = '<span>Nome da aula</span><span class="bib-nivel">Nível</span><span class="bib-bpm">Metas</span><span class="bib-sig">Exercícios</span><span></span>';
   list.appendChild(head);
-  visiveis.forEach(ex => {
+  aulas.forEach(aula => {
     const d = document.createElement('div');
-    d.className = 'bib-row' + (ex.concluido ? ' concluido' : '');
-    const b = document.createElement('b'); b.textContent = ex.name; b.title = ex.name;
-    const nv = document.createElement('span'); nv.className = 'bib-nivel'; nv.textContent = ex.nivel || '—';
-    const bpm = document.createElement('span'); bpm.className = 'bib-bpm'; bpm.textContent = ex.bpm;
-    const sig = document.createElement('span'); sig.className = 'bib-sig'; sig.textContent = (ex.sig || 4) + '/4';
+    d.className = 'bib-row';
+    const b = document.createElement('b'); b.textContent = aula.nome; b.title = aula.nome;
+    const nv = document.createElement('span'); nv.className = 'bib-nivel'; nv.textContent = aula.nivel || '—';
+    const metas = document.createElement('span'); metas.className = 'bib-bpm';
+    metas.textContent = `${aula.metaDiariaMin || 20}min · ${aula.metaDiasSemana || 5}d`;
+    const qtd = document.createElement('span'); qtd.className = 'bib-sig'; qtd.textContent = (aula.exercicios || []).length;
     const acoes = document.createElement('span'); acoes.className = 'bib-acoes';
-    /* concluído: lição finalizada — conta bônus no anel de progresso */
-    const conc = document.createElement('input');
-    conc.type = 'checkbox'; conc.className = 'bib-conc'; conc.checked = !!ex.concluido;
-    conc.title = 'Marcar como concluído';
-    conc.addEventListener('change', () => {
-      const lib2 = carregarBiblioteca();
-      const alvo = lib2.find(x => x.id === ex.id);
-      if (alvo) { alvo.concluido = conc.checked; salvarBiblioteca(lib2); }
-      d.classList.toggle('concluido', conc.checked);
-      if (conc.checked) aoConcluirExercicio();      /* registra prática + bônus */
-      else atualizarPainelEstudos();                /* só reflete a remoção do bônus */
-    });
-    const open = document.createElement('button'); open.className = 'btn fc-mini'; open.textContent = '▶ Carregar';
-    open.title = 'Carregar o exercício no editor';
-    open.addEventListener('click', () => loadExercise(ex.id));
-    const renom = document.createElement('button'); renom.className = 'btn fc-mini ghost'; renom.textContent = 'Renomear'; renom.title = 'Renomear';
-    renom.addEventListener('click', () => iniciarRename(d, ex, b));
-    const del = document.createElement('button'); del.className = 'btn fc-mini ghost'; del.textContent = '✕'; del.title = 'Excluir';
-    del.addEventListener('click', () => deleteExercise(ex.id));
-    acoes.append(conc, open, renom, del);
-    d.append(b, nv, bpm, sig, acoes);
+    const editar = document.createElement('button'); editar.className = 'btn fc-mini ghost'; editar.textContent = '✏️ Editar Aula';
+    editar.addEventListener('click', () => editarAula(aula.id));
+    const ver = document.createElement('button'); ver.className = 'btn fc-mini ghost'; ver.textContent = '👁️ Ver Exercícios';
+    ver.addEventListener('click', () => verExercicios(aula.id));
+    const del = document.createElement('button'); del.className = 'btn fc-mini ghost'; del.textContent = '🗑️';
+    del.title = 'Excluir aula'; del.addEventListener('click', () => excluirAula(aula.id));
+    acoes.append(editar, ver, del);
+    d.append(b, nv, metas, qtd, acoes);
     list.appendChild(d);
   });
+}
+
+/* ---------------- Modo Aluno: seleção de Aula + Exercício ---------------- */
+
+/* Preenche o 1º dropdown ("Aula") e, em cascata, o 2º ("Exercício"). */
+export function renderAlunoAulaSelect() {
+  const sel = $('aulaAlunoSelect');
+  if (!sel) return;
+  const aulas = carregarAulas();
+  sel.innerHTML = '';
+  const optVazio = document.createElement('option');
+  optVazio.value = ''; optVazio.textContent = '— selecione a aula —';
+  sel.appendChild(optVazio);
+  aulas.forEach(aula => {
+    const o = document.createElement('option');
+    o.value = aula.id; o.textContent = aula.nome + (aula.nivel ? ' · ' + aula.nivel : '');
+    sel.appendChild(o);
+  });
+  sel.value = estado.aulaAtivaId ? String(estado.aulaAtivaId) : '';
+  renderAlunoExercicioSelect();
+}
+
+/* Preenche o 2º dropdown ("Exercício") com os exercícios da aula ativa. */
+export function renderAlunoExercicioSelect() {
+  const sel = $('exercicioAlunoSelect');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const optVazio = document.createElement('option');
+  optVazio.value = ''; optVazio.textContent = '— selecione o exercício —';
+  sel.appendChild(optVazio);
+  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
+  (aula ? aula.exercicios : []).forEach(ex => {
+    const o = document.createElement('option');
+    o.value = ex.id; o.textContent = ex.name;
+    sel.appendChild(o);
+  });
+  sel.value = estado.exercicioSelecionadoAlunoId ? String(estado.exercicioSelecionadoAlunoId) : '';
+}
+
+/* Aluno escolheu uma aula: aplica as metas dela às barras de progresso
+   e recarrega o dropdown de exercícios (sem exercício ativo ainda). */
+export function selecionarAulaAluno(aulaId) {
+  estado.aulaAtivaId = aulaId || null;
+  estado.exercicioAtivoId = null;
+  estado.exercicioSelecionadoAlunoId = null;
+  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
+  if (aula) {
+    estado.metaDiariaMin = aula.metaDiariaMin || 20;
+    estado.metaDiasSemana = aula.metaDiasSemana || 5;
+  }
+  renderAlunoExercicioSelect();
+  atualizarPainelEstudos();
+}
+
+/* Aluno escolheu um exercício dentro da aula ativa: carrega no editor
+   (somente leitura no Modo Aluno) para tocar/praticar. exercicioSelecionadoAlunoId
+   guarda essa escolha separado de exercicioAtivoId (que o professor pode
+   zerar a qualquer momento com "Limpar"/"Nova Aula" sem afetar o aluno). */
+export function carregarExercicioAluno(exId) {
+  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
+  const ex = aula && aula.exercicios.find(x => x.id === exId);
+  if (!ex) return;
+  aplicarExercicioNoEditor(ex);
+  estado.exercicioSelecionadoAlunoId = exId;
 }

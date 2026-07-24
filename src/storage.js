@@ -3,28 +3,29 @@
    pode virar backend sem tocar no resto do app. Nenhum outro módulo
    deve chamar localStorage diretamente.
 
-   Modelo salvo por exercício:
-   { id, name, bpm, sig, events: [...] } */
+   Modelo salvo por aula:
+   { id, nome, nivel, metaDiariaMin, metaDiasSemana,
+     exercicios: [{ id, name, bpm, sig, tpb, events, anotacao }] } */
 
-const CHAVE_BIBLIOTECA = 'btp_lib';
+const CHAVE_AULAS = 'btp_aulas';
 
 /* Fallback em memória quando o localStorage não está disponível. */
-let memLib = [];
+let memAulas = [];
 
-/* Carrega a biblioteca de exercícios salvos. */
-export function carregarBiblioteca() {
+/* Carrega todas as aulas salvas. */
+export function carregarAulas() {
   try {
-    return JSON.parse(localStorage.getItem(CHAVE_BIBLIOTECA) || '[]');
+    return JSON.parse(localStorage.getItem(CHAVE_AULAS) || '[]');
   } catch (e) {
-    return memLib;
+    return memAulas;
   }
 }
 
-/* Persiste a biblioteca de exercícios. */
-export function salvarBiblioteca(lib) {
-  memLib = lib;
+/* Persiste todas as aulas. */
+export function salvarAulas(aulas) {
+  memAulas = aulas;
   try {
-    localStorage.setItem(CHAVE_BIBLIOTECA, JSON.stringify(lib));
+    localStorage.setItem(CHAVE_AULAS, JSON.stringify(aulas));
   } catch (e) { /* silencioso: mantém apenas em memória */ }
 }
 

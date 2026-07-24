@@ -21,9 +21,18 @@ export const estado = {
   labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
-  exercicioAtivoId: null, /* id (na biblioteca) do exercício carregado — exibido no Gestor de Estudos */
+  exercicioAtivoId: null, /* id do exercício carregado (dentro de uma aula) — exibido no Gestor de Estudos */
   anotacao: '',           /* dica/orientação técnica do professor para o exercício ativo */
-  nomeAula: '',           /* nome da aula (agrupamento) — ex.: "Aula 12 — Pentatônicas" */
+
+  /* --- Aula em construção (Modo Professor: Gerador de Estudos) --- */
+  aulaEmEdicaoId: null,   /* id da aula sendo editada (null = aula nova, ainda não gerada) */
+  aulaExercicios: [],     /* buffer dos exercícios já adicionados à aula em construção */
+
+  /* --- Aula selecionada no Modo Aluno --- */
+  aulaAtivaId: null,      /* id da aula escolhida no dropdown "Aula" */
+  exercicioSelecionadoAlunoId: null, /* id do exercício escolhido no dropdown "Exercício" — independente
+                                         do exercicioAtivoId da tela do professor, para que um "Limpar" ou
+                                         "Nova Aula" no Modo Professor nunca apague a seleção do aluno */
 
   /* --- Gestor de estudos: metas definidas pelo professor --- */
   metaDiariaMin: lerValor('btp_meta_diaria', 20),   /* tempo alvo de prática por dia (minutos) */

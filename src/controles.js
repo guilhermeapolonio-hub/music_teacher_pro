@@ -13,8 +13,11 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode } from './braco.js';
 import { startPlayback, stopPlayback } from './player.js';
 import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale, gerarExercicioBiblioteca } from './escalas.js';
-import { saveExercise, renderLib, loadExercise } from './biblioteca.js';
+import { insertScale } from './escalas.js';
+import {
+  iniciarNovaAula, adicionarExercicioNaAula, gerarAula,
+  renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, carregarExercicioAluno
+} from './biblioteca.js';
 import { generateTab } from './tablatura.js';
 import { exportarPNG, exportarPDF } from './exportar.js';
 import { PX_PER_TICK } from './modelo.js';
@@ -85,27 +88,55 @@ export function inicializarControles() {
   $('exportPngBtn').addEventListener('click', () => exportarCom($('exportPngBtn'), exportarPNG, 'PNG'));
   $('exportPdfBtn').addEventListener('click', () => exportarCom($('exportPdfBtn'), exportarPDF, 'PDF'));
 
-  /* --- BPM / compasso --- */
-  $('bpm').addEventListener('input', () => $('bpmVal').textContent = $('bpm').value);
-  $('timeSig').addEventListener('change', () => { estado.beatsPerBar = parseInt($('timeSig').value); renderTimeline(); });
+  /* --- BPM / compasso (mestre no Modo Professor, espelhado no Modo
+     Aluno — ver .transporte-aluno em index.html) --- */
+  $('bpm').addEventListener('input', () => {
+    $('bpmVal').textContent = $('bpm').value;
+    const bpmAluno = $('bpmAluno'); if (bpmAluno) bpmAluno.value = $('bpm').value;
+    const bpmValAluno = $('bpmValAluno'); if (bpmValAluno) bpmValAluno.textContent = $('bpm').value;
+  });
+  const bpmAluno = $('bpmAluno');
+  if (bpmAluno) bpmAluno.addEventListener('input', () => {
+    $('bpm').value = bpmAluno.value;
+    $('bpm').dispatchEvent(new Event('input'));
+  });
+  $('timeSig').addEventListener('change', () => {
+    estado.beatsPerBar = parseInt($('timeSig').value); renderTimeline();
+    const timeSigAluno = $('timeSigAluno'); if (timeSigAluno) timeSigAluno.value = $('timeSig').value;
+  });
+  const timeSigAluno = $('timeSigAluno');
+  if (timeSigAluno) timeSigAluno.addEventListener('change', () => {
+    $('timeSig').value = timeSigAluno.value;
+    $('timeSig').dispatchEvent(new Event('change'));
+  });
+  /* Loop: sem lógica própria (schedule/animate leem #loop.checked direto) — só mantém os dois checkboxes em sincronia */
+  const loop = $('loop'), loopAluno = $('loopAluno');
+  if (loopAluno) {
+    loop.addEventListener('change', () => { loopAluno.checked = loop.checked; });
+    loopAluno.addEventListener('change', () => { loop.checked = loopAluno.checked; });
+  }
+  /* Metrônomo solto: botão espelhado dispara a mesma ação do mestre */
+  const metroBtnAluno = $('metroBtnAluno');
+  if (metroBtnAluno) metroBtnAluno.addEventListener('click', () => $('metroBtn').click());
 
-  /* --- Bibliotecas --- */
+  /* --- Gerador de Estudos (Modo Professor): construção da aula --- */
   $('insertScale').addEventListener('click', insertScale);
-  $('gerarExercicioBtn').addEventListener('click', gerarExercicioBiblioteca);
-  $('saveEx').addEventListener('click', saveExercise);
-  $('exName').addEventListener('keydown', ev => { if (ev.key === 'Enter') saveExercise(); });
-  $('bibBusca').addEventListener('input', renderLib);    /* busca por texto */
-  $('bibNivel').addEventListener('change', renderLib);   /* filtro por nível */
-  /* Modo Aluno: dropdown "Exercício ativo" na Biblioteca */
-  $('bibAlunoSelect').addEventListener('change', () => {
-    const id = parseInt($('bibAlunoSelect').value);
-    if (id) loadExercise(id);
+  $('novaAulaBtn').addEventListener('click', iniciarNovaAula);
+  $('adicionarExercicioAulaBtn').addEventListener('click', adicionarExercicioNaAula);
+  $('gerarAulaBtn').addEventListener('click', gerarAula);
+  /* Modo Aluno: dropdowns hierárquicos "Aula" -> "Exercício" */
+  $('aulaAlunoSelect').addEventListener('change', () => {
+    selecionarAulaAluno(parseInt($('aulaAlunoSelect').value) || null);
+  });
+  $('exercicioAlunoSelect').addEventListener('change', () => {
+    const id = parseInt($('exercicioAlunoSelect').value);
+    if (id) carregarExercicioAluno(id);
   });
   /* Modo Aluno: botão de play embutido no Gestor de Estudos — mesma ação do header */
   const gestorPlayBtn = $('gestorPlayBtn');
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
-  /* Nome da aula (agrupamento) — sincroniza ao digitar */
-  $('exAula').addEventListener('input', () => { estado.nomeAula = $('exAula').value; });
+  /* Ver Exercícios: fecha o modal somente-leitura */
+  $('fecharVerExercicios').addEventListener('click', () => $('verExerciciosModal').style.display = 'none');
   /* Modal de dicas: abre sempre com o texto do exercício ATIVO no momento
      (estado.anotacao) — nunca com o que ficou digitado numa visita
      anterior ao modal. "Salvar Dica" confirma a troca; "Cancelar"
@@ -168,6 +199,7 @@ export function inicializarControles() {
     else if (e.key === 'Escape') {
       if ($('tabModal').style.display === 'flex') $('tabModal').style.display = 'none';
       else if ($('anotacaoModal').style.display === 'flex') $('anotacaoModal').style.display = 'none';
+      else if ($('verExerciciosModal').style.display === 'flex') $('verExerciciosModal').style.display = 'none';
       else { estado.selectedEv = null; renderTimeline(); }
     }
     else if (e.key.toLowerCase() === 'v') {

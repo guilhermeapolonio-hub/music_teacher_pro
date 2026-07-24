@@ -11,7 +11,7 @@ import '@fontsource/inter/800.css';
 import './estilo.css';
 import { buildFretboard } from './braco.js';
 import { populateLibSelects } from './escalas.js';
-import { renderLib } from './biblioteca.js';
+import { renderAulasCriadas, renderAlunoAulaSelect } from './biblioteca.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { inicializarControles } from './controles.js';
 import { inicializarGestorEstudos } from './gestorEstudos.js';
@@ -20,7 +20,8 @@ import { inicializarModo } from './modo.js';
 
 buildFretboard();
 populateLibSelects();
-renderLib();
+renderAulasCriadas();
+renderAlunoAulaSelect();
 renderTimeline();
 inicializarControles();
 inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */

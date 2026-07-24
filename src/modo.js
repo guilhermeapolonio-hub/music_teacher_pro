@@ -1,15 +1,72 @@
 /* ================= Modo do aplicativo (Professor / Aluno) =================
    Alterna entre 'teacher' (editor — o professor monta o exercício) e
-   'student' (prática — o aluno assiste/executa). Nesta etapa apenas liga
-   o estado, a classe no <body> e a persistência; o layout específico do
-   modo aluno (o que se esconde/simplifica) vem em uma etapa seguinte. */
+   'student' (prática — o aluno assiste/executa). Além da classe do
+   <body> e da persistência da escolha, garante o desacoplamento entre
+   as duas telas: o Modo Aluno é sempre alimentado pela aula/exercício
+   selecionado no dropdown (nunca pelo que o professor estava editando),
+   e o Modo Professor recupera exatamente o estado de edição de onde
+   parou ao voltar. */
 
+import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { lerValor, gravarValor } from './storage.js';
+import { lerValor, gravarValor, carregarAulas } from './storage.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
+import { stopPlayback } from './player.js';
+import { carregarExercicioAluno } from './biblioteca.js';
 
 const CHAVE_MODO = 'btp_modo';
+
+/* Snapshot do que o professor estava editando ao entrar no Modo Aluno
+   (só em memória — não precisa persistir entre sessões). Permite voltar
+   exatamente pro mesmo lugar depois de usar o Modo Aluno pra conferir
+   uma aula. */
+let snapshotProfessor = null;
+
+function salvarSnapshotProfessor() {
+  snapshotProfessor = {
+    events: JSON.parse(JSON.stringify(estado.events)),
+    cursor: estado.cursor,
+    selectedEv: estado.selectedEv,
+    beatsPerBar: estado.beatsPerBar,
+    exercicioAtivoId: estado.exercicioAtivoId,
+    anotacao: estado.anotacao,
+    bpm: $('bpm').value,
+    sig: $('timeSig').value
+  };
+}
+
+function restaurarSnapshotProfessor() {
+  if (!snapshotProfessor) return;
+  estado.events = snapshotProfessor.events;
+  estado.cursor = snapshotProfessor.cursor;
+  estado.selectedEv = snapshotProfessor.selectedEv;
+  estado.beatsPerBar = snapshotProfessor.beatsPerBar;
+  estado.exercicioAtivoId = snapshotProfessor.exercicioAtivoId;
+  estado.anotacao = snapshotProfessor.anotacao;
+  $('bpm').value = snapshotProfessor.bpm;
+  $('bpm').dispatchEvent(new Event('input'));
+  $('timeSig').value = snapshotProfessor.sig;
+  const ta = $('anotacaoInput'); if (ta) ta.value = estado.anotacao;
+  snapshotProfessor = null;
+}
+
+/* Entra no Modo Aluno: recarrega o exercício que já estava selecionado
+   nos dropdowns "Aula"/"Exercício" (se houver), ou deixa o braço e a
+   linha do tempo limpos — nunca herda o que o professor estava editando. */
+function entrarModoAluno() {
+  estado.selectedEv = null;
+  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
+  const ex = aula && aula.exercicios.find(x => x.id === estado.exercicioSelecionadoAlunoId);
+  if (ex) {
+    carregarExercicioAluno(ex.id);   /* já chama renderTimeline + atualizarPainelEstudos */
+    return;
+  }
+  estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null; estado.anotacao = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
+  renderTimeline();
+  atualizarPainelEstudos();
+}
 
 /* Reflete o modo corrente na UI: classe do body + estado dos botões. */
 function aplicarModo() {
@@ -21,19 +78,22 @@ function aplicarModo() {
   atualizarPainelEstudos();   /* a legenda de consistência muda de conteúdo conforme o modo */
 }
 
-/* Troca o modo corrente, persiste a escolha e atualiza o DOM. */
+/* Troca o modo corrente, persiste a escolha e sincroniza braço/timeline. */
 function setModo(modo) {
   if (modo !== 'teacher' && modo !== 'student') return;
   if (modo === estado.currentMode) return;
-  estado.currentMode = modo;
-  gravarValor(CHAVE_MODO, modo);
-  if (modo === 'student' && estado.selectedEv !== null) {
-    /* entra em prática sem seleção manual pendente: os dedos só devem
-       acender em sincronia com o playback, nunca por uma nota que ficou
-       selecionada da última sessão de edição */
-    estado.selectedEv = null;
+  if (estado.playing) stopPlayback();   /* nunca deixa áudio tocando pro exercício errado */
+  if (modo === 'student') {
+    salvarSnapshotProfessor();
+    estado.currentMode = modo;
+    entrarModoAluno();
+  } else {
+    estado.currentMode = modo;
+    restaurarSnapshotProfessor();
     renderTimeline();
+    atualizarPainelEstudos();
   }
+  gravarValor(CHAVE_MODO, modo);
   aplicarModo();
 }
 

@@ -1,71 +1,121 @@
 /* ================= Braço do instrumento =================
-   Renderiza o braço em código (grid). Duas visões: 'player'
-   (instrumentista: pestana à esquerda, corda G em cima) e 'teacher'
-   (espelhada: pestana à direita, E em cima) — por re-renderização com
-   parâmetros invertidos, NUNCA por scaleX(-1) (espelharia os textos). */
+   Renderiza o braço sobre a foto real do Fender Jazz Bass (uma foto por
+   visão, recorte fechado no braço), com as bolinhas de notas
+   posicionadas por cálculo — nunca em grade fixa. As cordas de aço da
+   própria foto são o único elemento visual de corda (nenhuma linha CSS
+   sobreposta). Duas visões: 'player' (instrumentista) e 'teacher'
+   (professor de frente / aluno) — cada uma com sua própria calibração e
+   sua própria imagem; a troca de visão troca a foto e recalcula tudo
+   (inclusive a ordem das cordas, via stringOrder()). */
 
 import { $ } from './dom.js';
-import { STRINGS, TPB, noteName, intervaloDe, MARK_SINGLE, MARK_DOUBLE, rhSimbolo, artSimbolo } from './modelo.js';
-import { estado, stringOrder } from './estado.js';
+import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, artSimbolo } from './modelo.js';
+import { estado, stringOrder, emModoAluno } from './estado.js';
 import { placeNote } from './edicao.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-/* Monta o braço conforme visão e janela de casas ativas. */
+/* ================= Calibração da foto (inspeção de pixel) =================
+   Coordenadas em FRAÇÃO (0–1) da largura/altura NATURAL de cada foto.
+   Obtidas inspecionando os pixels reais das imagens em public/assets/:
+   detectada a faixa de madeira do braço (topo/base do fretboard) e o
+   ponto em que ela termina de um lado (pestana) e do outro (última casa
+   visível, tratada como casa 21 para fins do grid do app). Se o
+   enquadramento de uma foto nova mudar, ajuste só os números abaixo —
+   o resto (posição de cada casa 1–21 e o leque das cordas) é sempre
+   recalculado pela física real da escala, nunca chumbado por casa. */
+const CALIBRACAO = {
+  player: {
+    img: '/assets/baixo_braço_intrumentista.jpg',
+    imgW: 1339, imgH: 260,
+    OFFSET_NUT_X: 0.0329,        /* pestana (casa 0) — braço à esquerda, corpo à direita */
+    OFFSET_FRET21_X: 0.9843,     /* casa 21 (junção braço/corpo), validada por detecção real dos trastes */
+    CORDAS_Y_NUT:    [0.3516, 0.4342, 0.5200, 0.6012],  /* G, D, A, E na pestana (topo → base) */
+    CORDAS_Y_BRIDGE: [0.2478, 0.3907, 0.5223, 0.6576]   /* G, D, A, E na casa 21 */
+  },
+  teacher: {
+    img: '/assets/baixo_braço_aluno_2.jpg',
+    imgW: 1634, imgH: 440,
+    OFFSET_NUT_X: 0.8654,        /* pestana (casa 0) — braço à direita, corpo à esquerda */
+    OFFSET_FRET21_X: 0.3367,     /* casa 21 (junção braço/corpo) */
+    CORDAS_Y_NUT:    [0.4283, 0.4706, 0.5200, 0.5652],
+    CORDAS_Y_BRIDGE: [0.3989, 0.4662, 0.5356, 0.6073]
+  }
+};
+
+const calibracaoAtual = () => CALIBRACAO[estado.view] || CALIBRACAO.player;
+
+/* ---- Física da escala (Scale Length): distância acumulada da pestana
+   até a casa n, em fração do comprimento de escala total — fórmula
+   padrão de luthieria: d(n) = 1 - 2^(-n/12). ---- */
+const distEscala = n => 1 - Math.pow(2, -n / 12);
+const D21 = distEscala(MAX_FRET);
+
+/* Posição ao longo do braço (0 = pestana, 1 = casa 21), calculada a
+   partir da física real da escala — não é um valor por casa chumbado.
+   Casa 0 fica na própria pestana; as demais, centralizadas entre a
+   casa anterior e a casa f (onde o dedo realmente pisa a corda). */
+function tDaCasa(f) {
+  if (f <= 0) return 0;
+  return (distEscala(f - 1) + distEscala(f)) / (2 * D21);
+}
+
+/* Posição X (fração da imagem) de uma casa/nota — interpola entre os
+   dois pontos calibrados (pestana e casa 21) pela física da escala. */
+function fracX(cal, f) {
+  return cal.OFFSET_NUT_X + (cal.OFFSET_FRET21_X - cal.OFFSET_NUT_X) * tDaCasa(f);
+}
+
+/* Posição Y (fração da imagem) de uma corda numa casa/nota — interpola
+   o leque (taper) entre a pestana e a casa 21 com o mesmo parâmetro t,
+   já que a corda é reta (a posição Y varia linearmente com a distância
+   real percorrida ao longo do braço). */
+function fracY(cal, rowIdx, f) {
+  const y0 = cal.CORDAS_Y_NUT[rowIdx], y1 = cal.CORDAS_Y_BRIDGE[rowIdx];
+  return y0 + (y1 - y0) * tDaCasa(f);
+}
+
+/* Célula (posição clicável de uma nota) de uma corda/casa, centralizada
+   pela calibração da visão ativa. left/top marcam o CENTRO exato da
+   bolinha e da hitbox (ver .cell{transform:translate(-50%,-50%)} no
+   CSS) — nunca um canto, para não haver deslocamento por tamanho do
+   elemento. */
+function criarCelula(cal, si, rowIdx, f) {
+  const c = document.createElement('div');
+  c.className = 'cell';
+  c.dataset.s = si; c.dataset.f = f;
+  c.style.left = (fracX(cal, f) * 100) + '%';
+  c.style.top = (fracY(cal, rowIdx, f) * 100) + '%';
+  c.innerHTML = `<div class="dot">${noteName(si, f)}</div><span class="rhb"></span><span class="artb"></span>`;
+  c.addEventListener('click', ev => placeNote(si, f, c, ev.shiftKey));
+  return c;
+}
+
+/* Monta o braço: foto da visão ativa (via CSS background-image no
+   próprio #fretboard, sem <img> no DOM) + bolinhas de notas. Nenhuma
+   corda é desenhada em CSS — as cordas de aço da própria foto são o
+   único elemento visual de corda. */
 export function buildFretboard() {
   const fb = $('fretboard');
   fb.innerHTML = '';
-  fb.classList.toggle('teacher', estado.view === 'teacher');
-  const frets = [];
-  for (let f = estado.fretLo; f <= estado.fretHi; f++) frets.push(f);
-  if (estado.view === 'teacher') frets.reverse();          /* casas crescem para a esquerda */
-  const order = stringOrder();                             /* professor: E em cima */
-  const n = frets.length;
-  const panoramic = estado.fretHi - estado.fretLo >= 15;   /* visão geral: espaçamento real dos trastes */
-  let colDef;
-  if (panoramic) {
-    /* largura física de cada casa: w(f) = 2^(-(f-1)/12) - 2^(-f/12) (escala do instrumento) */
-    colDef = frets.map(f => f === 0 ? '48px'
-      : `minmax(26px, ${((Math.pow(2, -(f - 1) / 12) - Math.pow(2, -f / 12)) * 100).toFixed(2)}fr)`).join(' ');
-    fb.style.minWidth = '1080px';
-  } else {
-    const cellMin = n <= 6 ? 96 : 62;
-    colDef = frets.map(f => f === 0 ? '48px' : `minmax(${cellMin}px,1fr)`).join(' ');
-    fb.style.minWidth = '0';
+  const cal = calibracaoAtual();
+  fb.style.aspectRatio = `${cal.imgW} / ${cal.imgH}`;
+  fb.style.backgroundImage = `url("${cal.img}")`;
+
+  const order = stringOrder();
+
+  const notas = document.createElement('div');
+  notas.className = 'fb-notas';
+  for (let f = estado.fretLo; f <= estado.fretHi; f++) {
+    order.forEach((si, rowIdx) => notas.appendChild(criarCelula(cal, si, rowIdx, f)));
   }
-  fb.style.gridTemplateColumns = estado.view === 'teacher' ? colDef + ' 44px' : '44px ' + colDef;
-  fb.style.setProperty('--cellh', !panoramic && n <= 6 ? '86px' : !panoramic && n <= 8 ? '68px' : '52px');
-  const mkHead = f => {
-    const h = document.createElement('div');
-    h.className = 'fb-head' + (MARK_SINGLE.includes(f) || f === MARK_DOUBLE ? ' marker' : '');
-    h.textContent = f;
-    return h;
-  };
-  if (estado.view === 'teacher') { frets.forEach(f => fb.appendChild(mkHead(f))); fb.appendChild(document.createElement('div')); }
-  else { fb.appendChild(document.createElement('div')); frets.forEach(f => fb.appendChild(mkHead(f))); }
-  order.forEach((si, rowIdx) => {
-    const lbl = document.createElement('div');
-    lbl.className = 'string-label';
-    lbl.textContent = STRINGS[si].name;
-    const cells = frets.map(f => {
-      const c = document.createElement('div');
-      c.className = 'cell' + (f === 0 ? ' open' : '');
-      c.dataset.s = si; c.dataset.f = f;
-      let inlay = '';
-      /* marcação simples: entre as duas cordas do meio · dupla (12ª): entre G/D e A/E */
-      if (MARK_SINGLE.includes(f) && rowIdx === 1) inlay = '<span class="inlay"></span>';
-      if (f === MARK_DOUBLE && (rowIdx === 0 || rowIdx === 2)) inlay = '<span class="inlay"></span>';
-      c.innerHTML = `${inlay}<div class="dot">${noteName(si, f)}</div><span class="rhb"></span><span class="artb"></span><span class="wm">${noteName(si, f)}</span>`;
-      c.addEventListener('click', ev => placeNote(si, f, c, ev.shiftKey));
-      return c;
-    });
-    if (estado.view === 'teacher') { cells.forEach(c => fb.appendChild(c)); fb.appendChild(lbl); }
-    else { fb.appendChild(lbl); cells.forEach(c => fb.appendChild(c)); }
-  });
+  fb.appendChild(notas);
+
   /* overlay SVG (arcos de ligado) — rola junto com o braço */
   const ov = document.createElementNS(SVGNS, 'svg');
   ov.setAttribute('class', 'lig-overlay'); ov.id = 'ligOverlay';
   fb.appendChild(ov);
+
   atualizarBracoEdicao();   /* braço limpo; só a nota selecionada aparece, se houver */
 }
 
@@ -99,7 +149,7 @@ const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); 
 
 /* Devolve UMA célula ao estado neutro. */
 function limparCelula(c) {
-  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', ...ART_CLASSES);
+  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', ...ART_CLASSES);
   const d = c.querySelector('.dot');
   d.style.opacity = ''; d.style.transform = '';
   d.textContent = noteName(+c.dataset.s, +c.dataset.f);
@@ -129,11 +179,23 @@ const emPlaybackVisual = () => estado.playing && !estado.metroOnly;
 
 /* Edição (player parado): o braço fica COMPLETAMENTE limpo — a linha do
    tempo é o mapa completo. Só a nota selecionada acende (neon) e, ao
-   desmarcar, faz fade-out suave. Chamado a cada renderTimeline. */
+   desmarcar, faz fade-out suave. Chamado a cada renderTimeline.
+   Modo Aluno: não há seleção manual de nota, então o braço mostra o
+   mapa completo do exercício ativo — referência visual imediata, como
+   o professor mostraria apontando no braço numa aula ao vivo. */
 export function atualizarBracoEdicao() {
   atualizarLigados();
   if (emPlaybackVisual()) return;   /* o frame do playback cuida do braço */
   cancelarTimersFoco();
+  if (emModoAluno()) {
+    limparCelulas();
+    estado.events.forEach(e => {
+      if (e.rest) return;
+      const cell = cellOf(e.string, e.fret);
+      if (cell) preencherCelula(cell, e);
+    });
+    return;
+  }
   const sel = estado.selectedEv !== null ? estado.events[estado.selectedEv] : null;
   const alvo = sel && !sel.rest ? sel : null;
   if (!alvo && focoKey) {           /* desmarcou: fade-out suave, depois limpa */
@@ -173,8 +235,9 @@ export function flashNota(e) {
   }, 1500));
 }
 
-/* Stop/reset do playback: limpa TODOS os discos imediatamente e restaura
-   o modo de edição (a nota selecionada, se houver, volta a aparecer). */
+/* Stop/reset do playback: limpa TODOS os discos imediatamente e
+   restaura o modo de edição (a nota selecionada, se houver, volta a
+   aparecer). */
 export function resetCellVisuals() {
   cancelarTimersFoco();
   limparCelulas();
@@ -297,6 +360,7 @@ export function atualizarBracoPlayback(lt, barTicks) {
       dot.style.transform = '';
     }
   });
+
   /* arcos de ligado: 100% ocultos fora do tempo de execução; durante a
      nota de origem surgem em neon e se desenham progressivamente da
      origem ao destino ("barra de energia"), via strokeDashoffset
