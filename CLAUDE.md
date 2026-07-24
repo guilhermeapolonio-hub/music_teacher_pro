@@ -36,9 +36,12 @@ que o aluno assiste "como numa aula ao vivo".
 - Fonte: Inter (Google Fonts)
 - Tema escuro sempre. Visual premium de estúdio de gravação.
 - Braço do instrumento: fotorrealista. Renderizado como background-image
-  CSS do próprio #fretboard (uma foto por visão, em public/assets/,
-  background-size:100% 100% — nunca um elemento &lt;img&gt; no DOM, para
-  não haver alt text nem elemento solto na tela), com bolinhas de notas
+  CSS do próprio #fretboard (uma foto por visão, importada como módulo
+  ES em src/assets/ — nunca referenciada por caminho de string para
+  public/ — para o bundler resolver e empacotar a URL final de forma
+  permanente), background-size:100% 100% — nunca um elemento &lt;img&gt;
+  no DOM, para não haver alt text nem elemento solto na tela), com
+  bolinhas de notas
   posicionadas por CÁLCULO sobre a foto — nunca em grade fixa e nunca
   com posição de casa chumbada por número. As cordas de aço da própria
   foto são o único elemento visual de corda: NENHUMA linha de corda é
@@ -75,9 +78,9 @@ que o aluno assiste "como numa aula ao vivo".
 - Delete deixa espaço em branco (grade de tempo preservada);
   Shift+Delete compacta.
 - Duas visões do braço, cada uma com foto e calibração próprias:
-  'player' (instrumentista — public/assets/baixo_braço_intrumentista.jpg)
+  'player' (instrumentista — src/assets/baixo_braço_intrumentista.jpg)
   e 'teacher'/aluno (professor de frente —
-  public/assets/baixo_braço_aluno_2.jpg). Trocar de visão troca a foto
+  src/assets/baixo_braço_aluno_2.jpg). Trocar de visão troca a foto
   inteira e recalcula posições — NUNCA usar transform scaleX(-1) para
   simular a visão espelhada (espelharia a marca/logo da foto e
   qualquer texto). A ordem das cordas (G em cima no player, E em cima

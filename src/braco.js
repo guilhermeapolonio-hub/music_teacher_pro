@@ -12,12 +12,17 @@ import { $ } from './dom.js';
 import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder, emModoAluno } from './estado.js';
 import { placeNote } from './edicao.js';
+import bgInstrumentista from './assets/baixo_braço_intrumentista.jpg';
+import bgAluno from './assets/baixo_braço_aluno_2.jpg';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 /* ================= Calibração da foto (inspeção de pixel) =================
    Coordenadas em FRAÇÃO (0–1) da largura/altura NATURAL de cada foto.
-   Obtidas inspecionando os pixels reais das imagens em public/assets/:
+   As fotos são importadas como módulo ES (src/assets/) — não como string
+   de caminho para public/ — para que o bundler resolva e empacote a URL
+   final de forma permanente, em qualquer ambiente/base path.
+   Coordenadas obtidas inspecionando os pixels reais de cada foto:
    detectada a faixa de madeira do braço (topo/base do fretboard) e o
    ponto em que ela termina de um lado (pestana) e do outro (última casa
    visível, tratada como casa 21 para fins do grid do app). Se o
@@ -26,20 +31,45 @@ const SVGNS = 'http://www.w3.org/2000/svg';
    recalculado pela física real da escala, nunca chumbado por casa. */
 const CALIBRACAO = {
   player: {
-    img: '/assets/baixo_braço_intrumentista.jpg',
+    bg: bgInstrumentista,
     imgW: 1339, imgH: 260,
-    OFFSET_NUT_X: 0.0329,        /* pestana (casa 0) — braço à esquerda, corpo à direita */
-    OFFSET_FRET21_X: 0.9843,     /* casa 21 (junção braço/corpo), validada por detecção real dos trastes */
-    CORDAS_Y_NUT:    [0.3516, 0.4342, 0.5200, 0.6012],  /* G, D, A, E na pestana (topo → base) */
-    CORDAS_Y_BRIDGE: [0.2478, 0.3907, 0.5223, 0.6576]   /* G, D, A, E na casa 21 */
+    OFFSET_NUT_X: 0.0373,        /* pestana (casa 0) — braço à esquerda, corpo à direita — medido por inspeção de pixel direta na borda real da pestana (x≈50 de 1339) */
+    OFFSET_FRET21_X: 0.9843,     /* último traste visível (junção braço/corpo) — recalibrado por regressão sobre os marcadores reais (casas 3,5,7,9,12,15,17,19) */
+    CORDAS_Y_NUT:    [0.3519, 0.4350, 0.5204, 0.6019],  /* G, D, A, E na pestana (topo → base) */
+    CORDAS_Y_BRIDGE: [0.2503, 0.3863, 0.5194, 0.6512],  /* G, D, A, E na casa 21 */
+    /* Correção pontual por traste (fração X ABSOLUTA da barra de metal
+       de cada traste), sobrepõe a fórmula pura nas casas 1-12: a foto
+       tem distorção de perspectiva que a fórmula pura (pensada pra
+       escala real, não pra imagem fotografada em ângulo) não reproduz
+       igual em todo o braço. Cada chave é independente — mexer numa
+       só afeta a largura da casa que termina nela e da seguinte que
+       começa nela (as duas compartilham essa barra de metal na vida
+       real, por isso a fronteira é sempre a mesma dos dois lados); as
+       demais casas não-adjacentes ficam intocadas. Trastes 13-21
+       continuam sem entrada aqui — o fallback (fórmula de escala)
+       cuida deles, pois já batem com a foto. */
+    customFrets: {
+      1: 0.1090,
+      2: 0.1800,
+      3: 0.2480,
+      4: 0.3092,
+      5: 0.3734,
+      6: 0.4242,
+      7: 0.4787,
+      8: 0.5295,
+      9: 0.5750,
+      10: 0.6191,
+      11: 0.6669,
+      12: 0.7065
+    }
   },
   teacher: {
-    img: '/assets/baixo_braço_aluno_2.jpg',
+    bg: bgAluno,
     imgW: 1634, imgH: 440,
-    OFFSET_NUT_X: 0.8654,        /* pestana (casa 0) — braço à direita, corpo à esquerda */
-    OFFSET_FRET21_X: 0.3367,     /* casa 21 (junção braço/corpo) */
-    CORDAS_Y_NUT:    [0.4283, 0.4706, 0.5200, 0.5652],
-    CORDAS_Y_BRIDGE: [0.3989, 0.4662, 0.5356, 0.6073]
+    OFFSET_NUT_X: 0.8660,        /* pestana (casa 0) — braço à direita, corpo à esquerda */
+    OFFSET_FRET21_X: 0.0840,     /* extremo esquerdo do braço (junção com o corpo/captadores) — recalibrado por regressão sobre os marcadores das casas 15,17,19 */
+    CORDAS_Y_NUT:    [0.4289, 0.4742, 0.5193, 0.5659],
+    CORDAS_Y_BRIDGE: [0.3859, 0.4582, 0.5448, 0.6281]
   }
 };
 
@@ -60,33 +90,104 @@ function tDaCasa(f) {
   return (distEscala(f - 1) + distEscala(f)) / (2 * D21);
 }
 
-/* Posição X (fração da imagem) de uma casa/nota — interpola entre os
-   dois pontos calibrados (pestana e casa 21) pela física da escala. */
+/* Posição X (fração da imagem) de um ponto t — interpola entre os dois
+   pontos calibrados (pestana e casa 21) pela física da escala. */
+function fracXDoT(cal, t) {
+  return cal.OFFSET_NUT_X + (cal.OFFSET_FRET21_X - cal.OFFSET_NUT_X) * t;
+}
+
+/* Posição X (fração da imagem) da barra de metal do traste f (f=0 é a
+   própria pestana). Usa cal.customFrets[f] quando existe — correção
+   pontual sobre a foto real, só onde a fórmula pura (que assume câmera
+   perfeitamente ortogonal) não bate por causa da perspectiva da foto —
+   e cai para a fórmula de escala em todos os outros trastes. */
+function wireFracX(cal, f) {
+  if (f <= 0) return cal.OFFSET_NUT_X;
+  if (cal.customFrets && cal.customFrets[f] != null) return cal.customFrets[f];
+  return fracXDoT(cal, distEscala(f) / D21);
+}
+
+/* Limites [xEsq, xDir] (fração da imagem) da casa f — a barra de metal
+   ANTERIOR e a SEGUINTE, usadas para a hitbox (área clicável) cobrir a
+   casa inteira, não só o ponto da nota. Casa 0 (corda solta) não tem
+   barra anterior real: espelha a largura de fato da casa 1 (já com
+   eventual correção pontual) para trás da pestana, só para dar uma
+   área clicável. */
+function limitesCasaX(cal, f) {
+  if (f <= 0) {
+    const largura1 = wireFracX(cal, 1) - cal.OFFSET_NUT_X;
+    return [cal.OFFSET_NUT_X - largura1, cal.OFFSET_NUT_X];
+  }
+  return [wireFracX(cal, f - 1), wireFracX(cal, f)];
+}
+
+/* Posição X (fração da imagem) do CENTRO de uma casa/nota — ponto médio
+   entre as barras de metal anterior e seguinte (já com eventual
+   correção pontual de cada uma). */
 function fracX(cal, f) {
-  return cal.OFFSET_NUT_X + (cal.OFFSET_FRET21_X - cal.OFFSET_NUT_X) * tDaCasa(f);
+  if (f <= 0) return cal.OFFSET_NUT_X;
+  return (wireFracX(cal, f - 1) + wireFracX(cal, f)) / 2;
 }
 
-/* Posição Y (fração da imagem) de uma corda numa casa/nota — interpola
-   o leque (taper) entre a pestana e a casa 21 com o mesmo parâmetro t,
-   já que a corda é reta (a posição Y varia linearmente com a distância
+/* Posição Y (fração da imagem) de uma corda num ponto t — interpola o
+   leque (taper) entre a pestana e a casa 21 com o mesmo parâmetro t, já
+   que a corda é reta (a posição Y varia linearmente com a distância
    real percorrida ao longo do braço). */
-function fracY(cal, rowIdx, f) {
+function fracYDoT(cal, rowIdx, t) {
   const y0 = cal.CORDAS_Y_NUT[rowIdx], y1 = cal.CORDAS_Y_BRIDGE[rowIdx];
-  return y0 + (y1 - y0) * tDaCasa(f);
+  return y0 + (y1 - y0) * t;
 }
 
-/* Célula (posição clicável de uma nota) de uma corda/casa, centralizada
-   pela calibração da visão ativa. left/top marcam o CENTRO exato da
-   bolinha e da hitbox (ver .cell{transform:translate(-50%,-50%)} no
-   CSS) — nunca um canto, para não haver deslocamento por tamanho do
-   elemento. */
-function criarCelula(cal, si, rowIdx, f) {
+/* Posição Y (fração da imagem) do CENTRO de uma corda numa casa/nota. */
+function fracY(cal, rowIdx, f) {
+  return fracYDoT(cal, rowIdx, tDaCasa(f));
+}
+
+/* Faixa vertical [yTop, yBot] de uma corda (rowIdx) na hitbox de uma
+   casa: a altura do braço naquele ponto é dividida entre as cordas
+   pelos pontos médios até a corda vizinha (genérico para N cordas —
+   não chumbado em 4, para preparar 5 cordas no futuro). A corda do
+   topo/base extrapola meia distância para fora, para não deixar uma
+   faixa "órfã" nas bordas do braço. */
+function bandaY(centros, rowIdx) {
+  const n = centros.length;
+  const atual = centros[rowIdx];
+  const cima = rowIdx === 0 ? atual - (centros[1] - centros[0]) / 2 : (centros[rowIdx - 1] + atual) / 2;
+  const baixo = rowIdx === n - 1 ? atual + (centros[n - 1] - centros[n - 2]) / 2 : (atual + centros[rowIdx + 1]) / 2;
+  return [cima, baixo];
+}
+
+/* Célula (hitbox clicável) de uma corda/casa: cobre a casa INTEIRA —
+   da barra de metal anterior até a seguinte no eixo X, e a faixa
+   daquela corda (até o meio das cordas vizinhas) no eixo Y — para que
+   clicar em qualquer ponto da casa/corda selecione a nota. A bolinha
+   (.nota-marca) fica centralizada dentro dessa hitbox no ponto exato
+   calculado por fracX/fracY, ancorada por transform:translate(-50%,-50%)
+   (nunca por margem), independente do tamanho da hitbox. */
+function criarCelula(cal, si, rowIdx, f, centrosY) {
   const c = document.createElement('div');
   c.className = 'cell';
   c.dataset.s = si; c.dataset.f = f;
-  c.style.left = (fracX(cal, f) * 100) + '%';
-  c.style.top = (fracY(cal, rowIdx, f) * 100) + '%';
-  c.innerHTML = `<div class="dot">${noteName(si, f)}</div><span class="rhb"></span><span class="artb"></span>`;
+
+  const [xA, xB] = limitesCasaX(cal, f);
+  const xLo = Math.min(xA, xB), xHi = Math.max(xA, xB);
+  c.style.left = (xLo * 100) + '%';
+  c.style.width = ((xHi - xLo) * 100) + '%';
+
+  const [yTop, yBot] = bandaY(centrosY, rowIdx);
+  c.style.top = (yTop * 100) + '%';
+  c.style.height = ((yBot - yTop) * 100) + '%';
+
+  const marca = document.createElement('div');
+  marca.className = 'nota-marca';
+  const xNota = fracX(cal, f);
+  const xPct = xHi !== xLo ? ((xNota - xLo) / (xHi - xLo)) * 100 : 50;
+  const yPct = yBot !== yTop ? ((centrosY[rowIdx] - yTop) / (yBot - yTop)) * 100 : 50;
+  marca.style.left = xPct + '%';
+  marca.style.top = yPct + '%';
+  marca.innerHTML = `<div class="dot">${noteName(si, f)}</div><span class="rhb"></span><span class="artb"></span>`;
+  c.appendChild(marca);
+
   c.addEventListener('click', ev => placeNote(si, f, c, ev.shiftKey));
   return c;
 }
@@ -100,14 +201,15 @@ export function buildFretboard() {
   fb.innerHTML = '';
   const cal = calibracaoAtual();
   fb.style.aspectRatio = `${cal.imgW} / ${cal.imgH}`;
-  fb.style.backgroundImage = `url("${cal.img}")`;
+  fb.style.backgroundImage = `url("${cal.bg}")`;
 
   const order = stringOrder();
 
   const notas = document.createElement('div');
   notas.className = 'fb-notas';
   for (let f = estado.fretLo; f <= estado.fretHi; f++) {
-    order.forEach((si, rowIdx) => notas.appendChild(criarCelula(cal, si, rowIdx, f)));
+    const centrosY = order.map((si, rowIdx) => fracY(cal, rowIdx, f));
+    order.forEach((si, rowIdx) => notas.appendChild(criarCelula(cal, si, rowIdx, f, centrosY)));
   }
   fb.appendChild(notas);
 
@@ -121,6 +223,18 @@ export function buildFretboard() {
 
 /* Célula do braço para uma corda/casa. */
 export const cellOf = (s, f) => document.querySelector(`.cell[data-s="${s}"][data-f="${f}"]`);
+
+/* Posição real (em pixels, relativa ao #fretboard) do CENTRO da
+   bolinha dentro de uma célula — usa o retângulo renderizado de
+   verdade (não o tamanho/posição da hitbox, que agora cobre a casa
+   inteira), para as animações (slide, arcos de ligado) partirem do
+   ponto visual exato da nota. */
+function posicaoDot(cell) {
+  const dot = cell.querySelector('.dot');
+  const rf = $('fretboard').getBoundingClientRect();
+  const rd = dot.getBoundingClientRect();
+  return { x: rd.left - rf.left + rd.width / 2, y: rd.top - rf.top + rd.height / 2 };
+}
 
 /* Classes de articulação usadas nas micro-animações do disco. */
 const ART_CLASSES = ['art-slide', 'art-ligado', 'art-vibrato', 'art-bend'];
@@ -267,8 +381,8 @@ export function atualizarLigados() {
       if (ns[i].art !== 'ligado') continue;
       const c1 = cellOf(s, ns[i].fret), c2 = cellOf(s, ns[i + 1].fret);
       if (!c1 || !c2) continue;
-      const x1 = c1.offsetLeft + c1.offsetWidth / 2, y1 = c1.offsetTop + 10;
-      const x2 = c2.offsetLeft + c2.offsetWidth / 2, y2 = c2.offsetTop + 10;
+      const p1 = posicaoDot(c1), p2 = posicaoDot(c2);
+      const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
       const topo = Math.min(y1, y2) - 16;
       const path = document.createElementNS(SVGNS, 'path');
       path.setAttribute('class', 'lig-arc');
@@ -293,7 +407,7 @@ function aplicarSlide(e, lt, cell, dot) {
   const cellAlvo = alvo && cellOf(alvo.string, alvo.fret);
   if (!cellAlvo) { dot.style.transform = ''; return; }
   const prog = Math.min(1, Math.max(0, (lt - e.start) / e.dur));
-  const dx = (cellAlvo.offsetLeft + cellAlvo.offsetWidth / 2) - (cell.offsetLeft + cell.offsetWidth / 2);
+  const dx = posicaoDot(cellAlvo).x - posicaoDot(cell).x;
   dot.style.transform = `translateX(${(prog * dx).toFixed(1)}px)`;
 }
 
