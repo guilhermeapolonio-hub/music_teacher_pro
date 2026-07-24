@@ -1,6 +1,7 @@
 :root{
   --bg:#0a0a0b; --panel:#161618; --panel2:#1d1d20; --border:#2a2a2e;
   --text:#f2f2f2; --muted:#9a9aa0; --neon:#39FF14; --neon-dim:rgba(57,255,20,.14);
+  --neon-roxo:#B026FF; --neon-roxo-2:#D946EF;   /* exclusivo de slap/pop, ver Pulse Effect */
   --amber:#f0a832; --radius:16px;
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
@@ -170,11 +171,6 @@ input[type=range]{padding:0; height:6px;}
 }
 .cell.playing.tecnica-slide .dot, .cell.foco.tecnica-slide .dot{animation:slideTrail .6s ease-out infinite;}
 
-/* Palm mute: disco menor + explosão (halo/partículas) atenuada. */
-.cell.playing.tecnica-palmmute .dot, .cell.foco.tecnica-palmmute .dot{transform:scale(.72);}
-.cell.playing.tecnica-palmmute .dot::before, .cell.foco.tecnica-palmmute .dot::before{inset:-3px; opacity:.55; border-width:1px;}
-.cell.playing.tecnica-palmmute .dot::after, .cell.foco.tecnica-palmmute .dot::after{inset:-8px; opacity:.5; transform:scale(.7);}
-
 /* Ghost note ativa: "X" neon + explosão leve (partículas mais suaves,
    sem halo forte — nota fantasma é percussiva, não sustentada). */
 .cell.playing.tecnica-ghost .dot, .cell.foco.tecnica-ghost .dot{
@@ -183,7 +179,8 @@ input[type=range]{padding:0; height:6px;}
 .cell.playing.tecnica-ghost .dot::before, .cell.foco.tecnica-ghost .dot::before{opacity:.5; border-width:1px;}
 .cell.playing.tecnica-ghost .dot::after, .cell.foco.tecnica-ghost .dot::after{opacity:.6; inset:-11px;}
 
-/* ---- Slap e Pop: roxo neon exclusivo (substitui o halo/partículas verdes da base) ---- */
+/* ---- Slap, Pop e Palm Mute: roxo neon exclusivo — família de M.D.
+   (substitui o halo/partículas verdes da base) ---- */
 
 /* Slap: explosão de partículas + linhas radiais no instante do ataque, em roxo. */
 @keyframes slapBurstRoxo{
@@ -226,6 +223,16 @@ input[type=range]{padding:0; height:6px;}
     radial-gradient(circle at 65% 50%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px);
   animation:popParticlesRoxo .75s ease-out infinite;
 }
+
+/* Palm mute: disco menor + halo suave em roxo (padronizado com slap/pop —
+   sem partículas, pra manter o efeito contido/discreto do abafamento). */
+.cell.playing.tecnica-palmmute .dot, .cell.foco.tecnica-palmmute .dot{
+  transform:scale(.72); box-shadow:0 0 10px 2px rgba(176,38,255,.5), 0 0 18px rgba(217,70,239,.3);
+}
+.cell.playing.tecnica-palmmute .dot::before, .cell.foco.tecnica-palmmute .dot::before{
+  inset:-3px; opacity:.6; border-width:1px; border-color:rgba(176,38,255,.75);
+}
+.cell.playing.tecnica-palmmute .dot::after, .cell.foco.tecnica-palmmute .dot::after{opacity:0;}
 
 /* ---------- Figuras rítmicas ---------- */
 .figures{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
@@ -457,7 +464,7 @@ body.mode-student .dica-aluno{display:flex;}
 .fc-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
 .fc-row label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; width:104px;}
 .fc-acoes{justify-content:center; padding-top:6px; border-top:1px solid var(--border); width:100%;}
-.fbtn{width:38px; height:34px; background:var(--panel2); border:1px solid var(--border); border-radius:9px;
+.fbtn{position:relative; width:38px; height:34px; background:var(--panel2); border:1px solid var(--border); border-radius:9px;
   color:var(--text); cursor:pointer; font-family:inherit; font-weight:700; font-size:13px; transition:all .12s;}
 .fbtn:hover{border-color:var(--neon);}
 .fbtn.on{background:var(--neon-dim); border-color:var(--neon); color:var(--neon);}
@@ -466,6 +473,62 @@ body.mode-student .dica-aluno{display:flex;}
 .fbtn.art.on{background:rgba(240,168,50,.16); border-color:var(--amber); color:var(--amber);}
 #ghostBtn:hover{border-color:#c8c8d0;}
 #ghostBtn.on{background:rgba(255,255,255,.12); border-color:#c8c8d0; color:#eaeaf0;}
+
+/* Duas linhas de técnica (M.E. verde / M.D. roxo) em cima, mãos embaixo —
+   seções próprias com divisória sutil entre as famílias de controle. */
+.fc-row.tecnicas-md{padding-bottom:10px; border-bottom:1px solid var(--border);}
+.fc-maos{display:flex; flex-direction:column; gap:10px; width:100%; padding-top:2px;}
+
+/* ---- Botões de técnica: ícone SVG fiel + rótulo, mesma identidade
+   visual neon das bolinhas do braço (ver referencia/pulse-effect-tecnicas.png).
+   O ícone fica sempre colorido (identifica a família à primeira vista);
+   a animação completa (halo/partículas/rastro) dispara no hover e quando
+   selecionado (.on), pra não deixar a botoeira inteira "piscando". */
+.fc-row.tecnicas-me .fbtn, .fc-row.tecnicas-md .fbtn{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:2px; height:44px; padding-top:2px;
+}
+.tecnica-icon{width:24px; height:12px; display:block; fill:currentColor; stroke:none; overflow:visible;}
+.tecnica-icon.tecnica-icon-square{width:16px; height:16px;}
+.tecnica-icon-stroke{fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;}
+.fbtn-label{font-size:10px; line-height:1;}
+.fc-row.tecnicas-me .tecnica-icon{color:var(--neon);}
+.fc-row.tecnicas-md .tecnica-icon{color:var(--neon-roxo);}
+
+.fbtn.tecnica-slide, .fbtn.tecnica-ligado, .fbtn.tecnica-vibrato, .fbtn.tecnica-ghost{
+  box-shadow:0 0 6px 1px rgba(57,255,20,.22);
+}
+.fbtn.tecnica-slap, .fbtn.tecnica-pop, .fbtn.tecnica-palmmute{box-shadow:0 0 6px 1px rgba(176,38,255,.28);}
+.fbtn.tecnica-slap:hover, .fbtn.tecnica-pop:hover, .fbtn.tecnica-palmmute:hover{border-color:var(--neon-roxo);}
+.fbtn.tecnica-slap.on, .fbtn.tecnica-pop.on, .fbtn.tecnica-palmmute.on{
+  background:rgba(176,38,255,.16); border-color:var(--neon-roxo); color:var(--neon-roxo-2);
+}
+
+.fbtn.tecnica-vibrato:hover, .fbtn.tecnica-vibrato.on{
+  animation:vibratoDisco .12s ease-in-out infinite, vibratoRings 1.1s ease-out infinite;
+}
+.fbtn.tecnica-slide:hover, .fbtn.tecnica-slide.on{animation:slideTrail .6s ease-out infinite;}
+.fbtn.tecnica-ligado:hover::before, .fbtn.tecnica-ligado.on::before{
+  content:''; position:absolute; inset:-4px; border-radius:10px; pointer-events:none;
+  border:1.5px solid rgba(57,255,20,.85); animation:pulseHaloBase .9s ease-out infinite;
+}
+@keyframes ghostMiniGlow{0%,100%{box-shadow:0 0 8px 2px rgba(57,255,20,.5);} 50%{box-shadow:0 0 14px 4px rgba(57,255,20,.75);}}
+.fbtn.tecnica-ghost:hover, .fbtn.tecnica-ghost.on{animation:ghostMiniGlow 1.4s ease-in-out infinite;}
+.fbtn.tecnica-slap:hover::before, .fbtn.tecnica-slap.on::before{
+  content:''; position:absolute; inset:-8px; border-radius:10px; pointer-events:none;
+  background:repeating-conic-gradient(from 0deg, rgba(176,38,255,.85) 0deg 3deg, transparent 3deg 34deg);
+  -webkit-mask:radial-gradient(circle, transparent 40%, #000 55%, transparent 80%);
+          mask:radial-gradient(circle, transparent 40%, #000 55%, transparent 80%);
+  animation:slapBurstRoxo .7s ease-out infinite;
+}
+.fbtn.tecnica-pop:hover::before, .fbtn.tecnica-pop.on::before{
+  content:''; position:absolute; inset:-5px; border-radius:10px; pointer-events:none;
+  border:2px solid rgba(176,38,255,.85); animation:popHaloRoxo .75s ease-out infinite;
+}
+.fbtn.tecnica-palmmute:hover::before, .fbtn.tecnica-palmmute.on::before{
+  content:''; position:absolute; inset:3px; border-radius:6px; pointer-events:none;
+  border:1px solid rgba(176,38,255,.7); opacity:.85;
+}
 .cell .rhb{position:absolute; top:2px; right:5px; font-size:9px; font-weight:800; color:#cfcfd6;
   z-index:3; text-shadow:0 1px 2px rgba(0,0,0,.7); pointer-events:none;}
 .cell .artb{position:absolute; top:2px; left:5px; font-size:10px; font-weight:800; color:var(--amber);

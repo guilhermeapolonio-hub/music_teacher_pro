@@ -243,32 +243,87 @@
         <div class="digitacao-centro">
         <div class="finger-controls">
           <div id="perNote" class="dis">
-            <div class="fc-row"><label>Mão esquerda</label>
-              <button class="fbtn" data-lh="0" title="Corda solta">0</button>
-              <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
-              <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
-              <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
-              <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
+            <div class="fc-row tecnicas tecnicas-me"><label>Técnicas de M.E.</label>
+              <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
+                <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                  <circle cx="6" cy="8" r="3"/>
+                  <path class="tecnica-icon-stroke" d="M11,8 L27,8"/>
+                  <path class="tecnica-icon-stroke" d="M15,4 L20,8 L15,12"/>
+                  <path class="tecnica-icon-stroke" d="M21,4 L26,8 L21,12"/>
+                </svg>
+                <span class="fbtn-label">/</span>
+              </button>
+              <button class="fbtn art tecnica-ligado" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">
+                <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                  <circle cx="6" cy="12" r="3"/>
+                  <circle cx="26" cy="12" r="3"/>
+                  <path class="tecnica-icon-stroke" d="M6,12 Q16,1 26,12"/>
+                </svg>
+                <span class="fbtn-label">L</span>
+              </button>
+              <button class="fbtn art tecnica-vibrato" data-art="vibrato" title="Vibrato (~)">
+                <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                  <circle cx="16" cy="8" r="3.4"/>
+                  <path class="tecnica-icon-stroke" d="M8,4 Q5,8 8,12"/>
+                  <path class="tecnica-icon-stroke" d="M4,4 Q1,8 4,12"/>
+                  <path class="tecnica-icon-stroke" d="M24,4 Q27,8 24,12"/>
+                  <path class="tecnica-icon-stroke" d="M28,4 Q31,8 28,12"/>
+                </svg>
+                <span class="fbtn-label">~</span>
+              </button>
+              <button class="fbtn ghostbtn tecnica-ghost" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">
+                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.2" opacity=".5"/>
+                  <path class="tecnica-icon-stroke" d="M6,6 L14,14 M14,6 L6,14"/>
+                </svg>
+                <span class="fbtn-label">X</span>
+              </button>
             </div>
-            <div class="fc-row"><label>Mão direita</label>
-              <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
-              <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
-              <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
-              <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
+            <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
+              <button class="fbtn tecnica-slap" data-rh="S" title="Slap (S)">
+                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                  <g class="tecnica-icon-stroke">
+                    <path d="M10,10 L10,2"/><path d="M10,10 L16,4"/><path d="M10,10 L18,10"/><path d="M10,10 L16,16"/>
+                    <path d="M10,10 L10,18"/><path d="M10,10 L4,16"/><path d="M10,10 L2,10"/><path d="M10,10 L4,4"/>
+                  </g>
+                  <circle cx="10" cy="10" r="2"/>
+                </svg>
+                <span class="fbtn-label">S</span>
+              </button>
+              <button class="fbtn tecnica-pop" data-rh="Pop" title="Pop / Pluck (P)">
+                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                  <circle cx="10" cy="10" r="2"/>
+                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="5.5"/>
+                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.3" opacity=".55"/>
+                </svg>
+                <span class="fbtn-label">P</span>
+              </button>
+              <button class="fbtn wide tecnica-palmmute" data-rh="PM" title="Palm Mute (PM)">
+                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="7" opacity=".55"/>
+                  <circle cx="10" cy="10" r="2.6"/>
+                </svg>
+                <span class="fbtn-label">PM</span>
+              </button>
             </div>
-            <div class="fc-row tecnicas"><label>Técnicas</label>
-              <button class="fbtn art" data-art="slide" title="Slide (/)">/</button>
-              <button class="fbtn art" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">L</button>
-              <button class="fbtn art" data-art="vibrato" title="Vibrato (~)">~</button>
-              <button class="fbtn art" data-art="bend" title="Bend (b)">b</button>
-              <button class="fbtn" data-rh="S" title="Slap (S)">S</button>
-              <button class="fbtn" data-rh="Pop" title="Pop / Pluck (P)">P</button>
-              <button class="fbtn wide" data-rh="PM" title="Palm Mute (PM)">PM</button>
-              <button class="fbtn ghostbtn" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">X</button>
-            </div>
-            <div class="fc-row"><label>Palheta</label>
-              <button class="fbtn" data-rh="↓" title="Palhetada para baixo (↓)">↓</button>
-              <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
+            <div class="fc-maos">
+              <div class="fc-row"><label>Mão esquerda</label>
+                <button class="fbtn" data-lh="0" title="Corda solta">0</button>
+                <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
+                <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
+                <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
+                <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
+              </div>
+              <div class="fc-row"><label>Mão direita</label>
+                <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
+                <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
+                <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
+                <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
+              </div>
+              <div class="fc-row"><label>Palheta</label>
+                <button class="fbtn" data-rh="↓" title="Palhetada para baixo (↓)">↓</button>
+                <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
+              </div>
             </div>
           </div>
           <div class="fc-row fc-acoes">
