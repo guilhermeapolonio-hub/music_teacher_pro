@@ -239,6 +239,26 @@ function posicaoDot(cell) {
 /* Classes de articulação usadas nas micro-animações do disco. */
 const ART_CLASSES = ['art-slide', 'art-ligado', 'art-vibrato', 'art-bend'];
 
+/* Classes do visual neon "Pulse Effect" (ver referencia/pulse-effect-tecnicas.png) —
+   uma por nota, aplicada no .cell junto das demais. */
+const TECNICA_CLASSES = ['tecnica-normal', 'tecnica-vibrato', 'tecnica-ligado', 'tecnica-slide', 'tecnica-slap', 'tecnica-pop', 'tecnica-palmmute', 'tecnica-ghost'];
+
+/* Técnica visual predominante da nota: ghost é sua própria categoria
+   (prioridade máxima), depois o ataque da mão direita (slap/pop/palm
+   mute — roxo exclusivo), depois a articulação da mão esquerda
+   (vibrato/ligado/slide); sem nenhuma delas, o disco usa o pulso neon
+   verde padrão ("normal"). */
+function tecnicaDe(e) {
+  if (e.ghost) return 'tecnica-ghost';
+  if (e.rh === 'S') return 'tecnica-slap';
+  if (e.rh === 'Pop') return 'tecnica-pop';
+  if (e.rh === 'PM') return 'tecnica-palmmute';
+  if (e.art === 'ligado') return 'tecnica-ligado';
+  if (e.art === 'slide') return 'tecnica-slide';
+  if (e.art === 'vibrato') return 'tecnica-vibrato';
+  return 'tecnica-normal';
+}
+
 /* Texto exibido dentro do disco de uma nota, conforme o modo de rótulo. */
 function textoDisco(e) {
   if (e.ghost) return 'X';
@@ -263,7 +283,7 @@ const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); 
 
 /* Devolve UMA célula ao estado neutro. */
 function limparCelula(c) {
-  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', ...ART_CLASSES);
+  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', ...ART_CLASSES, ...TECNICA_CLASSES);
   const d = c.querySelector('.dot');
   d.style.opacity = ''; d.style.transform = '';
   d.textContent = noteName(+c.dataset.s, +c.dataset.f);
@@ -282,6 +302,8 @@ function preencherCelula(cell, e) {
   cell.classList.add('marcada');
   cell.classList.toggle('ghost', !!e.ghost);
   ART_CLASSES.forEach(cl => cell.classList.toggle(cl, cl === 'art-' + e.art));
+  const tecnica = tecnicaDe(e);
+  TECNICA_CLASSES.forEach(cl => cell.classList.toggle(cl, cl === tecnica));
   cell.querySelector('.dot').textContent = textoDisco(e);
   cell.querySelector('.rhb').textContent = rhSimbolo(e.rh);
   const ab = cell.querySelector('.artb'); if (ab) ab.textContent = artSimbolo(e.art);
@@ -357,41 +379,94 @@ export function resetCellVisuals() {
   limparCelulas();
   document.querySelectorAll('.lig-arc.on').forEach(a => a.classList.remove('on'));
   ligados.forEach(l => { if (l.len) l.el.style.strokeDashoffset = l.len; });   /* arcos esvaziados */
+  document.querySelectorAll('.slide-beam.on, .slide-arrows.on').forEach(a => a.classList.remove('on'));
+  slides.forEach(sl => { if (sl.len) sl.el.style.strokeDashoffset = sl.len; });   /* feixes esvaziados */
   const ov = $('ligOverlay'); if (ov) ov.classList.remove('ativo');
   atualizarBracoEdicao();
 }
 
-/* ================= Arcos de ligado (overlay SVG) ================= */
-let ligados = [];   /* [{ el, ini, fim }] para acender no playback */
+/* ================= Arcos de ligado + feixes de slide (overlay SVG) ================= */
+let ligados = [];   /* [{ el, ini, fim, len }] para acender no playback */
+let slides = [];    /* [{ el, arrows, ini, fim, len }] idem, para o feixe de slide */
 
-/* (Re)desenha os arcos ligando notas sucessivas com art='ligado' na mesma
-   corda (ligadura de tablatura). Chamado ao editar/reconstruir o braço. */
+/* Marcador de seta (chevron) repetido ao longo do feixe de slide, sempre
+   apontando no sentido +x LOCAL — como o feixe inteiro é desenhado num
+   <g> rotacionado pelo ângulo real entre origem e destino (ver abaixo),
+   as setas apontam pro destino automaticamente, suba ou desça a casa,
+   em qualquer visão (nunca precisa saber se é "ascendente/descendente"). */
+function garantirPatternSetas(ov) {
+  let defs = ov.querySelector('defs');
+  if (!defs) { defs = document.createElementNS(SVGNS, 'defs'); ov.insertBefore(defs, ov.firstChild); }
+  const pattern = document.createElementNS(SVGNS, 'pattern');
+  pattern.setAttribute('id', 'slideArrowPattern');
+  pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+  pattern.setAttribute('width', '18'); pattern.setAttribute('height', '14');
+  /* triângulo preenchido (tipo "▶"), sem ambiguidade de leitura como um
+     chevron de traço aberto — a ponta fica no x LOCAL maior (2→12),
+     que é sempre o lado do destino dentro do <g> rotacionado. */
+  const chevron = document.createElementNS(SVGNS, 'path');
+  chevron.setAttribute('d', 'M2,2 L2,12 L12,7 Z');
+  chevron.setAttribute('fill', 'var(--neon)');
+  pattern.appendChild(chevron);
+  defs.appendChild(pattern);
+}
+
+/* (Re)desenha, no mesmo overlay: (a) os arcos ligando notas sucessivas
+   com art='ligado' na mesma corda (ligadura de tablatura), e (b) os
+   feixes conectores de art='slide' (rastro neon com setas de direção).
+   Chamado ao editar/reconstruir o braço. */
 export function atualizarLigados() {
   const ov = $('ligOverlay');
   if (!ov) return;
   ov.innerHTML = '';
   ligados = [];
+  slides = [];
   const fb = $('fretboard');
   const w = fb.scrollWidth, h = fb.scrollHeight;
   ov.setAttribute('width', w); ov.setAttribute('height', h);
   ov.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  garantirPatternSetas(ov);
   for (let s = 0; s < STRINGS.length; s++) {
     const ns = estado.events.filter(e => !e.rest && e.string === s).sort((a, b) => a.start - b.start);
     for (let i = 0; i < ns.length - 1; i++) {
-      if (ns[i].art !== 'ligado') continue;
       const c1 = cellOf(s, ns[i].fret), c2 = cellOf(s, ns[i + 1].fret);
       if (!c1 || !c2) continue;
       const p1 = posicaoDot(c1), p2 = posicaoDot(c2);
-      const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
-      const topo = Math.min(y1, y2) - 16;
-      const path = document.createElementNS(SVGNS, 'path');
-      path.setAttribute('class', 'lig-arc');
-      path.setAttribute('d', `M ${x1} ${y1} Q ${((x1 + x2) / 2).toFixed(1)} ${topo.toFixed(1)} ${x2} ${y2}`);
-      ov.appendChild(path);
-      /* preparado para o desenho progressivo: começa "vazio" (offset = comprimento) */
-      const len = path.getTotalLength();
-      if (len) { path.style.strokeDasharray = len; path.style.strokeDashoffset = len; }
-      ligados.push({ el: path, ini: ns[i].start, fim: ns[i + 1].start, len });
+      if (ns[i].art === 'ligado') {
+        const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
+        const topo = Math.min(y1, y2) - 16;
+        const path = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('class', 'lig-arc');
+        path.setAttribute('d', `M ${x1} ${y1} Q ${((x1 + x2) / 2).toFixed(1)} ${topo.toFixed(1)} ${x2} ${y2}`);
+        ov.appendChild(path);
+        /* preparado para o desenho progressivo: começa "vazio" (offset = comprimento) */
+        const len = path.getTotalLength();
+        if (len) { path.style.strokeDasharray = len; path.style.strokeDashoffset = len; }
+        ligados.push({ el: path, ini: ns[i].start, fim: ns[i + 1].start, len });
+      } else if (ns[i].art === 'slide') {
+        const dx = p2.x - p1.x, dy = p2.y - p1.y;
+        const comp = Math.hypot(dx, dy);
+        const angGraus = Math.atan2(dy, dx) * 180 / Math.PI;
+        const g = document.createElementNS(SVGNS, 'g');
+        g.setAttribute('transform', `translate(${p1.x.toFixed(1)},${p1.y.toFixed(1)}) rotate(${angGraus.toFixed(2)})`);
+        const arrows = document.createElementNS(SVGNS, 'rect');
+        arrows.setAttribute('class', 'slide-arrows');
+        arrows.setAttribute('x', '0'); arrows.setAttribute('y', '-7');
+        arrows.setAttribute('width', comp.toFixed(1)); arrows.setAttribute('height', '14');
+        arrows.setAttribute('fill', 'url(#slideArrowPattern)');
+        const beam = document.createElementNS(SVGNS, 'line');
+        beam.setAttribute('class', 'slide-beam');
+        beam.setAttribute('x1', '0'); beam.setAttribute('y1', '0');
+        beam.setAttribute('x2', comp.toFixed(1)); beam.setAttribute('y2', '0');
+        g.appendChild(arrows);
+        g.appendChild(beam);
+        ov.appendChild(g);
+        /* mesma lógica do arco: começa "vazio", cresce da origem ao destino
+           conforme o progresso do tempo da nota (strokeDashoffset). */
+        const len = comp;
+        if (len) { beam.style.strokeDasharray = len; beam.style.strokeDashoffset = len; }
+        slides.push({ el: beam, arrows, ini: ns[i].start, fim: ns[i + 1].start, len });
+      }
     }
   }
 }
@@ -491,6 +566,27 @@ export function atualizarBracoPlayback(lt, barTicks) {
       l.el.style.strokeDashoffset = (l.len * (1 - prog)).toFixed(1);
     } else if (l.len) {
       l.el.style.strokeDashoffset = l.len;   /* esvazia (pronto p/ a próxima volta do loop) */
+    }
+  });
+
+  /* feixe de slide: mesmo princípio do arco de ligado — surge junto com
+     a nota de origem e cresce em direção ao destino conforme o tempo;
+     ao alcançar a casa de destino ("dentro" vira falso), some de vez —
+     é exatamente o instante em que a nota de destino passa a "tocando"
+     e ganha o pulso base (halo + partículas), completando a fusão. */
+  slides.forEach(sl => {
+    const dentro = lt >= sl.ini && lt < sl.fim;
+    sl.el.classList.toggle('on', dentro);
+    sl.arrows.classList.toggle('on', dentro);
+    if (dentro) {
+      if (!sl.len) {
+        sl.len = sl.el.getTotalLength();
+        sl.el.style.strokeDasharray = sl.len;
+      }
+      const prog = (lt - sl.ini) / (sl.fim - sl.ini);
+      sl.el.style.strokeDashoffset = (sl.len * (1 - prog)).toFixed(1);
+    } else if (sl.len) {
+      sl.el.style.strokeDashoffset = sl.len;
     }
   });
   return ativa;

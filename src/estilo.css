@@ -82,7 +82,18 @@ input[type=range]{padding:0; height:6px;}
    sem transições CSS para não brigar com a animação por frame) */
 .lig-arc{fill:none; stroke:var(--neon); stroke-width:2.5; stroke-linecap:round; opacity:0;}
 .lig-arc.on{opacity:1; filter:drop-shadow(0 0 6px rgba(57,255,20,.8));}
-.dot{width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+/* Feixe conector do slide: liga o centro da nota de origem ao centro da
+   nota de destino na mesma corda. Mesmo princípio do arco de ligado
+   (100% oculto fora do tempo, cresce via strokeDashoffset em JS) — ver
+   braco.js/atualizarLigados e atualizarBracoPlayback. As setas (padrão
+   SVG #slideArrowPattern) ficam num <rect> à parte, dentro do mesmo <g>
+   rotacionado, sempre apontando pro destino (o ângulo do <g> já resolve
+   ascendente/descendente e a visão Instrumentista/Professor). */
+.slide-beam{fill:none; stroke:var(--neon); stroke-width:3; stroke-linecap:round; opacity:0;}
+.slide-beam.on{opacity:1; filter:drop-shadow(0 0 8px rgba(57,255,20,.85)) drop-shadow(0 0 16px rgba(57,255,20,.5));}
+.slide-arrows{opacity:0; transition:opacity .15s ease;}
+.slide-arrows.on{opacity:.85;}
+.dot{position:relative; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
   font-size:12px; font-weight:800; z-index:2; opacity:0; transform:scale(.6); transition:all .12s;}
 /* leitura estática: nota do exercício sempre visível (prata/branca, neon fica p/ a nota ativa) */
 .cell.marcada .dot{opacity:1; transform:scale(.9); color:#141410;
@@ -105,6 +116,116 @@ input[type=range]{padding:0; height:6px;}
 .cell.marcada.art-bend .dot{animation:bendDisco 1.2s ease-in-out infinite;}
 /* Slide: no playback o disco desliza em direção à casa de destino (via JS,
    translateX proporcional ao tempo da nota — ver braco.js). */
+
+/* ---- Pulse Effect: visual neon por técnica (ver referencia/pulse-effect-tecnicas.png) ----
+   Escopado só na nota ATIVA (tocando ou em foco de edição) — o neon verde
+   e o roxo são reservados a esse estado (CLAUDE.md: nunca banalizar o
+   neon); a leitura estática do exercício continua no disco prata/branco
+   de sempre.
+   BASE: toda nota ativa, seja qual for a técnica, ganha o efeito de
+   "pop" (halo expandido + partículas sutis) — o pulso de "nota
+   efetuada". Cada técnica soma um efeito extra em cima dessa base
+   (verde), exceto slap/pop, que SUBSTITUEM a base por uma versão em
+   roxo neon exclusiva (mais intensa no caso do pop). */
+.cell.playing .dot::before, .cell.foco .dot::before{
+  content:''; position:absolute; inset:-6px; border-radius:50%; pointer-events:none;
+  border:2px solid rgba(57,255,20,.7); animation:pulseHaloBase .8s ease-out infinite;
+}
+.cell.playing .dot::after, .cell.foco .dot::after{
+  content:''; position:absolute; inset:-15px; border-radius:50%; pointer-events:none;
+  background:
+    radial-gradient(circle at 15% 25%, rgba(180,255,120,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 20%, rgba(180,255,120,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 85% 75%, rgba(180,255,120,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 20% 80%, rgba(180,255,120,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 8%, rgba(180,255,120,.9) 0 2px, transparent 3px);
+  animation:pulseParticlesBase .8s ease-out infinite;
+}
+@keyframes pulseHaloBase{0%{transform:scale(.7); opacity:.9;} 100%{transform:scale(1.7); opacity:0;}}
+@keyframes pulseParticlesBase{0%{transform:scale(.4); opacity:1;} 100%{transform:scale(1.5); opacity:0;}}
+
+/* Normal: só a base — nenhuma regra extra. */
+
+/* Vibrato: base + ondas concêntricas pulsantes (multi box-shadow) +
+   micro-vibração horizontal já existente. */
+@keyframes vibratoRings{
+  0%{box-shadow:0 0 0 0 rgba(57,255,20,.6), 0 0 0 0 rgba(57,255,20,.35);}
+  100%{box-shadow:0 0 0 10px rgba(57,255,20,0), 0 0 0 20px rgba(57,255,20,0);}
+}
+.cell.playing.tecnica-vibrato .dot, .cell.foco.tecnica-vibrato .dot{animation:vibratoDisco .12s ease-in-out infinite, vibratoRings 1.1s ease-out infinite;}
+
+/* Ligado: base com halo um pouco maior/mais brilhante nos pontos de
+   ancoragem (o arco luminoso entre as duas notas já é desenhado à
+   parte, via SVG .lig-arc — ver braco.js/atualizarLigados). */
+.cell.playing.tecnica-ligado .dot::before, .cell.foco.tecnica-ligado .dot::before{
+  inset:-8px; border-color:rgba(57,255,20,.85); animation-duration:.9s;
+}
+
+/* Slide: base + rastro/brilho direcional (a translação real do disco já
+   é feita via JS em aplicarSlide/translateX — aqui só o brilho de
+   rastro que acompanha o movimento). */
+@keyframes slideTrail{
+  0%{box-shadow:-16px 0 14px -4px rgba(57,255,20,.65), 16px 0 14px -4px rgba(57,255,20,.65);}
+  100%{box-shadow:-4px 0 8px -3px rgba(57,255,20,.2), 4px 0 8px -3px rgba(57,255,20,.2);}
+}
+.cell.playing.tecnica-slide .dot, .cell.foco.tecnica-slide .dot{animation:slideTrail .6s ease-out infinite;}
+
+/* Palm mute: disco menor + explosão (halo/partículas) atenuada. */
+.cell.playing.tecnica-palmmute .dot, .cell.foco.tecnica-palmmute .dot{transform:scale(.72);}
+.cell.playing.tecnica-palmmute .dot::before, .cell.foco.tecnica-palmmute .dot::before{inset:-3px; opacity:.55; border-width:1px;}
+.cell.playing.tecnica-palmmute .dot::after, .cell.foco.tecnica-palmmute .dot::after{inset:-8px; opacity:.5; transform:scale(.7);}
+
+/* Ghost note ativa: "X" neon + explosão leve (partículas mais suaves,
+   sem halo forte — nota fantasma é percussiva, não sustentada). */
+.cell.playing.tecnica-ghost .dot, .cell.foco.tecnica-ghost .dot{
+  background:transparent; color:var(--neon); border:1.5px solid rgba(57,255,20,.7);
+}
+.cell.playing.tecnica-ghost .dot::before, .cell.foco.tecnica-ghost .dot::before{opacity:.5; border-width:1px;}
+.cell.playing.tecnica-ghost .dot::after, .cell.foco.tecnica-ghost .dot::after{opacity:.6; inset:-11px;}
+
+/* ---- Slap e Pop: roxo neon exclusivo (substitui o halo/partículas verdes da base) ---- */
+
+/* Slap: explosão de partículas + linhas radiais no instante do ataque, em roxo. */
+@keyframes slapBurstRoxo{
+  0%{opacity:1; transform:scale(.5) rotate(0deg);}
+  60%{opacity:.15;}
+  100%{opacity:0; transform:scale(1.9) rotate(8deg);}
+}
+.cell.playing.tecnica-slap .dot, .cell.foco.tecnica-slap .dot{box-shadow:0 0 22px 6px rgba(176,38,255,.85), 0 0 44px rgba(217,70,239,.5);}
+.cell.playing.tecnica-slap .dot::before, .cell.foco.tecnica-slap .dot::before{
+  inset:-14px; border:none;
+  background:repeating-conic-gradient(from 0deg, rgba(176,38,255,.9) 0deg 2.5deg, transparent 2.5deg 30deg);
+  -webkit-mask:radial-gradient(circle, transparent 46%, #000 52%, transparent 78%);
+          mask:radial-gradient(circle, transparent 46%, #000 52%, transparent 78%);
+  animation:slapBurstRoxo .7s ease-out infinite;
+}
+.cell.playing.tecnica-slap .dot::after, .cell.foco.tecnica-slap .dot::after{
+  background:
+    radial-gradient(circle at 15% 25%, rgba(217,70,239,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 80% 20%, rgba(217,70,239,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 85% 75%, rgba(217,70,239,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 20% 80%, rgba(217,70,239,.9) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 8%, rgba(217,70,239,.9) 0 2px, transparent 3px);
+}
+
+/* Pop: halo expandido intenso + partículas, em roxo (mais forte que a base). */
+@keyframes popHaloRoxo{0%{transform:scale(.65); opacity:1;} 100%{transform:scale(2.1); opacity:0;}}
+@keyframes popParticlesRoxo{0%{transform:scale(.4); opacity:1;} 100%{transform:scale(1.7); opacity:0;}}
+.cell.playing.tecnica-pop .dot, .cell.foco.tecnica-pop .dot{box-shadow:0 0 24px 7px rgba(176,38,255,.9), 0 0 50px rgba(217,70,239,.55);}
+.cell.playing.tecnica-pop .dot::before, .cell.foco.tecnica-pop .dot::before{
+  inset:-8px; border:2.5px solid rgba(176,38,255,.85); animation:popHaloRoxo .75s ease-out infinite;
+}
+.cell.playing.tecnica-pop .dot::after, .cell.foco.tecnica-pop .dot::after{
+  inset:-18px;
+  background:
+    radial-gradient(circle at 15% 25%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 80% 20%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 85% 75%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 20% 80%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 50% 8%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 65% 50%, rgba(217,70,239,.95) 0 2.5px, transparent 3.5px);
+  animation:popParticlesRoxo .75s ease-out infinite;
+}
 
 /* ---------- Figuras rítmicas ---------- */
 .figures{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
