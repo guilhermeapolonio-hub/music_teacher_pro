@@ -5,7 +5,7 @@
 
 import { $ } from './dom.js';
 import { STRINGS, noteName, TPB, PX_PER_TICK, rhSimbolo, artSimbolo } from './modelo.js';
-import { estado, stringOrder, emModoAluno } from './estado.js';
+import { estado, tabStringOrder, emModoAluno } from './estado.js';
 import { normalize, updateFigHint, syncFromSelection } from './edicao.js';
 import { updateFingerUI } from './digitacao.js';
 import { atualizarBracoEdicao } from './braco.js';
@@ -26,7 +26,7 @@ export function renderTimeline() {
   const tl = $('tl'), grid = $('tlGrid');
   const T = totalTicks();
   const barTicks = estado.beatsPerBar * TPB;
-  const order = stringOrder();
+  const order = tabStringOrder();   /* Timeline: sempre G-D-A-E, nunca espelhada pela visão do braço */
   tl.style.width = (T * PX_PER_TICK) + 'px';
   tl.style.height = (TL_TOP + STRINGS.length * LANE_H + 8) + 'px';
   grid.innerHTML = '';
@@ -82,9 +82,14 @@ export function renderTimeline() {
       d.className = 'ev' + (e.ghost ? ' ghost' : '') + (i === estado.selectedEv ? ' sel' : '');
       d.style.top = (TL_TOP + li * LANE_H + 2) + 'px';
       d.style.height = (LANE_H - 4) + 'px';
-      const fing = [e.lh, rhSimbolo(e.rh), artSimbolo(e.art)].filter(Boolean).join('/');
-      const cabeca = e.ghost ? 'X' : noteName(e.string, e.fret);
-      d.innerHTML = `${cabeca}<small>${e.ghost ? 'X' : e.fret}${fing ? '·' + fing : ''}</small>`;
+      if (emModoAluno()) {
+        /* Modo Aluno: TAB limpa — só o número da casa (ou X de ghost) */
+        d.innerHTML = e.ghost ? 'X' : String(e.fret);
+      } else {
+        const fing = [e.lh, rhSimbolo(e.rh), artSimbolo(e.art)].filter(Boolean).join('/');
+        const cabeca = e.ghost ? 'X' : noteName(e.string, e.fret);
+        d.innerHTML = `${cabeca}<small>${e.ghost ? 'X' : e.fret}${fing ? '·' + fing : ''}</small>`;
+      }
     }
     d.addEventListener('click', ev => {
       ev.stopPropagation();

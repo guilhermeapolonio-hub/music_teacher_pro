@@ -15,7 +15,7 @@ export const estado = {
   selectedEv: null,     /* índice do evento selecionado, ou null */
   undoStack: [],        /* pilha de desfazer (JSON de {events, cursor}) */
   beatsPerBar: 4,       /* fórmula de compasso (tempos por compasso) */
-  view: 'player',       /* 'player' = instrumentista · 'teacher' = professor de frente */
+  view: 'teacher',      /* 'player' = instrumentista · 'teacher' = professor de frente (padrão inicial) */
   fretLo: 0,            /* janela de casas visíveis: início */
   fretHi: 21,           /* janela de casas visíveis: fim */
   labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
@@ -42,18 +42,27 @@ export const estado = {
   playing: false,
   metroOnly: false,     /* metrônomo solto, sem tocar o exercício */
   clickVol: 0.6,        /* volume do clique (0 = mudo) */
+  velocidadePratica: 1, /* Modo Aluno: fator de andamento (1/.75/.5) — resetado ao trocar de modo, ver modo.js */
   startTime: 0,
   schedTimer: null,
   scheduledUpTo: 0,
   rafId: null
 };
 
-/* Ordem das cordas conforme a visão ativa. Deriva de STRINGS (não hardcoded):
-   'player' = da aguda p/ grave · 'teacher' = espelhada (grave em cima). */
+/* Ordem das cordas conforme a visão ativa (braço/foto). Deriva de
+   STRINGS (não hardcoded): 'player' = da aguda p/ grave · 'teacher' =
+   espelhada (grave em cima). */
 export const stringOrder = () => {
   const idx = STRINGS.map((_, i) => i);
   return estado.view === 'teacher' ? idx.slice().reverse() : idx;
 };
+
+/* Ordem de tablatura da Linha do Tempo: sempre a mesma em qualquer
+   modo/visão (G no topo … E na base, B também na base se um baixo de
+   5/6 cordas for adicionado no futuro) — STRINGS já nasce nessa ordem
+   (da mais aguda pra mais grave), então é só o índice identidade, nunca
+   espelhado pela visão do braço. */
+export const tabStringOrder = () => STRINGS.map((_, i) => i);
 
 /* Duração corrente em ticks, considerando o pontuado. */
 export const curDur = () => estado.dotted ? Math.round(estado.selDur * 1.5) : estado.selDur;

@@ -12,8 +12,10 @@ import { resetCellVisuals, atualizarBracoPlayback } from './braco.js';
 import { highlightFingers, updateFingerUI } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
 
-/* Segundos por tick, lidos ao vivo do BPM. */
-export const secPerTick = () => 60 / parseInt($('bpm').value) / TPB;
+/* Segundos por tick, lidos ao vivo do BPM — no Modo Aluno, a Velocidade
+   de Reprodução (50%/75%/100%) reduz o andamento real da reprodução
+   sem alterar o BPM autoral do exercício (ver estado.velocidadePratica). */
+export const secPerTick = () => 60 / (parseInt($('bpm').value) * estado.velocidadePratica) / TPB;
 
 /* Texto do botão de tocar, espelhado no atalho do Gestor de Estudos
    (Modo Aluno) — os dois disparam a mesma ação (ver controles.js). */

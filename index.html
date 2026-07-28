@@ -8,351 +8,406 @@
   </head>
   <body>
 
-    <header>
-      <div class="brand">
-        <div class="logo">B</div>
-        <h1>BASS <span>TEACHER</span><small>Editor rítmico (grade de ticks)</small></h1>
-      </div>
-      <div class="seg mode-switch" id="modeSwitch" title="Alterna entre montar o exercício (Editor) e executá-lo (Prática)">
-        <button data-modo="teacher" class="on">🎓 Editor (Professor)</button>
-        <button data-modo="student">🎧 Prática (Aluno)</button>
-      </div>
-      <div class="transport">
-        <button class="btn ghost" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
-        <button class="btn ghost" id="clearBtn">✕ Limpar</button>
-      </div>
-    </header>
-
-    <div class="top-grid">
-      <section class="panel bib-panel">
-        <div class="panel-title"><b>Cabeçote</b><span>monta a escala/arpejo e toca no braço</span></div>
-
-        <div class="acoes-esq bib-gerador">
-          <span class="seg-lbl">Gerador</span>
-          <select id="scaleRoot" title="Tonalidade / tônica"></select>
-          <select id="scaleType" title="Escala ou arpejo"></select>
-          <button class="btn ghost" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
+    <aside class="sidebar">
+      <div class="sidebar-secao sidebar-modo">
+        <span class="sidebar-secao-titulo">Modo de uso</span>
+        <div class="seg mode-switch" id="modeSwitch" title="Alterna entre montar o exercício (Editor) e executá-lo (Prática)">
+          <button data-modo="teacher" class="on">🎓 Editor (Professor)</button>
+          <button data-modo="student">🎧 Prática (Aluno)</button>
         </div>
+      </div>
 
-        <div class="transporte-bib">
-          <div class="pill">
-            <label>Compasso</label>
-            <select id="timeSig">
-              <option value="4">4/4</option>
-              <option value="3">3/4</option>
-            </select>
-          </div>
-          <div class="pill" style="min-width:220px;">
-            <label>BPM</label>
-            <input type="range" id="bpm" min="40" max="220" value="80" style="flex:1;">
-            <span id="bpmVal">80</span>
-          </div>
-          <div class="pill">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="loop" checked style="accent-color:var(--neon);"> Loop
+      <div class="sidebar-aluno" id="sidebarAluno">
+        <section class="panel aulas-panel">
+          <div class="panel-title"><b>📚 Aulas e Exercícios</b><span>escolha a aula e o exercício para praticar</span></div>
+          <div class="bib-aluno">
+            <label class="bib-aluno-label">
+              <span>Aula</span>
+              <select id="aulaAlunoSelect"><option value="">— selecione a aula —</option></select>
+              <span class="aula-nivel-badge" id="aulaNivelBadge"></span>
             </label>
           </div>
-          <div class="pill">
-            <label>Clique</label>
-            <input type="range" id="clickVolCtl" min="0" max="100" value="60" style="width:80px;">
-            <span id="clickIcon" title="Volume do metrônomo">🔔</span>
+          <div class="aluno-exercicios-lista" id="alunoExerciciosLista">
+            <div class="ex-empty">Selecione uma aula para ver os exercícios.</div>
           </div>
-          <button class="btn play" id="playBtn">▶ Tocar</button>
-          <button class="btn ghost" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-        </div>
-      </section>
-
-      <section class="panel gerador-panel">
-        <div class="panel-title"><b>Gerador de estudos</b><span>monte os exercícios da aula, defina metas e gere para o aluno</span></div>
-        <button class="btn nova-aula-btn" id="novaAulaBtn" title="Começar uma aula nova, do zero">➕ NOVA AULA</button>
-        <div class="gerador-campos">
-          <label class="gerador-campo"><span>Nome da aula</span>
-            <input id="exAula" type="text" placeholder="ex.: Aula 12 — Pentatônicas" maxlength="60">
-          </label>
-          <label class="gerador-campo"><span>Nome do exercício</span>
-            <input id="exName" type="text" placeholder="ex.: Pentatônica G — aluno João" maxlength="60">
-          </label>
-          <label class="gerador-campo"><span>Nível</span>
-            <select id="exNivel" title="Nível da aula">
-              <option>Iniciante</option>
-              <option>Intermediário</option>
-              <option>Avançado</option>
-            </select>
-          </label>
-        </div>
-        <div class="meta-config" id="metaConfig">
-          <label class="meta-field" title="Tempo alvo de prática por dia">
-            <span>Meta diária</span>
-            <input type="number" id="metaDiariaInput" min="5" max="180" step="5" value="20"> min/dia
-          </label>
-          <label class="meta-field" title="Quantidade alvo de dias de prática por semana">
-            <span>Meta semanal</span>
-            <input type="number" id="metaSemanaInput" min="1" max="7" step="1" value="5"> dias/sem
-          </label>
-        </div>
-        <div class="gerador-acoes">
-          <button class="btn ghost" id="anotacaoBtn" title="Escrever ou editar a dica que o aluno vai ver no painel de Digitação">💡 Dicas / Orientações do Professor</button>
-          <button class="btn" id="adicionarExercicioAulaBtn" title="Inclui o exercício atual do editor na lista desta aula">➕ Adicionar Exercício à Aula</button>
-        </div>
-        <div class="bib-lista aula-buffer-lista" id="aulaBufferLista"></div>
-        <button class="btn play gerar-aula-btn" id="gerarAulaBtn" title="Salva a aula com todos os exercícios adicionados, disponível para o aluno">⚡ GERAR AULA</button>
-      </section>
-
-      <section class="panel aulas-panel">
-        <div class="panel-title"><b>Aulas e exercícios</b><span>escolha a aula e o exercício para praticar</span></div>
-        <div class="bib-aluno">
-          <label class="bib-aluno-label">
-            <span>Aula</span>
-            <select id="aulaAlunoSelect"><option value="">— selecione a aula —</option></select>
-          </label>
-        </div>
-        <div class="bib-aluno">
-          <label class="bib-aluno-label">
-            <span>Exercício</span>
-            <select id="exercicioAlunoSelect"><option value="">— selecione o exercício —</option></select>
-          </label>
-        </div>
-        <div class="transporte-bib transporte-aluno">
-          <div class="pill">
-            <label>Compasso</label>
-            <select id="timeSigAluno">
-              <option value="4">4/4</option>
-              <option value="3">3/4</option>
-            </select>
-          </div>
-          <div class="pill" style="min-width:180px;">
-            <label>BPM</label>
-            <input type="range" id="bpmAluno" min="40" max="220" value="80" style="flex:1;">
-            <span id="bpmValAluno">80</span>
-          </div>
-          <div class="pill">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-              <input type="checkbox" id="loopAluno" checked style="accent-color:var(--neon);"> Loop
+          <div class="aluno-acoes">
+            <button class="btn ghost" id="limparExercicioAlunoBtn" title="Zera a timeline e o braço para praticar livremente, sem sair da aula">🗑️ Limpar Exercício</button>
+            <label class="bib-aluno-label">
+              <span>Velocidade</span>
+              <select id="velocidadePraticaSelect" title="Toca mais devagar sem mudar o BPM autoral do exercício">
+                <option value="1" selected>100%</option>
+                <option value="0.75">75%</option>
+                <option value="0.5">50%</option>
+              </select>
             </label>
           </div>
-          <button class="btn ghost" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-        </div>
-        <div class="gestor-exercicio">
-          <div class="ge-info">
-            <b id="geNome">Nenhum exercício selecionado</b>
-            <small id="geDetalhes"></small>
+        </section>
+
+        <section class="panel acompanhamento-panel">
+          <div class="panel-title"><b>📊 Acompanhamento</b><span>constância e progresso da sua prática</span></div>
+          <div class="anel-progresso-wrap">
+            <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
+              <circle class="anel-fill" id="anelProgressoFill" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="anel-progresso-texto">
+              <b id="anelProgressoPct">0%</b>
+              <span>hoje</span>
+            </div>
           </div>
-          <button class="btn play" id="gestorPlayBtn">▶ Tocar</button>
+          <div class="barras-progresso" id="barrasProgresso">
+            <div class="barra-item" id="barraDiaria" title="Progresso diário — tempo total praticado hoje, sobre a meta diária">
+              <div class="barra-cab"><span>Meta Diária</span><b id="barraDiariaTxt">0 de 20 min</b></div>
+              <div class="barra-trilha"><div class="barra-fill" id="barraDiariaFill"></div></div>
+              <small id="barraDiariaMsg">Hora de aquecer!</small>
+            </div>
+            <div class="barra-item" id="barraSemanal" title="Meta semanal — dias com prática nesta semana, sobre a meta de dias/semana">
+              <div class="barra-cab"><span>Meta Semanal</span><b id="barraSemanalTxt">0/5 dias</b></div>
+              <div class="barra-trilha"><div class="barra-fill" id="barraSemanalFill"></div></div>
+              <small id="barraSemanalStreak"></small>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sidebar-accordion" id="sidebarAccordion">
+        <div class="acc-item aberto" data-acc="novaAula">
+          <button type="button" class="acc-cabecalho">
+            <span class="acc-icone">➕</span><span class="acc-titulo">Nova Aula</span><span class="acc-seta">❯</span>
+          </button>
+          <div class="acc-corpo"><div class="acc-corpo-inner">
+            <section class="panel gerador-panel">
+              <div class="panel-title"><b>Gerador de estudos</b><span>monte os exercícios da aula, defina metas e gere para o aluno</span></div>
+              <button class="btn nova-aula-btn" id="novaAulaBtn" title="Começar uma aula nova, do zero">➕ NOVA AULA</button>
+              <div class="gerador-campos">
+                <label class="gerador-campo"><span>Nome da aula</span>
+                  <input id="exAula" type="text" placeholder="ex.: Aula 12 — Pentatônicas" maxlength="60">
+                </label>
+                <label class="gerador-campo"><span>Nome do exercício</span>
+                  <input id="exName" type="text" placeholder="ex.: Pentatônica G — aluno João" maxlength="60">
+                </label>
+                <label class="gerador-campo"><span>Nível</span>
+                  <select id="exNivel" title="Nível da aula">
+                    <option>Iniciante</option>
+                    <option>Intermediário</option>
+                    <option>Avançado</option>
+                  </select>
+                </label>
+              </div>
+              <div class="meta-config" id="metaConfig">
+                <label class="meta-field" title="Tempo alvo de prática por dia">
+                  <span>Meta diária</span>
+                  <input type="number" id="metaDiariaInput" min="5" max="180" step="5" value="20"> min/dia
+                </label>
+                <label class="meta-field" title="Quantidade alvo de dias de prática por semana">
+                  <span>Meta semanal</span>
+                  <input type="number" id="metaSemanaInput" min="1" max="7" step="1" value="5"> dias/sem
+                </label>
+              </div>
+              <div class="gerador-acoes">
+                <button class="btn ghost" id="anotacaoBtn" title="Escrever ou editar a dica que o aluno vai ver no painel de Digitação">💡 Dicas / Orientações do Professor</button>
+                <button class="btn" id="adicionarExercicioAulaBtn" title="Inclui o exercício atual do editor na lista desta aula">➕ Adicionar Exercício à Aula</button>
+              </div>
+              <div class="bib-lista aula-buffer-lista" id="aulaBufferLista"></div>
+              <button class="btn play gerar-aula-btn" id="gerarAulaBtn" title="Salva a aula com todos os exercícios adicionados, disponível para o aluno">⚡ GERAR AULA</button>
+            </section>
+          </div></div>
+        </div>
+
+        <div class="acc-item" data-acc="biblioteca">
+          <button type="button" class="acc-cabecalho">
+            <span class="acc-icone">📚</span><span class="acc-titulo">Biblioteca de Estudos</span><span class="acc-seta">❯</span>
+          </button>
+          <div class="acc-corpo"><div class="acc-corpo-inner">
+            <section class="panel aulas-criadas-panel">
+              <div class="panel-title"><b>📚 Aulas criadas</b><span>todas as aulas prontas para o aluno praticar</span></div>
+              <div class="bib-lista" id="aulasCriadasLista"></div>
+            </section>
+          </div></div>
+        </div>
+
+        <div class="acc-item" data-acc="visualizacao" id="accVisualizacao">
+          <button type="button" class="acc-cabecalho">
+            <span class="acc-icone">🎸</span><span class="acc-titulo">Visualização do Instrumento</span><span class="acc-seta">❯</span>
+          </button>
+          <div class="acc-corpo"><div class="acc-corpo-inner">
+            <div class="fb-controls">
+              <div class="seg">
+                <span class="seg-lbl">Visão</span>
+                <button data-view="player">Instrumentista</button>
+                <button data-view="teacher" class="on">Professor de frente</button>
+              </div>
+              <div class="seg" id="regionSeg">
+                <span class="seg-lbl">Região</span>
+                <button data-lo="0" data-hi="21" class="on">Tudo</button>
+                <button data-lo="0" data-hi="12">0–12</button>
+                <button data-lo="12" data-hi="21">12–21</button>
+              </div>
+              <div class="seg" id="labelSeg">
+                <span class="seg-lbl">Rótulo</span>
+                <button data-label="dedos" class="on" title="Dedos da mão esquerda">Dedos</button>
+                <button data-label="notas" title="Nome das notas">Notas</button>
+                <button data-label="intervalos" title="Intervalos em relação à tônica selecionada">Intervalos</button>
+              </div>
+            </div>
+          </div></div>
+        </div>
+
+        <div class="acc-item" data-acc="exportar">
+          <button type="button" class="acc-cabecalho">
+            <span class="acc-icone">📥</span><span class="acc-titulo">Exportar</span><span class="acc-seta">❯</span>
+          </button>
+          <div class="acc-corpo"><div class="acc-corpo-inner">
+            <div class="seg">
+              <span class="seg-lbl">Exportar</span>
+              <button id="exportPngBtn" title="Baixar o diagrama do braço como imagem PNG">⤓ PNG</button>
+              <button id="exportPdfBtn" title="Baixar o diagrama do braço como PDF (A4)">⤓ PDF</button>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-content">
+      <header>
+        <div class="brand">
+          <img class="logo-img" src="/logo_bassteacher_transparente.png" alt="Bass Teacher Pro">
+          <small class="brand-titulo">Bass Teacher Pro</small>
+        </div>
+        <div class="transport">
+          <button class="btn ghost" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
+          <button class="btn ghost" id="clearBtn">✕ Limpar</button>
+        </div>
+      </header>
+
+      <div class="top-grid">
+        <section class="panel bib-panel">
+          <div class="panel-title"><b>Cabeçote</b><span>monta a escala/arpejo e toca no braço</span></div>
+
+          <div class="acoes-esq bib-gerador">
+            <span class="seg-lbl">Gerador</span>
+            <select id="scaleRoot" title="Tonalidade / tônica"></select>
+            <select id="scaleType" title="Escala ou arpejo"></select>
+            <button class="btn ghost" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
+          </div>
+
+          <div class="transporte-bib">
+            <div class="pill">
+              <label>Compasso</label>
+              <select id="timeSig">
+                <option value="4">4/4</option>
+                <option value="3">3/4</option>
+              </select>
+            </div>
+            <div class="pill" style="min-width:220px;">
+              <label>BPM</label>
+              <input type="range" id="bpm" min="40" max="220" value="80" style="flex:1;">
+              <span id="bpmVal">80</span>
+            </div>
+            <div class="pill">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="loop" checked style="accent-color:var(--neon);"> Loop
+              </label>
+            </div>
+            <div class="pill">
+              <label>Clique</label>
+              <input type="range" id="clickVolCtl" min="0" max="100" value="60" style="width:80px;">
+              <span id="clickIcon" title="Volume do metrônomo">🔔</span>
+            </div>
+            <button class="btn play" id="playBtn">▶ Tocar</button>
+            <button class="btn ghost" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+          </div>
+        </section>
+
+        <section class="panel cabecote-aluno">
+          <div class="panel-title"><b>Cabeçote</b><span>compasso, andamento e reprodução</span></div>
+          <div class="transporte-bib transporte-aluno">
+            <div class="pill">
+              <label>Compasso</label>
+              <select id="timeSigAluno">
+                <option value="4">4/4</option>
+                <option value="3">3/4</option>
+              </select>
+            </div>
+            <div class="pill" style="min-width:220px;">
+              <label>BPM</label>
+              <input type="range" id="bpmAluno" min="40" max="220" value="80" style="flex:1;">
+              <span id="bpmValAluno">80</span>
+            </div>
+            <div class="pill">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="loopAluno" checked style="accent-color:var(--neon);"> Loop
+              </label>
+            </div>
+            <button class="btn ghost" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+            <button class="btn play" id="gestorPlayBtn">▶ Tocar</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel braco-panel">
+        <div class="panel-title"><b>Braço do instrumento</b><span>clique escreve a nota · Shift+clique empilha na mesma batida (acorde) · casa 0 = corda solta</span></div>
+        <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
+      </section>
+
+      <section class="panel fig-panel">
+        <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
+        <div class="figures" id="figures">
+          <div class="fig" data-dur="64"><span class="sym">𝅝</span><span class="lbl">Semibreve · 1 <kbd>5</kbd></span></div>
+          <div class="fig" data-dur="32"><span class="sym">𝅗𝅥</span><span class="lbl">Mínima · 1/2 <kbd>4</kbd></span></div>
+          <div class="fig sel" data-dur="16"><span class="sym">♩</span><span class="lbl">Semínima · 1/4 <kbd>1</kbd></span></div>
+          <div class="fig" data-dur="8"><span class="sym">♪</span><span class="lbl">Colcheia · 1/8 <kbd>2</kbd></span></div>
+          <div class="fig" data-dur="4"><span class="sym">𝅘𝅥𝅯</span><span class="lbl">Semicolcheia · 1/16 <kbd>3</kbd></span></div>
+          <div class="fig" data-dur="2"><span class="sym">𝅘𝅥𝅰</span><span class="lbl">Fusa · 1/32 <kbd>6</kbd></span></div>
+          <div class="fig" data-dur="1"><span class="sym">𝅘𝅥𝅱</span><span class="lbl">Semifusa · 1/64 <kbd>7</kbd></span></div>
+          <div class="sep"></div>
+          <div class="fig toggle" id="dotBtn"><span class="sym">·</span><span class="lbl">Pontuado ×1,5</span></div>
+          <div class="sep"></div>
+          <div class="fig" id="restBtn"><span class="sym">𝄽</span><span class="lbl">Pausa</span></div>
         </div>
       </section>
 
-      <section class="panel acompanhamento-panel">
-        <div class="panel-title"><b>Acompanhamento</b><span>constância e progresso da sua prática</span></div>
-        <div class="barras-progresso" id="barrasProgresso">
-          <div class="barra-item" id="barraDiaria" title="Progresso diário — tempo total praticado hoje, sobre a meta diária">
-            <div class="barra-cab"><span>Progresso Diário</span><b id="barraDiariaTxt">0 de 20 min</b></div>
-            <div class="barra-trilha"><div class="barra-fill" id="barraDiariaFill"></div></div>
-            <small id="barraDiariaMsg">Hora de aquecer!</small>
+      <section class="panel tl-panel">
+        <div class="panel-title"><b>Linha do tempo</b><span style="display:flex; gap:10px; align-items:center;"><span id="tlInfo">1 compasso</span><button class="btn fc-mini" id="tabBtn">Gerar tab</button></span></div>
+        <div class="tl-scroll" id="tlScroll">
+          <div class="tl" id="tl">
+            <div class="tl-grid" id="tlGrid"></div>
+            <div class="cursor-line" id="cursorLine"></div>
+            <div class="playhead" id="playhead"></div>
           </div>
-          <div class="barra-item" id="barraSemanal" title="Meta semanal — dias com prática nesta semana, sobre a meta de dias/semana">
-            <div class="barra-cab"><span>Meta Semanal</span><b id="barraSemanalTxt">0/5 dias</b></div>
-            <div class="barra-trilha"><div class="barra-fill" id="barraSemanalFill"></div></div>
-            <small id="barraSemanalStreak"></small>
+        </div>
+        <div class="tl-hint">
+          Atalhos: <kbd>1</kbd>–<kbd>4</kbd> figuras · <kbd>.</kbd> pontuado · <kbd>P</kbd> pausa ·
+          <kbd>Shift</kbd>+clique acorde (empilha na mesma batida) · <kbd>V</kbd> alternar visão ·
+          <kbd>Espaço</kbd> tocar/parar · <kbd>Z</kbd> desfazer · <kbd>Delete</kbd> apagar deixando o espaço em branco ·
+          <kbd>Shift</kbd>+<kbd>Delete</kbd> apagar puxando as notas seguintes ·
+          <kbd>←</kbd><kbd>→</kbd> navegar entre blocos · <kbd>Esc</kbd> desmarcar · clique na régua para mover o cursor
+          <br>Uma faixa por corda, como numa tab — na mesma corda, nota nova corta a anterior (monofonia real do instrumento)
+        </div>
+      </section>
+
+      <section class="panel digitacao-panel">
+        <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
+        <div class="fingering">
+          <div class="hand-box">
+            <div class="hand-foto foto-esquerda">
+              <img class="hand-img" src="/img/maos/mao_esquerda.jpg" alt="Mão esquerda" draggable="false">
+              <div class="marcador" id="lh4" style="--x:38px;--lh:131px"><span class="mk-circ">4</span><span class="mk-line"></span></div>
+              <div class="marcador" id="lh3" style="--x:72px;--lh:95px"><span class="mk-circ">3</span><span class="mk-line"></span></div>
+              <div class="marcador" id="lh2" style="--x:106px;--lh:82px"><span class="mk-circ">2</span><span class="mk-line"></span></div>
+              <div class="marcador" id="lh1" style="--x:140px;--lh:90px"><span class="mk-circ">1</span><span class="mk-line"></span></div>
+            </div>
+            <div class="hand-name">Mão esquerda</div>
           </div>
-          <div class="barra-item" id="barraNivel" title="Progresso no nível — tempo total de treino acumulado dentro do nível atual">
-            <div class="barra-cab"><span id="barraNivelLbl">Progresso no Nível — Iniciante</span><b id="barraNivelTxt">0 de 300 min</b></div>
-            <div class="barra-trilha"><div class="barra-fill nivel" id="barraNivelFill"></div></div>
+          <div class="digitacao-centro">
+          <div class="finger-controls">
+            <div id="perNote" class="dis">
+              <div class="fc-row tecnicas tecnicas-me"><label>Técnicas de M.E.</label>
+                <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="6" cy="8" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M11,8 L27,8"/>
+                    <path class="tecnica-icon-stroke" d="M15,4 L20,8 L15,12"/>
+                    <path class="tecnica-icon-stroke" d="M21,4 L26,8 L21,12"/>
+                  </svg>
+                  <span class="fbtn-label">/</span>
+                </button>
+                <button class="fbtn art tecnica-ligado" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="6" cy="12" r="3"/>
+                    <circle cx="26" cy="12" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M6,12 Q16,1 26,12"/>
+                  </svg>
+                  <span class="fbtn-label">L</span>
+                </button>
+                <button class="fbtn art tecnica-vibrato" data-art="vibrato" title="Vibrato (~)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="16" cy="8" r="3.4"/>
+                    <path class="tecnica-icon-stroke" d="M8,4 Q5,8 8,12"/>
+                    <path class="tecnica-icon-stroke" d="M4,4 Q1,8 4,12"/>
+                    <path class="tecnica-icon-stroke" d="M24,4 Q27,8 24,12"/>
+                    <path class="tecnica-icon-stroke" d="M28,4 Q31,8 28,12"/>
+                  </svg>
+                  <span class="fbtn-label">~</span>
+                </button>
+                <button class="fbtn ghostbtn tecnica-ghost" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.2" opacity=".5"/>
+                    <path class="tecnica-icon-stroke" d="M6,6 L14,14 M14,6 L6,14"/>
+                  </svg>
+                  <span class="fbtn-label">X</span>
+                </button>
+              </div>
+              <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
+                <button class="fbtn tecnica-slap" data-rh="S" title="Slap (S)">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <g class="tecnica-icon-stroke">
+                      <path d="M10,10 L10,2"/><path d="M10,10 L16,4"/><path d="M10,10 L18,10"/><path d="M10,10 L16,16"/>
+                      <path d="M10,10 L10,18"/><path d="M10,10 L4,16"/><path d="M10,10 L2,10"/><path d="M10,10 L4,4"/>
+                    </g>
+                    <circle cx="10" cy="10" r="2"/>
+                  </svg>
+                  <span class="fbtn-label">S</span>
+                </button>
+                <button class="fbtn tecnica-pop" data-rh="Pop" title="Pop / Pluck (P)">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="2"/>
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="5.5"/>
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.3" opacity=".55"/>
+                  </svg>
+                  <span class="fbtn-label">P</span>
+                </button>
+                <button class="fbtn wide tecnica-palmmute" data-rh="PM" title="Palm Mute (PM)">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="7" opacity=".55"/>
+                    <circle cx="10" cy="10" r="2.6"/>
+                  </svg>
+                  <span class="fbtn-label">PM</span>
+                </button>
+              </div>
+              <div class="fc-maos">
+                <div class="fc-row"><label>Mão esquerda</label>
+                  <button class="fbtn" data-lh="0" title="Corda solta">0</button>
+                  <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
+                  <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
+                  <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
+                  <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
+                </div>
+                <div class="fc-row"><label>Mão direita</label>
+                  <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
+                  <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
+                  <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
+                  <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
+                </div>
+                <div class="fc-row"><label>Palheta</label>
+                  <button class="fbtn" data-rh="↓" title="Palhetada para baixo (↓)">↓</button>
+                  <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
+                </div>
+              </div>
+            </div>
+            <div class="fc-row fc-acoes">
+              <button class="btn fc-mini" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">Alternar I–M em toda a sequência</button>
+              <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
+            </div>
+          </div>
+          <div class="dica-aluno" id="dicasProfessor">
+            <div class="dica-aluno-titulo">💡 Dicas e Orientações do Professor</div>
+            <p id="dicaAlunoTexto">Siga a digitação recomendada nas mãos abaixo.</p>
+          </div>
+          </div>
+          <div class="hand-box">
+            <div class="hand-foto foto-direita">
+              <img class="hand-img" src="/img/maos/mao_direita.jpg" alt="Mão direita" draggable="false">
+              <div class="marcador thumb" id="rhP" style="left:-62px;top:228px;--lh:36px"><span class="mk-circ">P</span><span class="mk-line"></span></div>
+              <div class="marcador" id="rhI" style="--x:96px;--lh:88px"><span class="mk-circ">I</span><span class="mk-line"></span></div>
+              <div class="marcador" id="rhM" style="--x:151px;--lh:73px"><span class="mk-circ">M</span><span class="mk-line"></span></div>
+              <div class="marcador" id="rhA" style="--x:183px;--lh:84px"><span class="mk-circ">A</span><span class="mk-line"></span></div>
+            </div>
+            <div class="hand-name">Mão direita</div>
           </div>
         </div>
       </section>
     </div>
-
-    <section class="panel braco-panel">
-      <div class="panel-title"><b>Braço do instrumento</b><span>clique escreve a nota · Shift+clique empilha na mesma batida (acorde) · casa 0 = corda solta</span></div>
-      <div class="fb-controls">
-        <div class="seg">
-          <span class="seg-lbl">Visão</span>
-          <button data-view="player" class="on">Instrumentista</button>
-          <button data-view="teacher">Professor de frente</button>
-        </div>
-        <div class="seg" id="regionSeg">
-          <span class="seg-lbl">Região</span>
-          <button data-lo="0" data-hi="21" class="on">Tudo</button>
-          <button data-lo="0" data-hi="12">0–12</button>
-          <button data-lo="12" data-hi="21">12–21</button>
-        </div>
-        <div class="seg" id="labelSeg">
-          <span class="seg-lbl">Rótulo</span>
-          <button data-label="dedos" class="on" title="Dedos da mão esquerda">Dedos</button>
-          <button data-label="notas" title="Nome das notas">Notas</button>
-          <button data-label="intervalos" title="Intervalos em relação à tônica selecionada">Intervalos</button>
-        </div>
-        <div class="seg">
-          <span class="seg-lbl">Exportar</span>
-          <button id="exportPngBtn" title="Baixar o diagrama do braço como imagem PNG">⤓ PNG</button>
-          <button id="exportPdfBtn" title="Baixar o diagrama do braço como PDF (A4)">⤓ PDF</button>
-        </div>
-      </div>
-      <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
-    </section>
-
-    <section class="panel fig-panel">
-      <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
-      <div class="figures" id="figures">
-        <div class="fig" data-dur="64"><span class="sym">𝅝</span><span class="lbl">Semibreve · 1 <kbd>5</kbd></span></div>
-        <div class="fig" data-dur="32"><span class="sym">𝅗𝅥</span><span class="lbl">Mínima · 1/2 <kbd>4</kbd></span></div>
-        <div class="fig sel" data-dur="16"><span class="sym">♩</span><span class="lbl">Semínima · 1/4 <kbd>1</kbd></span></div>
-        <div class="fig" data-dur="8"><span class="sym">♪</span><span class="lbl">Colcheia · 1/8 <kbd>2</kbd></span></div>
-        <div class="fig" data-dur="4"><span class="sym">𝅘𝅥𝅯</span><span class="lbl">Semicolcheia · 1/16 <kbd>3</kbd></span></div>
-        <div class="fig" data-dur="2"><span class="sym">𝅘𝅥𝅰</span><span class="lbl">Fusa · 1/32 <kbd>6</kbd></span></div>
-        <div class="fig" data-dur="1"><span class="sym">𝅘𝅥𝅱</span><span class="lbl">Semifusa · 1/64 <kbd>7</kbd></span></div>
-        <div class="sep"></div>
-        <div class="fig toggle" id="dotBtn"><span class="sym">·</span><span class="lbl">Pontuado ×1,5</span></div>
-        <div class="sep"></div>
-        <div class="fig" id="restBtn"><span class="sym">𝄽</span><span class="lbl">Pausa</span></div>
-      </div>
-    </section>
-
-    <section class="panel tl-panel">
-      <div class="panel-title"><b>Linha do tempo</b><span style="display:flex; gap:10px; align-items:center;"><span id="tlInfo">1 compasso</span><button class="btn fc-mini" id="tabBtn">Gerar tab</button></span></div>
-      <div class="tl-scroll" id="tlScroll">
-        <div class="tl" id="tl">
-          <div class="tl-grid" id="tlGrid"></div>
-          <div class="cursor-line" id="cursorLine"></div>
-          <div class="playhead" id="playhead"></div>
-        </div>
-      </div>
-      <div class="tl-hint">
-        Atalhos: <kbd>1</kbd>–<kbd>4</kbd> figuras · <kbd>.</kbd> pontuado · <kbd>P</kbd> pausa ·
-        <kbd>Shift</kbd>+clique acorde (empilha na mesma batida) · <kbd>V</kbd> alternar visão ·
-        <kbd>Espaço</kbd> tocar/parar · <kbd>Z</kbd> desfazer · <kbd>Delete</kbd> apagar deixando o espaço em branco ·
-        <kbd>Shift</kbd>+<kbd>Delete</kbd> apagar puxando as notas seguintes ·
-        <kbd>←</kbd><kbd>→</kbd> navegar entre blocos · <kbd>Esc</kbd> desmarcar · clique na régua para mover o cursor
-        <br>Uma faixa por corda, como numa tab — na mesma corda, nota nova corta a anterior (monofonia real do instrumento)
-      </div>
-    </section>
-
-    <section class="panel digitacao-panel">
-      <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
-      <div class="fingering">
-        <div class="hand-box">
-          <div class="hand-foto foto-esquerda">
-            <img class="hand-img" src="/img/maos/mao_esquerda.jpg" alt="Mão esquerda" draggable="false">
-            <div class="marcador" id="lh4" style="--x:38px;--lh:131px"><span class="mk-circ">4</span><span class="mk-line"></span></div>
-            <div class="marcador" id="lh3" style="--x:72px;--lh:95px"><span class="mk-circ">3</span><span class="mk-line"></span></div>
-            <div class="marcador" id="lh2" style="--x:106px;--lh:82px"><span class="mk-circ">2</span><span class="mk-line"></span></div>
-            <div class="marcador" id="lh1" style="--x:140px;--lh:90px"><span class="mk-circ">1</span><span class="mk-line"></span></div>
-          </div>
-          <div class="hand-name">Mão esquerda</div>
-        </div>
-        <div class="digitacao-centro">
-        <div class="finger-controls">
-          <div id="perNote" class="dis">
-            <div class="fc-row tecnicas tecnicas-me"><label>Técnicas de M.E.</label>
-              <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
-                <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
-                  <circle cx="6" cy="8" r="3"/>
-                  <path class="tecnica-icon-stroke" d="M11,8 L27,8"/>
-                  <path class="tecnica-icon-stroke" d="M15,4 L20,8 L15,12"/>
-                  <path class="tecnica-icon-stroke" d="M21,4 L26,8 L21,12"/>
-                </svg>
-                <span class="fbtn-label">/</span>
-              </button>
-              <button class="fbtn art tecnica-ligado" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">
-                <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
-                  <circle cx="6" cy="12" r="3"/>
-                  <circle cx="26" cy="12" r="3"/>
-                  <path class="tecnica-icon-stroke" d="M6,12 Q16,1 26,12"/>
-                </svg>
-                <span class="fbtn-label">L</span>
-              </button>
-              <button class="fbtn art tecnica-vibrato" data-art="vibrato" title="Vibrato (~)">
-                <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
-                  <circle cx="16" cy="8" r="3.4"/>
-                  <path class="tecnica-icon-stroke" d="M8,4 Q5,8 8,12"/>
-                  <path class="tecnica-icon-stroke" d="M4,4 Q1,8 4,12"/>
-                  <path class="tecnica-icon-stroke" d="M24,4 Q27,8 24,12"/>
-                  <path class="tecnica-icon-stroke" d="M28,4 Q31,8 28,12"/>
-                </svg>
-                <span class="fbtn-label">~</span>
-              </button>
-              <button class="fbtn ghostbtn tecnica-ghost" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">
-                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.2" opacity=".5"/>
-                  <path class="tecnica-icon-stroke" d="M6,6 L14,14 M14,6 L6,14"/>
-                </svg>
-                <span class="fbtn-label">X</span>
-              </button>
-            </div>
-            <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
-              <button class="fbtn tecnica-slap" data-rh="S" title="Slap (S)">
-                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                  <g class="tecnica-icon-stroke">
-                    <path d="M10,10 L10,2"/><path d="M10,10 L16,4"/><path d="M10,10 L18,10"/><path d="M10,10 L16,16"/>
-                    <path d="M10,10 L10,18"/><path d="M10,10 L4,16"/><path d="M10,10 L2,10"/><path d="M10,10 L4,4"/>
-                  </g>
-                  <circle cx="10" cy="10" r="2"/>
-                </svg>
-                <span class="fbtn-label">S</span>
-              </button>
-              <button class="fbtn tecnica-pop" data-rh="Pop" title="Pop / Pluck (P)">
-                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                  <circle cx="10" cy="10" r="2"/>
-                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="5.5"/>
-                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.3" opacity=".55"/>
-                </svg>
-                <span class="fbtn-label">P</span>
-              </button>
-              <button class="fbtn wide tecnica-palmmute" data-rh="PM" title="Palm Mute (PM)">
-                <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                  <circle class="tecnica-icon-stroke" cx="10" cy="10" r="7" opacity=".55"/>
-                  <circle cx="10" cy="10" r="2.6"/>
-                </svg>
-                <span class="fbtn-label">PM</span>
-              </button>
-            </div>
-            <div class="fc-maos">
-              <div class="fc-row"><label>Mão esquerda</label>
-                <button class="fbtn" data-lh="0" title="Corda solta">0</button>
-                <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
-                <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
-                <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
-                <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
-              </div>
-              <div class="fc-row"><label>Mão direita</label>
-                <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
-                <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
-                <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
-                <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
-              </div>
-              <div class="fc-row"><label>Palheta</label>
-                <button class="fbtn" data-rh="↓" title="Palhetada para baixo (↓)">↓</button>
-                <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
-              </div>
-            </div>
-          </div>
-          <div class="fc-row fc-acoes">
-            <button class="btn fc-mini" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">Alternar I–M em toda a sequência</button>
-            <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
-          </div>
-        </div>
-        <div class="dica-aluno">
-          <span class="dica-aluno-icone">💡</span>
-          <p id="dicaAlunoTexto">Siga a digitação recomendada nas mãos abaixo.</p>
-        </div>
-        </div>
-        <div class="hand-box">
-          <div class="hand-foto foto-direita">
-            <img class="hand-img" src="/img/maos/mao_direita.jpg" alt="Mão direita" draggable="false">
-            <div class="marcador thumb" id="rhP" style="left:-62px;top:228px;--lh:36px"><span class="mk-circ">P</span><span class="mk-line"></span></div>
-            <div class="marcador" id="rhI" style="--x:96px;--lh:88px"><span class="mk-circ">I</span><span class="mk-line"></span></div>
-            <div class="marcador" id="rhM" style="--x:151px;--lh:73px"><span class="mk-circ">M</span><span class="mk-line"></span></div>
-            <div class="marcador" id="rhA" style="--x:183px;--lh:84px"><span class="mk-circ">A</span><span class="mk-line"></span></div>
-          </div>
-          <div class="hand-name">Mão direita</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel aulas-criadas-panel">
-      <div class="panel-title"><b>📚 Aulas criadas</b><span>todas as aulas prontas para o aluno praticar</span></div>
-      <div class="bib-lista" id="aulasCriadasLista"></div>
-    </section>
 
     <div class="modal" id="anotacaoModal">
       <div class="modal-box">

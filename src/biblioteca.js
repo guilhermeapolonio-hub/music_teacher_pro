@@ -257,7 +257,19 @@ export function renderAulasCriadas() {
 
 /* ---------------- Modo Aluno: seleção de Aula + Exercício ---------------- */
 
-/* Preenche o 1º dropdown ("Aula") e, em cascata, o 2º ("Exercício"). */
+/* Identificação visual do nível ao lado do dropdown de Aula (cor por
+   nível — mesma nomenclatura profissional Iniciante/Intermediário/
+   Avançado, sem virar XP de jogo — ver CLAUDE.md). */
+function atualizarBadgeNivel(nivel) {
+  const badge = $('aulaNivelBadge');
+  if (!badge) return;
+  badge.textContent = nivel || '';
+  const chave = nivel ? nivel.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : '';
+  badge.className = 'aula-nivel-badge' + (chave ? ' nivel-' + chave : '');
+}
+
+/* Preenche o dropdown ("Aula"), o badge de nível e, em cascata, a lista
+   de exercícios da aula ativa. */
 export function renderAlunoAulaSelect() {
   const sel = $('aulaAlunoSelect');
   if (!sel) return;
@@ -272,28 +284,38 @@ export function renderAlunoAulaSelect() {
     sel.appendChild(o);
   });
   sel.value = estado.aulaAtivaId ? String(estado.aulaAtivaId) : '';
-  renderAlunoExercicioSelect();
+  const aulaAtiva = aulas.find(a => a.id === estado.aulaAtivaId);
+  atualizarBadgeNivel(aulaAtiva ? aulaAtiva.nivel : '');
+  renderAlunoExerciciosLista();
 }
 
-/* Preenche o 2º dropdown ("Exercício") com os exercícios da aula ativa. */
-export function renderAlunoExercicioSelect() {
-  const sel = $('exercicioAlunoSelect');
-  if (!sel) return;
-  sel.innerHTML = '';
-  const optVazio = document.createElement('option');
-  optVazio.value = ''; optVazio.textContent = '— selecione o exercício —';
-  sel.appendChild(optVazio);
+/* Lista interativa de exercícios da aula ativa — cada item troca o
+   exercício ativo com 1 clique, sem precisar abrir um dropdown. */
+export function renderAlunoExerciciosLista() {
+  const list = $('alunoExerciciosLista');
+  if (!list) return;
+  list.innerHTML = '';
   const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
-  (aula ? aula.exercicios : []).forEach(ex => {
-    const o = document.createElement('option');
-    o.value = ex.id; o.textContent = ex.name;
-    sel.appendChild(o);
+  const exs = aula ? (aula.exercicios || []) : [];
+  if (!exs.length) {
+    list.innerHTML = '<div class="ex-empty">Selecione uma aula para ver os exercícios.</div>';
+    return;
+  }
+  exs.forEach(ex => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'aluno-ex-item' + (ex.id === estado.exercicioSelecionadoAlunoId ? ' on' : '');
+    const b = document.createElement('b'); b.textContent = ex.name; b.title = ex.name;
+    const bpm = document.createElement('span'); bpm.textContent = (ex.bpm || 80) + ' BPM';
+    item.append(b, bpm);
+    item.addEventListener('click', () => carregarExercicioAluno(ex.id));
+    list.appendChild(item);
   });
-  sel.value = estado.exercicioSelecionadoAlunoId ? String(estado.exercicioSelecionadoAlunoId) : '';
 }
 
 /* Aluno escolheu uma aula: aplica as metas dela às barras de progresso
-   e recarrega o dropdown de exercícios (sem exercício ativo ainda). */
+   e recarrega o badge de nível + a lista de exercícios (sem exercício
+   ativo ainda). */
 export function selecionarAulaAluno(aulaId) {
   estado.aulaAtivaId = aulaId || null;
   estado.exercicioAtivoId = null;
@@ -303,7 +325,8 @@ export function selecionarAulaAluno(aulaId) {
     estado.metaDiariaMin = aula.metaDiariaMin || 20;
     estado.metaDiasSemana = aula.metaDiasSemana || 5;
   }
-  renderAlunoExercicioSelect();
+  atualizarBadgeNivel(aula ? aula.nivel : '');
+  renderAlunoExerciciosLista();
   atualizarPainelEstudos();
 }
 
@@ -317,4 +340,19 @@ export function carregarExercicioAluno(exId) {
   if (!ex) return;
   aplicarExercicioNoEditor(ex);
   estado.exercicioSelecionadoAlunoId = exId;
+  renderAlunoExerciciosLista();
+}
+
+/* "🗑️ Limpar Exercício": zera a timeline e o braço ativos, sem sair da
+   aula selecionada (metas/lista continuam), liberando a tela para o
+   aluno usar o metrônomo/tocar livremente entre exercícios. */
+export function limparExercicioAluno() {
+  if (estado.playing) stopPlayback();
+  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.exercicioAtivoId = null; estado.exercicioSelecionadoAlunoId = null;
+  estado.anotacao = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
+  renderTimeline();
+  renderAlunoExerciciosLista();
+  atualizarPainelEstudos();
 }

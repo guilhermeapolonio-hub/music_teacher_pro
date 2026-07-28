@@ -68,6 +68,21 @@ function entrarModoAluno() {
   atualizarPainelEstudos();
 }
 
+/* Move o bloco "Visualização do Instrumento" (mesmo nó, mesmos IDs —
+   nunca duplicado, pra não desincronizar Visão/Região/Rótulo entre
+   modos) entre a sanfona do Professor e o rodapé da sidebar do Aluno,
+   logo abaixo do Acompanhamento. */
+function posicionarBlocoVisualizacao() {
+  const bloco = $('accVisualizacao');
+  if (!bloco) return;
+  if (estado.currentMode === 'student') {
+    $('sidebarAluno').appendChild(bloco);
+  } else {
+    const exportarItem = document.querySelector('#sidebarAccordion .acc-item[data-acc="exportar"]');
+    $('sidebarAccordion').insertBefore(bloco, exportarItem);
+  }
+}
+
 /* Reflete o modo corrente na UI: classe do body + estado dos botões. */
 function aplicarModo() {
   document.body.classList.toggle('mode-student', estado.currentMode === 'student');
@@ -75,6 +90,7 @@ function aplicarModo() {
   document.querySelectorAll('#modeSwitch [data-modo]').forEach(b => {
     b.classList.toggle('on', b.dataset.modo === estado.currentMode);
   });
+  posicionarBlocoVisualizacao();
   atualizarPainelEstudos();   /* a legenda de consistência muda de conteúdo conforme o modo */
 }
 
@@ -83,6 +99,12 @@ function setModo(modo) {
   if (modo !== 'teacher' && modo !== 'student') return;
   if (modo === estado.currentMode) return;
   if (estado.playing) stopPlayback();   /* nunca deixa áudio tocando pro exercício errado */
+  /* Velocidade de Reprodução é sempre resetada na troca de modo: o
+     motor de playback é compartilhado (ver player.js/secPerTick), então
+     um andamento reduzido deixado pelo Modo Aluno nunca deve vazar pro
+     Modo Professor (e vice-versa). */
+  estado.velocidadePratica = 1;
+  const velSel = $('velocidadePraticaSelect'); if (velSel) velSel.value = '1';
   if (modo === 'student') {
     salvarSnapshotProfessor();
     estado.currentMode = modo;

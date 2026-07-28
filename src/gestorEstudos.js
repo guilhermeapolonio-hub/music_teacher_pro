@@ -162,6 +162,18 @@ export function atualizarPainelEstudos() {
   const itemDiaria = $('barraDiaria');
   if (itemDiaria) itemDiaria.classList.toggle('meta-ok', pctDiario >= 100);
 
+  /* Gráfico circular de desempenho (Modo Aluno, rodapé da sidebar): usa
+     o mesmo % do Progresso Diário como valor de destaque — dashoffset
+     animado via transition CSS (ver .anel-fill em estilo.css). */
+  const elAnelFill = $('anelProgressoFill');
+  if (elAnelFill) {
+    const raio = 52, circ = 2 * Math.PI * raio;
+    elAnelFill.style.strokeDasharray = String(circ);
+    elAnelFill.style.strokeDashoffset = String(circ * (1 - pctDiario / 100));
+  }
+  const elAnelPct = $('anelProgressoPct');
+  if (elAnelPct) elAnelPct.textContent = pctDiario + '%';
+
   /* Barra 2 — Meta Semanal (dias praticados nesta semana / meta de dias/semana) */
   const semana = Math.min(diasEstaSemana(), estado.metaDiasSemana);
   const elSemanalTxt = $('barraSemanalTxt');

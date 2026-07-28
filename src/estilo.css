@@ -8,23 +8,157 @@
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 body{
-  background:
-    radial-gradient(1100px 620px at 50% 40%, rgba(240,168,50,.028), transparent 62%),  /* calor de estúdio */
-    radial-gradient(ellipse at 50% -12%, #16161b 0%, var(--bg) 58%),
-    #08080a;
+  background-image:url('/bassteacher-fundo.png');
+  background-size:cover;
+  background-position:center;
   background-attachment:fixed;
+  background-repeat:no-repeat;
+  background-color:#0b0b0f;
   color:var(--text); font-family:'Inter','Segoe UI',system-ui,sans-serif;
-  min-height:100vh; padding:22px; display:flex; flex-direction:column; gap:16px;
+  min-height:100vh;
 }
+
+/* ---------- Sidebar fixa (migração dos controles — Opção B) ----------
+   Formulários que antes ficavam espalhados pelo topo (modo de uso,
+   gerador de estudos, visão/região/rótulo do braço, exportação) agora
+   ficam fixos à esquerda, deixando o braço/digitação/timeline com todo
+   o resto da tela. IDs e classes de cada controle continuam intactos —
+   só o container-pai mudou — então nenhum listener em controles.js/
+   digitacao.js/gestorEstudos.js precisou ser tocado. */
+.sidebar{
+  position:fixed; top:0; left:0; bottom:0; width:380px;
+  background:rgba(13,13,18,.88); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  border-right:1px solid rgba(255,255,255,.08);
+  overflow-y:auto; overflow-x:hidden; padding:24px 20px 32px; z-index:20;
+  display:flex; flex-direction:column; gap:22px;
+}
+.sidebar select, .sidebar input, .sidebar .btn{min-width:0;}
+.sidebar-secao-titulo{font-size:11px; text-transform:uppercase; letter-spacing:1px;
+  color:var(--muted); margin-bottom:10px; display:block;}
+/* .gerador-panel já é sua própria seção (com panel-title embutido) —
+   só neutraliza o cartão duplicado (fundo/blur/borda) já que a sidebar
+   inteira tem o mesmo tratamento de vidro por fora. */
+.sidebar .panel{background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none;
+  border:none; box-shadow:none; padding:0;}
+.sidebar .panel-title{flex-wrap:wrap;}
+
+/* dentro da sidebar tudo empilha e ocupa a coluna inteira — os mesmos
+   formulários que antes ficavam lado a lado numa barra larga. */
+.sidebar .seg{width:100%;}
+.sidebar .seg button{flex:1;}
+.sidebar .gerador-campos{flex-direction:column;}
+.sidebar .gerador-campo{min-width:0; width:100%;}
+.sidebar .meta-config{flex-direction:column; align-items:stretch; gap:10px;}
+.sidebar .meta-field{justify-content:space-between;}
+.sidebar .meta-field input{width:64px;}
+.sidebar .gerador-acoes{flex-direction:column;}
+.sidebar .gerador-acoes .btn{width:100%;}
+.sidebar .fb-controls{flex-direction:column; margin-bottom:0;}
+
+.sidebar-modo{flex-shrink:0;}
+
+/* Modo Aluno: a sidebar troca a sanfona do Modo Professor por 2 seções
+   fixas — Aulas e Exercícios no topo, Acompanhamento no rodapé (ver
+   .sidebar-aluno no index.html). */
+.sidebar-aluno{display:none; flex-direction:column; gap:18px;}
+body.mode-student .sidebar-aluno{display:flex;}
+body.mode-student #sidebarAccordion{display:none;}
+
+/* "Limpar Exercício" + Velocidade de Reprodução: zera a timeline/braço
+   (treino livre) e reduz o andamento real do playback sem alterar o
+   BPM autoral (ver estado.velocidadePratica em player.js/secPerTick). */
+.aluno-acoes{display:flex; flex-direction:column; gap:10px; margin-bottom:10px;}
+.aluno-acoes .btn{width:100%;}
+.aluno-acoes .bib-aluno-label select{flex:1;}
+
+/* Badge de nível ao lado do dropdown "Aula" (Iniciante/Intermediário/
+   Avançado) — identificação visual rápida, mesma nomenclatura
+   profissional já usada na Biblioteca de Estudos. */
+.aula-nivel-badge{font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.5px;
+  padding:3px 8px; border-radius:20px; white-space:nowrap; color:var(--muted);
+  border:1px solid var(--border); background:var(--panel2);}
+.aula-nivel-badge:empty{display:none;}
+.aula-nivel-badge.nivel-iniciante{color:var(--neon); border-color:rgba(57,255,20,.4); background:rgba(57,255,20,.08);}
+.aula-nivel-badge.nivel-intermediario{color:var(--amber); border-color:rgba(240,168,50,.4); background:rgba(240,168,50,.08);}
+.aula-nivel-badge.nivel-avancado{color:var(--neon-roxo-2); border-color:rgba(217,70,239,.4); background:rgba(217,70,239,.1);}
+
+/* Lista interativa de exercícios: troca o exercício ativo com 1 clique,
+   sem precisar abrir um dropdown — rolagem suave se a aula tiver
+   muitos itens. */
+.aluno-exercicios-lista{display:flex; flex-direction:column; gap:6px; max-height:260px;
+  overflow-y:auto; scroll-behavior:smooth; margin-bottom:10px;}
+.aluno-ex-item{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; text-align:left; background:var(--panel2); border:1px solid var(--border);
+  border-radius:10px; padding:9px 12px; color:var(--text); font-family:inherit; font-size:12.5px;
+  cursor:pointer; transition:border-color .15s, background .15s;}
+.aluno-ex-item b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.aluno-ex-item span{font-size:10.5px; color:var(--muted); white-space:nowrap;}
+.aluno-ex-item:hover{border-color:var(--neon);}
+.aluno-ex-item.on{background:var(--neon-dim); border-color:var(--neon);}
+.aluno-ex-item.on b{color:var(--neon);}
+
+
+/* Gráfico circular de desempenho (Progress Ring): % do Progresso
+   Diário grande no centro, preenchimento neon animado via
+   stroke-dashoffset — trilha em roxo escuro translúcido (identidade
+   neon do app, nunca gamificação de jogo — ver CLAUDE.md). */
+.anel-progresso-wrap{position:relative; width:140px; height:140px; margin:4px auto 14px;}
+.anel-progresso{width:100%; height:100%; transform:rotate(-90deg);}
+.anel-trilha{fill:none; stroke:rgba(176,38,255,.22); stroke-width:10;}
+.anel-fill{fill:none; stroke:var(--neon); stroke-width:10; stroke-linecap:round;
+  stroke-dasharray:326.7; stroke-dashoffset:326.7;
+  filter:drop-shadow(0 0 6px rgba(57,255,20,.65));
+  transition:stroke-dashoffset .6s ease;}
+.anel-progresso-texto{position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:2px;}
+.anel-progresso-texto b{font-size:30px; font-weight:800; color:var(--neon);
+  text-shadow:0 0 12px rgba(57,255,20,.5); font-variant-numeric:tabular-nums;}
+.anel-progresso-texto span{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;}
+
+/* ---------- Sanfona (accordion) dos tópicos da sidebar ----------
+   Só um tópico aberto por vez (ver controles.js). A altura anima via
+   grid-template-rows 0fr -> 1fr, técnica que dispensa JS calculando
+   pixels: o wrapper interno com overflow:hidden garante o clip
+   durante a transição. */
+.sidebar-accordion{display:flex; flex-direction:column; gap:8px;}
+.acc-item{border:1px solid var(--border); border-radius:12px; overflow:hidden; background:rgba(255,255,255,.02);}
+.acc-cabecalho{
+  width:100%; display:flex; align-items:center; gap:10px; padding:12px 14px;
+  background:transparent; border:none; cursor:pointer; text-align:left;
+  color:var(--text); font-family:inherit;
+}
+.acc-icone{font-size:15px;}
+.acc-titulo{flex:1; font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.6px;}
+.acc-seta{font-size:11px; color:var(--muted); transition:transform .2s ease, color .2s ease;}
+.acc-item.aberto .acc-cabecalho{color:var(--neon);}
+.acc-item.aberto .acc-seta{transform:rotate(90deg); color:var(--neon);}
+.acc-corpo{display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s ease;}
+.acc-item.aberto .acc-corpo{grid-template-rows:1fr;}
+.acc-corpo-inner{overflow:hidden; padding:0 14px;}
+.acc-item.aberto .acc-corpo-inner{padding:0 14px 14px;}
+
+/* Biblioteca de Estudos migrada pra dentro da sanfona: o card de
+   aula (.bib-row) era uma grade de 5 colunas pensada pra tela larga —
+   dentro dos ~280px úteis da sidebar isso não cabe, então empilha em
+   cartão (nome em cima, metadados e ações quebrando linha). */
+.sidebar .aulas-criadas-panel{padding:0;}
+.sidebar .aulas-criadas-panel .panel-title{margin-bottom:8px;}
+.sidebar .aulas-criadas-panel .bib-lista{max-height:none;}
+.sidebar .bib-row{
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px;
+}
+.sidebar .bib-row b{width:100%; white-space:normal;}
+.sidebar .bib-row.bib-head{display:none;}
+.sidebar .bib-acoes{width:100%; justify-content:flex-start; margin-top:2px;}
+
+.main-content{margin-left:380px; padding:22px; display:flex; flex-direction:column; gap:16px; min-height:100vh; overflow-x:hidden;}
 header{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;}
 .brand{display:flex; align-items:center; gap:10px;}
-.logo{width:38px; height:38px; border-radius:10px; background:linear-gradient(180deg,#1c1c20,#141417);
-  border:1px solid var(--border); display:flex; align-items:center; justify-content:center;
-  color:var(--neon); font-weight:800; font-size:15px;
-  box-shadow:var(--hairline), 0 4px 12px -4px rgba(0,0,0,.55); text-shadow:0 0 10px rgba(57,255,20,.5);}
-.brand h1{font-size:16px; font-weight:700; letter-spacing:.4px;}
-.brand h1 span{color:var(--neon);}
-.brand small{display:block; color:var(--muted); font-size:11px; font-weight:400;}
+.logo-img{height:44px; width:auto; object-fit:contain; display:block;
+  filter:drop-shadow(0 0 8px rgba(57,255,20,.3));}
+.brand-titulo{display:block; color:var(--neon); font-size:17px; font-weight:800;
+  text-transform:uppercase; letter-spacing:1.4px;
+  text-shadow:0 0 8px rgba(57,255,20,.65), 0 0 16px rgba(57,255,20,.35);}
 .transport{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
 .pill{background:linear-gradient(180deg,#191919,#151517); border:1px solid var(--border); border-radius:12px;
   padding:8px 14px; display:flex; align-items:center; gap:10px; font-size:13px; box-shadow:var(--hairline);}
@@ -43,7 +177,8 @@ input[type=range]{padding:0; height:6px;}
 .btn.play:hover{filter:brightness(1.08); box-shadow:0 0 26px rgba(57,255,20,.55), inset 0 1px 0 rgba(255,255,255,.3);}
 .btn.ghost{background:transparent; color:var(--muted); box-shadow:none;}
 .btn.ghost:hover{background:rgba(255,255,255,.02);}
-.panel{background:linear-gradient(180deg,#17171b 0%,#141416 100%); border:1px solid var(--border);
+.panel{background:rgba(13,13,18,.82); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.08);
   border-radius:var(--radius); padding:18px; box-shadow:var(--hairline), var(--elev);}
 .panel-title{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);
   margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;}
@@ -294,24 +429,19 @@ input[type=range]{padding:0; height:6px;}
   padding:1px 6px; font-size:10px; font-family:inherit; color:var(--text);}
 /* ---------- Barra superior: Biblioteca/Gerador à esquerda, Gestor de
    Estudos à direita — dois cards do mesmo tamanho, sem espaços vagos ---------- */
-.top-grid{display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch;}
-@media(max-width:820px){.top-grid{grid-template-columns:1fr;}}
-/* Aulas e Exercícios + Acompanhamento: painéis exclusivos do Modo Aluno
-   (ver regras de .mode-student) — dropdown do exercício ativo com
-   nome/detalhes + play embutido de um lado, as 3 barras de progresso
-   do outro. */
+/* 1 coluna: com o Gerador de Estudos migrado pra sidebar, sobra só o
+   Cabeçote (modo professor) ou Aulas+Acompanhamento (modo aluno) aqui —
+   nenhum dos dois cenários precisa mais de 2 colunas lado a lado. */
+.top-grid{display:grid; grid-template-columns:1fr; gap:16px; align-items:stretch;}
+/* Aulas e Exercícios + Acompanhamento: painéis exclusivos do Modo Aluno,
+   fixos na sidebar (ver .sidebar-aluno no index.html e regras de
+   .mode-student mais abaixo). */
 .aulas-panel,.acompanhamento-panel{display:none; flex-direction:column;}
 /* Aulas Criadas: painel de rodapé (Modo Professor), lista todas as
    aulas já geradas com ações de editar/ver/excluir. */
 .aulas-criadas-panel{display:flex; flex-direction:column;}
 .aulas-criadas-panel .bib-lista{max-height:320px;}
 .acoes-esq{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-.gestor-exercicio{display:flex; align-items:center; justify-content:space-between; gap:12px;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
-  border-radius:12px; padding:10px 14px; margin-bottom:10px; box-shadow:var(--hairline);}
-.ge-info{display:flex; flex-direction:column; gap:2px; min-width:0;}
-.ge-info b{font-size:14px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
-.ge-info small{color:var(--muted); font-size:11px;}
 /* metas do Gestor de Estudos (definidas pelo professor no Gerador de
    Estudos — ver .gerador-panel) */
 .meta-config{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;}
@@ -445,14 +575,17 @@ input[type=range]{padding:0; height:6px;}
   justify-self:center; width:100%; max-width:340px; min-width:280px;}
 .finger-controls{display:flex; flex-direction:column; justify-content:center; align-items:center;
   gap:16px; width:100%;}
-/* Dica do professor: card de leitura do Modo Aluno, no espaço central
-   entre as duas mãos (o professor edita via modal — ver #anotacaoModal). */
-.dica-aluno{display:none; align-items:flex-start; gap:10px; width:100%;
-  background:linear-gradient(180deg,rgba(240,168,50,.1),rgba(240,168,50,.04));
-  border:1px solid rgba(240,168,50,.35); border-radius:12px; padding:12px 14px; box-shadow:var(--hairline);}
-.dica-aluno-icone{font-size:18px; line-height:1;}
-.dica-aluno p{font-size:13px; line-height:1.4; color:var(--text);}
-body.mode-student .dica-aluno{display:flex;}
+/* Dica do professor: card de leitura fixo no centro do painel de
+   Digitação, entre as duas mãos — visível tanto no Modo Editor (o
+   professor confere como o texto vai aparecer) quanto no Modo Aluno
+   (o professor edita o conteúdo via modal — ver #anotacaoModal). */
+.dica-aluno{display:flex; flex-direction:column; gap:8px; width:100%;
+  background:rgba(13,13,18,.75); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  border:1px solid rgba(57,255,20,.2); border-radius:14px; padding:16px 18px;
+  box-shadow:var(--hairline), var(--elev);}
+.dica-aluno-titulo{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px;
+  color:var(--neon); text-shadow:0 0 8px rgba(57,255,20,.4);}
+.dica-aluno p{font-size:14px; line-height:1.6; color:var(--text); min-height:2.4em;}
 /* tela estreita: as 3 áreas não cabem lado a lado — empilha (controles
    em cima, mãos embaixo) em vez de espremer ou estourar a largura */
 @media(max-width:860px){
@@ -562,20 +695,18 @@ body.mode-student .aulas-criadas-panel, /* Aulas Criadas: gestão de aulas — t
 body.mode-student .finger-controls{  /* botoeiras de dedos/técnicas/palheta + limpar digitação — centro fica só p/ a dica */
   display:none;
 }
-/* topo continua 50/50, agora com Aulas e Exercícios à esquerda e
-   Acompanhamento à direita (Cabeçote e Gerador somem por completo) */
+
+/* Cabeçote do Modo Aluno: linha horizontal enxuta no topo (compasso,
+   BPM, loop, metrônomo solto, tocar) — sem o Gerador de Escalas/Arpejos
+   do professor. Some no Modo Professor (só o .bib-panel aparece ali). */
+.cabecote-aluno{display:none;}
+body.mode-student .cabecote-aluno{display:flex; flex-direction:column;}
+.cabecote-aluno .transporte-bib{flex-direction:row; align-items:center;
+  margin-bottom:0; padding-bottom:0; border-bottom:none;}
+/* na sidebar (ver .sidebar-aluno): Aulas e Exercícios no topo,
+   Acompanhamento no rodapé (Cabeçote e Gerador somem por completo) */
 body.mode-student .aulas-panel,
 body.mode-student .acompanhamento-panel{display:flex;}
-/* Acompanhamento em destaque: barras maiores, visual imersivo, focado
-   na constância e no progresso da prática */
-body.mode-student .aulas-panel .panel-title,
-body.mode-student .acompanhamento-panel .panel-title{justify-content:center; text-align:center;}
-body.mode-student .barras-progresso{gap:16px;}
-body.mode-student .barra-item{padding:14px 18px;}
-body.mode-student .barra-cab span{font-size:12px;}
-body.mode-student .barra-cab b{font-size:15px;}
-body.mode-student .barra-trilha{height:10px;}
-body.mode-student .barra-item small{font-size:12px;}
 /* menos espaço entre Gestor de Estudos, transporte e Braço — o
    instrumento e a leitura ganham mais presença na tela de prática */
 body.mode-student{gap:10px;}

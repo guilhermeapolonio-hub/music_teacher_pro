@@ -16,13 +16,25 @@ import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } f
 import { insertScale } from './escalas.js';
 import {
   iniciarNovaAula, adicionarExercicioNaAula, gerarAula,
-  renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, carregarExercicioAluno
+  renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, limparExercicioAluno
 } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
 import { exportarPNG, exportarPDF } from './exportar.js';
 import { PX_PER_TICK } from './modelo.js';
+import { atualizarPainelEstudos } from './gestorEstudos.js';
 
 export function inicializarControles() {
+  /* --- Sidebar em sanfona: clique no cabeçalho abre/fecha aquele
+     tópico e recolhe os outros (só um aberto por vez). --- */
+  document.querySelectorAll('.acc-item .acc-cabecalho').forEach(cab => {
+    cab.addEventListener('click', () => {
+      const item = cab.closest('.acc-item');
+      const jaAberto = item.classList.contains('aberto');
+      document.querySelectorAll('.acc-item').forEach(i => i.classList.remove('aberto'));
+      if (!jaAberto) item.classList.add('aberto');
+    });
+  });
+
   /* --- Figuras rítmicas --- */
   document.querySelectorAll('.fig[data-dur]').forEach(f => {
     f.addEventListener('click', () => {
@@ -128,9 +140,11 @@ export function inicializarControles() {
   $('aulaAlunoSelect').addEventListener('change', () => {
     selecionarAulaAluno(parseInt($('aulaAlunoSelect').value) || null);
   });
-  $('exercicioAlunoSelect').addEventListener('change', () => {
-    const id = parseInt($('exercicioAlunoSelect').value);
-    if (id) carregarExercicioAluno(id);
+  const limparExercicioAlunoBtn = $('limparExercicioAlunoBtn');
+  if (limparExercicioAlunoBtn) limparExercicioAlunoBtn.addEventListener('click', limparExercicioAluno);
+  const velocidadePraticaSelect = $('velocidadePraticaSelect');
+  if (velocidadePraticaSelect) velocidadePraticaSelect.addEventListener('change', () => {
+    estado.velocidadePratica = parseFloat(velocidadePraticaSelect.value) || 1;
   });
   /* Modo Aluno: botão de play embutido no Gestor de Estudos — mesma ação do header */
   const gestorPlayBtn = $('gestorPlayBtn');
@@ -148,6 +162,7 @@ export function inicializarControles() {
   $('salvarAnotacaoBtn').addEventListener('click', () => {
     estado.anotacao = $('anotacaoInput').value;
     $('anotacaoModal').style.display = 'none';
+    atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
   });
   $('cancelarAnotacaoBtn').addEventListener('click', () => { $('anotacaoModal').style.display = 'none'; });
 
