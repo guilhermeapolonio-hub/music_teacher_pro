@@ -4,12 +4,12 @@
    ou apenas o metrônomo. */
 
 import { $ } from './dom.js';
-import { TPB, PX_PER_TICK } from './modelo.js';
-import { estado } from './estado.js';
+import { TPB, PX_PER_TICK, TL_LABEL_W } from './modelo.js';
+import { estado, emModoAluno } from './estado.js';
 import { audio, playTone, playClick } from './audio.js';
 import { totalTicks } from './linhaDoTempo.js';
 import { resetCellVisuals, atualizarBracoPlayback } from './braco.js';
-import { highlightFingers, updateFingerUI } from './digitacao.js';
+import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
 
 /* Segundos por tick, lidos ao vivo do BPM — no Modo Aluno, a Velocidade
@@ -97,9 +97,9 @@ export function animate() {
   let t = (ac.currentTime - estado.startTime) / spt;
   if (t < 0) t = 0;
   const lt = $('loop').checked ? (t % T) : Math.min(t, T);
-  $('playhead').style.left = (lt * PX_PER_TICK) + 'px';
+  $('playhead').style.left = (TL_LABEL_W + lt * PX_PER_TICK) + 'px';
   const sc = $('tlScroll');
-  const px = lt * PX_PER_TICK;
+  const px = TL_LABEL_W + lt * PX_PER_TICK;
   if (px < sc.scrollLeft + 40 || px > sc.scrollLeft + sc.clientWidth - 60)
     sc.scrollLeft = Math.max(0, px - 80);
 
@@ -113,5 +113,6 @@ export function animate() {
     evEl && evEl.classList.add('playing-ev');
   });
   highlightFingers(activeEvent ? activeEvent.lh : '', activeEvent ? activeEvent.rh : '');
+  if (emModoAluno()) highlightGlossario(activeEvent);   /* glossário: botões acesos seguem a nota tocando */
   estado.rafId = requestAnimationFrame(animate);
 }

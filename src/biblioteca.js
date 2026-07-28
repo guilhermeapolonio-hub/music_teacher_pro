@@ -15,11 +15,6 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 
-/* Escapa texto antes de injetar via innerHTML (nomes vêm de input livre). */
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 /* Aplica um exercício (eventos/bpm/compasso/dica) no editor principal,
    migrando resolução (tpb) se necessário. Núcleo comum entre carregar
    um item do buffer da aula em construção e carregar o exercício
@@ -29,6 +24,12 @@ function aplicarExercicioNoEditor(ex) {
   estado.events = JSON.parse(JSON.stringify(ex.events));
   const fator = TPB / (ex.tpb || TPB);
   if (fator !== 1) estado.events.forEach(e => { e.start *= fator; e.dur *= fator; });
+  /* migração: aulas salvas antes da separação técnica/dedo guardavam o
+     ataque (S/Pop/PM) dentro de rh — move pra tec, deixando rh livre
+     pro dedo da mão direita (ver CLAUDE.md, modelo de dados). */
+  estado.events.forEach(e => {
+    if (!e.tec && (e.rh === 'S' || e.rh === 'Pop' || e.rh === 'PM')) { e.tec = e.rh; e.rh = ''; }
+  });
   estado.beatsPerBar = ex.sig || 4;
   $('timeSig').value = estado.beatsPerBar;
   const tsAluno = $('timeSigAluno'); if (tsAluno) tsAluno.value = estado.beatsPerBar;
@@ -78,6 +79,7 @@ export function iniciarNovaAula() {
   renderTimeline();
   renderBufferAula();
   atualizarPainelEstudos();
+  atualizarBotaoAdicionar();
 }
 
 /* "➕ Adicionar Exercício à Aula": inclui o exercício atualmente aberto
@@ -93,6 +95,7 @@ export function adicionarExercicioNaAula() {
   else estado.aulaExercicios.push(exObj);
   estado.exercicioAtivoId = exObj.id;
   renderBufferAula();
+  atualizarBotaoAdicionar();
 }
 
 /* Recarrega um exercício do buffer de volta no editor, para ajustes. */
@@ -102,6 +105,46 @@ function carregarExercicioDoBuffer(idx) {
   snapshot();
   $('exName').value = ex.name;
   aplicarExercicioNoEditor(ex);
+  atualizarBotaoAdicionar();
+}
+
+/* Reflete no botão principal se o exercício carregado agora já existe
+   no buffer da aula em construção: nesse caso "Adicionar" viraria
+   duplicata, então o botão troca para "Salvar Alterações" (mesmo botão,
+   mesma ação — adicionarExercicioNaAula já atualiza in-place por id) e
+   aparece "Cancelar Edição" para descartar a escolha sem sair da aula. */
+export function atualizarBotaoAdicionar() {
+  const btn = $('adicionarExercicioAulaBtn');
+  if (!btn) return;
+  const editandoExistente = estado.exercicioAtivoId != null &&
+    estado.aulaExercicios.some(x => x.id === estado.exercicioAtivoId);
+  btn.textContent = editandoExistente ? '💾 Salvar Alterações do Exercício' : '➕ Adicionar Exercício à Aula';
+  const cancelarBtn = $('cancelarEdicaoExercicioBtn');
+  if (cancelarBtn) cancelarBtn.style.display = editandoExistente ? 'inline-flex' : 'none';
+}
+
+/* "❌ Cancelar Edição": descarta a escolha do exercício atual (volta o
+   editor pra um exercício em branco), sem afetar o restante da aula em
+   construção (nome/nível/metas/demais exercícios do buffer). */
+export function cancelarEdicaoExercicio() {
+  if (emModoAluno()) return;
+  if (estado.playing) stopPlayback();
+  estado.exercicioAtivoId = null;
+  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.anotacao = '';
+  $('exName').value = '';
+  const ta = $('anotacaoInput'); if (ta) ta.value = '';
+  renderTimeline();
+  atualizarPainelEstudos();
+  atualizarBotaoAdicionar();
+}
+
+/* Expande a sanfona "Nova Aula" da sidebar (reaproveita o clique real
+   no cabeçalho — mesma lógica de abrir-um-fechar-os-outros já ligada
+   em controles.js, sem duplicar comportamento). */
+function abrirAcordeaoNovaAula() {
+  const item = document.querySelector('.acc-item[data-acc="novaAula"]');
+  if (item && !item.classList.contains('aberto')) item.querySelector('.acc-cabecalho').click();
 }
 
 /* Remove um exercício do buffer da aula em construção. */
@@ -190,25 +233,132 @@ export function editarAula(id) {
   renderTimeline();
   renderBufferAula();
   atualizarPainelEstudos();
+  atualizarBotaoAdicionar();
 }
 
-/* "👁️ Ver Exercícios": lista somente-leitura dos exercícios de uma
-   aula já salva (sem entrar no fluxo de edição). */
+/* "👁️ Ver Exercícios": lista os exercícios de uma aula já salva, com
+   ações rápidas por item — Carregar/Tocar (audição direta), Editar
+   (fluxo completo de edição), Duplicar e Excluir. */
 export function verExercicios(id) {
   const aula = carregarAulas().find(a => a.id === id);
   if (!aula) return;
   const titulo = $('verExerciciosTitulo'); if (titulo) titulo.textContent = aula.nome;
   const list = $('verExerciciosLista');
   if (list) {
+    list.innerHTML = '';
     const exs = aula.exercicios || [];
-    list.innerHTML = exs.length
-      ? exs.map(ex => `<div class="buffer-row"><b>${escapeHtml(ex.name)}</b><span class="buffer-bpm">${ex.bpm || 80} BPM</span><span></span></div>`).join('')
-      : '<div class="ex-empty">Esta aula ainda não tem exercícios.</div>';
+    if (!exs.length) {
+      list.innerHTML = '<div class="ex-empty">Esta aula ainda não tem exercícios.</div>';
+    } else {
+      exs.forEach(ex => {
+        const d = document.createElement('div');
+        d.className = 'buffer-row';
+        const b = document.createElement('b'); b.textContent = ex.name; b.title = ex.name;
+        const bpm = document.createElement('span'); bpm.className = 'buffer-bpm'; bpm.textContent = (ex.bpm || 80) + ' BPM';
+        const acoes = document.createElement('span'); acoes.className = 'buffer-acoes';
+        const tocar = document.createElement('button'); tocar.className = 'btn fc-mini ghost'; tocar.textContent = '▶️ Carregar';
+        tocar.title = 'Carrega este exercício na Timeline e no Braço para ouvir';
+        tocar.addEventListener('click', () => carregarExercicioParaTeste(id, ex.id));
+        const editar = document.createElement('button'); editar.className = 'btn fc-mini ghost'; editar.textContent = '✏️ Editar';
+        editar.title = 'Edita nome, notas, BPM, compasso e dica deste exercício';
+        editar.addEventListener('click', () => editarExercicioDaAula(id, ex.id));
+        const duplicar = document.createElement('button'); duplicar.className = 'btn fc-mini ghost'; duplicar.textContent = '📋 Duplicar';
+        duplicar.title = 'Clona este exercício dentro da mesma aula';
+        duplicar.addEventListener('click', () => duplicarExercicioDaAula(id, ex.id));
+        const excluir = document.createElement('button'); excluir.className = 'btn fc-mini ghost'; excluir.textContent = '🗑️';
+        excluir.title = 'Excluir este exercício da aula';
+        excluir.addEventListener('click', () => excluirExercicioDaAula(id, ex.id));
+        acoes.append(tocar, editar, duplicar, excluir);
+        d.append(b, bpm, acoes);
+        list.appendChild(d);
+      });
+    }
   }
   $('verExerciciosModal').style.display = 'flex';
 }
 
-/* "🗑️ Excluir": remove a aula salva. */
+/* "▶️ Carregar": carrega notas/bpm/compasso/dica no editor para
+   audição direta (Timeline + Braço), sem entrar no fluxo de edição da
+   aula inteira nem tocar no buffer de exercícios em construção. */
+export function carregarExercicioParaTeste(aulaId, exId) {
+  if (emModoAluno()) return;
+  const aula = carregarAulas().find(a => a.id === aulaId);
+  const ex = aula && aula.exercicios.find(x => x.id === exId);
+  if (!ex) return;
+  snapshot();
+  $('verExerciciosModal').style.display = 'none';
+  aplicarExercicioNoEditor(ex);
+  atualizarBotaoAdicionar();
+}
+
+/* "✏️ Editar": fluxo completo de edição de um único exercício —
+   fecha o modal, entra no modo de edição da aula (mesmo mecanismo de
+   "Editar Aula"), carrega as notas/bpm/compasso/dica desse exercício
+   específico no editor e abre a sanfona "Nova Aula" pra revelar o
+   formulário. estado.exercicioAtivoId (já setado por
+   carregarExercicioDoBuffer) é a chave que faz "Adicionar Exercício à
+   Aula" atualizar em vez de duplicar. */
+export function editarExercicioDaAula(aulaId, exId) {
+  if (emModoAluno()) return;
+  $('verExerciciosModal').style.display = 'none';
+  editarAula(aulaId);
+  const idx = estado.aulaExercicios.findIndex(x => x.id === exId);
+  if (idx === -1) return;
+  carregarExercicioDoBuffer(idx);
+  abrirAcordeaoNovaAula();
+}
+
+/* "📋 Duplicar": clona o exercício dentro da mesma aula (novo id, nome
+   com sufixo "(cópia)"), persistindo direto na aula salva; se essa
+   mesma aula já estiver aberta no buffer de edição, replica a cópia lá
+   também, pra "Gerar Aula" não sobrescrever e perder a duplicata. */
+export function duplicarExercicioDaAula(aulaId, exId) {
+  if (emModoAluno()) return;
+  const aulas = carregarAulas();
+  const aula = aulas.find(a => a.id === aulaId);
+  const ex = aula && aula.exercicios.find(x => x.id === exId);
+  if (!ex) return;
+  const copia = JSON.parse(JSON.stringify(ex));
+  copia.id = Date.now();
+  copia.name = ex.name + ' (cópia)';
+  aula.exercicios.push(copia);
+  salvarAulas(aulas);
+  if (estado.aulaEmEdicaoId === aulaId) {
+    estado.aulaExercicios.push(JSON.parse(JSON.stringify(copia)));
+    renderBufferAula();
+  }
+  verExercicios(aulaId);
+  renderAulasCriadas();
+  renderAlunoExerciciosLista();
+}
+
+/* "🗑️ Excluir" (por exercício): remove o exercício da aula salva após
+   confirmação, refletindo também no buffer de edição (se aberto) e no
+   exercício ativo no editor (se era este). */
+export function excluirExercicioDaAula(aulaId, exId) {
+  if (emModoAluno()) return;
+  const aulaAtual = carregarAulas().find(a => a.id === aulaId);
+  const exAtual = aulaAtual && aulaAtual.exercicios.find(x => x.id === exId);
+  if (!confirm(`Excluir o exercício "${exAtual ? exAtual.name : ''}" desta aula?`)) return;
+  const aulas = carregarAulas();
+  const aula = aulas.find(a => a.id === aulaId);
+  if (!aula) return;
+  aula.exercicios = aula.exercicios.filter(x => x.id !== exId);
+  salvarAulas(aulas);
+  if (estado.aulaEmEdicaoId === aulaId) {
+    estado.aulaExercicios = estado.aulaExercicios.filter(x => x.id !== exId);
+    renderBufferAula();
+  }
+  if (estado.exercicioAtivoId === exId) {
+    estado.exercicioAtivoId = null;
+    atualizarBotaoAdicionar();
+  }
+  verExercicios(aulaId);
+  renderAulasCriadas();
+  renderAlunoExerciciosLista();
+}
+
+/* "🗑️ Excluir" (aula inteira): remove a aula salva. */
 export function excluirAula(id) {
   salvarAulas(carregarAulas().filter(a => a.id !== id));
   if (estado.aulaEmEdicaoId === id) { estado.aulaEmEdicaoId = null; estado.aulaExercicios = []; renderBufferAula(); }

@@ -7,7 +7,7 @@
    arquivo PDF montado à mão. */
 
 import { $ } from './dom.js';
-import { STRINGS, MARK_SINGLE, MARK_DOUBLE, noteName, rhSimbolo, artSimbolo } from './modelo.js';
+import { STRINGS, MARK_SINGLE, MARK_DOUBLE, noteName, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
 import { gerarTabDados } from './tablatura.js';
 
@@ -17,7 +17,7 @@ const ESCALA = 2;   /* fator hi-DPI para nitidez */
 
 /* --- Cores (espelham o guia de estilo) --- */
 const COR = {
-  neon: '#39FF14', amber: '#f0a832', texto: '#f2f2f2', muted: '#9a9aa0',
+  neon: '#39FF14', amber: '#f0a832', roxo: '#D946EF', texto: '#f2f2f2', muted: '#9a9aa0',
   painel: '#161618', painel2: '#1d1d20', borda: '#2a2a2e', traste: '#3a3a40',
   dark: '#03210a'
 };
@@ -84,7 +84,7 @@ function desenharDiagrama() {
     const medidor = document.createElement('canvas').getContext('2d');
     medidor.font = MONO;
     const charW = medidor.measureText('0').width;
-    const linhas = tab.cordas.length + (tab.lhBars ? 1 : 0) + (tab.rhBars ? 1 : 0);
+    const linhas = tab.cordas.length + (tab.lhBars ? 1 : 0) + (tab.rhBars ? 1 : 0) + (tab.tecBars ? 1 : 0);
     const prefixo = 2;                       /* 'G|' ou 'E ' */
     const celaBar = tab.barLen + 1;          /* casas do compasso + separador */
     const innerW = wLog - 2 * PAD - 2 * PP;
@@ -117,7 +117,7 @@ function desenharDiagrama() {
 
   /* notas usadas: mapa "corda:casa" -> { lh } */
   const usados = new Map();
-  estado.events.forEach(e => { if (!e.rest) usados.set(e.string + ':' + e.fret, { lh: e.lh, rh: e.rh, art: e.art, ghost: e.ghost }); });
+  estado.events.forEach(e => { if (!e.rest) usados.set(e.string + ':' + e.fret, { lh: e.lh, rh: e.rh, tec: e.tec, art: e.art, ghost: e.ghost }); });
 
   /* ---- Cabeçalho ---- */
   ctx.fillStyle = COR.painel;
@@ -243,7 +243,7 @@ function desenharDiagrama() {
       }
       const as = artSimbolo(info.art);   /* articulação, canto sup. esquerdo */
       if (as) { ctx.fillStyle = COR.amber; ctx.font = '800 11px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(as, c.x + 5, boardY0 + i * ROW_H + 11); }
-      const rs = rhSimbolo(info.rh);     /* técnica mão direita, base da célula */
+      const rs = info.tec ? tecSimbolo(info.tec) : rhSimbolo(info.rh);   /* técnica de ataque ou dedo/palhetada, base da célula */
       if (rs) { ctx.fillStyle = '#cfcfd6'; ctx.font = '800 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(rs, x, boardY0 + (i + 1) * ROW_H - 7); }
     });
   });
@@ -284,6 +284,12 @@ function desenharDiagrama() {
         let linha = 'D ';
         for (let b = b0; b < b1; b++) linha += tab.rhBars[b] + ' ';
         desenharLinhaMono(ctx, x0, y, linha, tabL.charW, COR.amber);
+        y += TAB_LH;
+      }
+      if (tab.tecBars) {
+        let linha = 'T ';
+        for (let b = b0; b < b1; b++) linha += tab.tecBars[b] + ' ';
+        desenharLinhaMono(ctx, x0, y, linha, tabL.charW, COR.roxo);
         y += TAB_LH;
       }
       y += SYS_GAP;

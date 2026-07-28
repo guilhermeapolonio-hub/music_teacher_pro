@@ -46,7 +46,7 @@ export function placeNote(s, f, cellEl, chord) {
   snapshot();
   const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
   const start = stack ? estado.lastNoteStart : estado.cursor;
-  const novo = { string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '', art: '', ghost: false };
+  const novo = { string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
   estado.events.push(novo);
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += curDur(); }
   else estado.lastNoteStart = start;

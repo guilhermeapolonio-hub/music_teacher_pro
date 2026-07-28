@@ -62,7 +62,7 @@ function construirEventos(tipo, cursorInicial) {
   const dur = curDur();
   const events = pos.map(p => {
     const lh = p.f === 0 ? '0' : String(Math.min(4, Math.max(1, p.f - lo + 1)));
-    const ev = { string: p.s, fret: p.f, start: cursor, dur, rest: false, lh, rh: '' };
+    const ev = { string: p.s, fret: p.f, start: cursor, dur, rest: false, lh, rh: '', tec: '' };
     cursor += dur;
     return ev;
   });

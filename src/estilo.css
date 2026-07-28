@@ -392,8 +392,11 @@ input[type=range]{padding:0; height:6px;}
 .tl-bar-num{position:absolute; top:2px; font-size:10px; color:var(--muted); padding-left:6px;}
 .tl-beat-num{position:absolute; top:24px; font-size:9px; color:#55555c; padding-left:4px;}
 .lane-sep{position:absolute; left:0; right:0; height:1px; background:#232328;}
-.lane-lbl{position:absolute; left:5px; transform:translateY(-50%); font-size:10px; font-weight:800;
-  color:#55555c; z-index:1; pointer-events:none;}
+/* coluna fixa dos rótulos das cordas (G/D/A/E) — os blocos de nota
+   nunca começam antes de TL_LABEL_W (ver linhaDoTempo.js), então nunca
+   colam nem sobrepõem essas letras. */
+.lane-lbl{position:absolute; left:6px; width:18px; text-align:center; transform:translateY(-50%);
+  font-size:10px; font-weight:800; color:#55555c; z-index:1; pointer-events:none;}
 .ev{position:absolute; border-radius:8px; display:flex; flex-direction:row; gap:4px;
   align-items:center; justify-content:center; cursor:pointer; font-size:11px; font-weight:700;
   background:linear-gradient(180deg,rgba(57,255,20,.16),rgba(57,255,20,.09));
@@ -409,9 +412,24 @@ input[type=range]{padding:0; height:6px;}
 .ev.playing-ev{background:var(--neon); color:#03210a;
   box-shadow:0 0 14px rgba(57,255,20,.8);}
 .ev.playing-ev small{color:#0a4d18;}
-.cursor-line{position:absolute; top:34px; bottom:6px; width:2px; background:var(--amber);
+.cursor-line{position:absolute; top:64px; bottom:6px; width:2px; background:var(--amber);
   box-shadow:0 0 8px rgba(240,168,50,.6); pointer-events:none; transition:left .08s;}
 .cursor-line::after{content:'▾'; position:absolute; top:-14px; left:-5px; color:var(--amber); font-size:11px;}
+/* Modo Aluno: micro-linha de técnicas logo acima da corda G — mesmas
+   siglas do Quadro de Digitação (L/slide "/"·vibrato "~"·ghost "X" em
+   verde/neutro · slap "S"·pop "P"·palm mute "PM" em roxo), nunca
+   abreviações externas (ver simbolosTecnica em linhaDoTempo.js). O top
+   vem inline via JS (TL_TECNICA_Y), não fixo aqui. */
+.tl-tecnica-simbolo{position:absolute; transform:translateX(-50%);
+  display:flex; gap:3px; font-size:10px; font-weight:800; line-height:1;
+  pointer-events:none; z-index:2; white-space:nowrap;}
+.tl-tecnica-simbolo .tec-me{color:var(--neon); text-shadow:0 0 6px rgba(57,255,20,.6);}
+.tl-tecnica-simbolo .tec-md{color:var(--neon-roxo-2); text-shadow:0 0 6px rgba(217,70,239,.55);}
+.tl-tecnica-simbolo .tec-ghost{color:#cfcfd6; text-shadow:0 0 4px rgba(255,255,255,.35);}
+/* separador pontilhado: marca a faixa de técnicas como um "cabeçalho
+   de articulações/acentos" — deixa claro que não é uma corda do baixo */
+.tl-tecnica-separador{position:absolute; left:0; right:0; height:0;
+  border-top:1px dashed rgba(255,255,255,.14);}
 .playhead{position:absolute; top:0; bottom:0; width:2px; background:var(--neon);
   box-shadow:0 0 10px rgba(57,255,20,.8); pointer-events:none; display:none;}
 .fb-controls{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
@@ -469,7 +487,7 @@ input[type=range]{padding:0; height:6px;}
   background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:6px 10px; font-size:12px;}
 .buffer-row b{color:var(--text); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .buffer-bpm{color:var(--muted); white-space:nowrap;}
-.buffer-acoes{display:flex; gap:6px; justify-content:flex-end;}
+.buffer-acoes{display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;}
 /* "Gerar Aula": ação final, no rodapé do painel */
 .gerar-aula-btn{width:100%; margin-top:12px;}
 /* Tríplice barra de progresso: Progresso Diário, Meta Semanal e
@@ -575,17 +593,17 @@ input[type=range]{padding:0; height:6px;}
   justify-self:center; width:100%; max-width:340px; min-width:280px;}
 .finger-controls{display:flex; flex-direction:column; justify-content:center; align-items:center;
   gap:16px; width:100%;}
-/* Dica do professor: card de leitura fixo no centro do painel de
-   Digitação, entre as duas mãos — visível tanto no Modo Editor (o
-   professor confere como o texto vai aparecer) quanto no Modo Aluno
-   (o professor edita o conteúdo via modal — ver #anotacaoModal). */
-.dica-aluno{display:flex; flex-direction:column; gap:8px; width:100%;
-  background:rgba(13,13,18,.75); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
-  border:1px solid rgba(57,255,20,.2); border-radius:14px; padding:16px 18px;
+/* Dica do professor: card de leitura no rodapé do app, logo abaixo do
+   Quadro de Digitação — exclusivo do Modo Aluno (o professor escreve o
+   conteúdo via modal na Sidebar — ver #anotacaoModal/.gerador-panel). */
+.dica-aluno{display:none; flex-direction:column; gap:10px; width:100%;
+  background:rgba(13,13,18,.75); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border:1px solid rgba(57,255,20,.2); border-radius:16px; padding:22px 26px;
   box-shadow:var(--hairline), var(--elev);}
-.dica-aluno-titulo{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px;
+body.mode-student .dica-aluno{display:flex;}
+.dica-aluno-titulo{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.8px;
   color:var(--neon); text-shadow:0 0 8px rgba(57,255,20,.4);}
-.dica-aluno p{font-size:14px; line-height:1.6; color:var(--text); min-height:2.4em;}
+.dica-aluno p{font-size:16px; line-height:1.7; color:var(--text); min-height:2.4em;}
 /* tela estreita: as 3 áreas não cabem lado a lado — empilha (controles
    em cima, mãos embaixo) em vez de espremer ou estourar a largura */
 @media(max-width:860px){
@@ -625,8 +643,30 @@ input[type=range]{padding:0; height:6px;}
 .tecnica-icon.tecnica-icon-square{width:16px; height:16px;}
 .tecnica-icon-stroke{fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round;}
 .fbtn-label{font-size:10px; line-height:1;}
+.fbtn-nome{display:none;}   /* nome por extenso: só aparece no Glossário do Modo Aluno, ver regras de .mode-student abaixo */
 .fc-row.tecnicas-me .tecnica-icon{color:var(--neon);}
 .fc-row.tecnicas-md .tecnica-icon{color:var(--neon-roxo);}
+
+/* Glossário de Técnicas (Modo Aluno): mesmos botões do Modo Professor,
+   virando chips horizontais símbolo+nome por extenso — sem os botões
+   manuais de dedos/palheta (.fc-maos), redundantes com as fotos das
+   mãos e a TAB. O aceso em neon ao selecionar/tocar continua o mesmo
+   (.on em updateFingerUI/highlightGlossario), pois é o MESMO elemento,
+   nunca duplicado. */
+body.mode-student .fc-maos{display:none;}
+body.mode-student .fc-row.tecnicas-me .fbtn,
+body.mode-student .fc-row.tecnicas-md .fbtn{
+  flex-direction:row; height:auto; width:auto; min-width:0;
+  padding:9px 14px; gap:8px;
+}
+body.mode-student .fbtn-nome{
+  display:inline; font-size:12.5px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--text);
+}
+body.mode-student .fbtn.tecnica-slap.on .fbtn-nome,
+body.mode-student .fbtn.tecnica-pop.on .fbtn-nome,
+body.mode-student .fbtn.tecnica-palmmute.on .fbtn-nome{color:var(--neon-roxo-2);}
+body.mode-student .fbtn.art.on .fbtn-nome{color:var(--amber);}
+body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 
 .fbtn.tecnica-slide, .fbtn.tecnica-ligado, .fbtn.tecnica-vibrato, .fbtn.tecnica-ghost{
   box-shadow:0 0 6px 1px rgba(57,255,20,.22);
@@ -691,10 +731,15 @@ body.mode-student #undoBtn,          /* desfazer edição */
 body.mode-student #clearBtn,         /* limpar exercício */
 body.mode-student .bib-panel,        /* Cabeçote: gerador de escalas e transporte — montagem, tarefa do professor */
 body.mode-student .gerador-panel,    /* Gerador de Estudos: monta a aula — tarefa do professor */
-body.mode-student .aulas-criadas-panel, /* Aulas Criadas: gestão de aulas — tarefa do professor */
-body.mode-student .finger-controls{  /* botoeiras de dedos/técnicas/palheta + limpar digitação — centro fica só p/ a dica */
+body.mode-student .aulas-criadas-panel{ /* Aulas Criadas: gestão de aulas — tarefa do professor */
   display:none;
 }
+/* .finger-controls (botoeiras de dedos/técnicas/palheta) continua
+   visível no Modo Aluno: vira glossário técnico somente-leitura — ver
+   highlightGlossario() em digitacao.js/linhaDoTempo.js/player.js.
+   As ações de edição (Alternar I-M / Limpar digitação) continuam
+   escondidas — não fazem sentido fora do fluxo de montagem do professor. */
+body.mode-student .fc-acoes{display:none;}
 
 /* Cabeçote do Modo Aluno: linha horizontal enxuta no topo (compasso,
    BPM, loop, metrônomo solto, tocar) — sem o Gerador de Escalas/Arpejos

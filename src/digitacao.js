@@ -1,7 +1,9 @@
 /* ================= Digitação (mãos) =================
    Destaque dos dedos nos diagramas SVG e edição da nota selecionada:
-   lh (dedo mão esquerda '0'-'4'), rh (mão direita: dedo/palhetada/ataque),
-   art (articulação da mão esquerda) e ghost (nota abafada). */
+   lh (dedo mão esquerda '0'-'4'), rh (dedo/palhetada da mão direita),
+   tec (técnica de ataque S/Pop/PM — independente de rh, ver
+   setTecnicaAtaque), art (articulação da mão esquerda) e ghost (nota
+   abafada). */
 
 import { $ } from './dom.js';
 import { STRINGS, noteName } from './modelo.js';
@@ -25,13 +27,32 @@ export function highlightFingers(lh, rh) {
 }
 
 /* Define (ou remove, clicando de novo) uma propriedade da nota
-   selecionada (lh, rh ou art — todos campos de valor único). */
+   selecionada (lh, rh, tec ou art — todos campos de valor único). */
 export function setFinger(kind, val) {
   if (emModoAluno() || estado.selectedEv === null) return;
   const e = estado.events[estado.selectedEv];
   if (!e || e.rest) return;
   snapshot();
   e[kind] = (e[kind] === val) ? '' : val;   /* clicar de novo remove */
+  renderTimeline();
+}
+
+/* Técnica de ataque da mão direita (Slap/Pop/Palm Mute) — campo tec,
+   independente de rh. Ao ATIVAR (nunca ao desativar), se a nota ainda
+   não tem dedo da mão direita atribuído, sugere um padrão sensato
+   (Slap = polegar, Pop = indicador), que o professor pode trocar
+   depois na própria botoeira "Mão direita" sem afetar a técnica. */
+export function setTecnicaAtaque(val) {
+  if (emModoAluno() || estado.selectedEv === null) return;
+  const e = estado.events[estado.selectedEv];
+  if (!e || e.rest) return;
+  snapshot();
+  const ligando = e.tec !== val;
+  e.tec = ligando ? val : '';
+  if (ligando && !e.rh) {
+    if (val === 'S') e.rh = 'P';
+    else if (val === 'Pop') e.rh = 'I';
+  }
   renderTimeline();
 }
 
@@ -50,19 +71,39 @@ export function toggleGhost() {
   renderTimeline();
 }
 
-/* Sincroniza o painel de digitação com a nota selecionada. */
+/* Sincroniza o painel de digitação com a nota selecionada. No Modo
+   Aluno o painel nunca fica "desabilitado" (opacidade reduzida): vira
+   glossário sempre legível, aceso por highlightGlossario() a cada
+   clique na TAB ou nota tocando (ver linhaDoTempo.js/player.js). */
 export function updateFingerUI() {
   const e = estado.selectedEv !== null ? estado.events[estado.selectedEv] : null;
   const active = !!(e && !e.rest);
-  $('perNote').classList.toggle('dis', !active);
+  $('perNote').classList.toggle('dis', !active && !emModoAluno());
   document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.classList.toggle('on', active && e.lh === b.dataset.lh));
   document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.classList.toggle('on', active && e.rh === b.dataset.rh));
+  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.classList.toggle('on', active && e.tec === b.dataset.tec));
   document.querySelectorAll('.fbtn[data-art]').forEach(b => b.classList.toggle('on', active && e.art === b.dataset.art));
   const gb = $('ghostBtn'); if (gb) gb.classList.toggle('on', active && !!e.ghost);
   $('fingerHint').textContent = active
     ? `editando a nota ${noteName(e.string, e.fret)} (${STRINGS[e.string].name} · casa ${e.fret}) — dedos, articulação, mão direita e ghost · ← → percorre a sequência`
-    : 'selecione um bloco na linha do tempo para definir os dedos daquela nota';
+    : (emModoAluno()
+        ? 'clique num bloco da linha do tempo (TAB) para ver a digitação daquela nota'
+        : 'selecione um bloco na linha do tempo para definir os dedos daquela nota');
   if (!estado.playing) highlightFingers(active ? e.lh : '', active ? e.rh : '');
+}
+
+/* Modo Aluno: o quadro de digitação vira glossário técnico — ao clicar
+   num bloco da TAB ou durante o playback, acende os botões de
+   dedos/técnica da nota exata (sem entrar no fluxo de edição, que
+   continua exclusivo do Modo Professor via updateFingerUI/estado.
+   selectedEv). e=null limpa tudo (nota-descanso ou nada tocando). */
+export function highlightGlossario(e) {
+  const ativo = !!(e && !e.rest);
+  document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.classList.toggle('on', ativo && e.lh === b.dataset.lh));
+  document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.classList.toggle('on', ativo && e.rh === b.dataset.rh));
+  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.classList.toggle('on', ativo && e.tec === b.dataset.tec));
+  document.querySelectorAll('.fbtn[data-art]').forEach(b => b.classList.toggle('on', ativo && e.art === b.dataset.art));
+  const gb = $('ghostBtn'); if (gb) gb.classList.toggle('on', ativo && !!e.ghost);
 }
 
 /* Alterna I–M na sequência inteira (mão direita). */
@@ -77,8 +118,8 @@ export function alternateIM() {
 
 /* Limpa toda a digitação, articulações e ghosts das notas. */
 export function clearFingering() {
-  if (emModoAluno() || !estado.events.some(e => e.lh || e.rh || e.art || e.ghost)) return;
+  if (emModoAluno() || !estado.events.some(e => e.lh || e.rh || e.tec || e.art || e.ghost)) return;
   snapshot();
-  estado.events.forEach(e => { if (!e.rest) { e.lh = ''; e.rh = ''; e.art = ''; e.ghost = false; } });
+  estado.events.forEach(e => { if (!e.rest) { e.lh = ''; e.rh = ''; e.tec = ''; e.art = ''; e.ghost = false; } });
   renderTimeline();
 }

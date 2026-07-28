@@ -9,7 +9,7 @@
    (inclusive a ordem das cordas, via stringOrder()). */
 
 import { $ } from './dom.js';
-import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, artSimbolo } from './modelo.js';
+import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder, emModoAluno } from './estado.js';
 import { placeNote } from './edicao.js';
 import bgInstrumentista from './assets/baixo_braço_intrumentista.jpg';
@@ -250,14 +250,18 @@ const TECNICA_CLASSES = ['tecnica-normal', 'tecnica-vibrato', 'tecnica-ligado', 
    verde padrão ("normal"). */
 function tecnicaDe(e) {
   if (e.ghost) return 'tecnica-ghost';
-  if (e.rh === 'S') return 'tecnica-slap';
-  if (e.rh === 'Pop') return 'tecnica-pop';
-  if (e.rh === 'PM') return 'tecnica-palmmute';
+  if (e.tec === 'S') return 'tecnica-slap';
+  if (e.tec === 'Pop') return 'tecnica-pop';
+  if (e.tec === 'PM') return 'tecnica-palmmute';
   if (e.art === 'ligado') return 'tecnica-ligado';
   if (e.art === 'slide') return 'tecnica-slide';
   if (e.art === 'vibrato') return 'tecnica-vibrato';
   return 'tecnica-normal';
 }
+
+/* Badge da mão direita no canto da célula: mostra a técnica de ataque
+   quando houver (S/P/PM — mais distintiva) e, senão, o dedo/palhetada. */
+const rhBadgeTexto = e => e.tec ? tecSimbolo(e.tec) : rhSimbolo(e.rh);
 
 /* Texto exibido dentro do disco de uma nota, conforme o modo de rótulo. */
 function textoDisco(e) {
@@ -305,7 +309,7 @@ function preencherCelula(cell, e) {
   const tecnica = tecnicaDe(e);
   TECNICA_CLASSES.forEach(cl => cell.classList.toggle(cl, cl === tecnica));
   cell.querySelector('.dot').textContent = textoDisco(e);
-  cell.querySelector('.rhb').textContent = rhSimbolo(e.rh);
+  cell.querySelector('.rhb').textContent = rhBadgeTexto(e);
   const ab = cell.querySelector('.artb'); if (ab) ab.textContent = artSimbolo(e.art);
 }
 

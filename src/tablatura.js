@@ -6,7 +6,7 @@
    de mão direita. gerarTabDados é reaproveitado pelo texto e pelo export. */
 
 import { $ } from './dom.js';
-import { STRINGS, TPB, rhSimbolo, artSimbolo } from './modelo.js';
+import { STRINGS, TPB, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
 import { estado } from './estado.js';
 import { totalTicks } from './linhaDoTempo.js';
 
@@ -24,8 +24,8 @@ export function gerarTabDados() {
   notas.forEach(e => { unit = gcd(unit, e.start); unit = gcd(unit, e.dur); });
   const cols = T / unit, largura = cols * CW;
   const lanes = STRINGS.map(() => Array(largura).fill('-'));
-  const lhLine = Array(largura).fill(' '), rhLine = Array(largura).fill(' ');
-  let hasLH = false, hasRH = false, temArt = false, temGhost = false;
+  const lhLine = Array(largura).fill(' '), rhLine = Array(largura).fill(' '), tecLine = Array(largura).fill(' ');
+  let hasLH = false, hasRH = false, hasTec = false, temArt = false, temGhost = false;
   estado.events.forEach(e => {
     if (e.rest) return;
     const col = (e.start / unit) * CW;
@@ -36,6 +36,8 @@ export function gerarTabDados() {
     if (e.lh) { lhLine[col] = e.lh; hasLH = true; }
     const rs = rhSimbolo(e.rh);
     if (rs) { for (let k = 0; k < rs.length && col + k < largura; k++) rhLine[col + k] = rs[k]; hasRH = true; }
+    const ts = tecSimbolo(e.tec);
+    if (ts) { for (let k = 0; k < ts.length && col + k < largura; k++) tecLine[col + k] = ts[k]; hasTec = true; }
   });
   const colsPerBar = barTicks / unit, barLen = colsPerBar * CW, nBars = T / barTicks;
   const segBars = arr => {
@@ -47,6 +49,7 @@ export function gerarTabDados() {
     cordas: STRINGS.map((st, i) => ({ nome: st.name, bars: segBars(lanes[i]) })),
     lhBars: hasLH ? segBars(lhLine) : null,
     rhBars: hasRH ? segBars(rhLine) : null,
+    tecBars: hasTec ? segBars(tecLine) : null,
     nBars, barLen, temArt, temGhost,
     bpm: $('bpm').value, sig: estado.beatsPerBar,
     name: ($('exName').value.trim() || 'Exercício — Bass Teacher Pro')
@@ -61,7 +64,8 @@ export function gerarTabTexto() {
   let txt = d.name + '\n' + d.bpm + ' BPM · compasso ' + d.sig + '/4\n\n';
   d.cordas.forEach(c => { txt += c.nome + '|' + seg(c.bars, '|') + '\n'; });
   if (d.lhBars) txt += 'E ' + seg(d.lhBars, ' ') + '  <- dedos mao esquerda (1-4, 0=solta)\n';
-  if (d.rhBars) txt += 'D ' + seg(d.rhBars, ' ') + '  <- mao direita (I/M/A/P, palheta v/^, ataque S/P/PM)\n';
+  if (d.rhBars) txt += 'D ' + seg(d.rhBars, ' ') + '  <- mao direita (dedo P/I/M/A ou palheta v/^)\n';
+  if (d.tecBars) txt += 'T ' + seg(d.tecBars, ' ') + '  <- tecnica de ataque (S=slap, P=pop, PM=palm mute)\n';
   if (d.temArt || d.temGhost) {
     const leg = [];
     if (d.temArt) leg.push('/ slide', 'L ligado', '~ vibrato', 'b bend');

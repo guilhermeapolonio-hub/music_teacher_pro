@@ -12,15 +12,16 @@ import {
 import { renderTimeline } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode } from './braco.js';
 import { startPlayback, stopPlayback } from './player.js';
-import { setFinger, setArticulacao, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
+import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale } from './escalas.js';
 import {
   iniciarNovaAula, adicionarExercicioNaAula, gerarAula,
-  renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, limparExercicioAluno
+  renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, limparExercicioAluno,
+  cancelarEdicaoExercicio
 } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
 import { exportarPNG, exportarPDF } from './exportar.js';
-import { PX_PER_TICK } from './modelo.js';
+import { PX_PER_TICK, TL_LABEL_W } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 
 export function inicializarControles() {
@@ -135,6 +136,7 @@ export function inicializarControles() {
   $('insertScale').addEventListener('click', insertScale);
   $('novaAulaBtn').addEventListener('click', iniciarNovaAula);
   $('adicionarExercicioAulaBtn').addEventListener('click', adicionarExercicioNaAula);
+  $('cancelarEdicaoExercicioBtn').addEventListener('click', cancelarEdicaoExercicio);
   $('gerarAulaBtn').addEventListener('click', gerarAula);
   /* Modo Aluno: dropdowns hierárquicos "Aula" -> "Exercício" */
   $('aulaAlunoSelect').addEventListener('change', () => {
@@ -171,6 +173,7 @@ export function inicializarControles() {
   $('clearFing').addEventListener('click', clearFingering);
   document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.addEventListener('click', () => setFinger('lh', b.dataset.lh)));
   document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.addEventListener('click', () => setFinger('rh', b.dataset.rh)));
+  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.addEventListener('click', () => setTecnicaAtaque(b.dataset.tec)));
   document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
   $('ghostBtn').addEventListener('click', toggleGhost);
 
@@ -188,7 +191,7 @@ export function inicializarControles() {
   $('tl').addEventListener('click', ev => {
     if (emModoAluno()) return;   /* modo aluno: só visualiza o cursor deslizando no play */
     const rect = $('tl').getBoundingClientRect();
-    const t = Math.round((ev.clientX - rect.left) / PX_PER_TICK);
+    const t = Math.round((ev.clientX - rect.left - TL_LABEL_W) / PX_PER_TICK);
     estado.cursor = Math.max(0, t);
     estado.selectedEv = null;
     renderTimeline();

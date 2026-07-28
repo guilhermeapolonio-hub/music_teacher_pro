@@ -1,9 +1,12 @@
 /* ================= Modelo =================
    Coração do app. Resolução: 16 ticks por tempo (semifusa = 1 tick),
    para representar todas as figuras até 1/64 com valores inteiros.
-   Evento = { string, fret, start, dur, rest, lh, rh, art, ghost }
-   (tempos em ticks). lh = dedo mão esquerda ('0'-'4'); rh = mão direita
-   (dedo I/M/A/P, palhetada ↓/↑, ou ataque S/Pop/PM); art = articulação
+   Evento = { string, fret, start, dur, rest, lh, rh, tec, art, ghost }
+   (tempos em ticks). lh = dedo mão esquerda ('0'-'4'); rh = dedo/
+   palhetada da mão direita ('P'|'I'|'M'|'A'|'↓'|'↑'); tec = técnica de
+   ataque da mão direita ('S'=Slap|'Pop'|'PM'=Palm Mute) — campo
+   INDEPENDENTE de rh, pra permitir Slap/Pop com um dedo específico
+   atribuído ao mesmo tempo (ex: Slap com o polegar); art = articulação
    ('slide'|'ligado'|'vibrato'|'bend'); ghost = nota abafada (X).
 
    Número de cordas e afinação NÃO são hardcoded na lógica: tudo deriva
@@ -24,6 +27,11 @@ export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A',
 
 /* Pixels por tick na linha do tempo (semicolcheia ≈ 24px, como antes). */
 export const PX_PER_TICK = 6;
+
+/* Recuo fixo à esquerda da Linha do Tempo, reservado pros rótulos das
+   cordas (G/D/A/E) — nenhum bloco de nota pode começar antes disso,
+   pra nunca colar/sobrepor as letras. */
+export const TL_LABEL_W = 26;
 
 /* Braço com 21 casas. */
 export const MAX_FRET = 21;
@@ -77,16 +85,24 @@ export const FIGURAS = [
   { dur: 1,  nome: 'Semifusa',      frac: '1/64', sym: '𝅘𝅥𝅱' }
 ];
 
-/* ---- Mão direita: dedos, palhetadas e técnicas de ataque ----
+/* ---- Mão direita: dedos e palhetadas (campo rh) ----
    valor guardado no evento -> [rótulo no botão, título] */
 export const RH_GRUPOS = [
   { grupo: 'Dedos',   ops: [['P', 'P', 'Polegar'], ['I', 'I', 'Indicador'], ['M', 'M', 'Médio'], ['A', 'A', 'Anelar']] },
-  { grupo: 'Palheta', ops: [['↓', '↓', 'Palhetada p/ baixo'], ['↑', '↑', 'Palhetada p/ cima']] },
-  { grupo: 'Ataque',  ops: [['S', 'S', 'Slap'], ['Pop', 'P', 'Pop/Pluck'], ['PM', 'PM', 'Palm muting']] }
+  { grupo: 'Palheta', ops: [['↓', '↓', 'Palhetada p/ baixo'], ['↑', '↑', 'Palhetada p/ cima']] }
 ];
 
-/* Símbolo exibido de um valor de mão direita (Pop mostra 'P'). */
-export const rhSimbolo = v => (v === 'Pop' ? 'P' : (v || ''));
+/* Símbolo exibido de um valor de mão direita (dedo/palhetada). */
+export const rhSimbolo = v => v || '';
+
+/* ---- Técnicas de ataque da mão direita (campo tec, independente de
+   rh — permite Slap/Pop com um dedo específico atribuído junto) ---- */
+export const TEC_OPCOES = [
+  ['S', 'S', 'Slap'], ['Pop', 'P', 'Pop/Pluck'], ['PM', 'PM', 'Palm muting']
+];
+
+/* Símbolo exibido de uma técnica de ataque (Pop mostra 'P'). */
+export const tecSimbolo = v => (v === 'Pop' ? 'P' : (v || ''));
 
 /* ---- Articulações da mão esquerda ---- */
 export const ART_OPCOES = [

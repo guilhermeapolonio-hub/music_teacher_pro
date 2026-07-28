@@ -107,6 +107,7 @@
               <div class="gerador-acoes">
                 <button class="btn ghost" id="anotacaoBtn" title="Escrever ou editar a dica que o aluno vai ver no painel de Digitação">💡 Dicas / Orientações do Professor</button>
                 <button class="btn" id="adicionarExercicioAulaBtn" title="Inclui o exercício atual do editor na lista desta aula">➕ Adicionar Exercício à Aula</button>
+                <button class="btn ghost" id="cancelarEdicaoExercicioBtn" title="Descarta a edição deste exercício, sem afetar o restante da aula" style="display:none;">❌ Cancelar Edição</button>
               </div>
               <div class="bib-lista aula-buffer-lista" id="aulaBufferLista"></div>
               <button class="btn play gerar-aula-btn" id="gerarAulaBtn" title="Salva a aula com todos os exercícios adicionados, disponível para o aluno">⚡ GERAR AULA</button>
@@ -311,6 +312,7 @@
                     <path class="tecnica-icon-stroke" d="M21,4 L26,8 L21,12"/>
                   </svg>
                   <span class="fbtn-label">/</span>
+                  <span class="fbtn-nome">Slide</span>
                 </button>
                 <button class="fbtn art tecnica-ligado" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">
                   <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
@@ -319,6 +321,7 @@
                     <path class="tecnica-icon-stroke" d="M6,12 Q16,1 26,12"/>
                   </svg>
                   <span class="fbtn-label">L</span>
+                  <span class="fbtn-nome">Ligado</span>
                 </button>
                 <button class="fbtn art tecnica-vibrato" data-art="vibrato" title="Vibrato (~)">
                   <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
@@ -329,6 +332,7 @@
                     <path class="tecnica-icon-stroke" d="M28,4 Q31,8 28,12"/>
                   </svg>
                   <span class="fbtn-label">~</span>
+                  <span class="fbtn-nome">Vibrato</span>
                 </button>
                 <button class="fbtn ghostbtn tecnica-ghost" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">
                   <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
@@ -336,10 +340,11 @@
                     <path class="tecnica-icon-stroke" d="M6,6 L14,14 M14,6 L6,14"/>
                   </svg>
                   <span class="fbtn-label">X</span>
+                  <span class="fbtn-nome">Abafado/Ghost</span>
                 </button>
               </div>
               <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
-                <button class="fbtn tecnica-slap" data-rh="S" title="Slap (S)">
+                <button class="fbtn tecnica-slap" data-tec="S" title="Slap (S) — combine com um dedo da Mão Direita, se quiser">
                   <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
                     <g class="tecnica-icon-stroke">
                       <path d="M10,10 L10,2"/><path d="M10,10 L16,4"/><path d="M10,10 L18,10"/><path d="M10,10 L16,16"/>
@@ -348,21 +353,24 @@
                     <circle cx="10" cy="10" r="2"/>
                   </svg>
                   <span class="fbtn-label">S</span>
+                  <span class="fbtn-nome">Slap</span>
                 </button>
-                <button class="fbtn tecnica-pop" data-rh="Pop" title="Pop / Pluck (P)">
+                <button class="fbtn tecnica-pop" data-tec="Pop" title="Pop / Pluck (P) — combine com um dedo da Mão Direita, se quiser">
                   <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
                     <circle cx="10" cy="10" r="2"/>
                     <circle class="tecnica-icon-stroke" cx="10" cy="10" r="5.5"/>
                     <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.3" opacity=".55"/>
                   </svg>
                   <span class="fbtn-label">P</span>
+                  <span class="fbtn-nome">Pop</span>
                 </button>
-                <button class="fbtn wide tecnica-palmmute" data-rh="PM" title="Palm Mute (PM)">
+                <button class="fbtn wide tecnica-palmmute" data-tec="PM" title="Palm Mute (PM)">
                   <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
                     <circle class="tecnica-icon-stroke" cx="10" cy="10" r="7" opacity=".55"/>
                     <circle cx="10" cy="10" r="2.6"/>
                   </svg>
                   <span class="fbtn-label">PM</span>
+                  <span class="fbtn-nome">Palm Mute</span>
                 </button>
               </div>
               <div class="fc-maos">
@@ -390,10 +398,6 @@
               <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
             </div>
           </div>
-          <div class="dica-aluno" id="dicasProfessor">
-            <div class="dica-aluno-titulo">💡 Dicas e Orientações do Professor</div>
-            <p id="dicaAlunoTexto">Siga a digitação recomendada nas mãos abaixo.</p>
-          </div>
           </div>
           <div class="hand-box">
             <div class="hand-foto foto-direita">
@@ -407,11 +411,16 @@
           </div>
         </div>
       </section>
+
+      <div class="dica-aluno" id="dicasProfessor">
+        <div class="dica-aluno-titulo">💡 Dicas e Orientações do Professor</div>
+        <p id="dicaAlunoTexto">Siga a digitação recomendada nas mãos abaixo.</p>
+      </div>
     </div>
 
     <div class="modal" id="anotacaoModal">
       <div class="modal-box">
-        <div class="panel-title" style="margin-bottom:0;"><b>💡 Dicas / Orientações do Professor</b><span>vai aparecer para o aluno no centro do painel de Digitação</span></div>
+        <div class="panel-title" style="margin-bottom:0;"><b>💡 Dicas / Orientações do Professor</b><span>vai aparecer para o aluno no rodapé, logo abaixo do Quadro de Digitação</span></div>
         <textarea id="anotacaoInput" rows="6" placeholder="Escreva aqui uma dica ou orientação técnica sobre este exercício para o aluno…"></textarea>
         <div class="modal-actions">
           <button class="btn ghost" id="cancelarAnotacaoBtn">Cancelar</button>
