@@ -28,20 +28,52 @@ que o aluno assiste "como numa aula ao vivo".
 - Os mockups em referencia/ são a direção visual final.
 
 ## Guia de estilo visual
-- Fundo: #0a0a0b · Painéis: #161618 e #1d1d20 · Bordas: #2a2a2e
-- Destaque: verde neon #39FF14 — USADO SOMENTE para nota ativa, seleção
-  e elementos de ação primária. Nunca banalizar o neon.
+- Direção visual: **Vintage Amp / Rack Analógico** — estética de
+  amplificador de contrabaixo (couro Tolex + placas de rack metálico),
+  não mais o "vidro escuro" das primeiras versões. Reformulação iniciada
+  progressivamente, painel por painel — nem todo componente reflete o
+  novo estilo ainda.
+- Fundo do app: textura de couro (src/assets/fundo_couro.jpg, ladrilhada
+  a 300px via `background-repeat:repeat`, importada por `url()` relativo
+  no CSS — mesma regra de nunca referenciar assets de src/assets/ por
+  caminho de string para public/). Painéis (`.panel`) e a sidebar são
+  placas de rack metálico escuro sobre esse couro: gradiente
+  `#181b22 → #101216`, borda `rgba(255,255,255,.08)`, raio 8px, sombra em
+  camadas (brilho interno no topo, sombra interna embaixo, elevação
+  externa) — ver `.panel`/`.sidebar` em estilo.css.
+- Logo: src/assets/logo_nova.png (wordmark "Bass Teacher PRO" já
+  estilizado na própria imagem — não duplicar como texto ao lado).
+- Destaque padrão do app: roxo-azulado da logo, Indigo/Violeta
+  `#7c3aed`/`#6366f1` (`--accent`/`--accent-2`/`--accent-dim` em
+  estilo.css) — bordas ativas, seleção (nota da matriz cromática, figura
+  rítmica, seg buttons, `.ev` da timeline, toggles do Cabeçote etc.) e
+  elementos de ação primária usam essa cor em todo o app.
+- Verde neon #39FF14 (`--neon`) fica RESERVADO para nota/posição do
+  braço ativa no áudio: disco da nota tocando/em foco (`.cell.playing`/
+  `.cell.foco`), arco de ligado, rastro de slide, bloco da timeline
+  tocando (`.ev.playing-ev`) e o playhead. Nunca usar `--neon` fora
+  desse contexto; nunca banalizar o neon.
 - Texto: #f2f2f2 · Secundário: #9a9aa0 · Alerta/cursor de edição: #f0a832
-- Bordas arredondadas: 16px em painéis, 8-12px em controles
+- Bordas arredondadas: 8px em painéis (rack metálico), 8-12px em
+  controles
 - Fonte: Inter (Google Fonts)
-- Tema escuro sempre. Visual premium de estúdio de gravação.
+- Tema escuro sempre. Visual de rack de áudio profissional (Ableton/
+  Guitar Pro), não mais "estúdio de gravação/vidro".
+- Painel "Braço do instrumento" (`.braco-panel`, o card inteiro): é um
+  `.panel` comum, sem fundo próprio — a textura fundo_baixo.png fica
+  restrita à caixa do braço (`#fretboard`, ver abaixo), não ao card
+  inteiro.
 - Braço do instrumento: fotorrealista. Renderizado como background-image
   CSS do próprio #fretboard (uma foto por visão, importada como módulo
   ES em src/assets/ — nunca referenciada por caminho de string para
   public/ — para o bundler resolver e empacotar a URL final de forma
   permanente), background-size:100% 100% — nunca um elemento &lt;img&gt;
   no DOM, para não haver alt text nem elemento solto na tela), com
-  bolinhas de notas
+  bolinhas de notas. O próprio #fretboard declara uma SEGUNDA camada de
+  background atrás da foto (src/assets/fundo_baixo.png, background-size
+  "cover" só nessa camada — nunca na foto, que precisa ficar 100% 100%
+  pra calibração bater), visível onde a foto da visão ativa tiver
+  transparência (ver buildFretboard() em braco.js).
   posicionadas por CÁLCULO sobre a foto — nunca em grade fixa e nunca
   com posição de casa chumbada por número. As cordas de aço da própria
   foto são o único elemento visual de corda: NENHUMA linha de corda é
@@ -58,9 +90,11 @@ que o aluno assiste "como numa aula ao vivo".
   nota e da hitbox de clique.
 
 ## Modelo de dados (coração do app — não alterar sem discussão)
-- Resolução: 16 ticks por tempo (semifusa = 1 tick). Constante TPB = 16
-  (figuras de semibreve a semifusa em ticks inteiros; exercícios salvos
-  gravam o tpb e são migrados ao abrir).
+- Resolução: 960 ticks por tempo (semínima = TPB). Constante TPB = 960
+  (padrão MIDI — divide exato por 2,3,4,5,6,7,8,9... permitindo
+  tercinas/quintinas/septinas etc. e compassos compostos sem erro de
+  arredondamento perceptível; exercícios salvos gravam o tpb e são
+  migrados ao abrir).
 - Evento de nota: { string, fret, start, dur, lh, rh, art, ghost } —
   tempos em ticks. lh = dedo mão esquerda ('0'-'4'); rh = mão direita
   (dedo P/I/M/A, palhetada ↓/↑, ou ataque S/Pop/PM); art = articulação

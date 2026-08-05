@@ -7,8 +7,8 @@ import { $ } from './dom.js';
 import { TPB, PX_PER_TICK, TL_LABEL_W } from './modelo.js';
 import { estado, emModoAluno } from './estado.js';
 import { audio, playTone, playClick } from './audio.js';
-import { totalTicks } from './linhaDoTempo.js';
-import { resetCellVisuals, atualizarBracoPlayback } from './braco.js';
+import { totalTicks, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
+import { resetCellVisuals, atualizarBracoPlayback, limparEscalaNoBraco } from './braco.js';
 import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
 
@@ -17,11 +17,17 @@ import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } fro
    sem alterar o BPM autoral do exercício (ver estado.velocidadePratica). */
 export const secPerTick = () => 60 / (parseInt($('bpm').value) * estado.velocidadePratica) / TPB;
 
-/* Texto do botão de tocar, espelhado no atalho do Gestor de Estudos
-   (Modo Aluno) — os dois disparam a mesma ação (ver controles.js). */
-function setPlayLabel(texto) {
-  $('playBtn').textContent = texto;
-  const gb = $('gestorPlayBtn'); if (gb) gb.textContent = texto;
+/* Ícone/texto do botão de tocar (estrutura em spans — ver .cab-btn-tocar),
+   espelhado no atalho do Gestor de Estudos (Modo Aluno) — os dois disparam
+   a mesma ação (ver controles.js). ativo=true só quando o exercício está
+   tocando de verdade (não no metrônomo solto) — liga o brilho/onda do botão. */
+function setPlayLabel(icone, texto, ativo) {
+  [$('playBtn'), $('gestorPlayBtn')].forEach(btn => {
+    if (!btn) return;
+    const i = btn.querySelector('.cab-play-icone'); if (i) i.textContent = icone;
+    const t = btn.querySelector('.cab-play-texto'); if (t) t.textContent = texto;
+    btn.classList.toggle('ativo', !!ativo);
+  });
 }
 
 /* Texto/estado do botão de metrônomo solto, espelhado no transporte do
@@ -33,30 +39,58 @@ function setMetroLabel(texto, tocandoSolto) {
   if (mb) { mb.textContent = texto; mb.classList.toggle('play', tocandoSolto); }
 }
 
-/* Inicia a reprodução. onlyMetro=true toca só o metrônomo (solto). */
+/* Inicia a reprodução — ou RETOMA de onde foi pausada (estado.pausadoEmTick).
+   onlyMetro=true toca só o metrônomo (solto; nunca retoma, sempre do zero). */
 export function startPlayback(onlyMetro) {
   estado.metroOnly = !!onlyMetro;
   if (!estado.metroOnly && !estado.events.length) { return; }
   const ac = audio();
   if (ac.state === 'suspended') ac.resume();
+  const retomando = !estado.metroOnly && estado.pausado && estado.pausadoEmTick != null;
+  const tickInicial = retomando ? estado.pausadoEmTick : 0;
   estado.playing = true;
-  setPlayLabel(estado.metroOnly ? '▶ Tocar' : '■ Parar');
+  estado.pausado = false;
+  estado.pausadoEmTick = null;
+  if (!estado.metroOnly) limparEscalaNoBraco(false);   /* preview de escala some durante o playback de verdade; volta ao parar (ver resetCellVisuals/atualizarBracoEdicao) */
+  setPlayLabel(estado.metroOnly ? '▶' : '⏸', estado.metroOnly ? 'Tocar' : 'Pausar', !estado.metroOnly);
   setMetroLabel(estado.metroOnly ? '■ Parar metrônomo' : '⏱ Só metrônomo', estado.metroOnly);
   $('playhead').style.display = estado.metroOnly ? 'none' : 'block';
-  estado.startTime = ac.currentTime + 0.15;
-  estado.scheduledUpTo = 0;
+  estado.startTime = ac.currentTime + 0.15 - tickInicial * secPerTick();
+  estado.scheduledUpTo = Math.floor(tickInicial);
   estado.schedTimer = setInterval(schedule, 25);
   estado.rafId = requestAnimationFrame(animate);
-  iniciarSessaoPratica();   /* gestor de estudos: áudio ativo conta como prática */
+  iniciarSessaoPratica();   /* gestor de estudos: áudio ativo conta como prática (idempotente — retomar de uma pausa só continua a mesma sessão) */
 }
 
-/* Para a reprodução e limpa os destaques. */
+/* "⏸ Pausar": para os agendadores mas CONGELA a posição — playing continua
+   true (a sessão de playback ainda está "aberta"), então o braço/timeline
+   mantêm exatamente o destaque de onde parou (ver emPlaybackVisual() em
+   braco.js). O próximo "Tocar" retoma exatamente daqui. */
+export function pausePlayback() {
+  if (!estado.playing || estado.metroOnly || estado.pausado) return;
+  const ac = audio();
+  const spt = secPerTick();
+  const T = totalTicks();
+  let t = (ac.currentTime - estado.startTime) / spt;
+  if (t < 0) t = 0;
+  estado.pausadoEmTick = $('loop').checked ? (t % T) : Math.min(t, T);
+  estado.pausado = true;
+  clearInterval(estado.schedTimer);
+  cancelAnimationFrame(estado.rafId);
+  setPlayLabel('▶', 'Tocar', false);
+  pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado até aqui */
+}
+
+/* "⏹ Parar": reset completo — próxima reprodução sempre começa do zero
+   (ao contrário de Pausar, que guarda a posição pra retomar). */
 export function stopPlayback() {
   estado.playing = false;
   estado.metroOnly = false;
+  estado.pausado = false;
+  estado.pausadoEmTick = null;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
-  setPlayLabel('▶ Tocar');
+  setPlayLabel('▶', 'Tocar', false);
   setMetroLabel('⏱ Só metrônomo', false);
   $('playhead').style.display = 'none';
   resetCellVisuals();
@@ -65,17 +99,30 @@ export function stopPlayback() {
   pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado */
 }
 
-/* Agenda cliques e notas dentro do horizonte de lookahead. */
+/* Acha a medida (compasso) que contém um tick de loop — usada só pra
+   decidir onde cai o clique do metrônomo (ver schedule()). */
+function medidaEm(medidas, loopT) {
+  for (const m of medidas) { if (loopT >= m.startTick && loopT < m.startTick + m.ticks) return m; }
+  return medidas[medidas.length - 1];
+}
+
+/* Agenda cliques e notas dentro do horizonte de lookahead. Cada
+   compasso pode ter sua própria fórmula (ver getMedidas()) — o clique
+   cai em cada PULSO da medida corrente (ticksPorPulso), com acento no
+   tempo 1 de cada compasso. */
 export function schedule() {
   const ac = audio();
   const spt = secPerTick();
-  const T = estado.metroOnly ? estado.beatsPerBar * TPB : totalTicks();   /* solto: gira num compasso */
+  const medidas = getMedidas();
+  const T = estado.metroOnly ? medidas[0].ticks : totalTicks();   /* solto: gira no 1º compasso */
   const horizon = ac.currentTime + 0.15;
   while (estado.startTime + estado.scheduledUpTo * spt < horizon) {
     const t = estado.scheduledUpTo;
     const loopT = t % T;
     const when = estado.startTime + t * spt;
-    if (loopT % TPB === 0) playClick(when, loopT % (estado.beatsPerBar * TPB) === 0);
+    const m = estado.metroOnly ? medidas[0] : medidaEm(medidas, loopT);
+    const pulso = ticksPorPulso(m.den);
+    if ((loopT - m.startTick) % pulso === 0) playClick(when, loopT === m.startTick);
     if (!estado.metroOnly) {
       estado.events.forEach(e => {
         if (!e.rest && e.start === loopT) playTone(e.string, e.fret, when, e.dur * spt, e.ghost);
@@ -105,7 +152,7 @@ export function animate() {
 
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
   /* braço: nota atual em neon + hierarquia de opacidade, slide e ligados */
-  const activeEvent = atualizarBracoPlayback(lt, estado.beatsPerBar * TPB);
+  const activeEvent = atualizarBracoPlayback(lt);
   /* linha do tempo: acende os blocos das notas em execução */
   estado.events.forEach((e, i) => {
     if (e.rest || lt < e.start || lt >= e.start + e.dur) return;

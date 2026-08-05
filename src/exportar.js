@@ -9,7 +9,8 @@
 import { $ } from './dom.js';
 import { STRINGS, MARK_SINGLE, MARK_DOUBLE, noteName, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder } from './estado.js';
-import { gerarTabDados } from './tablatura.js';
+import { gerarTabDados, rotuloCompasso } from './tablatura.js';
+import { getMedidas } from './linhaDoTempo.js';
 
 /* --- Medidas do desenho (px lógicos) --- */
 const PAD = 28, HEADER_H = 104, FRETNUM_H = 28, ROW_H = 48, LABEL_W = 36, FOOT_H = 34;
@@ -141,7 +142,7 @@ function desenharDiagrama() {
   ctx.fillText(nome, PAD, PAD + 44);
 
   const numNotas = estado.events.filter(e => !e.rest).length;
-  const sub = `${$('bpm').value} BPM · Compasso ${estado.beatsPerBar}/4 · ${rotuloVisao()} · `
+  const sub = `${$('bpm').value} BPM · Compasso ${rotuloCompasso(getMedidas())} · ${rotuloVisao()} · `
     + `Casas ${estado.fretLo}–${estado.fretHi} · ${numNotas} ${numNotas === 1 ? 'nota' : 'notas'}`;
   ctx.fillStyle = COR.muted;
   ctx.font = '500 13px Inter, sans-serif';

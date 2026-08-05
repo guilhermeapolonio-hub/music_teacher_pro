@@ -3,33 +3,102 @@
   --text:#f2f2f2; --muted:#9a9aa0; --neon:#39FF14; --neon-dim:rgba(57,255,20,.14);
   --neon-roxo:#B026FF; --neon-roxo-2:#D946EF;   /* exclusivo de slap/pop, ver Pulse Effect */
   --amber:#f0a832; --radius:16px;
+  --accent:#7c3aed; --accent-2:#6366f1;   /* roxo-azulado da logo — acento padrão do app inteiro; --neon fica só pra nota/posição do braço ativa no áudio */
+  --accent-dim:rgba(124,58,237,.14);
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
 }
 *{box-sizing:border-box; margin:0; padding:0;}
-body{
-  background-image:url('/bassteacher-fundo.png');
-  background-size:cover;
-  background-position:center;
-  background-attachment:fixed;
-  background-repeat:no-repeat;
-  background-color:#0b0b0f;
-  color:var(--text); font-family:'Inter','Segoe UI',system-ui,sans-serif;
-  min-height:100vh;
+
+/* Scrollbar escura global (Firefox + Chromium) — cobre qualquer elemento
+   rolável do app (main-content, sidebar, modais, <select> nativos etc.),
+   não só os containers que a gente sabe hoje que rolam. */
+::-webkit-scrollbar{
+  width: 8px !important;
+  height: 8px !important;
+}
+::-webkit-scrollbar-track{
+  background: #11141b !important;
+  border-radius: 4px !important;
+}
+::-webkit-scrollbar-thumb{
+  background: #2a2f3d !important;
+  border: 1px solid #363c4c !important;
+  border-radius: 4px !important;
+}
+::-webkit-scrollbar-thumb:hover{
+  background: #3b4254 !important;
+}
+*{
+  scrollbar-width: thin !important;
+  scrollbar-color: #2a2f3d #11141b !important;
 }
 
-/* ---------- Sidebar fixa (migração dos controles — Opção B) ----------
+/* Vintage Amp / Rack Analógico: couro Tolex ladrilhado por trás de todo
+   o app (ver CLAUDE.md — Guia de estilo visual). Textura importada de
+   src/assets/ como módulo ES pro bundler resolver a URL final. */
+body{
+  background-image:url('./assets/fundo_couro.jpg');
+  background-repeat:repeat;
+  background-size:300px;
+  background-attachment:fixed;
+  background-color:#0b0b0f;
+  color:var(--text); font-family:'Inter','Segoe UI',system-ui,sans-serif;
+  min-height:100vh; overflow:hidden;
+}
+
+/* Moldura do amplificador: o app inteiro vira um chassi flutuando sobre
+   o couro (ver body acima), com respiro/bezel visível nas bordas. Vira
+   o novo "viewport" — .logo-bar/.sidebar passam de fixed (relativo à
+   janela) para absolute (relativo a este container), senão vazariam
+   pra fora da moldura; .main-content ganha o scroll que antes era do
+   body inteiro (ver .main-content abaixo). */
+.app-container{position:relative; overflow:hidden;
+  width:calc(100% - 24px); height:calc(100vh - 24px); margin:12px auto;
+  border:14px solid #0a0c0f; border-radius:18px; outline:2px solid #2a2f3d;
+  box-shadow:0 0 0 1px #000, 0 25px 60px rgba(0,0,0,.95), inset 0 0 20px rgba(0,0,0,.85);}
+/* Cantoneiras aparafusadas do chassi externo — 4 parafusos cromados
+   (mesmo token visual do .panel/.sidebar, só que nos 4 cantos em vez de
+   2) via camadas de background num pseudo-elemento, sem precisar de
+   marcação extra no HTML. */
+.app-container::before{
+  content:''; position:absolute; inset:0; z-index:50; pointer-events:none; border-radius:inherit;
+  --parafuso:radial-gradient(circle at 35% 35%, #ffffff, #94a3b8 60%, #1e293b 100%);
+  background:
+    var(--parafuso) 10px 10px / 10px 10px no-repeat,
+    var(--parafuso) calc(100% - 20px) 10px / 10px 10px no-repeat,
+    var(--parafuso) 10px calc(100% - 20px) / 10px 10px no-repeat,
+    var(--parafuso) calc(100% - 20px) calc(100% - 20px) / 10px 10px no-repeat;
+  filter:drop-shadow(1px 1px 2px rgba(0,0,0,.9));
+}
+
+/* ---------- Sidebar (migração dos controles — Opção B) ----------
    Formulários que antes ficavam espalhados pelo topo (modo de uso,
    gerador de estudos, visão/região/rótulo do braço, exportação) agora
    ficam fixos à esquerda, deixando o braço/digitação/timeline com todo
    o resto da tela. IDs e classes de cada controle continuam intactos —
    só o container-pai mudou — então nenhum listener em controles.js/
    digitacao.js/gestorEstudos.js precisou ser tocado. */
+/* Logo sobreposta no canto superior esquerdo da própria chapa da sidebar
+   (sem fundo — ver src/assets/logo_nova_sem_fundo.png) — não ocupa uma
+   linha própria acima dela (isso empurraria sidebar/Cabeçote pra baixo,
+   desalinhando os dois): a sidebar começa em top:0, igual ao Cabeçote, e
+   a logo flutua por cima (z-index maior) do topo da própria chapa. O
+   padding-top da sidebar abre o respiro pro conteúdo real (Modo de uso
+   etc.) começar só depois da altura da logo. */
+.logo-bar{position:absolute; top:0; left:0; width:380px; height:88px; z-index:21;
+  display:flex; align-items:center; justify-content:center; padding:6px; pointer-events:none;}
+.logo-bar .logo-img{width:100%; height:100%; object-fit:contain; display:block;}
+
 .sidebar{
-  position:fixed; top:0; left:0; bottom:0; width:380px;
-  background:rgba(13,13,18,.88); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
-  border-right:1px solid rgba(255,255,255,.08);
-  overflow-y:auto; overflow-x:hidden; padding:24px 20px 32px; z-index:20;
+  position:absolute; top:0; left:0; bottom:0; width:380px;
+  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
+  border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-left:none;
+  box-shadow:0 0 0 1px #000,
+    inset 0 1px 0 rgba(255,255,255,.15),
+    inset -2px 0 10px rgba(0,0,0,.9),
+    4px 0 24px rgba(0,0,0,.6);
+  overflow-y:auto; overflow-x:hidden; padding:88px 20px 32px; z-index:20;
   display:flex; flex-direction:column; gap:22px;
 }
 .sidebar select, .sidebar input, .sidebar .btn{min-width:0;}
@@ -48,14 +117,35 @@ body{
 .sidebar .seg button{flex:1;}
 .sidebar .gerador-campos{flex-direction:column;}
 .sidebar .gerador-campo{min-width:0; width:100%;}
-.sidebar .meta-config{flex-direction:column; align-items:stretch; gap:10px;}
-.sidebar .meta-field{justify-content:space-between;}
-.sidebar .meta-field input{width:64px;}
+/* Meta diária/semanal lado a lado numa linha só, mesmo na sidebar estreita. */
+.sidebar .meta-config{flex-direction:row; align-items:center; gap:8px; flex-wrap:nowrap;}
+.sidebar .meta-field{flex:1; min-width:0; justify-content:flex-start;}
 .sidebar .gerador-acoes{flex-direction:column;}
 .sidebar .gerador-acoes .btn{width:100%;}
-.sidebar .fb-controls{flex-direction:column; margin-bottom:0;}
 
 .sidebar-modo{flex-shrink:0;}
+
+/* Assistente Virtual: seção fixa no rodapé da sidebar, abaixo de Exportar —
+   sempre visível (fora de .sidebar-aluno/#sidebarAccordion), tanto no Modo
+   Professor quanto no Modo Aluno. margin-top:auto encosta no rodapé quando
+   a sanfona é curta; position:sticky mantém visível durante o scroll quando
+   o conteúdo da sidebar é mais alto que a tela. Avatar grande em destaque
+   (anel neon/roxo em gradiente) + um único botão de ação abaixo, ambos
+   abrindo o mesmo Manual do Usuário. */
+.assistente-section{position:sticky; bottom:0; flex-shrink:0; margin-top:auto;
+  display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 12px; width:100%;}
+.avatar-wrapper{position:relative; width:110px; height:110px; border-radius:50%; padding:3px;
+  background:linear-gradient(135deg,var(--accent-2),var(--accent)); box-shadow:0 0 20px rgba(124,58,237,.35);
+  transition:transform .3s ease, box-shadow .3s ease; cursor:pointer;}
+.avatar-wrapper:hover{transform:scale(1.04); box-shadow:0 0 28px rgba(124,58,237,.55);}
+.avatar-img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;}
+
+.assistente-acoes{display:flex; flex-direction:column; gap:6px; width:100%;}
+.btn-assistente-principal{width:100%; padding:8px 12px; background:rgba(124,58,237,.12);
+  border:1px solid var(--accent); border-radius:20px; color:var(--accent-2); font-family:inherit;
+  font-size:11px; font-weight:700; text-align:center; cursor:pointer; transition:all .2s ease;
+  box-shadow:0 0 10px rgba(124,58,237,.18);}
+.btn-assistente-principal:hover{background:var(--accent); color:#fff; box-shadow:0 0 16px rgba(124,58,237,.45);}
 
 /* Modo Aluno: a sidebar troca a sanfona do Modo Professor por 2 seções
    fixas — Aulas e Exercícios no topo, Acompanhamento no rodapé (ver
@@ -64,23 +154,15 @@ body{
 body.mode-student .sidebar-aluno{display:flex;}
 body.mode-student #sidebarAccordion{display:none;}
 
-/* "Limpar Exercício" + Velocidade de Reprodução: zera a timeline/braço
-   (treino livre) e reduz o andamento real do playback sem alterar o
-   BPM autoral (ver estado.velocidadePratica em player.js/secPerTick). */
+/* "Limpar Exercício": zera a timeline/braço (treino livre) sem sair da
+   aula selecionada. */
 .aluno-acoes{display:flex; flex-direction:column; gap:10px; margin-bottom:10px;}
 .aluno-acoes .btn{width:100%;}
-.aluno-acoes .bib-aluno-label select{flex:1;}
 
-/* Badge de nível ao lado do dropdown "Aula" (Iniciante/Intermediário/
-   Avançado) — identificação visual rápida, mesma nomenclatura
-   profissional já usada na Biblioteca de Estudos. */
-.aula-nivel-badge{font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.5px;
-  padding:3px 8px; border-radius:20px; white-space:nowrap; color:var(--muted);
-  border:1px solid var(--border); background:var(--panel2);}
-.aula-nivel-badge:empty{display:none;}
-.aula-nivel-badge.nivel-iniciante{color:var(--neon); border-color:rgba(57,255,20,.4); background:rgba(57,255,20,.08);}
-.aula-nivel-badge.nivel-intermediario{color:var(--amber); border-color:rgba(240,168,50,.4); background:rgba(240,168,50,.08);}
-.aula-nivel-badge.nivel-avancado{color:var(--neon-roxo-2); border-color:rgba(217,70,239,.4); background:rgba(217,70,239,.1);}
+/* Título limpo de cada etapa da seleção (Aula / Exercício) — substitui
+   o antigo título+legenda+label do painel-título. */
+.aluno-titulo-secao{display:block; font-size:11px; text-transform:uppercase; letter-spacing:1px;
+  color:var(--muted); margin-bottom:8px;}
 
 /* Lista interativa de exercícios: troca o exercício ativo com 1 clique,
    sem precisar abrir um dropdown — rolagem suave se a aula tiver
@@ -93,9 +175,9 @@ body.mode-student #sidebarAccordion{display:none;}
   cursor:pointer; transition:border-color .15s, background .15s;}
 .aluno-ex-item b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .aluno-ex-item span{font-size:10.5px; color:var(--muted); white-space:nowrap;}
-.aluno-ex-item:hover{border-color:var(--neon);}
-.aluno-ex-item.on{background:var(--neon-dim); border-color:var(--neon);}
-.aluno-ex-item.on b{color:var(--neon);}
+.aluno-ex-item:hover{border-color:var(--accent);}
+.aluno-ex-item.on{background:var(--accent-dim); border-color:var(--accent);}
+.aluno-ex-item.on b{color:var(--accent-2);}
 
 
 /* Gráfico circular de desempenho (Progress Ring): % do Progresso
@@ -105,14 +187,14 @@ body.mode-student #sidebarAccordion{display:none;}
 .anel-progresso-wrap{position:relative; width:140px; height:140px; margin:4px auto 14px;}
 .anel-progresso{width:100%; height:100%; transform:rotate(-90deg);}
 .anel-trilha{fill:none; stroke:rgba(176,38,255,.22); stroke-width:10;}
-.anel-fill{fill:none; stroke:var(--neon); stroke-width:10; stroke-linecap:round;
+.anel-fill{fill:none; stroke:var(--accent-2); stroke-width:10; stroke-linecap:round;
   stroke-dasharray:326.7; stroke-dashoffset:326.7;
-  filter:drop-shadow(0 0 6px rgba(57,255,20,.65));
+  filter:drop-shadow(0 0 6px rgba(99,102,241,.65));
   transition:stroke-dashoffset .6s ease;}
 .anel-progresso-texto{position:absolute; inset:0; display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:2px;}
-.anel-progresso-texto b{font-size:30px; font-weight:800; color:var(--neon);
-  text-shadow:0 0 12px rgba(57,255,20,.5); font-variant-numeric:tabular-nums;}
+.anel-progresso-texto b{font-size:30px; font-weight:800; color:var(--accent-2);
+  text-shadow:0 0 12px rgba(99,102,241,.5); font-variant-numeric:tabular-nums;}
 .anel-progresso-texto span{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;}
 
 /* ---------- Sanfona (accordion) dos tópicos da sidebar ----------
@@ -130,8 +212,14 @@ body.mode-student #sidebarAccordion{display:none;}
 .acc-icone{font-size:15px;}
 .acc-titulo{flex:1; font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.6px;}
 .acc-seta{font-size:11px; color:var(--muted); transition:transform .2s ease, color .2s ease;}
-.acc-item.aberto .acc-cabecalho{color:var(--neon);}
-.acc-item.aberto .acc-seta{transform:rotate(90deg); color:var(--neon);}
+.acc-item.aberto .acc-cabecalho{color:var(--accent-2);}
+.acc-item.aberto .acc-seta{transform:rotate(90deg); color:var(--accent-2);}
+.alunos-placeholder{font-size:12px; color:var(--muted); line-height:1.5;}
+
+/* Ícones/emojis da Sidebar em P&B — isola só o glifo (nunca o botão/
+   texto inteiro), pra não desbotar os acentos roxos que ficam ao redor. */
+.icone-mono{display:inline-block; filter:grayscale(100%) opacity(.85);}
+
 .acc-corpo{display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s ease;}
 .acc-item.aberto .acc-corpo{grid-template-rows:1fr;}
 .acc-corpo-inner{overflow:hidden; padding:0 14px;}
@@ -151,49 +239,86 @@ body.mode-student #sidebarAccordion{display:none;}
 .sidebar .bib-row.bib-head{display:none;}
 .sidebar .bib-acoes{width:100%; justify-content:flex-start; margin-top:2px;}
 
-.main-content{margin-left:380px; padding:22px; display:flex; flex-direction:column; gap:16px; min-height:100vh; overflow-x:hidden;}
-header{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;}
-.brand{display:flex; align-items:center; gap:10px;}
-.logo-img{height:44px; width:auto; object-fit:contain; display:block;
-  filter:drop-shadow(0 0 8px rgba(57,255,20,.3));}
-.brand-titulo{display:block; color:var(--neon); font-size:17px; font-weight:800;
-  text-transform:uppercase; letter-spacing:1.4px;
-  text-shadow:0 0 8px rgba(57,255,20,.65), 0 0 16px rgba(57,255,20,.35);}
-.transport{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-.pill{background:linear-gradient(180deg,#191919,#151517); border:1px solid var(--border); border-radius:12px;
-  padding:8px 14px; display:flex; align-items:center; gap:10px; font-size:13px; box-shadow:var(--hairline);}
-.pill label{color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.6px;}
-select,input[type=range]{accent-color:var(--neon); background:var(--panel2); color:var(--text);
+/* Antes o body inteiro rolava (viewport = janela); com a moldura do
+   amplificador (.app-container, com overflow:hidden), o scroll da área
+   de trabalho passa a ser do próprio .main-content. */
+/* padding-top:0 — a borda superior do primeiro painel (Cabeçote) fica
+   exatamente no mesmo eixo Y do topo da .logo-bar (ver acima). */
+.main-content{margin-left:380px; padding:0 22px 22px; display:flex; flex-direction:column; gap:16px;
+  height:100%; overflow-y:auto; overflow-x:hidden;}
+select,input[type=range]{accent-color:var(--accent); background:var(--panel2); color:var(--text);
   border:1px solid var(--border); border-radius:8px; padding:4px 8px; font-family:inherit;}
 input[type=range]{padding:0; height:6px;}
-#bpmVal{color:var(--neon); font-weight:700; min-width:64px; text-align:right; font-variant-numeric:tabular-nums;}
+#bpmVal{color:var(--accent); font-weight:700; min-width:64px; text-align:right; font-variant-numeric:tabular-nums;}
 .btn{background:linear-gradient(180deg,#191919,#151517); border:1px solid var(--border); color:var(--text);
   border-radius:12px; padding:9px 16px; cursor:pointer; font-family:inherit; font-size:13px;
   display:inline-flex; align-items:center; gap:8px; box-shadow:var(--hairline);
   transition:border-color .15s, box-shadow .15s, background .15s, filter .15s;}
-.btn:hover{border-color:var(--neon); box-shadow:0 0 0 1px rgba(57,255,20,.16), var(--hairline);}
-.btn.play{background:var(--neon); color:#03210a; font-weight:700; border-color:transparent;
-  box-shadow:0 0 20px rgba(57,255,20,.4), inset 0 1px 0 rgba(255,255,255,.3);}
-.btn.play:hover{filter:brightness(1.08); box-shadow:0 0 26px rgba(57,255,20,.55), inset 0 1px 0 rgba(255,255,255,.3);}
+.btn:hover{border-color:var(--accent); box-shadow:0 0 0 1px rgba(124,58,237,.18), var(--hairline);}
+.btn.play{background:var(--accent); color:#fff; font-weight:700; border-color:transparent;
+  box-shadow:0 0 20px rgba(124,58,237,.4), inset 0 1px 0 rgba(255,255,255,.3);}
+.btn.play:hover{filter:brightness(1.08); box-shadow:0 0 26px rgba(124,58,237,.55), inset 0 1px 0 rgba(255,255,255,.3);}
 .btn.ghost{background:transparent; color:var(--muted); box-shadow:none;}
 .btn.ghost:hover{background:rgba(255,255,255,.02);}
-.panel{background:rgba(13,13,18,.82); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
-  border:1px solid rgba(255,255,255,.08);
-  border-radius:var(--radius); padding:18px; box-shadow:var(--hairline), var(--elev);}
+.btn.ghost.on{background:var(--accent-dim); color:var(--accent-2); border-color:rgba(124,58,237,.4);}
+/* Placas de rack metálico escuro, rosqueadas sobre o couro do fundo —
+   cada .panel (Cabeçote, Braço, Figura Rítmica, Timeline, Digitação...)
+   e a sidebar (ver acima) compartilham a mesma linguagem visual. */
+/* Chapa metálica de rack com relevo (bevel): borda mais clara no topo
+   (luz), mais escura embaixo (sombra própria da chapa) — parafusos nos
+   dois cantos superiores via ::before/::after (ver também .sidebar,
+   que reaproveita a mesma chapa+parafuso). */
+.panel{position:relative;
+  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
+  border:1px solid #363c4c; border-top-color:#555d72; border-bottom-color:#080a0e;
+  border-radius:6px; padding:16px;
+  box-shadow:0 0 0 1px #000,
+    inset 0 1px 0 rgba(255,255,255,.15),
+    inset 0 -2px 10px rgba(0,0,0,.9),
+    0 8px 20px rgba(0,0,0,.7);}
+.panel::before, .panel::after,
+.sidebar::before, .sidebar::after{
+  content:''; position:absolute; top:7px; width:9px; height:9px; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #ffffff, #94a3b8 60%, #1e293b 100%);
+  box-shadow:1px 1px 3px rgba(0,0,0,.9), inset 0 0 1px #000; z-index:2;}
+.panel::before, .sidebar::before{left:7px;}
+.panel::after, .sidebar::after{right:7px;}
+.sidebar .panel::before, .sidebar .panel::after{content:none;}   /* painéis aninhados na sidebar continuam neutralizados, sem parafuso próprio */
 .panel-title{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);
-  margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; row-gap:8px;}
 .panel-title b{color:var(--text); letter-spacing:1px; display:inline-flex; align-items:center; gap:9px;}
 .panel-title b::before{content:''; width:3px; height:12px; border-radius:2px;
   background:linear-gradient(180deg,#6a6a72,#3a3a40);}   /* barra de hierarquia (cinza, sem banalizar o neon) */
 
 /* ---------- Braço (foto real calibrada — ver braco.js) ---------- */
+/* Cabeçalho do braço: Visão e Rótulo (ex-"Visualização do Instrumento" da
+   sidebar) agora vivem aqui, ao lado do título — mesmo nó em Professor e
+   Aluno, sem reposicionamento entre modos (ver modo.js). Região fica
+   travada em "Tudo" (estado.fretLo/fretHi default), sem seletor. */
+.braco-panel-title{flex-wrap:wrap; row-gap:8px;}
+.braco-controles-topo{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto;}
+/* .braco-panel: SEM fundo próprio — volta a ser um .panel normal (rack
+   metálico escuro padrão), igual antes. A textura fundo_baixo.png fica
+   restrita à caixa do braço (#fretboard), não mais ao card inteiro. */
+
 .fret-wrap{border-radius:12px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 12px rgba(0,0,0,.3);}
-/* Foto do braço renderizada exclusivamente via background-image (sem
-   <img> no DOM — ver braco.js), preenchendo 100% da área do container.
+/* Foto do braço renderizada via background-image (sem <img> no DOM —
+   ver braco.js), preenchendo 100% da área do container. braco.js
+   declara DUAS camadas na mesma propriedade: a foto da visão ativa na
+   frente + fundo_baixo.png atrás — visível onde a foto tiver
+   transparência (visão Instrumentista; a visão Professor usa PNG
+   opaco, então não muda nada nela). background-size/position/repeat
+   abaixo têm 2 valores (um por camada, na mesma ordem): a foto sempre
+   100% 100% (a calibração em pixel de braco.js pressupõe que ela
+   preenche a caixa de ponta a ponta — nunca trocar por "cover" aqui,
+   senão as bolinhas desalinham das cordas/trastes reais da foto); a
+   textura em "cover" (preserva a proporção dela, recortando se preciso).
    Regras com !important: garantia permanente contra qualquer sobrescrita
    futura de CSS — o braço nunca deve colapsar ou cortar a foto. */
-.fretboard{position:relative; width:100%; min-height:220px; border-radius:12px; overflow:hidden; background:#0d0d0f;
-  background-size:100% 100% !important; background-position:center !important; background-repeat:no-repeat !important;}
+.fretboard{position:relative; width:100%; min-height:220px; border-radius:6px; overflow:hidden;
+  background-size:100% 100%, cover !important;
+  background-position:center, center !important;
+  background-repeat:no-repeat, no-repeat !important;}
 /* Bolinhas de notas — só elas ficam visíveis, sem grade, quadros ou
    cordas em CSS (as cordas de aço da própria foto são o único
    elemento visual de corda). .cell é a HITBOX (área clicável): cobre a
@@ -243,6 +368,19 @@ input[type=range]{padding:0; height:6px;}
 .cell.foco.saindo .dot{opacity:0; transition:opacity .5s ease;}
 .cell.pulse .dot{animation:placedDot .3s ease;}
 @keyframes placedDot{0%{box-shadow:0 0 24px 8px rgba(57,255,20,.9);}100%{}}
+
+/* ---- Preview de referência de escala (Cabeçote > "Ver no braço") ----
+   Camada independente da leitura do exercício: um anel discreto (raiz em
+   neon — é a "nota ativa" da escala —, demais graus num tom neutro, sem
+   inventar cor fora da paleta). Numa célula que também é nota de verdade
+   (marcada/tocando/foco), a leitura normal do exercício continua
+   dominante — a escala só soma um contorno fino por fora, via outline. */
+.cell.escala-tom:not(.marcada):not(.playing):not(.foco) .dot{opacity:.55; transform:scale(.62);
+  background:transparent; color:var(--muted); border:1.5px solid var(--muted);}
+.cell.escala-raiz:not(.marcada):not(.playing):not(.foco) .dot{opacity:.9; transform:scale(.7);
+  background:transparent; color:var(--neon); border:1.5px solid var(--neon); box-shadow:0 0 10px rgba(57,255,20,.35);}
+.cell.marcada.escala-raiz .dot,.cell.playing.escala-raiz .dot,.cell.foco.escala-raiz .dot{outline:2px solid var(--neon); outline-offset:2px;}
+.cell.marcada.escala-tom .dot,.cell.playing.escala-tom .dot,.cell.foco.escala-tom .dot{outline:1.5px solid var(--muted); outline-offset:2px;}
 /* ---- Micro-animações das técnicas no disco da nota ---- */
 /* Vibrato: micro-vibração horizontal sutil */
 @keyframes vibratoDisco{0%,100%{transform:scale(.9) translateX(-0.7px);}50%{transform:scale(.9) translateX(0.7px);}}
@@ -369,19 +507,30 @@ input[type=range]{padding:0; height:6px;}
 }
 .cell.playing.tecnica-palmmute .dot::after, .cell.foco.tecnica-palmmute .dot::after{opacity:0;}
 
-/* ---------- Figuras rítmicas ---------- */
+/* ---------- Duração da Nota (linha única: durações, modificadores/
+   pausas e tupletos lado a lado, sem subtítulos — só o símbolo em cada
+   botão quadrado, texto explicativo só no title=""/tooltip nativo) ---------- */
+.figuras-wrap{display:flex; align-items:center;}
+/* Divisor de sessão do rack — reutilizado no Cabeçote e aqui, mesma
+   linguagem visual em todos os racks do app. */
+.rack-divider{width:1px; height:36px; flex-shrink:0; align-self:center;
+  background:linear-gradient(180deg, transparent, rgba(255,255,255,.08), transparent);
+  margin:0 8px;}
+
 .figures{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
-.fig{background:linear-gradient(180deg,#1e1e22,#191919); border:1px solid var(--border); border-radius:12px;
-  min-width:58px; padding:6px 8px; cursor:pointer; text-align:center; box-shadow:var(--hairline); transition:all .15s;}
+.fig{width:40px; height:40px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,#1e1e22,#191919); border:1px solid var(--border); border-radius:10px;
+  padding:0; cursor:pointer; box-shadow:var(--hairline); transition:all .15s;}
 .fig:hover{border-color:#3a3a42;}
-.fig .sym{font-size:18px; line-height:1.1; display:block;}
-.fig .lbl{font-size:9px; color:var(--muted); display:block; margin-top:2px;}
-.fig.sel{border-color:var(--neon); background:var(--neon-dim); box-shadow:0 0 10px rgba(57,255,20,.18);}
-.fig.sel .lbl{color:var(--neon);}
+.fig .sym{font-size:18px; line-height:1;}
+.fig.sel{border-color:var(--accent); background:var(--accent-dim); box-shadow:0 0 10px rgba(124,58,237,.25);}
+.fig.sel .sym{color:var(--accent-2);}
 .fig.toggle.sel{border-color:var(--amber); background:rgba(240,168,50,.12); box-shadow:none;}
-.fig.toggle.sel .lbl{color:var(--amber);}
-.fig kbd{position:absolute;}
-.figures .sep{width:1px; height:28px; background:var(--border); margin:0 3px;}
+.fig.toggle.sel .sym{color:var(--amber);}
+
+/* ---------- Tupletos/quiálteras ---------- */
+.fig.tuplet.armado{border-color:var(--amber); background:rgba(240,168,50,.12); box-shadow:0 0 10px rgba(240,168,50,.2);}
+.fig.tuplet.armado .sym{color:var(--amber);}
 
 /* ---------- Linha do tempo ---------- */
 .tl-scroll{overflow-x:auto; padding-bottom:6px; scroll-behavior:smooth;}
@@ -399,11 +548,11 @@ input[type=range]{padding:0; height:6px;}
   font-size:10px; font-weight:800; color:#55555c; z-index:1; pointer-events:none;}
 .ev{position:absolute; border-radius:8px; display:flex; flex-direction:row; gap:4px;
   align-items:center; justify-content:center; cursor:pointer; font-size:11px; font-weight:700;
-  background:linear-gradient(180deg,rgba(57,255,20,.16),rgba(57,255,20,.09));
-  border:1px solid rgba(57,255,20,.5); color:var(--neon);
+  background:linear-gradient(180deg,rgba(124,58,237,.18),rgba(124,58,237,.1));
+  border:1px solid rgba(124,58,237,.55); color:var(--accent-2);
   box-shadow:var(--hairline); transition:box-shadow .12s, transform .12s; overflow:hidden; user-select:none;}
-.ev:hover{box-shadow:0 0 10px rgba(57,255,20,.25), var(--hairline);}
-.ev small{font-size:9px; font-weight:500; color:rgba(57,255,20,.65);}
+.ev:hover{box-shadow:0 0 10px rgba(124,58,237,.3), var(--hairline);}
+.ev small{font-size:9px; font-weight:500; color:rgba(124,58,237,.75);}
 .ev.rest{background:rgba(255,255,255,.03); border:1px dashed #45454c; color:var(--muted);}
 .ev.rest small{color:#55555c;}
 .ev.ghost{background:rgba(255,255,255,.05); border:1px dashed #6f6f77; color:#cfcfd6;}
@@ -412,7 +561,7 @@ input[type=range]{padding:0; height:6px;}
 .ev.playing-ev{background:var(--neon); color:#03210a;
   box-shadow:0 0 14px rgba(57,255,20,.8);}
 .ev.playing-ev small{color:#0a4d18;}
-.cursor-line{position:absolute; top:64px; bottom:6px; width:2px; background:var(--amber);
+.cursor-line{position:absolute; top:70px; bottom:6px; width:2px; background:var(--amber);
   box-shadow:0 0 8px rgba(240,168,50,.6); pointer-events:none; transition:left .08s;}
 .cursor-line::after{content:'▾'; position:absolute; top:-14px; left:-5px; color:var(--amber); font-size:11px;}
 /* Modo Aluno: micro-linha de técnicas logo acima da corda G — mesmas
@@ -430,21 +579,45 @@ input[type=range]{padding:0; height:6px;}
    de articulações/acentos" — deixa claro que não é uma corda do baixo */
 .tl-tecnica-separador{position:absolute; left:0; right:0; height:0;
   border-top:1px dashed rgba(255,255,255,.14);}
+/* Colchete de tupleto (quiáltera): linha fina com "pés" nas pontas +
+   número do grupo centralizado — aparece em Editor e Prática, é
+   notação estrutural do exercício, não informação exclusiva do aluno. */
+.tl-tuplet-colchete{position:absolute; height:7px; border-left:1px solid var(--amber);
+  border-right:1px solid var(--amber); border-top:1px solid var(--amber);
+  pointer-events:none; z-index:2;}
+.tl-tuplet-colchete span{position:absolute; top:-13px; left:50%; transform:translateX(-50%);
+  font-size:9.5px; font-weight:800; color:var(--amber); font-style:italic;}
 .playhead{position:absolute; top:0; bottom:0; width:2px; background:var(--neon);
   box-shadow:0 0 10px rgba(57,255,20,.8); pointer-events:none; display:none;}
-.fb-controls{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
 .seg{display:flex; align-items:center; background:linear-gradient(180deg,#1c1c20,#171719);
   border:1px solid var(--border); border-radius:10px; padding:3px; gap:2px; box-shadow:var(--hairline);}
 .seg .seg-lbl{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; padding:0 8px;}
 .seg button{background:transparent; border:none; color:var(--muted); font-family:inherit; font-size:12px;
   padding:6px 12px; border-radius:8px; cursor:pointer; transition:all .12s;}
 .seg button:hover{color:var(--text);}
-.seg button.on{background:var(--neon-dim); color:var(--neon); font-weight:600;}
-/* seletor de modo no cabeçalho: Editor (professor) x Prática (aluno) */
-.mode-switch button{font-size:12.5px; font-weight:600; padding:7px 14px; white-space:nowrap;}
-.tl-hint{color:var(--muted); font-size:11px; margin-top:8px;}
-.tl-hint kbd{background:var(--panel2); border:1px solid var(--border); border-radius:5px;
-  padding:1px 6px; font-size:10px; font-family:inherit; color:var(--text);}
+.seg button.on{background:var(--accent-dim); color:var(--accent-2); font-weight:600;}
+/* Chave seletora física (Editor x Prática): monocromática — sem verde —
+   com um "pino" metálico/cromado decorativo entre os dois rótulos. O
+   lado ativo ganha um acabamento escuro em relevo (preto/cinza
+   metalizado), não mais o fundo neon-dim genérico do .seg. */
+.mode-switch{justify-content:space-between; gap:2px; padding:4px 6px;}
+.mode-switch button{font-size:12.5px; font-weight:600; padding:7px 12px; white-space:nowrap;
+  transition:all .3s ease;}
+.sidebar .mode-switch button.on{background:linear-gradient(180deg,#3a3f4c,#1c1e24); color:var(--text);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.08), inset 0 -2px 4px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.4);
+  text-shadow:0 0 8px rgba(124,58,237,.85);}   /* rótulo do modo ativo ganha retroiluminação roxa */
+/* Chave física: trilho oval + pino cromado que desliza de verdade pro
+   lado do modo ativo (classe .modo-aluno no #modeSwitch, ver modo.js) —
+   antes o pino ficava travado à esquerda sempre; agora aponta pro modo
+   selecionado com transição suave e um anel de glow roxo em volta. */
+.mode-switch-pino{width:30px; height:16px; flex-shrink:0; border-radius:9px; position:relative;
+  background:linear-gradient(180deg,#2a2d35,#141519); border:1px solid #3a3f4c;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.6); transition:box-shadow .3s ease;}
+.mode-switch-pino::after{content:''; position:absolute; top:1px; left:1px; width:12px; height:12px; border-radius:50%;
+  background:linear-gradient(145deg,#eef0f4,#9aa0ab 55%,#6b7178 100%);   /* alumínio escovado/cromado */
+  box-shadow:0 1px 2px rgba(0,0,0,.6), 0 0 0 3px rgba(124,58,237,.4), 0 0 10px 2px rgba(124,58,237,.7);   /* anel de LED roxo em volta do pino */
+  transition:transform .3s ease, box-shadow .3s ease;}
+#modeSwitch.modo-aluno .mode-switch-pino::after{transform:translateX(14px);}
 /* ---------- Barra superior: Biblioteca/Gerador à esquerda, Gestor de
    Estudos à direita — dois cards do mesmo tamanho, sem espaços vagos ---------- */
 /* 1 coluna: com o Gerador de Estudos migrado pra sidebar, sobra só o
@@ -472,9 +645,6 @@ input[type=range]{padding:0; height:6px;}
 /* Gerador de Estudos (Modo Professor): nome da aula/exercício, nível,
    metas e ações de montagem da aula (adicionar exercício / gerar aula). */
 .gerador-panel{display:flex; flex-direction:column;}
-/* "Nova Aula": ação de destaque no topo do painel — começa do zero */
-.nova-aula-btn{width:100%; margin-bottom:14px; font-weight:700; border-color:var(--neon); color:var(--neon);}
-.nova-aula-btn:hover{background:var(--neon-dim);}
 .gerador-campos{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
 .gerador-campo{display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--muted); flex:1; min-width:150px;}
 .gerador-campo span{text-transform:uppercase; letter-spacing:.5px; font-size:10px;}
@@ -500,8 +670,8 @@ input[type=range]{padding:0; height:6px;}
 .barra-cab span{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
 .barra-cab b{font-size:13px; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap;}
 .barra-trilha{height:8px; background:#26262b; border-radius:6px; overflow:hidden;}
-.barra-fill{height:100%; width:0%; background:var(--neon); border-radius:6px;
-  box-shadow:0 0 8px rgba(57,255,20,.45); transition:width .4s ease;}
+.barra-fill{height:100%; width:0%; background:var(--accent); border-radius:6px;
+  box-shadow:0 0 8px rgba(124,58,237,.45); transition:width .4s ease;}
 .barra-item small{display:block; color:var(--muted); font-size:11px; margin-top:6px;}
 /* meta atingida (100%): destaque de celebração em dourado — distinto
    do neon (reservado p/ nota ativa/seleção/ação primária) */
@@ -514,16 +684,246 @@ input[type=range]{padding:0; height:6px;}
 .seg #exportPngBtn, .seg #exportPdfBtn{background:transparent; border:none; color:var(--muted);
   font-family:inherit; font-size:12px; padding:6px 12px; border-radius:8px; cursor:pointer;
   transition:all .12s;}
-.seg #exportPngBtn:hover, .seg #exportPdfBtn:hover{color:var(--neon); background:var(--neon-dim);}
-/* ---------- Biblioteca de exercícios (Modo Professor: gerador +
-   biblioteca completa, na coluna esquerda do topo; ver .bib-gerador e
-   .bib-aluno abaixo p/ o que muda por modo) ---------- */
-.bib-gerador{margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);}
-/* transporte/áudio trazidos do cabeçalho para junto do gerador de
-   escalas — construção de notas e playback imediato, tudo num só lugar
-   (reaproveitado também no espelho do Modo Aluno — ver .transporte-aluno) */
-.transporte-bib{display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-  margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border);}
+.seg #exportPngBtn:hover, .seg #exportPdfBtn:hover{color:var(--accent-2); background:var(--accent-dim);}
+/* ---------- Cabeçote: rack de módulos (Gerador/Escala, Compasso/Anacruse,
+   knobs de BPM/Clique, toggles de Loop/Só Metrônomo e o botão Tocar) —
+   ver referencia/laytou_cabeçote.png. Reaproveitado (subset) no espelho
+   do Modo Aluno via .transporte-aluno. ---------- */
+/* Textura fundo_cabeçote.png restrita a este rack interno (não ao
+   .bib-panel inteiro — o painel "Cabeçote" continua com o fundo escuro
+   padrão na barra de título/Desfazer/Limpar). Véu escuro semi-
+   transparente por cima (mesmo gradiente de profundidade de antes, só
+   que com alpha) pra manter knobs/textos legíveis sobre a textura. */
+.cabecote-rack{display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+  flex-wrap:wrap;
+  background-image:linear-gradient(180deg, rgba(19,19,21,.88) 0%, rgba(13,13,15,.92) 100%), url('./assets/fundo_cabeçote.png');
+  background-size:cover, cover;
+  background-position:center, center;
+  background-repeat:no-repeat, no-repeat;
+  border:1px solid var(--border); border-radius:6px; padding:14px 18px; overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03), 0 2px 10px rgba(0,0,0,.35);}
+.cab-modulo{display:flex; flex-direction:column; align-items:flex-start; gap:6px; flex-shrink:0;}
+.cab-knob, .cab-toggle{align-items:center;}
+.cab-titulo{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px;
+  display:flex; align-items:center; gap:5px;}
+.cab-dot-status{width:6px; height:6px; border-radius:50%; background:var(--accent);
+  box-shadow:0 0 5px rgba(124,58,237,.8);}
+
+.cab-select{background:var(--panel2); border:1px solid var(--border); color:var(--text);
+  border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13px; min-width:0;}
+
+/* Seção 1 — Tonalidade: grade cromática de 12 botões (C..B), estilo
+   pedal/rack, substituindo o antigo <select> de tônica (que continua
+   existindo, escondido — ver #scaleRoot/.cab-range-oculto — só pra não
+   duplicar a lógica que já lê/escreve o valor dele em todo o app). */
+.cab-tonalidade{min-width:258px; margin-right:8px;}
+/* Linha: grade cromática + botão lateral "I" esticado na mesma altura.
+   Grid (não flex) de propósito: com aspect-ratio:1 no botão, flexbox
+   resolve a largura do item ANTES de saber a altura esticada (vira 0)
+   — Grid resolve a altura da linha primeiro e só depois estica/mede a
+   coluna "auto" do botão por aspect-ratio, dando o quadrado certo. */
+.cab-tonalidade-linha{display:grid; grid-template-columns:1fr auto; align-items:stretch; gap:8px; width:100%;}
+.cab-nota-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; width:100%;}
+.cab-nota-btn{background:var(--panel2); border:1px solid var(--border); color:var(--muted);
+  border-radius:7px; padding:14px 0; font-family:inherit; font-size:14px; font-weight:700;
+  cursor:pointer; transition:all .15s ease;}
+.cab-nota-btn:hover{border-color:#555d72; color:var(--text);}
+.cab-nota-btn.on{border:1px solid var(--accent); color:var(--accent-2);
+  background:var(--accent-dim); box-shadow:0 0 8px rgba(124,58,237,.5);}
+
+/* Seção 2 — Parâmetros: grade 2×2 (Tom/Compasso em cima, Exibição/Anacruse
+   embaixo), cada select com um micro-label discreto acima. */
+.cab-parametros{min-width:220px;}
+.cab-parametros-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; width:100%;}
+.cab-campo{display:flex; flex-direction:column; gap:3px;}
+.cab-campo .cab-select{width:100%;}
+.cab-micro-label{font-size:.7rem; text-transform:uppercase; letter-spacing:.4px; color:var(--muted);}
+
+/* Seção 3 — Ajuste Fino: knobs de BPM/Clique lado a lado. */
+.cab-ajuste-fino{align-items:center;}
+.cab-knobs-linha{display:flex; align-items:flex-end; gap:18px;}
+.cab-knob-item{display:flex; flex-direction:column; align-items:center; gap:6px;}
+
+/* Seção 4 — Switches: Loop/Só Metrônomo empilhados na vertical, com
+   espaçamento generoso entre as duas linhas — o par continua centrado
+   como bloco no eixo do rack (align-items:center em .cabecote-rack),
+   alinhado com o módulo de Ajuste Fino ao lado. */
+.cab-switches{gap:26px; justify-content:center;}
+.cab-toggle-linha{display:flex; align-items:center; gap:8px;}
+
+/* Botão lateral "I" (Inserir) — mesma linguagem retrô/acrílico verde do
+   ▶ TOCAR, encostado na matriz cromática e esticado (align-items:stretch
+   do pai) pra cobrir a altura das 2 linhas de notas — quadrado
+   (aspect-ratio:1 acompanha a largura à altura esticada, sem precisar
+   chumbar nenhum dos dois valores). */
+.cab-btn-inserir{position:relative; display:flex; align-items:center; justify-content:center;
+  aspect-ratio:1; width:auto; flex-shrink:0; border-radius:10px; cursor:pointer; font-family:inherit;
+  background:linear-gradient(145deg, #22262f, #0d0f13);
+  border:1px solid #1f5a2f; color:#22c55e;
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.1), inset -2px -2px 5px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5);
+  transition:all .15s ease;}
+.cab-btn-inserir:hover{box-shadow:inset 1px 1px 2px rgba(255,255,255,.15), inset -2px -2px 5px rgba(0,0,0,.7), 0 0 14px rgba(34,197,94,.35);}
+.cab-btn-inserir:active{box-shadow:inset -1px -1px 2px rgba(255,255,255,.08), inset 2px 2px 6px rgba(0,0,0,.8);}
+.cab-btn-inserir-letra{font-size:20px; font-weight:900; line-height:1;
+  text-shadow:0 0 8px rgba(34,197,94,.8), 0 0 16px rgba(34,197,94,.4);}
+
+/* Indicador de compasso: um ponto por tempo, ligados por um traço fino —
+   puramente decorativo, atualizado em renderTimeline() (ver linhaDoTempo.js). */
+.cab-indicador-pontos{display:flex; align-items:center; gap:4px; height:8px;}
+.cab-indicador-pontos span{width:5px; height:5px; border-radius:50%; background:var(--muted); flex-shrink:0;}
+.cab-indicador-pontos span::after{content:''; display:inline-block; width:8px; height:1px;
+  background:var(--border); vertical-align:middle; margin-left:4px;}
+.cab-indicador-pontos span:last-child::after{display:none;}
+
+.cab-notas-decorativas{font-size:13px; color:var(--muted); letter-spacing:3px; opacity:.6;}
+
+/* ---- Knobs (BPM/Clique): arco SVG + corpo metálico + ponteiro, arraste
+   vertical ou rodinha do mouse (ver src/knob.js). O <input type=range>
+   real fica escondido — o knob só espelha o valor dele. ---- */
+.cab-range-oculto{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;}
+.knob{position:relative; width:60px; height:60px; cursor:ns-resize; touch-action:none;}
+/* Halo LED fluorescente atrás do knob — mesma fração (--pct, 0–100) e cor
+   (--knob-cor) que o arco SVG preciso já desenha por cima, só que borrado
+   e mais intenso, pra dar aquele "acende conforme o valor" de rack VST.
+   270° de arco = 75% do círculo total; a matemática do conic-gradient
+   abaixo espelha a mesma varredura de -135° a 135° usada em knob.js. */
+.knob::before{content:''; position:absolute; inset:-6px; border-radius:50%; z-index:0;
+  background:conic-gradient(from -135deg,
+    var(--knob-cor,#39FF14) 0%,
+    var(--knob-cor,#39FF14) calc(var(--pct,0) * 0.75%),
+    transparent calc(var(--pct,0) * 0.75%),
+    transparent 75%, transparent 100%);
+  filter:blur(6px); opacity:.7; pointer-events:none;}
+.knob-svg{position:absolute; inset:0; width:100%; height:100%;}
+.knob-trilha{fill:none; stroke:rgba(255,255,255,.08); stroke-width:4; stroke-linecap:round;}
+.knob-progresso{fill:none; stroke-width:4; stroke-linecap:round; filter:drop-shadow(0 0 4px currentColor);}
+/* Escala graduada impressa em volta do knob (ver criarTicks em knob.js) —
+   traços maiores em 0%/50%/100%, finos e neutros nos demais, como um
+   dial serigrafado no painel do rack. */
+.knob-tick{stroke:rgba(255,255,255,.22); stroke-width:1; stroke-linecap:round;}
+.knob-tick-maior{stroke:rgba(255,255,255,.4); stroke-width:1.5;}
+/* Zonas de nível tipo VU-meter de hardware (verde = faixa normal,
+   laranja = faixa alta) — puramente indicação de nível físico do dial,
+   não é o acento de seleção roxo do resto do app (ver CLAUDE.md). */
+.knob-tick-verde{stroke:#22c55e; opacity:.75;}
+.knob-tick-laranja{stroke:#f0a832; opacity:.85;}
+/* Corpo do knob: alumínio escovado (não mais metal escuro) — gradiente
+   claro + textura de escovado sutil via listras finas repetidas. */
+.knob-corpo{position:absolute; inset:9px; border-radius:50%;
+  background:
+    repeating-linear-gradient(95deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 35% 30%, #e8eaef, #b6bcc6 55%, #7c828c 100%);
+  border:1px solid rgba(255,255,255,.4);
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.55), inset 0 -3px 6px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.6);}
+.knob-ponteiro{position:absolute; left:50%; top:8%; width:2px; height:32%; margin-left:-1px;
+  background:#1c1c1f; border-radius:2px; transform-origin:50% 155%;}   /* escuro: contraste contra o corpo claro de alumínio */
+/* Visores afundados no chassi — número do BPM e ícone do Clique como um
+   display LCD/LED retrô por trás de vidro fumê: fundo quase preto com
+   leve tinta verde (o "vidro" do display, não o acento roxo de seleção),
+   varredura de scanline sutil (repeating-linear-gradient) e texto com
+   glow tipo caractere de LED. */
+.cab-valor-knob, .cab-icone-clique{position:relative; align-self:center; border-radius:5px;
+  background:
+    repeating-linear-gradient(180deg, rgba(0,0,0,.15) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #0a1210, #060907);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.85), inset 0 0 8px rgba(34,197,94,.08), 0 1px 0 rgba(255,255,255,.1);}
+.cab-valor-knob{font-size:14px; font-weight:800; color:var(--accent); padding:2px 8px; min-width:28px; text-align:center;
+  text-shadow:0 0 6px currentColor;}
+.cab-icone-clique{font-size:15px; padding:2px 9px; filter:drop-shadow(0 0 4px rgba(240,168,50,.6));}
+
+/* ---- Toggles: Loop (checkbox real, trilho/thumb) e Só Metrônomo (botão
+   existente reaproveitado — texto continua acessível, só fica visualmente
+   escondido; o thumb desliza via a classe .play que player.js já alterna
+   em setMetroLabel(), sem mudar nenhuma lógica de reprodução). ---- */
+/* Chaves toggle físicas: base oval escura com parafuso cromado
+   serigrafado à esquerda (segunda camada de background, sem elemento
+   extra — sempre alinhado, qualquer que seja a largura da linha),
+   alavanca cromada (::before) e lâmpada "joia" (::after) que acende na
+   cor do módulo (verde do Loop / âmbar do Só Metrônomo) quando ativa. */
+.cab-switch{position:relative; display:inline-block; width:38px; height:20px; cursor:pointer;}
+.cab-switch input{position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; z-index:1;}
+.cab-switch-trilho{position:absolute; inset:0; border-radius:20px; transition:background .15s ease, border-color .15s ease;
+  background:
+    radial-gradient(circle at 6px 50%, #aab2c4 0%, #6b7280 45%, transparent 60%),
+    linear-gradient(180deg, #1c1e24, #0d0e11);
+  border:1px solid var(--border);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.75), inset 0 -1px 0 rgba(255,255,255,.05);}
+.cab-switch-trilho::before{content:''; position:absolute; left:2px; top:50%; transform:translateY(-50%);
+  width:14px; height:14px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #f2f4f8, #9aa2b1 55%, #545b68 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,.6);
+  transition:transform .15s ease, background .15s ease;}
+.cab-switch-trilho::after{content:''; position:absolute; right:3px; top:50%; transform:translateY(-50%);
+  width:5px; height:5px; border-radius:50%; background:#2a1e3a;
+  box-shadow:inset 0 0 2px rgba(0,0,0,.8); transition:background .15s ease, box-shadow .15s ease;}
+.cab-switch input:checked + .cab-switch-trilho{border-color:var(--accent);}
+.cab-switch input:checked + .cab-switch-trilho::before{transform:translate(18px,-50%);}
+.cab-switch input:checked + .cab-switch-trilho::after{background:var(--accent);
+  box-shadow:0 0 5px rgba(124,58,237,.9), 0 0 9px rgba(124,58,237,.5);}
+.cab-infinito{font-size:14px; color:var(--accent-2); align-self:center; text-shadow:0 0 6px rgba(124,58,237,.6);}
+
+.cab-switch-btn{position:relative; width:38px; height:20px; align-self:center; border-radius:20px;
+  cursor:pointer; overflow:hidden; text-indent:200%; white-space:nowrap; padding:0;
+  transition:background .15s ease, border-color .15s ease;
+  background:
+    radial-gradient(circle at 6px 50%, #aab2c4 0%, #6b7280 45%, transparent 60%),
+    linear-gradient(180deg, #1c1e24, #0d0e11);
+  border:1px solid var(--border);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.75), inset 0 -1px 0 rgba(255,255,255,.05);}
+.cab-switch-btn::before{content:''; position:absolute; left:2px; top:50%; transform:translateY(-50%);
+  width:14px; height:14px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #f2f4f8, #9aa2b1 55%, #545b68 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,.6);
+  transition:transform .15s ease, background .15s ease;}
+.cab-switch-btn::after{content:''; position:absolute; right:3px; top:50%; transform:translateY(-50%);
+  width:5px; height:5px; border-radius:50%; background:#3a2c10;
+  box-shadow:inset 0 0 2px rgba(0,0,0,.8); transition:background .15s ease, box-shadow .15s ease;}
+.cab-switch-btn.play{border-color:var(--amber);}
+.cab-switch-btn.play::before{transform:translate(18px,-50%);}
+.cab-switch-btn.play::after{background:var(--amber);
+  box-shadow:0 0 5px rgba(240,168,50,.9), 0 0 9px rgba(240,168,50,.5);}
+
+/* ---- Transporte final: PARAR (vermelho) + TOCAR/PAUSAR (verde) — dupla
+   de botões estilo toca-fitas retrô: formato quadrado, vidro acrílico
+   com bevel/relevo, lado a lado no canto direito do rack. ---- */
+.cab-transporte-final{display:flex; align-items:center; gap:10px;}
+.cab-btn-transporte{position:relative; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:4px; width:74px; padding:12px 8px;
+  background:linear-gradient(145deg, #22262f, #0d0f13); border-radius:10px;
+  cursor:pointer; font-family:inherit; font-weight:800; font-size:10.5px; letter-spacing:.4px;
+  overflow:hidden; transition:all .15s ease;}
+
+.cab-btn-parar{border:1px solid #5a2323; color:#ef4444;
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.1), inset -2px -2px 5px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5);}
+.cab-btn-parar:hover{box-shadow:inset 1px 1px 2px rgba(255,255,255,.15), inset -2px -2px 5px rgba(0,0,0,.7), 0 0 14px rgba(239,68,68,.35);}
+.cab-btn-parar:active{box-shadow:inset -1px -1px 2px rgba(255,255,255,.08), inset 2px 2px 6px rgba(0,0,0,.8);}
+.cab-parar-icone{font-size:17px; line-height:1; text-shadow:0 0 8px rgba(239,68,68,.8), 0 0 16px rgba(239,68,68,.4);}
+.cab-parar-texto{text-shadow:0 0 6px rgba(239,68,68,.7);}
+
+.cab-btn-tocar{border:1px solid #1f5a2f; color:#22c55e;
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.1), inset -2px -2px 5px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5);}
+.cab-btn-tocar:hover{box-shadow:inset 1px 1px 2px rgba(255,255,255,.15), inset -2px -2px 5px rgba(0,0,0,.7), 0 0 14px rgba(34,197,94,.35);}
+.cab-btn-tocar.ativo{background:linear-gradient(145deg, #163d20, #0d0f13);
+  box-shadow:inset -1px -1px 3px rgba(255,255,255,.05), inset 2px 2px 8px rgba(0,0,0,.8), 0 0 20px rgba(34,197,94,.5);}
+.cab-play-icone{font-size:17px; line-height:1; text-shadow:0 0 8px rgba(34,197,94,.8), 0 0 16px rgba(34,197,94,.4);}
+.cab-play-texto{text-shadow:0 0 6px rgba(34,197,94,.7);}
+
+/* VU meter: 5 barrinhas independentes, cada uma com seu próprio atraso —
+   paradas e discretas quando o botão está no estado padrão; piscam em
+   "onda" desalinhada, estilo medidor de nível de rack VST, quando ativo. */
+.cab-onda{position:absolute; left:10px; right:10px; bottom:3px; height:8px;
+  display:flex; align-items:flex-end; justify-content:space-between; gap:2px;
+  opacity:.3; pointer-events:none;}
+.cab-onda i{flex:1; background:currentColor; border-radius:1px; height:25%; transform-origin:50% 100%;}
+.cab-btn-tocar.ativo .cab-onda{opacity:.9;}
+.cab-btn-tocar.ativo .cab-onda i{animation:vuBar .9s ease-in-out infinite;}
+.cab-onda i:nth-child(1){animation-delay:0s;}
+.cab-onda i:nth-child(2){animation-delay:.15s;}
+.cab-onda i:nth-child(3){animation-delay:.3s;}
+.cab-onda i:nth-child(4){animation-delay:.1s;}
+.cab-onda i:nth-child(5){animation-delay:.22s;}
+@keyframes vuBar{0%,100%{height:25%;} 50%{height:100%;}}
+
 #exName{flex:1; min-width:160px;}
 .bib-lista{display:flex; flex-direction:column; gap:4px; max-height:230px; overflow-y:auto;}
 /* colunas mais compactas que no antigo rodapé de largura total — a
@@ -542,11 +942,21 @@ input[type=range]{padding:0; height:6px;}
 }
 .ex-empty{color:#55555c; font-size:12px; padding:8px 2px;}
 .fc-mini{font-size:11px; padding:7px 10px;}
+/* Ações da Linha do Tempo (Desfazer/Limpar/Gerar tab), à direita do
+   título — Desfazer/Limpar migraram aqui do Cabeçote; mesmo .fc-mini
+   dos outros dois, então altura/padding já ficam padronizados entre os
+   três, só o Gerar tab quebra o padrão com destaque roxo (ver #tabBtn). */
+.tl-acoes{display:flex; align-items:center; gap:8px;}
+/* Botão "Gerar tab" (Linha do Tempo): destaque roxo sólido — maior e
+   mais chamativo que os outros .fc-mini da barra, com glow no hover. */
+#tabBtn{background:var(--accent); color:#fff; border-color:transparent;
+  padding:10px 18px; font-size:13px; font-weight:700;
+  box-shadow:0 0 14px rgba(124,58,237,.35);}
+#tabBtn:hover, #tabBtn:focus-visible{background:var(--accent-2);
+  box-shadow:0 0 22px rgba(124,58,237,.6);}
 /* dropdowns "Aula" / "Exercício" do Modo Aluno */
 .bib-aluno{display:flex; align-items:center; margin-bottom:10px;}
-.bib-aluno-label{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); width:100%;}
-.bib-aluno-label span{text-transform:uppercase; letter-spacing:.5px; font-size:10px; white-space:nowrap;}
-.bib-aluno-label select{flex:1; background:var(--panel2); border:1px solid var(--border); color:var(--text);
+.bib-aluno select{width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
   border-radius:10px; padding:9px 10px; font-family:inherit; font-size:13px;}
 
 /* ---------- Digitação / mãos (fotos reais + marcadores neon) ---------- */
@@ -720,13 +1130,24 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 #anotacaoInput{font-family:'Inter','Segoe UI',system-ui,sans-serif; font-size:13px;
   line-height:1.4; min-height:120px; white-space:pre-wrap;}
 
+/* Manual do Usuário (Assistente Virtual): abas dentro do modal, reaproveitando
+   o mesmo .seg dos outros seletores segmentados do app. */
+.manual-box{max-width:640px;}
+.manual-tabs button{font-size:11.5px; padding:6px 10px;}
+.manual-conteudo{max-height:50vh; overflow-y:auto; padding-right:4px;}
+.manual-aba{display:none;}
+.manual-aba.on{display:block;}
+.manual-aba h4{color:var(--neon); font-size:13px; margin:0 0 8px;}
+.manual-aba ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;}
+.manual-aba li{font-size:12.5px; line-height:1.5; color:var(--text);}
+
 footer{color:#55555c; font-size:11px; text-align:center; padding:4px;}
 
 /* ---------- Modo Aluno (Prática): oculta os controles de montagem/edição
    do exercício, deixando só o que serve para acompanhar e tocar junto —
    cabeçalho, transporte, braço/timeline (leitura), gestor de estudos e as
    fotos das mãos com os marcadores (viram guia visual passivo). ---------- */
-body.mode-student .fig-panel,        /* figura rítmica: duração/pontuado/pausa da próxima nota */
+body.mode-student .fig-panel,        /* figura rítmica/métrica: duração, pausas e tupletos — montagem do exercício, tarefa do professor */
 body.mode-student #undoBtn,          /* desfazer edição */
 body.mode-student #clearBtn,         /* limpar exercício */
 body.mode-student .bib-panel,        /* Cabeçote: gerador de escalas e transporte — montagem, tarefa do professor */
@@ -746,8 +1167,6 @@ body.mode-student .fc-acoes{display:none;}
    do professor. Some no Modo Professor (só o .bib-panel aparece ali). */
 .cabecote-aluno{display:none;}
 body.mode-student .cabecote-aluno{display:flex; flex-direction:column;}
-.cabecote-aluno .transporte-bib{flex-direction:row; align-items:center;
-  margin-bottom:0; padding-bottom:0; border-bottom:none;}
 /* na sidebar (ver .sidebar-aluno): Aulas e Exercícios no topo,
    Acompanhamento no rodapé (Cabeçote e Gerador somem por completo) */
 body.mode-student .aulas-panel,

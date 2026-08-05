@@ -136,6 +136,17 @@ function nivelAulaAtiva() {
   return aula ? (aula.nivel || '') : '';
 }
 
+/* Rótulo de compasso de um exercício SALVO — lista esparsa de trocas
+   (formato novo, ver biblioteca.js) com 1 entrada = fórmula única,
+   mais de 1 = compasso alternado ("variado"); exercícios salvos antes
+   dessa mudança só têm o campo antigo `sig` (numerador, sempre /4). */
+function rotuloCompassosSalvos(ex) {
+  if (ex.compassos && ex.compassos.length) {
+    return ex.compassos.length === 1 ? `${ex.compassos[0].num}/${ex.compassos[0].den}` : 'variado';
+  }
+  return `${ex.sig || 4}/4`;
+}
+
 /* Mensagem dinâmica proporcional ao progresso diário. */
 function mensagemProgresso(pct) {
   if (pct >= 100) return 'Meta do dia concluída! 🎉';
@@ -202,7 +213,7 @@ export function atualizarPainelEstudos() {
     if (elGeDetalhes) {
       const minutosNesteExercicio = Math.floor(tempoExercicioHojeSegAoVivo() / 60);
       elGeDetalhes.textContent = ex
-        ? `${nivelAulaAtiva() || '—'} · ${ex.bpm || 80} BPM · ${ex.sig || 4}/4 · ${minutosNesteExercicio} min hoje`
+        ? `${nivelAulaAtiva() || '—'} · ${ex.bpm || 80} BPM · ${rotuloCompassosSalvos(ex)} · ${minutosNesteExercicio} min hoje`
         : '';
     }
   }

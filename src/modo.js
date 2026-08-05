@@ -28,7 +28,8 @@ function salvarSnapshotProfessor() {
     events: JSON.parse(JSON.stringify(estado.events)),
     cursor: estado.cursor,
     selectedEv: estado.selectedEv,
-    beatsPerBar: estado.beatsPerBar,
+    compassos: JSON.parse(JSON.stringify(estado.compassos)),
+    anacrusia: estado.anacrusia,
     exercicioAtivoId: estado.exercicioAtivoId,
     anotacao: estado.anotacao,
     bpm: $('bpm').value,
@@ -41,12 +42,14 @@ function restaurarSnapshotProfessor() {
   estado.events = snapshotProfessor.events;
   estado.cursor = snapshotProfessor.cursor;
   estado.selectedEv = snapshotProfessor.selectedEv;
-  estado.beatsPerBar = snapshotProfessor.beatsPerBar;
+  estado.compassos = snapshotProfessor.compassos;
+  estado.anacrusia = snapshotProfessor.anacrusia;
   estado.exercicioAtivoId = snapshotProfessor.exercicioAtivoId;
   estado.anotacao = snapshotProfessor.anotacao;
   $('bpm').value = snapshotProfessor.bpm;
   $('bpm').dispatchEvent(new Event('input'));
   $('timeSig').value = snapshotProfessor.sig;
+  const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   const ta = $('anotacaoInput'); if (ta) ta.value = estado.anotacao;
   snapshotProfessor = null;
 }
@@ -68,29 +71,18 @@ function entrarModoAluno() {
   atualizarPainelEstudos();
 }
 
-/* Move o bloco "Visualização do Instrumento" (mesmo nó, mesmos IDs —
-   nunca duplicado, pra não desincronizar Visão/Região/Rótulo entre
-   modos) entre a sanfona do Professor e o rodapé da sidebar do Aluno,
-   logo abaixo do Acompanhamento. */
-function posicionarBlocoVisualizacao() {
-  const bloco = $('accVisualizacao');
-  if (!bloco) return;
-  if (estado.currentMode === 'student') {
-    $('sidebarAluno').appendChild(bloco);
-  } else {
-    const exportarItem = document.querySelector('#sidebarAccordion .acc-item[data-acc="exportar"]');
-    $('sidebarAccordion').insertBefore(bloco, exportarItem);
-  }
-}
-
-/* Reflete o modo corrente na UI: classe do body + estado dos botões. */
+/* Reflete o modo corrente na UI: classe do body + estado dos botões.
+   Visão/Rótulo do braço (cabeçalho do .braco-panel) não precisam de
+   reposicionamento entre modos: o painel do braço é o mesmo nó, sempre
+   visível, em Professor e Aluno. */
 function aplicarModo() {
   document.body.classList.toggle('mode-student', estado.currentMode === 'student');
   document.body.classList.toggle('mode-teacher', estado.currentMode === 'teacher');
   document.querySelectorAll('#modeSwitch [data-modo]').forEach(b => {
     b.classList.toggle('on', b.dataset.modo === estado.currentMode);
   });
-  posicionarBlocoVisualizacao();
+  const seletor = $('modeSwitch');   /* pino da chave desliza pro lado do modo ativo — ver .mode-switch-pino::after */
+  if (seletor) seletor.classList.toggle('modo-aluno', estado.currentMode === 'student');
   atualizarPainelEstudos();   /* a legenda de consistência muda de conteúdo conforme o modo */
 }
 
@@ -104,7 +96,6 @@ function setModo(modo) {
      um andamento reduzido deixado pelo Modo Aluno nunca deve vazar pro
      Modo Professor (e vice-versa). */
   estado.velocidadePratica = 1;
-  const velSel = $('velocidadePraticaSelect'); if (velSel) velSel.value = '1';
   if (modo === 'student') {
     salvarSnapshotProfessor();
     estado.currentMode = modo;
@@ -119,11 +110,18 @@ function setModo(modo) {
   aplicarModo();
 }
 
-/* Restaura o modo salvo (ou 'teacher' por padrão) e liga o clique do seletor. */
+/* Restaura o modo salvo (ou 'teacher' por padrão) e liga o clique do seletor.
+   Delegado no container (não em cada botão): sobrevive a qualquer
+   re-render futuro do conteúdo de #modeSwitch, sem depender de re-ligar
+   listener por listener. */
 export function inicializarModo() {
   estado.currentMode = lerValor(CHAVE_MODO, 'teacher');
   aplicarModo();
-  document.querySelectorAll('#modeSwitch [data-modo]').forEach(b => {
-    b.addEventListener('click', () => setModo(b.dataset.modo));
-  });
+  const seletor = $('modeSwitch');
+  if (seletor) {
+    seletor.addEventListener('click', ev => {
+      const btn = ev.target.closest('[data-modo]');
+      if (btn) setModo(btn.dataset.modo);
+    });
+  }
 }

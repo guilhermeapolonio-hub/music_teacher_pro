@@ -4,7 +4,7 @@
    a figura rítmica selecionada (seletores na barra superior de ações). */
 
 import { $ } from './dom.js';
-import { NOTE_NAMES, STRINGS, SCALES, ARPEGGIOS, MAX_FRET } from './modelo.js';
+import { NOTE_NAMES, STRINGS, SCALES, SCALE_CATEGORIES, ARPEGGIOS, MAX_FRET } from './modelo.js';
 import { estado, curDur, emModoAluno } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
@@ -12,27 +12,55 @@ import { renderTimeline } from './linhaDoTempo.js';
 /* Intervalos de um tipo, seja escala ou arpejo. */
 export const getIntervalos = tipo => SCALES[tipo] || ARPEGGIOS[tipo] || null;
 
-/* Preenche os selects de tônica e tipo (escalas + arpejos em grupos). */
+/* Preenche o select de tônica (escondido — só guarda o valor real, ver
+   .cab-range-oculto) + a grade cromática de 12 botões que o substitui
+   visualmente no Cabeçote, e o select de tipo (escalas agrupadas por
+   categoria pedagógica + arpejos, como já era). */
 export function populateLibSelects() {
   const r = $('scaleRoot');
   NOTE_NAMES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; r.appendChild(o); });
   r.value = 7; /* G */
+
+  const grade = $('notaGrid');
+  if (grade) {
+    NOTE_NAMES.forEach((n, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cab-nota-btn'; b.dataset.nota = String(i); b.textContent = n;
+      if (i === 7) b.classList.add('on');
+      b.addEventListener('click', () => {
+        grade.querySelectorAll('.cab-nota-btn').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        r.value = String(i);
+        r.dispatchEvent(new Event('change'));
+      });
+      grade.appendChild(b);
+    });
+  }
+
   const t = $('scaleType');
-  const grupo = (label, obj) => {
-    const g = document.createElement('optgroup'); g.label = label;
-    Object.keys(obj).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; g.appendChild(o); });
+  SCALE_CATEGORIES.forEach(cat => {
+    const g = document.createElement('optgroup'); g.label = cat.label;
+    cat.nomes.forEach(nome => { const o = document.createElement('option'); o.value = nome; o.textContent = nome; g.appendChild(o); });
     t.appendChild(g);
-  };
-  grupo('Escalas', SCALES);
-  grupo('Arpejos', ARPEGGIOS);
+  });
+  const gArp = document.createElement('optgroup'); gArp.label = 'Arpejos';
+  Object.keys(ARPEGGIOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; gArp.appendChild(o); });
+  t.appendChild(gArp);
+}
+
+/* Corda/casa preferidas pra "ancorar" a tônica: corda E; se cair muito
+   agudo, começa na corda A. Compartilhado por scalePositions() (posição
+   única de inserção) e pelos filtros de padrão do preview no braço. */
+function raizPreferida(rootPc) {
+  let rootString = 3;
+  let rootFret = (rootPc - STRINGS[3].open % 12 + 12) % 12;
+  if (rootFret > 8) { rootString = 2; rootFret = (rootPc - STRINGS[2].open % 12 + 12) % 12; }
+  return { rootString, rootFret };
 }
 
 /* Calcula posições numa região confortável do braço (escala ou arpejo). */
 export function scalePositions(rootPc, ivs) {
-  /* raiz na corda E; se cair muito agudo, começa na corda A */
-  let rootString = 3;
-  let rootFret = (rootPc - STRINGS[3].open % 12 + 12) % 12;
-  if (rootFret > 8) { rootString = 2; rootFret = (rootPc - STRINGS[2].open % 12 + 12) % 12; }
+  const { rootString, rootFret } = raizPreferida(rootPc);
   const lo = Math.max(0, rootFret - 1), hi = rootFret + 4;
   const rootMidi = STRINGS[rootString].open + rootFret;
   const out = [];
@@ -84,4 +112,43 @@ function inserirTipo(tipo) {
 /* Insere o tipo escolhido no select (botão "Inserir no cursor"). */
 export function insertScale() {
   inserirTipo($('scaleType').value);
+}
+
+/* ---- Preview de referência no braço (Cabeçote › "Ver no braço") ----
+   Independente do fluxo de inserção acima: não escreve nada na timeline,
+   só devolve as posições pra braco.js destacar. */
+
+/* Toda ocorrência da escala no braço inteiro (todas as cordas, casa 0–MAX_FRET). */
+export function todasOcorrencias(rootPc, ivs) {
+  const out = [];
+  for (let s = 0; s < STRINGS.length; s++) {
+    for (let f = 0; f <= MAX_FRET; f++) {
+      const pc = (STRINGS[s].open + f) % 12;
+      if (ivs.includes((pc - rootPc + 12) % 12)) out.push({ s, f });
+    }
+  }
+  return out;
+}
+
+/* Filtra a lista de ocorrências por um padrão de digitação:
+   '' (nenhum) = escala completa; 'vertical' = a mesma posição confortável
+   já usada por scalePositions(); 'horizontal' = uma corda só, casa a casa;
+   '3nps'/'2nps' = uma forma ascendente contínua com N notas por corda,
+   caminhando da corda da tônica até a mais aguda. */
+export function aplicarPadrao(ocorrencias, padrao, rootPc, ivs) {
+  if (padrao === 'vertical') return scalePositions(rootPc, ivs).pos;
+  const { rootString, rootFret } = raizPreferida(rootPc);
+  if (padrao === 'horizontal') return ocorrencias.filter(o => o.s === rootString);
+  if (padrao === '3nps' || padrao === '2nps') {
+    const n = padrao === '3nps' ? 3 : 2;
+    const out = [];
+    let pisoFret = rootFret;
+    for (let s = rootString; s >= 0; s--) {
+      const doCorda = ocorrencias.filter(o => o.s === s && o.f >= pisoFret).sort((a, b) => a.f - b.f).slice(0, n);
+      out.push(...doCorda);
+      if (doCorda.length) pisoFret = doCorda[doCorda.length - 1].f - 1;
+    }
+    return out;
+  }
+  return ocorrencias;
 }

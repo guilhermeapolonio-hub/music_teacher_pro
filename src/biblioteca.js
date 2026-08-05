@@ -30,9 +30,17 @@ function aplicarExercicioNoEditor(ex) {
   estado.events.forEach(e => {
     if (!e.tec && (e.rh === 'S' || e.rh === 'Pop' || e.rh === 'PM')) { e.tec = e.rh; e.rh = ''; }
   });
-  estado.beatsPerBar = ex.sig || 4;
-  $('timeSig').value = estado.beatsPerBar;
-  const tsAluno = $('timeSigAluno'); if (tsAluno) tsAluno.value = estado.beatsPerBar;
+  /* migração: aulas salvas antes dos compassos por trecho guardavam só
+     um numerador (sig, denominador /4 fixo) — sintetiza a lista esparsa
+     nova a partir dele; aula já no formato novo carrega direto. */
+  estado.compassos = (ex.compassos && ex.compassos.length)
+    ? JSON.parse(JSON.stringify(ex.compassos))
+    : [{ atCompasso: 0, num: ex.sig || 4, den: 4 }];
+  estado.anacrusia = ex.anacrusia || 0;
+  const sigTexto = estado.compassos[0].num + '/' + estado.compassos[0].den;
+  $('timeSig').value = sigTexto;
+  const tsAluno = $('timeSigAluno'); if (tsAluno) tsAluno.value = sigTexto;
+  const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   $('bpm').value = ex.bpm || 80;
   $('bpm').dispatchEvent(new Event('input'));   /* sincroniza bpmVal + espelho do aluno */
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
@@ -53,7 +61,9 @@ function criarExercicioDoEditor(idExistente) {
     id: idExistente || Date.now(),
     name,
     bpm: parseInt($('bpm').value) || 80,
-    sig: estado.beatsPerBar,
+    compassos: JSON.parse(JSON.stringify(estado.compassos)),
+    anacrusia: estado.anacrusia,
+    sig: estado.compassos[0].num,   /* espelho do formato antigo, pra quem ainda ler só esse campo */
     tpb: TPB,
     events: JSON.parse(JSON.stringify(estado.events)),
     anotacao: estado.anotacao || ''
@@ -61,26 +71,6 @@ function criarExercicioDoEditor(idExistente) {
 }
 
 /* ---------------- Construção da aula (Modo Professor) ---------------- */
-
-/* "➕ NOVA AULA": começa uma aula do zero — limpa nome/nível/metas, o
-   buffer de exercícios já adicionados e o editor principal. */
-export function iniciarNovaAula() {
-  if (emModoAluno()) return;
-  estado.aulaEmEdicaoId = null;
-  estado.aulaExercicios = [];
-  $('exAula').value = '';
-  $('exName').value = '';
-  $('exNivel').value = 'Iniciante';
-  $('metaDiariaInput').value = 20; estado.metaDiariaMin = 20;
-  $('metaSemanaInput').value = 5; estado.metaDiasSemana = 5;
-  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
-  estado.exercicioAtivoId = null; estado.anotacao = '';
-  const ta = $('anotacaoInput'); if (ta) ta.value = '';
-  renderTimeline();
-  renderBufferAula();
-  atualizarPainelEstudos();
-  atualizarBotaoAdicionar();
-}
 
 /* "➕ Adicionar Exercício à Aula": inclui o exercício atualmente aberto
    no editor na lista da aula em construção. Se o exercício já veio do
@@ -407,19 +397,8 @@ export function renderAulasCriadas() {
 
 /* ---------------- Modo Aluno: seleção de Aula + Exercício ---------------- */
 
-/* Identificação visual do nível ao lado do dropdown de Aula (cor por
-   nível — mesma nomenclatura profissional Iniciante/Intermediário/
-   Avançado, sem virar XP de jogo — ver CLAUDE.md). */
-function atualizarBadgeNivel(nivel) {
-  const badge = $('aulaNivelBadge');
-  if (!badge) return;
-  badge.textContent = nivel || '';
-  const chave = nivel ? nivel.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : '';
-  badge.className = 'aula-nivel-badge' + (chave ? ' nivel-' + chave : '');
-}
-
-/* Preenche o dropdown ("Aula"), o badge de nível e, em cascata, a lista
-   de exercícios da aula ativa. */
+/* Preenche o dropdown ("Aula") e, em cascata, a lista de exercícios da
+   aula ativa. */
 export function renderAlunoAulaSelect() {
   const sel = $('aulaAlunoSelect');
   if (!sel) return;
@@ -434,28 +413,32 @@ export function renderAlunoAulaSelect() {
     sel.appendChild(o);
   });
   sel.value = estado.aulaAtivaId ? String(estado.aulaAtivaId) : '';
-  const aulaAtiva = aulas.find(a => a.id === estado.aulaAtivaId);
-  atualizarBadgeNivel(aulaAtiva ? aulaAtiva.nivel : '');
   renderAlunoExerciciosLista();
 }
 
 /* Lista interativa de exercícios da aula ativa — cada item troca o
-   exercício ativo com 1 clique, sem precisar abrir um dropdown. */
+   exercício ativo com 1 clique, sem precisar abrir um dropdown. Título
+   "Selecione o seu Exercício" só aparece depois que uma aula está
+   escolhida; nomes ganham "Exercício N:" quando há mais de um, pra
+   ficarem claramente numerados. */
 export function renderAlunoExerciciosLista() {
   const list = $('alunoExerciciosLista');
   if (!list) return;
+  const titulo = $('alunoExerciciosTitulo');
   list.innerHTML = '';
   const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
   const exs = aula ? (aula.exercicios || []) : [];
+  if (titulo) titulo.style.display = aula ? '' : 'none';
   if (!exs.length) {
     list.innerHTML = '<div class="ex-empty">Selecione uma aula para ver os exercícios.</div>';
     return;
   }
-  exs.forEach(ex => {
+  exs.forEach((ex, i) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'aluno-ex-item' + (ex.id === estado.exercicioSelecionadoAlunoId ? ' on' : '');
-    const b = document.createElement('b'); b.textContent = ex.name; b.title = ex.name;
+    const nome = exs.length > 1 ? `Exercício ${i + 1}: ${ex.name}` : ex.name;
+    const b = document.createElement('b'); b.textContent = nome; b.title = nome;
     const bpm = document.createElement('span'); bpm.textContent = (ex.bpm || 80) + ' BPM';
     item.append(b, bpm);
     item.addEventListener('click', () => carregarExercicioAluno(ex.id));
@@ -475,7 +458,6 @@ export function selecionarAulaAluno(aulaId) {
     estado.metaDiariaMin = aula.metaDiariaMin || 20;
     estado.metaDiasSemana = aula.metaDiasSemana || 5;
   }
-  atualizarBadgeNivel(aula ? aula.nivel : '');
   renderAlunoExerciciosLista();
   atualizarPainelEstudos();
 }

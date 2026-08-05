@@ -4,25 +4,26 @@
    atalhos de teclado. Chamado uma vez na inicialização. */
 
 import { $ } from './dom.js';
-import { estado, emModoAluno } from './estado.js';
+import { estado, emModoAluno, curDur } from './estado.js';
 import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
-  applyDurToSelected, insertRestAfterSelected
+  applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao
 } from './edicao.js';
-import { renderTimeline } from './linhaDoTempo.js';
-import { buildFretboard, setLabelMode } from './braco.js';
-import { startPlayback, stopPlayback } from './player.js';
+import { renderTimeline, getMedidas } from './linhaDoTempo.js';
+import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco } from './braco.js';
+import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale } from './escalas.js';
+import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
 import {
-  iniciarNovaAula, adicionarExercicioNaAula, gerarAula,
+  adicionarExercicioNaAula, gerarAula,
   renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, limparExercicioAluno,
   cancelarEdicaoExercicio
 } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
 import { exportarPNG, exportarPDF } from './exportar.js';
-import { PX_PER_TICK, TL_LABEL_W } from './modelo.js';
+import { PX_PER_TICK, TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
+import { criarKnob } from './knob.js';
 
 export function inicializarControles() {
   /* --- Sidebar em sanfona: clique no cabeçalho abre/fecha aquele
@@ -36,30 +37,78 @@ export function inicializarControles() {
     });
   });
 
-  /* --- Figuras rítmicas --- */
+  /* --- Figuras rítmicas + Tupletos: a duração-base (Semínima, Colcheia
+     etc.) e a quiáltera armada (Tercina, Quintina etc.) ficam SELECIONADAS
+     JUNTAS — um só botão de razão (ex. "3") combina com qualquer duração
+     ativa, em vez de um botão por combinação como antes. Trocar a duração
+     com uma quiáltera armada re-arma na hora com a nova duração; o
+     tooltip do botão de quiáltera também acompanha (ver atualizarTituloTuplet). */
+  function nomeFigura(dur) { const f = FIGURAS.find(x => x.dur === dur); return f ? f.nome : ''; }
+  function atualizarTituloTuplet() {
+    const nome = nomeFigura(estado.selDur);
+    document.querySelectorAll('.fig.tuplet[data-tuplet-n]').forEach(b => {
+      const ratioNome = b.querySelector('.sym').textContent === '2' ? 'Duína'
+        : { 3: 'Tercina', 5: 'Quintina', 6: 'Sextina', 7: 'Septina', 9: 'Nonina' }[b.dataset.tupletN] || '';
+      b.title = `${ratioNome} de ${nome}`;
+    });
+  }
+  function armarTuplet(n, m) {
+    estado.tupletArmado = { grupo: 'tup-' + Date.now(), n, durs: duracoesTuplet(n, m, curDur()), idx: 0 };
+  }
+  function rearmarTupletSeAtivo() {
+    const armado = document.querySelector('.fig.tuplet.armado');
+    if (armado) armarTuplet(parseInt(armado.dataset.tupletN), parseInt(armado.dataset.tupletM));
+  }
   document.querySelectorAll('.fig[data-dur]').forEach(f => {
     f.addEventListener('click', () => {
       document.querySelectorAll('.fig[data-dur]').forEach(x => x.classList.remove('sel'));
       f.classList.add('sel');
       estado.selDur = parseInt(f.dataset.dur);
+      atualizarTituloTuplet();
       if (estado.selectedEv !== null) applyDurToSelected();   /* com bloco selecionado, a figura edita ele */
+      rearmarTupletSeAtivo();
     });
   });
   $('dotBtn').addEventListener('click', () => {
     estado.dotted = !estado.dotted;
     $('dotBtn').classList.toggle('sel', estado.dotted);
     if (estado.selectedEv !== null) applyDurToSelected();
+    rearmarTupletSeAtivo();
   });
   $('restBtn').addEventListener('click', () => {
     if (estado.selectedEv !== null) insertRestAfterSelected();  /* insere silêncio após o bloco, empurrando o resto */
     else placeRest();
   });
+  $('preencherPausasBtn').addEventListener('click', preencherPausas);
 
-  /* --- Transporte --- */
-  $('playBtn').addEventListener('click', () => {
-    if (estado.playing && !estado.metroOnly) stopPlayback();
-    else { if (estado.playing) stopPlayback(); startPlayback(false); }
+  /* --- Tupletos: com um INTERVALO já selecionado na Linha do Tempo
+     (Shift+clique — ver linhaDoTempo.js), o clique aplica/desfaz o
+     tupleto retroativamente nessas notas (aplicarTupletNaSelecao) e
+     para por aí — não mexe no armamento de notas futuras. Sem intervalo
+     selecionado, funciona como antes: arma estado.tupletArmado combinado
+     com a duração-base ativa; clicar de novo no mesmo botão desarma. --- */
+  atualizarTituloTuplet();
+  document.querySelectorAll('.fig.tuplet[data-tuplet-n]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (estado.selectedRange && estado.selectedRange.length) {
+        aplicarTupletNaSelecao(parseInt(b.dataset.tupletN), parseInt(b.dataset.tupletM));
+        return;
+      }
+      const jaArmado = b.classList.contains('armado');
+      document.querySelectorAll('.fig.tuplet').forEach(x => x.classList.remove('armado'));
+      if (jaArmado) { estado.tupletArmado = null; return; }
+      armarTuplet(parseInt(b.dataset.tupletN), parseInt(b.dataset.tupletM));
+      b.classList.add('armado');
+    });
   });
+
+  /* --- Transporte: Tocar/Pausar (verde, alterna) e Parar (vermelho,
+     dedicado — sempre reseta pro início, ao contrário de Pausar). --- */
+  $('playBtn').addEventListener('click', () => {
+    if (estado.playing && !estado.metroOnly && !estado.pausado) pausePlayback();
+    else { if (estado.playing && estado.metroOnly) stopPlayback(); startPlayback(false); }
+  });
+  $('stopBtn').addEventListener('click', () => { if (estado.playing) stopPlayback(); });
   $('metroBtn').addEventListener('click', () => {
     if (estado.playing && estado.metroOnly) stopPlayback();
     else { if (estado.playing) stopPlayback(); startPlayback(true); }
@@ -71,17 +120,13 @@ export function inicializarControles() {
   $('undoBtn').addEventListener('click', undo);
   $('clearBtn').addEventListener('click', clearAll);
 
-  /* --- Visão e região do braço --- */
+  /* --- Visão do braço (região fica sempre travada em "Tudo" — 0..MAX_FRET,
+     ver estado.fretLo/fretHi) --- */
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
     estado.view = b.dataset.view;
     document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
     buildFretboard();
     renderTimeline();   /* faixas da timeline seguem a ordem de cordas da visão */
-  }));
-  document.querySelectorAll('#regionSeg button').forEach(b => b.addEventListener('click', () => {
-    estado.fretLo = +b.dataset.lo; estado.fretHi = +b.dataset.hi;
-    document.querySelectorAll('#regionSeg button').forEach(x => x.classList.toggle('on', x === b));
-    buildFretboard();
   }));
 
   /* --- Rótulo dos discos (dedos / notas / intervalos) --- */
@@ -101,11 +146,30 @@ export function inicializarControles() {
   $('exportPngBtn').addEventListener('click', () => exportarCom($('exportPngBtn'), exportarPNG, 'PNG'));
   $('exportPdfBtn').addEventListener('click', () => exportarCom($('exportPdfBtn'), exportarPDF, 'PDF'));
 
+  /* --- Knobs analógicos (BPM mestre + espelho Aluno, Clique) — ver
+     src/knob.js. Cada knob só espelha o <input type=range> escondido
+     correspondente; toda a leitura de áudio (secPerTick, clickVol)
+     continua vindo desses inputs, sem mudança. --- */
+  const bpmKnob = criarKnob({
+    container: $('bpmKnob'), min: 40, max: 220, value: parseInt($('bpm').value), step: 1, cor: 'var(--accent)',
+    onChange: v => { $('bpm').value = v; $('bpm').dispatchEvent(new Event('input')); }
+  });
+  const bpmAlunoKnob = $('bpmAlunoKnob') ? criarKnob({
+    container: $('bpmAlunoKnob'), min: 40, max: 220, value: parseInt($('bpmAluno').value), step: 1, cor: 'var(--accent)',
+    onChange: v => { $('bpmAluno').value = v; $('bpmAluno').dispatchEvent(new Event('input')); }
+  }) : null;
+  const clickKnob = criarKnob({
+    container: $('clickKnob'), min: 0, max: 100, value: parseInt($('clickVolCtl').value), step: 5, cor: 'var(--amber)',
+    onChange: v => { $('clickVolCtl').value = v; $('clickVolCtl').dispatchEvent(new Event('input')); }
+  });
+
   /* --- BPM / compasso (mestre no Modo Professor, espelhado no Modo
      Aluno — ver .transporte-aluno em index.html) --- */
   $('bpm').addEventListener('input', () => {
     $('bpmVal').textContent = $('bpm').value;
+    bpmKnob.setValue(parseInt($('bpm').value));
     const bpmAluno = $('bpmAluno'); if (bpmAluno) bpmAluno.value = $('bpm').value;
+    if (bpmAlunoKnob) bpmAlunoKnob.setValue(parseInt($('bpm').value));
     const bpmValAluno = $('bpmValAluno'); if (bpmValAluno) bpmValAluno.textContent = $('bpm').value;
   });
   const bpmAluno = $('bpmAluno');
@@ -113,14 +177,32 @@ export function inicializarControles() {
     $('bpm').value = bpmAluno.value;
     $('bpm').dispatchEvent(new Event('input'));
   });
+  $('clickVolCtl').addEventListener('input', () => clickKnob.setValue(parseInt($('clickVolCtl').value)));
+  /* Troca a fórmula de compasso "daqui pra frente": grava/substitui uma
+     entrada em estado.compassos no compasso em que o cursor está agora,
+     preservando as fórmulas de trechos anteriores (compasso alternado). */
+  function definirCompassoNoCursor(num, den) {
+    const medidas = getMedidas();
+    const atual = medidas.find(m => estado.cursor >= m.startTick && estado.cursor < m.startTick + m.ticks) || medidas[medidas.length - 1];
+    estado.compassos = estado.compassos.filter(c => c.atCompasso !== atual.index);
+    estado.compassos.push({ atCompasso: atual.index, num, den });
+    estado.compassos.sort((a, b) => a.atCompasso - b.atCompasso);
+    renderTimeline();
+  }
   $('timeSig').addEventListener('change', () => {
-    estado.beatsPerBar = parseInt($('timeSig').value); renderTimeline();
+    const [num, den] = $('timeSig').value.split('/').map(Number);
+    definirCompassoNoCursor(num, den);
     const timeSigAluno = $('timeSigAluno'); if (timeSigAluno) timeSigAluno.value = $('timeSig').value;
   });
   const timeSigAluno = $('timeSigAluno');
   if (timeSigAluno) timeSigAluno.addEventListener('change', () => {
     $('timeSig').value = timeSigAluno.value;
     $('timeSig').dispatchEvent(new Event('change'));
+  });
+  const anacruseSelect = $('anacruseSelect');
+  if (anacruseSelect) anacruseSelect.addEventListener('change', () => {
+    estado.anacrusia = parseInt(anacruseSelect.value) || 0;
+    renderTimeline();
   });
   /* Loop: sem lógica própria (schedule/animate leem #loop.checked direto) — só mantém os dois checkboxes em sincronia */
   const loop = $('loop'), loopAluno = $('loopAluno');
@@ -134,7 +216,24 @@ export function inicializarControles() {
 
   /* --- Gerador de Estudos (Modo Professor): construção da aula --- */
   $('insertScale').addEventListener('click', insertScale);
-  $('novaAulaBtn').addEventListener('click', iniciarNovaAula);
+
+  /* --- Cabeçote: referência da escala/tônica selecionadas sempre visível
+     no braço (sem toggle — reage direto às trocas de tônica/escala/
+     padrão) — só destaque visual, nunca escreve na timeline (isso
+     continua exclusivo de "＋ Gerar no Instrumento" acima). */
+  function atualizarPreviewEscala() {
+    const rootPc = parseInt($('scaleRoot').value) || 0;
+    const ivs = getIntervalos($('scaleType').value);
+    if (!ivs) { limparEscalaNoBraco(); return; }
+    const ocorrencias = aplicarPadrao(todasOcorrencias(rootPc, ivs), estado.scalePattern, rootPc, ivs);
+    mostrarEscalaNoBraco(ocorrencias, rootPc);
+  }
+  $('scaleRoot').addEventListener('change', atualizarPreviewEscala);
+  $('scaleType').addEventListener('change', atualizarPreviewEscala);
+  $('scalePattern').addEventListener('change', () => {
+    estado.scalePattern = $('scalePattern').value;
+    atualizarPreviewEscala();
+  });
   $('adicionarExercicioAulaBtn').addEventListener('click', adicionarExercicioNaAula);
   $('cancelarEdicaoExercicioBtn').addEventListener('click', cancelarEdicaoExercicio);
   $('gerarAulaBtn').addEventListener('click', gerarAula);
@@ -144,13 +243,11 @@ export function inicializarControles() {
   });
   const limparExercicioAlunoBtn = $('limparExercicioAlunoBtn');
   if (limparExercicioAlunoBtn) limparExercicioAlunoBtn.addEventListener('click', limparExercicioAluno);
-  const velocidadePraticaSelect = $('velocidadePraticaSelect');
-  if (velocidadePraticaSelect) velocidadePraticaSelect.addEventListener('change', () => {
-    estado.velocidadePratica = parseFloat(velocidadePraticaSelect.value) || 1;
-  });
-  /* Modo Aluno: botão de play embutido no Gestor de Estudos — mesma ação do header */
+  /* Modo Aluno: botões de play/parar embutidos no Gestor de Estudos — mesma ação do header */
   const gestorPlayBtn = $('gestorPlayBtn');
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
+  const gestorStopBtn = $('gestorStopBtn');
+  if (gestorStopBtn) gestorStopBtn.addEventListener('click', () => $('stopBtn').click());
   /* Ver Exercícios: fecha o modal somente-leitura */
   $('fecharVerExercicios').addEventListener('click', () => $('verExerciciosModal').style.display = 'none');
   /* Modal de dicas: abre sempre com o texto do exercício ATIVO no momento
@@ -177,6 +274,15 @@ export function inicializarControles() {
   document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
   $('ghostBtn').addEventListener('click', toggleGhost);
 
+  /* --- Assistente Virtual: manual do usuário em abas --- */
+  $('btnAvatarAssistente').addEventListener('click', () => $('manualModal').style.display = 'flex');
+  $('btnAjuda').addEventListener('click', () => $('manualModal').style.display = 'flex');
+  $('fecharManual').addEventListener('click', () => $('manualModal').style.display = 'none');
+  document.querySelectorAll('#manualTabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#manualTabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.manual-aba').forEach(a => a.classList.toggle('on', a.dataset.manualAba === b.dataset.manualTab));
+  }));
+
   /* --- Tablatura --- */
   $('tabBtn').addEventListener('click', generateTab);
   $('closeTab').addEventListener('click', () => $('tabModal').style.display = 'none');
@@ -194,6 +300,7 @@ export function inicializarControles() {
     const t = Math.round((ev.clientX - rect.left - TL_LABEL_W) / PX_PER_TICK);
     estado.cursor = Math.max(0, t);
     estado.selectedEv = null;
+    estado.selectedRange = null;
     renderTimeline();
   });
 
@@ -202,11 +309,10 @@ export function inicializarControles() {
     if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;  /* digitando nome: atalhos desligados */
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') e.target.blur();
-    const figs = { '1': 16, '2': 8, '3': 4, '4': 32, '5': 64, '6': 2, '7': 1 };  /* semínima, colcheia, semicolcheia, mínima, semibreve, fusa, semifusa */
+    const figs = { '1': 960, '2': 480, '3': 240, '4': 1920, '5': 3840, '6': 120, '7': 60 };  /* semínima, colcheia, semicolcheia, mínima, semibreve, fusa, semifusa */
     if (e.code === 'Space') {
       e.preventDefault();
-      if (estado.playing && !estado.metroOnly) stopPlayback();
-      else { if (estado.playing) stopPlayback(); startPlayback(false); }
+      $('playBtn').click();   /* mesmo toggle Tocar/Pausar do botão (ver acima) */
     }
     else if (e.key.toLowerCase() === 'z') { undo(); }
     else if (e.key === '.') { $('dotBtn').click(); }
@@ -218,7 +324,8 @@ export function inicializarControles() {
       if ($('tabModal').style.display === 'flex') $('tabModal').style.display = 'none';
       else if ($('anotacaoModal').style.display === 'flex') $('anotacaoModal').style.display = 'none';
       else if ($('verExerciciosModal').style.display === 'flex') $('verExerciciosModal').style.display = 'none';
-      else { estado.selectedEv = null; renderTimeline(); }
+      else if ($('manualModal').style.display === 'flex') $('manualModal').style.display = 'none';
+      else { estado.selectedEv = null; estado.selectedRange = null; renderTimeline(); }
     }
     else if (e.key.toLowerCase() === 'v') {
       const t = document.querySelector(`[data-view="${estado.view === 'player' ? 'teacher' : 'player'}"]`);

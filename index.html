@@ -8,43 +8,39 @@
   </head>
   <body>
 
+    <div class="app-container">
+
+    <div class="logo-bar">
+      <img class="logo-img" src="./src/assets/logo_nova_sem_fundo.png" alt="Bass Teacher Pro">
+    </div>
+
     <aside class="sidebar">
       <div class="sidebar-secao sidebar-modo">
         <span class="sidebar-secao-titulo">Modo de uso</span>
         <div class="seg mode-switch" id="modeSwitch" title="Alterna entre montar o exercício (Editor) e executá-lo (Prática)">
-          <button data-modo="teacher" class="on">🎓 Editor (Professor)</button>
-          <button data-modo="student">🎧 Prática (Aluno)</button>
+          <button data-modo="teacher" class="on"><span class="icone-mono">🎓</span> Editor (Professor)</button>
+          <span class="mode-switch-pino" aria-hidden="true"></span>
+          <button data-modo="student"><span class="icone-mono">🎧</span> Prática (Aluno)</button>
         </div>
       </div>
 
       <div class="sidebar-aluno" id="sidebarAluno">
         <section class="panel aulas-panel">
-          <div class="panel-title"><b>📚 Aulas e Exercícios</b><span>escolha a aula e o exercício para praticar</span></div>
+          <span class="aluno-titulo-secao">Selecione a sua Aula</span>
           <div class="bib-aluno">
-            <label class="bib-aluno-label">
-              <span>Aula</span>
-              <select id="aulaAlunoSelect"><option value="">— selecione a aula —</option></select>
-              <span class="aula-nivel-badge" id="aulaNivelBadge"></span>
-            </label>
+            <select id="aulaAlunoSelect"><option value="">— selecione a aula —</option></select>
           </div>
+          <span class="aluno-titulo-secao" id="alunoExerciciosTitulo" style="display:none;">Selecione o seu Exercício</span>
           <div class="aluno-exercicios-lista" id="alunoExerciciosLista">
             <div class="ex-empty">Selecione uma aula para ver os exercícios.</div>
           </div>
           <div class="aluno-acoes">
-            <button class="btn ghost" id="limparExercicioAlunoBtn" title="Zera a timeline e o braço para praticar livremente, sem sair da aula">🗑️ Limpar Exercício</button>
-            <label class="bib-aluno-label">
-              <span>Velocidade</span>
-              <select id="velocidadePraticaSelect" title="Toca mais devagar sem mudar o BPM autoral do exercício">
-                <option value="1" selected>100%</option>
-                <option value="0.75">75%</option>
-                <option value="0.5">50%</option>
-              </select>
-            </label>
+            <button class="btn ghost" id="limparExercicioAlunoBtn" title="Zera a timeline e o braço para praticar livremente, sem sair da aula"><span class="icone-mono">🗑️</span> Limpar Exercício</button>
           </div>
         </section>
 
         <section class="panel acompanhamento-panel">
-          <div class="panel-title"><b>📊 Acompanhamento</b><span>constância e progresso da sua prática</span></div>
+          <div class="panel-title"><b><span class="icone-mono">📊</span> Evolução</b></div>
           <div class="anel-progresso-wrap">
             <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
               <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
@@ -73,12 +69,10 @@
       <div class="sidebar-accordion" id="sidebarAccordion">
         <div class="acc-item aberto" data-acc="novaAula">
           <button type="button" class="acc-cabecalho">
-            <span class="acc-icone">➕</span><span class="acc-titulo">Nova Aula</span><span class="acc-seta">❯</span>
+            <span class="acc-icone icone-mono">➕</span><span class="acc-titulo">Nova Aula</span><span class="acc-seta">❯</span>
           </button>
           <div class="acc-corpo"><div class="acc-corpo-inner">
             <section class="panel gerador-panel">
-              <div class="panel-title"><b>Gerador de estudos</b><span>monte os exercícios da aula, defina metas e gere para o aluno</span></div>
-              <button class="btn nova-aula-btn" id="novaAulaBtn" title="Começar uma aula nova, do zero">➕ NOVA AULA</button>
               <div class="gerador-campos">
                 <label class="gerador-campo"><span>Nome da aula</span>
                   <input id="exAula" type="text" placeholder="ex.: Aula 12 — Pentatônicas" maxlength="60">
@@ -105,185 +99,322 @@
                 </label>
               </div>
               <div class="gerador-acoes">
-                <button class="btn ghost" id="anotacaoBtn" title="Escrever ou editar a dica que o aluno vai ver no painel de Digitação">💡 Dicas / Orientações do Professor</button>
-                <button class="btn" id="adicionarExercicioAulaBtn" title="Inclui o exercício atual do editor na lista desta aula">➕ Adicionar Exercício à Aula</button>
-                <button class="btn ghost" id="cancelarEdicaoExercicioBtn" title="Descarta a edição deste exercício, sem afetar o restante da aula" style="display:none;">❌ Cancelar Edição</button>
+                <button class="btn ghost" id="anotacaoBtn" title="Escrever ou editar a dica que o aluno vai ver no painel de Digitação"><span class="icone-mono">💡</span> Dicas / Orientações do Professor</button>
+                <button class="btn" id="adicionarExercicioAulaBtn" title="Inclui o exercício atual do editor na lista desta aula"><span class="icone-mono">➕</span> Adicionar Exercício à Aula</button>
+                <button class="btn ghost" id="cancelarEdicaoExercicioBtn" title="Descarta a edição deste exercício, sem afetar o restante da aula" style="display:none;"><span class="icone-mono">❌</span> Cancelar Edição</button>
               </div>
               <div class="bib-lista aula-buffer-lista" id="aulaBufferLista"></div>
-              <button class="btn play gerar-aula-btn" id="gerarAulaBtn" title="Salva a aula com todos os exercícios adicionados, disponível para o aluno">⚡ GERAR AULA</button>
+              <button class="btn play gerar-aula-btn" id="gerarAulaBtn" title="Salva a aula com todos os exercícios adicionados, disponível para o aluno"><span class="icone-mono">⚡</span> GERAR AULA</button>
             </section>
           </div></div>
         </div>
 
         <div class="acc-item" data-acc="biblioteca">
           <button type="button" class="acc-cabecalho">
-            <span class="acc-icone">📚</span><span class="acc-titulo">Biblioteca de Estudos</span><span class="acc-seta">❯</span>
+            <span class="acc-icone icone-mono">📚</span><span class="acc-titulo">Biblioteca de Estudos</span><span class="acc-seta">❯</span>
           </button>
           <div class="acc-corpo"><div class="acc-corpo-inner">
             <section class="panel aulas-criadas-panel">
-              <div class="panel-title"><b>📚 Aulas criadas</b><span>todas as aulas prontas para o aluno praticar</span></div>
+              <div class="panel-title"><b><span class="icone-mono">📚</span> Aulas criadas</b><span>todas as aulas prontas para o aluno praticar</span></div>
               <div class="bib-lista" id="aulasCriadasLista"></div>
             </section>
           </div></div>
         </div>
 
-        <div class="acc-item" data-acc="visualizacao" id="accVisualizacao">
+        <div class="acc-item" data-acc="alunos">
           <button type="button" class="acc-cabecalho">
-            <span class="acc-icone">🎸</span><span class="acc-titulo">Visualização do Instrumento</span><span class="acc-seta">❯</span>
+            <span class="acc-icone icone-mono">👥</span><span class="acc-titulo">Alunos</span><span class="acc-seta">❯</span>
           </button>
           <div class="acc-corpo"><div class="acc-corpo-inner">
-            <div class="fb-controls">
-              <div class="seg">
-                <span class="seg-lbl">Visão</span>
-                <button data-view="player">Instrumentista</button>
-                <button data-view="teacher" class="on">Professor de frente</button>
-              </div>
-              <div class="seg" id="regionSeg">
-                <span class="seg-lbl">Região</span>
-                <button data-lo="0" data-hi="21" class="on">Tudo</button>
-                <button data-lo="0" data-hi="12">0–12</button>
-                <button data-lo="12" data-hi="21">12–21</button>
-              </div>
-              <div class="seg" id="labelSeg">
-                <span class="seg-lbl">Rótulo</span>
-                <button data-label="dedos" class="on" title="Dedos da mão esquerda">Dedos</button>
-                <button data-label="notas" title="Nome das notas">Notas</button>
-                <button data-label="intervalos" title="Intervalos em relação à tônica selecionada">Intervalos</button>
-              </div>
-            </div>
+            <section class="panel alunos-panel">
+              <div class="panel-title"><b><span class="icone-mono">👥</span> Alunos</b><span>em breve</span></div>
+              <p class="alunos-placeholder">Cadastro e acompanhamento dos seus alunos — ainda não implementado nesta versão.</p>
+            </section>
           </div></div>
         </div>
 
         <div class="acc-item" data-acc="exportar">
           <button type="button" class="acc-cabecalho">
-            <span class="acc-icone">📥</span><span class="acc-titulo">Exportar</span><span class="acc-seta">❯</span>
+            <span class="acc-icone icone-mono">📥</span><span class="acc-titulo">Exportar</span><span class="acc-seta">❯</span>
           </button>
           <div class="acc-corpo"><div class="acc-corpo-inner">
             <div class="seg">
               <span class="seg-lbl">Exportar</span>
-              <button id="exportPngBtn" title="Baixar o diagrama do braço como imagem PNG">⤓ PNG</button>
-              <button id="exportPdfBtn" title="Baixar o diagrama do braço como PDF (A4)">⤓ PDF</button>
+              <button id="exportPngBtn" title="Baixar o diagrama do braço como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
+              <button id="exportPdfBtn" title="Baixar o diagrama do braço como PDF (A4)"><span class="icone-mono">⤓</span> PDF</button>
             </div>
           </div></div>
+        </div>
+      </div>
+
+      <div class="assistente-section">
+        <div class="avatar-wrapper" id="btnAvatarAssistente" title="Manual do App e dicas de estudo">
+          <img src="./src/assets/avatar.png" alt="Assistente Virtual" class="avatar-img">
+        </div>
+        <div class="assistente-acoes">
+          <button type="button" class="btn-assistente-principal" id="btnAjuda">Precisa de ajuda?</button>
         </div>
       </div>
     </aside>
 
     <div class="main-content">
-      <header>
-        <div class="brand">
-          <img class="logo-img" src="/logo_bassteacher_transparente.png" alt="Bass Teacher Pro">
-          <small class="brand-titulo">Bass Teacher Pro</small>
-        </div>
-        <div class="transport">
-          <button class="btn ghost" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
-          <button class="btn ghost" id="clearBtn">✕ Limpar</button>
-        </div>
-      </header>
-
       <div class="top-grid">
         <section class="panel bib-panel">
-          <div class="panel-title"><b>Cabeçote</b><span>monta a escala/arpejo e toca no braço</span></div>
-
-          <div class="acoes-esq bib-gerador">
-            <span class="seg-lbl">Gerador</span>
-            <select id="scaleRoot" title="Tonalidade / tônica"></select>
-            <select id="scaleType" title="Escala ou arpejo"></select>
-            <button class="btn ghost" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">＋ Inserir no cursor</button>
+          <div class="panel-title">
+            <b>Cabeçote</b><span>monta a escala/arpejo e toca no braço</span>
           </div>
 
-          <div class="transporte-bib">
-            <div class="pill">
-              <label>Compasso</label>
-              <select id="timeSig">
-                <option value="4">4/4</option>
-                <option value="3">3/4</option>
-              </select>
+          <div class="cabecote-rack" id="cabecote">
+            <!-- Seção 1: Tonalidade — grade cromática (C..B) + botão lateral Inserir -->
+            <div class="cab-modulo cab-tonalidade">
+              <span class="cab-titulo">Tonalidade</span>
+              <div class="cab-tonalidade-linha">
+                <div class="cab-nota-grid" id="notaGrid"></div>
+                <button class="cab-btn-inserir" id="insertScale" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada"><span class="cab-btn-inserir-letra">I</span></button>
+              </div>
+              <select id="scaleRoot" class="cab-range-oculto" tabindex="-1" title="Tonalidade / tônica"></select>
             </div>
-            <div class="pill" style="min-width:220px;">
-              <label>BPM</label>
-              <input type="range" id="bpm" min="40" max="220" value="80" style="flex:1;">
-              <span id="bpmVal">80</span>
+
+            <div class="rack-divider"></div>
+
+            <!-- Seção 2: Parâmetros — grade 2×2 com micro-labels -->
+            <div class="cab-modulo cab-parametros">
+              <span class="cab-titulo">Parâmetros</span>
+              <div class="cab-parametros-grid">
+                <div class="cab-campo">
+                  <span class="cab-micro-label">Tom</span>
+                  <select id="scaleType" class="cab-select" title="Escala ou arpejo"></select>
+                </div>
+                <div class="cab-campo">
+                  <span class="cab-micro-label">Compasso</span>
+                  <select id="timeSig" class="cab-select">
+                    <optgroup label="Simples">
+                      <option value="2/4">2/4</option>
+                      <option value="3/4">3/4</option>
+                      <option value="4/4" selected>4/4</option>
+                      <option value="5/4">5/4</option>
+                      <option value="6/4">6/4</option>
+                      <option value="7/4">7/4</option>
+                      <option value="2/2">2/2</option>
+                    </optgroup>
+                    <optgroup label="Compostos">
+                      <option value="3/8">3/8</option>
+                      <option value="5/8">5/8</option>
+                      <option value="6/8">6/8</option>
+                      <option value="7/8">7/8</option>
+                      <option value="9/8">9/8</option>
+                      <option value="12/8">12/8</option>
+                      <option value="15/8">15/8</option>
+                    </optgroup>
+                  </select>
+                  <div class="cab-indicador-pontos" id="compassoIndicador"></div>
+                </div>
+                <div class="cab-campo">
+                  <span class="cab-micro-label">Exibição</span>
+                  <select id="scalePattern" class="cab-select" title="Padrão de digitação do destaque no braço — a tônica e as notas da escala/arpejo ficam sempre visíveis como referência no braço">
+                    <option value="">Escala completa</option>
+                    <option value="3nps">3 notas por corda</option>
+                    <option value="2nps">2 notas por corda</option>
+                    <option value="horizontal">Horizontal (1 corda)</option>
+                    <option value="vertical">Vertical (1 posição)</option>
+                  </select>
+                </div>
+                <div class="cab-campo">
+                  <span class="cab-micro-label">Anacruse</span>
+                  <select id="anacruseSelect" class="cab-select" title="Compasso de anacruse (pickup) no início do exercício">
+                    <option value="0" selected>Nenhuma</option>
+                    <option value="60">Semifusa</option>
+                    <option value="120">Fusa</option>
+                    <option value="240">Semicolcheia</option>
+                    <option value="480">Colcheia</option>
+                    <option value="960">Semínima</option>
+                  </select>
+                  <div class="cab-notas-decorativas" aria-hidden="true">♪ ♪ ♪ ♪</div>
+                </div>
+              </div>
             </div>
-            <div class="pill">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" id="loop" checked style="accent-color:var(--neon);"> Loop
-              </label>
+
+            <div class="rack-divider"></div>
+
+            <!-- Seção 3: Metrônomo — BPM e Clique lado a lado -->
+            <div class="cab-modulo cab-ajuste-fino">
+              <span class="cab-titulo">Metrônomo</span>
+              <div class="cab-knobs-linha">
+                <div class="cab-knob-item">
+                  <span class="cab-titulo">BPM <span class="cab-dot-status"></span></span>
+                  <div class="knob" id="bpmKnob"></div>
+                  <span class="cab-valor-knob" id="bpmVal">80</span>
+                </div>
+                <div class="cab-knob-item">
+                  <span class="cab-titulo">Clique</span>
+                  <div class="knob" id="clickKnob"></div>
+                  <span class="cab-icone-clique" id="clickIcon" title="Volume do metrônomo">🔔</span>
+                </div>
+              </div>
+              <input type="range" id="bpm" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
+              <input type="range" id="clickVolCtl" min="0" max="100" value="60" class="cab-range-oculto" tabindex="-1">
             </div>
-            <div class="pill">
-              <label>Clique</label>
-              <input type="range" id="clickVolCtl" min="0" max="100" value="60" style="width:80px;">
-              <span id="clickIcon" title="Volume do metrônomo">🔔</span>
+
+            <div class="rack-divider"></div>
+
+            <!-- Seção 4: Switches — Loop e Só Metrônomo empilhados -->
+            <div class="cab-modulo cab-switches">
+              <span class="cab-titulo">Ajuste Fino</span>
+              <div class="cab-toggle-linha">
+                <span class="cab-titulo">Loop</span>
+                <label class="cab-switch">
+                  <input type="checkbox" id="loop" checked>
+                  <span class="cab-switch-trilho"></span>
+                </label>
+                <span class="cab-infinito" aria-hidden="true">∞</span>
+              </div>
+              <div class="cab-toggle-linha">
+                <span class="cab-titulo">Só Metrônomo</span>
+                <button class="cab-switch-btn" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+              </div>
             </div>
-            <button class="btn play" id="playBtn">▶ Tocar</button>
-            <button class="btn ghost" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+
+            <div class="rack-divider"></div>
+
+            <!-- Seção 5: Execução — Parar (vermelho) + Tocar/Pausar (verde) -->
+            <div class="cab-transporte-final">
+              <button class="cab-btn-transporte cab-btn-parar" id="stopBtn" title="Para e volta pro início do exercício">
+                <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
+              </button>
+              <button class="cab-btn-transporte cab-btn-tocar" id="playBtn">
+                <span class="cab-play-icone">▶</span><span class="cab-play-texto">TOCAR</span>
+                <span class="cab-onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </button>
+            </div>
           </div>
         </section>
 
         <section class="panel cabecote-aluno">
           <div class="panel-title"><b>Cabeçote</b><span>compasso, andamento e reprodução</span></div>
-          <div class="transporte-bib transporte-aluno">
-            <div class="pill">
-              <label>Compasso</label>
-              <select id="timeSigAluno">
-                <option value="4">4/4</option>
-                <option value="3">3/4</option>
+          <div class="cabecote-rack transporte-aluno">
+            <div class="cab-modulo cab-compasso">
+              <span class="cab-titulo">Compasso</span>
+              <select id="timeSigAluno" class="cab-select">
+                <optgroup label="Simples">
+                  <option value="2/4">2/4</option>
+                  <option value="3/4">3/4</option>
+                  <option value="4/4" selected>4/4</option>
+                  <option value="5/4">5/4</option>
+                  <option value="6/4">6/4</option>
+                  <option value="7/4">7/4</option>
+                  <option value="2/2">2/2</option>
+                </optgroup>
+                <optgroup label="Compostos">
+                  <option value="3/8">3/8</option>
+                  <option value="5/8">5/8</option>
+                  <option value="6/8">6/8</option>
+                  <option value="7/8">7/8</option>
+                  <option value="9/8">9/8</option>
+                  <option value="12/8">12/8</option>
+                  <option value="15/8">15/8</option>
+                </optgroup>
               </select>
+              <div class="cab-indicador-pontos" id="compassoIndicadorAluno"></div>
             </div>
-            <div class="pill" style="min-width:220px;">
-              <label>BPM</label>
-              <input type="range" id="bpmAluno" min="40" max="220" value="80" style="flex:1;">
-              <span id="bpmValAluno">80</span>
+
+            <div class="rack-divider"></div>
+
+            <div class="cab-modulo cab-knob">
+              <span class="cab-titulo">BPM <span class="cab-dot-status"></span></span>
+              <div class="knob" id="bpmAlunoKnob"></div>
+              <span class="cab-valor-knob" id="bpmValAluno">80</span>
+              <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
             </div>
-            <div class="pill">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" id="loopAluno" checked style="accent-color:var(--neon);"> Loop
+
+            <div class="rack-divider"></div>
+
+            <div class="cab-modulo cab-toggle">
+              <span class="cab-titulo">Loop</span>
+              <label class="cab-switch">
+                <input type="checkbox" id="loopAluno" checked>
+                <span class="cab-switch-trilho"></span>
               </label>
+              <span class="cab-infinito" aria-hidden="true">∞</span>
             </div>
-            <button class="btn ghost" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-            <button class="btn play" id="gestorPlayBtn">▶ Tocar</button>
+
+            <div class="rack-divider"></div>
+
+            <div class="cab-modulo cab-toggle">
+              <span class="cab-titulo">Só Metrônomo</span>
+              <button class="cab-switch-btn" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+            </div>
+
+            <div class="rack-divider"></div>
+
+            <div class="cab-transporte-final">
+              <button class="cab-btn-transporte cab-btn-parar" id="gestorStopBtn" title="Para e volta pro início do exercício">
+                <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
+              </button>
+              <button class="cab-btn-transporte cab-btn-tocar" id="gestorPlayBtn">
+                <span class="cab-play-icone">▶</span><span class="cab-play-texto">TOCAR</span>
+                <span class="cab-onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </button>
+            </div>
           </div>
         </section>
       </div>
 
       <section class="panel braco-panel">
-        <div class="panel-title"><b>Braço do instrumento</b><span>clique escreve a nota · Shift+clique empilha na mesma batida (acorde) · casa 0 = corda solta</span></div>
+        <div class="panel-title braco-panel-title">
+          <b>Braço do instrumento</b>
+          <div class="braco-controles-topo">
+            <div class="seg">
+              <button data-view="player">Instrumentista</button>
+              <button data-view="teacher" class="on">Professor de frente</button>
+            </div>
+            <div class="seg" id="labelSeg">
+              <button data-label="dedos" class="on" title="Dedos da mão esquerda">Dedos</button>
+              <button data-label="notas" title="Nome das notas">Notas</button>
+              <button data-label="intervalos" title="Intervalos em relação à tônica selecionada">Intervalos</button>
+            </div>
+          </div>
+        </div>
         <div class="fret-wrap"><div class="fretboard" id="fretboard"></div></div>
       </section>
 
       <section class="panel fig-panel">
-        <div class="panel-title"><b>Figura rítmica</b><span id="figHint">a próxima nota escrita terá esta duração</span></div>
-        <div class="figures" id="figures">
-          <div class="fig" data-dur="64"><span class="sym">𝅝</span><span class="lbl">Semibreve · 1 <kbd>5</kbd></span></div>
-          <div class="fig" data-dur="32"><span class="sym">𝅗𝅥</span><span class="lbl">Mínima · 1/2 <kbd>4</kbd></span></div>
-          <div class="fig sel" data-dur="16"><span class="sym">♩</span><span class="lbl">Semínima · 1/4 <kbd>1</kbd></span></div>
-          <div class="fig" data-dur="8"><span class="sym">♪</span><span class="lbl">Colcheia · 1/8 <kbd>2</kbd></span></div>
-          <div class="fig" data-dur="4"><span class="sym">𝅘𝅥𝅯</span><span class="lbl">Semicolcheia · 1/16 <kbd>3</kbd></span></div>
-          <div class="fig" data-dur="2"><span class="sym">𝅘𝅥𝅰</span><span class="lbl">Fusa · 1/32 <kbd>6</kbd></span></div>
-          <div class="fig" data-dur="1"><span class="sym">𝅘𝅥𝅱</span><span class="lbl">Semifusa · 1/64 <kbd>7</kbd></span></div>
-          <div class="sep"></div>
-          <div class="fig toggle" id="dotBtn"><span class="sym">·</span><span class="lbl">Pontuado ×1,5</span></div>
-          <div class="sep"></div>
-          <div class="fig" id="restBtn"><span class="sym">𝄽</span><span class="lbl">Pausa</span></div>
+        <div class="panel-title"><b>Duração da Nota</b></div>
+        <div class="figuras-wrap">
+          <div class="figures" id="figures">
+            <div class="fig" data-dur="3840" title="Semibreve · 1 (5)"><span class="sym">𝅝</span></div>
+            <div class="fig" data-dur="1920" title="Mínima · 1/2 (4)"><span class="sym">𝅗𝅥</span></div>
+            <div class="fig sel" data-dur="960" title="Semínima · 1/4 (1)"><span class="sym">♩</span></div>
+            <div class="fig" data-dur="480" title="Colcheia · 1/8 (2)"><span class="sym">♪</span></div>
+            <div class="fig" data-dur="240" title="Semicolcheia · 1/16 (3)"><span class="sym">𝅘𝅥𝅯</span></div>
+            <div class="fig" data-dur="120" title="Fusa · 1/32 (6)"><span class="sym">𝅘𝅥𝅰</span></div>
+            <div class="fig" data-dur="60" title="Semifusa · 1/64 (7)"><span class="sym">𝅘𝅥𝅱</span></div>
+            <div class="rack-divider"></div>
+            <div class="fig toggle" id="dotBtn" title="Ponto de Aumento ×1,5"><span class="sym">·</span></div>
+            <div class="fig" id="restBtn" title="Pausa"><span class="sym">𝄽</span></div>
+            <div class="fig" id="preencherPausasBtn" title="Preencher pausas — preenche os vãos em branco entre as notas já escritas com pausas explícitas"><span class="sym">𝄽…</span></div>
+            <div class="rack-divider"></div>
+            <div class="fig tuplet" data-tuplet-n="3" data-tuplet-m="2" title="Tercina de Semínima"><span class="sym">3</span></div>
+            <div class="fig tuplet" data-tuplet-n="2" data-tuplet-m="3" title="Duína de Semínima"><span class="sym">2</span></div>
+            <div class="fig tuplet" data-tuplet-n="5" data-tuplet-m="4" title="Quintina de Semínima"><span class="sym">5</span></div>
+            <div class="fig tuplet" data-tuplet-n="6" data-tuplet-m="4" title="Sextina de Semínima"><span class="sym">6</span></div>
+            <div class="fig tuplet" data-tuplet-n="7" data-tuplet-m="4" title="Septina de Semínima"><span class="sym">7</span></div>
+            <div class="fig tuplet" data-tuplet-n="9" data-tuplet-m="8" title="Nonina de Semínima"><span class="sym">9</span></div>
+          </div>
         </div>
       </section>
 
       <section class="panel tl-panel">
-        <div class="panel-title"><b>Linha do tempo</b><span style="display:flex; gap:10px; align-items:center;"><span id="tlInfo">1 compasso</span><button class="btn fc-mini" id="tabBtn">Gerar tab</button></span></div>
+        <div class="panel-title"><b>Linha do tempo</b><span class="tl-acoes">
+          <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
+          <button class="btn ghost fc-mini" id="clearBtn">✕ Limpar</button>
+          <button class="btn fc-mini" id="tabBtn">Gerar tab</button>
+        </span></div>
         <div class="tl-scroll" id="tlScroll">
           <div class="tl" id="tl">
             <div class="tl-grid" id="tlGrid"></div>
             <div class="cursor-line" id="cursorLine"></div>
             <div class="playhead" id="playhead"></div>
           </div>
-        </div>
-        <div class="tl-hint">
-          Atalhos: <kbd>1</kbd>–<kbd>4</kbd> figuras · <kbd>.</kbd> pontuado · <kbd>P</kbd> pausa ·
-          <kbd>Shift</kbd>+clique acorde (empilha na mesma batida) · <kbd>V</kbd> alternar visão ·
-          <kbd>Espaço</kbd> tocar/parar · <kbd>Z</kbd> desfazer · <kbd>Delete</kbd> apagar deixando o espaço em branco ·
-          <kbd>Shift</kbd>+<kbd>Delete</kbd> apagar puxando as notas seguintes ·
-          <kbd>←</kbd><kbd>→</kbd> navegar entre blocos · <kbd>Esc</kbd> desmarcar · clique na régua para mover o cursor
-          <br>Uma faixa por corda, como numa tab — na mesma corda, nota nova corta a anterior (monofonia real do instrumento)
         </div>
       </section>
 
@@ -450,7 +581,61 @@
       </div>
     </div>
 
+    <div class="modal" id="manualModal">
+      <div class="modal-box manual-box">
+        <div class="panel-title" style="margin-bottom:0;"><b>📖 Manual do Usuário</b><span>guia rápido das funções do Bass Teacher Pro</span></div>
+        <div class="seg manual-tabs" id="manualTabs">
+          <button data-manual-tab="edicao" class="on">Edição</button>
+          <button data-manual-tab="digitacao">Digitação</button>
+          <button data-manual-tab="escalas">Escalas</button>
+          <button data-manual-tab="exportacao">Exportação</button>
+        </div>
+        <div class="manual-conteudo">
+          <div class="manual-aba on" data-manual-aba="edicao">
+            <h4>Edição de Exercícios</h4>
+            <ul>
+              <li>Clique numa casa do braço para escrever uma nota na posição do cursor; <b>Shift+clique</b> empilha na mesma batida (acorde).</li>
+              <li>Escolha a duração no card <b>Figura Rítmica &amp; Métrica</b> antes de clicar — a próxima nota sai com essa duração (pontuado ×1,5 e tupletos também ficam ali).</li>
+              <li><b>Delete</b> apaga deixando espaço em branco (silêncio implícito); <b>Shift+Delete</b> apaga puxando as notas seguintes.</li>
+              <li>Compasso, anacruse e "Preencher pausas" (materializa os vãos em branco como pausas explícitas) ficam no Cabeçote e no card de Figura Rítmica.</li>
+              <li>Clique na régua da Linha do Tempo para mover o cursor; ← → navegam entre os blocos já escritos.</li>
+            </ul>
+          </div>
+          <div class="manual-aba" data-manual-aba="digitacao">
+            <h4>Digitação</h4>
+            <ul>
+              <li>Selecione um bloco na Linha do Tempo para editar a digitação daquela nota — o quadro Digitação, abaixo do braço, acende os controles dela.</li>
+              <li>Mão esquerda (dedos 0–4) e mão direita (P/I/M/A ou palhetada ↓/↑) ficam nas duas fileiras de botões.</li>
+              <li>Técnicas de M.E.: Slide, Ligado (hammer-on/pull-off), Vibrato e Ghost Note (nota abafada). Técnicas de M.D.: Slap, Pop e Palm Mute.</li>
+              <li>No Modo Aluno o quadro vira um glossário: acende sozinho acompanhando o playback ou o clique num bloco da TAB, sem entrar em modo de edição.</li>
+            </ul>
+          </div>
+          <div class="manual-aba" data-manual-aba="escalas">
+            <h4>Escalas, Modos e Arpejos</h4>
+            <ul>
+              <li>No Cabeçote, escolha a <b>Tônica</b> e a <b>Escala/Modo/Arpejo</b> — organizados em categorias: Básicas, Modos Gregos, Jazz, Exóticas, Modernas e Improvisação.</li>
+              <li><b>＋ Inserir no cursor</b> escreve a escala na timeline, numa posição confortável do braço.</li>
+              <li><b>👁 Ver no braço</b> destaca a escala inteira como referência visual (tônica em verde), sem alterar o exercício — combine com o seletor de <b>Padrão</b> (3 notas/corda, 2 notas/corda, Horizontal ou Vertical) para restringir o destaque a uma forma específica.</li>
+            </ul>
+          </div>
+          <div class="manual-aba" data-manual-aba="exportacao">
+            <h4>Exportação e Estudos</h4>
+            <ul>
+              <li><b>Gerar tab</b> (Linha do Tempo) monta uma tablatura em texto para copiar e colar (WhatsApp, e-mail, etc.).</li>
+              <li>No painel <b>Exportar</b> da sidebar, baixe o diagrama do braço em <b>PNG</b> ou <b>PDF</b>.</li>
+              <li>O <b>Gerador de Estudos</b> monta Aulas com vários exercícios; o Gestor de Estudos do Modo Aluno acompanha tempo de prática, consistência diária e progresso da meta.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn" id="fecharManual">Fechar</button>
+        </div>
+      </div>
+    </div>
+
     <footer>Bass Teacher Pro</footer>
+
+    </div>
 
     <script type="module" src="/src/main.js"></script>
   </body>

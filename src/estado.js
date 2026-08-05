@@ -4,21 +4,30 @@
    (Bindings 'let' exportados são somente-leitura para quem importa;
    por isso usamos um objeto compartilhado.) */
 
-import { STRINGS } from './modelo.js';
+import { STRINGS, TPB } from './modelo.js';
 import { lerValor } from './storage.js';
 
 export const estado = {
   events: [],           /* lista de eventos (notas e pausas) */
   cursor: 0,            /* posição de escrita, em ticks */
-  selDur: 16,           /* duração selecionada (ticks) da próxima nota (semínima) */
+  selDur: TPB,           /* duração selecionada (ticks) da próxima nota (semínima) */
   dotted: false,        /* figura pontuada (×1,5) */
   selectedEv: null,     /* índice do evento selecionado, ou null */
+  selectedRange: null,  /* array de índices (Shift+clique, intervalo contíguo) pra aplicar/desfazer tupleto retroativo, ou null */
   undoStack: [],        /* pilha de desfazer (JSON de {events, cursor}) */
-  beatsPerBar: 4,       /* fórmula de compasso (tempos por compasso) */
+  /* Fórmulas de compasso: lista ESPARSA de trocas (não uma entrada por
+     compasso) — { atCompasso, num, den }. atCompasso=0 do início vale
+     do compasso 0 em diante até a próxima entrada da lista. Trocar de
+     fórmula no meio do exercício = adicionar uma nova entrada aqui
+     (ver src/linhaDoTempo.js/getMedidas). */
+  compassos: [{ atCompasso: 0, num: 4, den: 4 }],
+  anacrusia: 0,          /* ticks do compasso de anacruse (pickup); 0 = sem anacruse */
+  tupletArmado: null,    /* { n, m, unidade, restantes, grupo } — grupo de quiáltera em andamento (ver edicao.js) */
   view: 'teacher',      /* 'player' = instrumentista · 'teacher' = professor de frente (padrão inicial) */
   fretLo: 0,            /* janela de casas visíveis: início */
   fretHi: 21,           /* janela de casas visíveis: fim */
   labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
+  scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
   exercicioAtivoId: null, /* id do exercício carregado (dentro de uma aula) — exibido no Gestor de Estudos */
@@ -39,8 +48,10 @@ export const estado = {
   metaDiasSemana: lerValor('btp_meta_semana', 5),   /* quantidade alvo de dias de prática por semana */
 
   /* --- Player / áudio --- */
-  playing: false,
+  playing: false,       /* true do "Tocar" até o "Parar" — inclui o período pausado (ver pausado abaixo) */
   metroOnly: false,     /* metrônomo solto, sem tocar o exercício */
+  pausado: false,       /* Pausar: agendadores parados, mas a sessão (playing) continua ativa */
+  pausadoEmTick: null,  /* tick exato onde pausou — próximo "Tocar" retoma daqui em vez de do zero */
   clickVol: 0.6,        /* volume do clique (0 = mudo) */
   velocidadePratica: 1, /* Modo Aluno: fator de andamento (1/.75/.5) — resetado ao trocar de modo, ver modo.js */
   startTime: 0,

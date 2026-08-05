@@ -12,8 +12,9 @@ import { $ } from './dom.js';
 import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder, emModoAluno } from './estado.js';
 import { placeNote } from './edicao.js';
-import bgInstrumentista from './assets/baixo_braço_intrumentista.jpg';
-import bgAluno from './assets/baixo_braço_aluno_2.jpg';
+import bgInstrumentista from './assets/baixo_braço_intrumentista01.png';
+import bgAluno from './assets/baixo_braço_aluno_2.0.png';
+import fundoBraco from './assets/fundo_baixo.png';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -195,13 +196,19 @@ function criarCelula(cal, si, rowIdx, f, centrosY) {
 /* Monta o braço: foto da visão ativa (via CSS background-image no
    próprio #fretboard, sem <img> no DOM) + bolinhas de notas. Nenhuma
    corda é desenhada em CSS — as cordas de aço da própria foto são o
-   único elemento visual de corda. */
+   único elemento visual de corda.
+   Duas camadas de background no MESMO #fretboard: a foto da visão ativa
+   na frente (100% 100% — precisa preencher a caixa de ponta a ponta,
+   é o que a calibração em pixel pressupõe) e a textura fundo_baixo.png
+   atrás dela (cover — ver background-size/position em estilo.css, que
+   já declara os 2 valores por camada), visível onde a foto tiver
+   transparência (visão Instrumentista). */
 export function buildFretboard() {
   const fb = $('fretboard');
   fb.innerHTML = '';
   const cal = calibracaoAtual();
   fb.style.aspectRatio = `${cal.imgW} / ${cal.imgH}`;
-  fb.style.backgroundImage = `url("${cal.bg}")`;
+  fb.style.backgroundImage = `url("${cal.bg}"), url("${fundoBraco}")`;
 
   const order = stringOrder();
 
@@ -277,6 +284,30 @@ export function setLabelMode(modo) {
   atualizarBracoEdicao();
 }
 
+/* ---- Preview de referência de escala (Cabeçote › "Ver no braço") ----
+   Camada independente das classes de edição (marcada/foco/etc.) —
+   preencherCelula/limparCelula/limparCelulas nunca tocam nela. Guarda a
+   última chamada em `previewAtual` pra poder se redesenhar sozinha depois
+   de buildFretboard() (troca de Visão/Região recria todas as células do
+   zero) — ver o gancho em atualizarBracoEdicao() acima. */
+let previewAtual = null;   /* { ocorrencias:[{s,f}], rootPc } | null */
+
+export function mostrarEscalaNoBraco(ocorrencias, rootPc) {
+  previewAtual = { ocorrencias, rootPc };
+  limparEscalaNoBraco(false);
+  ocorrencias.forEach(({ s, f }) => {
+    const cell = cellOf(s, f);
+    if (!cell) return;
+    const pc = (STRINGS[s].open + f) % 12;
+    cell.classList.add(pc === rootPc ? 'escala-raiz' : 'escala-tom');
+  });
+}
+
+export function limparEscalaNoBraco(esquecerPreview = true) {
+  document.querySelectorAll('.cell.escala-raiz,.cell.escala-tom').forEach(c => c.classList.remove('escala-raiz', 'escala-tom'));
+  if (esquecerPreview) previewAtual = null;
+}
+
 /* ---- Braço limpo (edição): foco transitório de uma nota ---- */
 let focoKey = null;     /* 's:f' do disco em foco na edição, ou null */
 let focoTimers = [];    /* timers de fade pendentes */
@@ -320,20 +351,17 @@ const emPlaybackVisual = () => estado.playing && !estado.metroOnly;
 /* Edição (player parado): o braço fica COMPLETAMENTE limpo — a linha do
    tempo é o mapa completo. Só a nota selecionada acende (neon) e, ao
    desmarcar, faz fade-out suave. Chamado a cada renderTimeline.
-   Modo Aluno: não há seleção manual de nota, então o braço mostra o
-   mapa completo do exercício ativo — referência visual imediata, como
-   o professor mostraria apontando no braço numa aula ao vivo. */
+   Modo Aluno: não há seleção manual de nota nem playback rodando aqui
+   (isso é atualizarBracoPlayback, chamado à parte durante o Tocar) —
+   o braço fica limpo também, nunca com o exercício inteiro aceso de
+   uma vez (só a nota tocando, uma de cada vez, durante o playback). */
 export function atualizarBracoEdicao() {
   atualizarLigados();
   if (emPlaybackVisual()) return;   /* o frame do playback cuida do braço */
+  if (previewAtual && !emModoAluno()) mostrarEscalaNoBraco(previewAtual.ocorrencias, previewAtual.rootPc);
   cancelarTimersFoco();
   if (emModoAluno()) {
-    limparCelulas();
-    estado.events.forEach(e => {
-      if (e.rest) return;
-      const cell = cellOf(e.string, e.fret);
-      if (cell) preencherCelula(cell, e);
-    });
+    limparCelulas();   /* parado: braço limpo — só a posição tocando acende (ver atualizarBracoPlayback), nunca o exercício inteiro de uma vez */
     return;
   }
   const sel = estado.selectedEv !== null ? estado.events[estado.selectedEv] : null;
@@ -507,7 +535,7 @@ function tamanhoJanela(futuras) {
    - a nota do momento acende em neon a 100% (com slide, se marcado);
    - todo o resto do exercício fica oculto (braço despoluído).
    Devolve a nota ativa para o player sincronizar timeline e dedos. */
-export function atualizarBracoPlayback(lt, barTicks) {
+export function atualizarBracoPlayback(lt) {
   const ov = $('ligOverlay');
   if (ov && !ov.classList.contains('ativo')) ov.classList.add('ativo');
   if (focoKey || focoTimers.length) { cancelarTimersFoco(); limparCelulas(); }   /* sai do modo edição */

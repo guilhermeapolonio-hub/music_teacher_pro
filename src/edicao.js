@@ -4,7 +4,7 @@
 
 import { $ } from './dom.js';
 import { estado, curDur, emModoAluno } from './estado.js';
-import { STRINGS, FIGURAS } from './modelo.js';
+import { STRINGS, FIGURAS, duracoesTuplet } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { flashNota } from './braco.js';
@@ -37,6 +37,31 @@ export function normalize() {
   if (toRemove.size) {
     estado.events = estado.events.filter((_, i) => !toRemove.has(i));
     estado.selectedEv = null;
+    estado.selectedRange = null;
+  }
+}
+
+/* Duração da PRÓXIMA nota/pausa a escrever — a do tupleto armado, se
+   houver um em andamento (ver estado.tupletArmado/duracoesTuplet em
+   modelo.js), senão curDur(). */
+function proximaDuracao() {
+  return estado.tupletArmado ? estado.tupletArmado.durs[estado.tupletArmado.idx] : curDur();
+}
+
+/* Marca o evento com o tuplet armado, se houver — mas só CONSOME um
+   slot do grupo (avança/desarma) quando chamado por avancarTuplet();
+   uma nota empilhada (acorde) na mesma batida leva a mesma marcação
+   sem tomar um novo slot, já que ocupa o mesmo instante. */
+function tagTuplet(evento) {
+  if (estado.tupletArmado) evento.tuplet = { grupo: estado.tupletArmado.grupo, n: estado.tupletArmado.n };
+}
+function avancarTuplet() {
+  if (!estado.tupletArmado) return;
+  estado.tupletArmado.idx++;
+  if (estado.tupletArmado.idx >= estado.tupletArmado.n) {
+    estado.tupletArmado = null;   /* grupo completo: desarma sozinho */
+    const b = $('figures').querySelector('.fig.tuplet.armado');   /* sincroniza o botão, que só sabe alternar .armado no click */
+    if (b) b.classList.remove('armado');
   }
 }
 
@@ -46,9 +71,11 @@ export function placeNote(s, f, cellEl, chord) {
   snapshot();
   const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
   const start = stack ? estado.lastNoteStart : estado.cursor;
-  const novo = { string: s, fret: f, start, dur: curDur(), rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
+  const dur = proximaDuracao();
+  const novo = { string: s, fret: f, start, dur, rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
+  tagTuplet(novo);
   estado.events.push(novo);
-  if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += curDur(); }
+  if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += dur; avancarTuplet(); }
   else estado.lastNoteStart = start;
   cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
   previewSound(s, f);
@@ -60,8 +87,88 @@ export function placeNote(s, f, cellEl, chord) {
 export function placeRest() {
   if (emModoAluno()) return;
   snapshot();
-  estado.events.push({ string: -1, fret: -1, start: estado.cursor, dur: curDur(), rest: true });
-  estado.cursor += curDur();
+  const dur = proximaDuracao();
+  const novo = { string: -1, fret: -1, start: estado.cursor, dur, rest: true };
+  tagTuplet(novo);
+  estado.events.push(novo);
+  estado.cursor += dur;
+  avancarTuplet();
+  renderTimeline();
+}
+
+/* Shift+clique na Linha do Tempo: seleciona o intervalo CONTÍGUO (por
+   tempo de início) entre a nota-âncora já selecionada e a nota alvo —
+   inclui pausas no meio do caminho (podem fazer parte do grupo de
+   tupleto, como já acontece na escrita direta) e notas empilhadas no
+   mesmo instante (acorde). Usado só pra aplicar/desfazer tupleto
+   retroativamente (ver aplicarTupletNaSelecao) — não mexe em
+   estado.selectedEv nem no restante da edição de nota única. */
+export function selecionarIntervalo(anchorI, targetI) {
+  const a = estado.events[anchorI], b = estado.events[targetI];
+  if (!a || !b) return;
+  const lo = Math.min(a.start, b.start), hi = Math.max(a.start, b.start);
+  estado.selectedRange = estado.events
+    .map((e, i) => ({ i, s: e.start }))
+    .filter(o => o.s >= lo && o.s <= hi)
+    .sort((x, y) => x.s - y.s)
+    .map(o => o.i);
+}
+
+/* Tupleto retroativo sobre estado.selectedRange (Linha do Tempo): se as
+   notas selecionadas AINDA NÃO são um tupleto, agrupa — mesmo cálculo
+   do armamento pra frente (duracoesTuplet(n, m, unidade)), só que a
+   `unidade` vem da duração ATUAL da 1ª nota selecionada (assume que a
+   seleção é uniforme, ex. 3 colcheias) em vez de curDur(), pra
+   funcionar direto sobre o que já está escrito sem depender do que
+   estiver marcado no seletor de duração. Isso COMPRIME as notas pro
+   tempo do tupleto (3 colcheias = 3×480 vira Tercina de Colcheia =
+   960 no total, não continua em 1440) — só funciona se a quantidade
+   selecionada bater com o `n` da razão clicada (ex.: 3 notas pro botão
+   Tercina), senão não faz nada. Se JÁ são um tupleto, desfaz: cada
+   nota volta a uma duração-base "padrão" (curDur()) e perde a
+   marcação — a inversa pedida no spec ("desmarcar restaura a métrica
+   padrão"). */
+export function aplicarTupletNaSelecao(n, m) {
+  const idxs = estado.selectedRange;
+  if (!idxs || !idxs.length) return;
+  const evs = idxs.map(i => estado.events[i]);
+  snapshot();
+  if (evs.every(e => e.tuplet)) {
+    evs.forEach(e => { e.dur = curDur(); delete e.tuplet; });
+  } else {
+    if (idxs.length !== n) { estado.undoStack.pop(); return; }   /* contagem não bate com a razão — não aplica, nem gasta o snapshot */
+    const unidade = evs[0].dur;
+    const durs = duracoesTuplet(n, m, unidade);
+    const grupo = 'tup-' + Date.now();
+    evs.forEach((e, k) => { e.dur = durs[k]; e.tuplet = { grupo, n }; });
+  }
+  normalize();
+  estado.selectedRange = null;
+  estado.selectedEv = null;
+  renderTimeline();
+}
+
+/* "Preencher pausas": materializa pausas explícitas (rest:true) nos
+   vãos em branco entre eventos já escritos, do início até o cursor.
+   Não mexe no espaço IMPLÍCITO depois do cursor (não é um vão deixado
+   pelo professor, é só o que ainda não foi escrito) — espaço em branco
+   continua válido sem isso (ver CLAUDE.md); é uma conveniência pra
+   quem quer pausas explícitas na tab/exportação. */
+export function preencherPausas() {
+  if (emModoAluno()) return;
+  const fim = estado.cursor;
+  if (fim <= 0) return;
+  const todos = estado.events.slice().sort((a, b) => a.start - b.start);
+  const vaos = [];
+  let cursor = 0;
+  todos.forEach(e => {
+    if (e.start > cursor) vaos.push({ start: cursor, dur: e.start - cursor });
+    cursor = Math.max(cursor, e.start + e.dur);
+  });
+  if (cursor < fim) vaos.push({ start: cursor, dur: fim - cursor });
+  if (!vaos.length) return;
+  snapshot();
+  vaos.forEach(v => estado.events.push({ string: -1, fret: -1, start: v.start, dur: v.dur, rest: true }));
   renderTimeline();
 }
 
@@ -70,6 +177,7 @@ export function undo() {
   if (emModoAluno() || !estado.undoStack.length) return;
   const st = JSON.parse(estado.undoStack.pop());
   estado.events = st.events; estado.cursor = st.cursor; estado.selectedEv = null;
+  estado.selectedRange = null;
   renderTimeline();
 }
 
@@ -80,6 +188,7 @@ export function clearAll() {
   if (emModoAluno() || (!estado.events.length && estado.cursor === 0)) return;
   snapshot();
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.selectedRange = null;
   estado.exercicioAtivoId = null;
   estado.anotacao = '';
   const ta = $('anotacaoInput'); if (ta) ta.value = '';
@@ -101,6 +210,7 @@ export function deleteSelected(compact) {
   }
   /* padrão: o espaço fica em branco — silêncio implícito, a grade de tempo é preservada */
   estado.selectedEv = null;
+  estado.selectedRange = null;
   renderTimeline();
 }
 
@@ -159,19 +269,4 @@ export function moveSelection(dir) {
   estado.selectedEv = order[pos].i;
   syncFromSelection();
   renderTimeline();
-}
-
-/* Atualiza a dica da seção de figura conforme haja bloco selecionado. */
-export function updateFigHint() {
-  const h = $('figHint'); if (!h) return;
-  if (estado.selectedEv !== null) {
-    const e = estado.events[estado.selectedEv];
-    h.textContent = e && e.rest
-      ? 'editando a pausa selecionada — clique numa figura para mudar sua duração'
-      : 'editando a nota selecionada — figuras mudam a duração dela · pausa insere silêncio depois dela';
-    h.style.color = 'var(--amber)';
-  } else {
-    h.textContent = 'a próxima nota escrita terá esta duração';
-    h.style.color = '';
-  }
 }
