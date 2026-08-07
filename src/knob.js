@@ -44,13 +44,37 @@ function criarTicks(cx, cy, rInterno, rExterno, n) {
   return g;
 }
 
+/* Gradiente linear para o arco de valor (canto inferior-esquerdo ->
+   superior-direito, acompanhando o sentido de crescimento do arco).
+   Cada knob ganha um id próprio: dois gradientes com o mesmo id no
+   documento fariam um sobrescrever o outro. Devolve o id pra usar em
+   stroke:url(#id). */
+let seqGradiente = 0;
+function defGradiente(svg, cores) {
+  const id = 'knobGrad' + (++seqGradiente);
+  const defs = document.createElementNS(SVGNS, 'defs');
+  const lg = document.createElementNS(SVGNS, 'linearGradient');
+  lg.setAttribute('id', id);
+  lg.setAttribute('x1', '0'); lg.setAttribute('y1', '1');
+  lg.setAttribute('x2', '1'); lg.setAttribute('y2', '0');
+  cores.forEach((c, i) => {
+    const stop = document.createElementNS(SVGNS, 'stop');
+    stop.setAttribute('offset', (cores.length === 1 ? 0 : (i / (cores.length - 1)) * 100) + '%');
+    stop.setAttribute('stop-color', c);
+    lg.appendChild(stop);
+  });
+  defs.appendChild(lg);
+  svg.appendChild(defs);
+  return id;
+}
+
 /* Constrói um knob dentro de `container` (fica vazio antes de chamar).
    onChange(valor) é chamado a cada mudança por arraste/rodinha — quem
    chama decide o que fazer com o valor (setar o range escondido e
    disparar 'input', por exemplo). Devolve { setValue } para sincronizar
    o knob quando o valor mudar por outro caminho (mirror Aluno, restore
    de snapshot etc.), sem re-disparar onChange. */
-export function criarKnob({ container, min, max, value, step = 1, cor = '#39FF14', tamanho = 60, raio = 20, sensibilidadePx = 150, onChange }) {
+export function criarKnob({ container, min, max, value, step = 1, cor = '#39FF14', gradiente = null, tamanho = 60, raio = 20, sensibilidadePx = 150, onChange }) {
   container.innerHTML = '';
   container.classList.add('knob');
   container.style.setProperty('--knob-cor', cor);   /* halo conic-gradient (ver .knob::before no CSS) */
@@ -71,7 +95,7 @@ export function criarKnob({ container, min, max, value, step = 1, cor = '#39FF14
   const progresso = document.createElementNS(SVGNS, 'path');
   progresso.setAttribute('d', d);
   progresso.setAttribute('class', 'knob-progresso');
-  progresso.style.stroke = cor;
+  progresso.style.stroke = gradiente ? `url(#${defGradiente(svg, gradiente)})` : cor;
   progresso.style.color = cor;   /* currentColor -> mesmo tom no drop-shadow do CSS */
   svg.appendChild(progresso);
 

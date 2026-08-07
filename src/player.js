@@ -11,6 +11,7 @@ import { totalTicks, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
 import { resetCellVisuals, atualizarBracoPlayback, limparEscalaNoBraco } from './braco.js';
 import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
+import { fecharTutor } from './tutor.js';
 
 /* Segundos por tick, lidos ao vivo do BPM — no Modo Aluno, a Velocidade
    de Reprodução (50%/75%/100%) reduz o andamento real da reprodução
@@ -42,6 +43,7 @@ function setMetroLabel(texto, tocandoSolto) {
 /* Inicia a reprodução — ou RETOMA de onde foi pausada (estado.pausadoEmTick).
    onlyMetro=true toca só o metrônomo (solto; nunca retoma, sempre do zero). */
 export function startPlayback(onlyMetro) {
+  fecharTutor();   /* Beiss Teacher: aluno mandou tocar, o balão de dica sai da frente */
   estado.metroOnly = !!onlyMetro;
   if (!estado.metroOnly && !estado.events.length) { return; }
   const ac = audio();

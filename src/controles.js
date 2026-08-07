@@ -16,7 +16,7 @@ import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, 
 import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
 import {
   adicionarExercicioNaAula, gerarAula,
-  renderAulasCriadas, renderAlunoAulaSelect, selecionarAulaAluno, limparExercicioAluno,
+  renderAulasCriadas, renderAlunoAulas, limparExercicioAluno,
   cancelarEdicaoExercicio
 } from './biblioteca.js';
 import { generateTab } from './tablatura.js';
@@ -109,6 +109,11 @@ export function inicializarControles() {
     else { if (estado.playing && estado.metroOnly) stopPlayback(); startPlayback(false); }
   });
   $('stopBtn').addEventListener('click', () => { if (estado.playing) stopPlayback(); });
+
+  /* O cronômetro do painel Evolução não tem controles próprios: é só um
+     visor do timer de prática, que já está 100% sincronizado ao playback
+     (ver iniciarSessaoPratica/pausarSessaoPratica em gestorEstudos.js,
+     chamados pelo player). Tocar/Parar no transporte comandam os dois. */
   $('metroBtn').addEventListener('click', () => {
     if (estado.playing && estado.metroOnly) stopPlayback();
     else { if (estado.playing) stopPlayback(); startPlayback(true); }
@@ -154,8 +159,12 @@ export function inicializarControles() {
     container: $('bpmKnob'), min: 40, max: 220, value: parseInt($('bpm').value), step: 1, cor: 'var(--accent)',
     onChange: v => { $('bpm').value = v; $('bpm').dispatchEvent(new Event('input')); }
   });
+  /* Mostrador em arco do Modo Aluno: mesmo widget, mas maior e com o arco
+     em gradiente roxo->verde (ver .vel-arco em estilo.css, que esconde o
+     corpo/ponteiro e deixa só o arco + o BPM grande no centro). */
   const bpmAlunoKnob = $('bpmAlunoKnob') ? criarKnob({
-    container: $('bpmAlunoKnob'), min: 40, max: 220, value: parseInt($('bpmAluno').value), step: 1, cor: 'var(--accent)',
+    container: $('bpmAlunoKnob'), min: 40, max: 220, value: parseInt($('bpmAluno').value), step: 1,
+    cor: '#7c3aed', gradiente: ['#7c3aed', '#22c55e'], tamanho: 132, raio: 52,
     onChange: v => { $('bpmAluno').value = v; $('bpmAluno').dispatchEvent(new Event('input')); }
   }) : null;
   const clickKnob = criarKnob({
@@ -171,6 +180,10 @@ export function inicializarControles() {
     const bpmAluno = $('bpmAluno'); if (bpmAluno) bpmAluno.value = $('bpm').value;
     if (bpmAlunoKnob) bpmAlunoKnob.setValue(parseInt($('bpm').value));
     const bpmValAluno = $('bpmValAluno'); if (bpmValAluno) bpmValAluno.textContent = $('bpm').value;
+    /* preset rápido correspondente acende (Modo Aluno) — a marcação segue
+       o BPM venha ele de onde vier: preset, ±5, knob ou mestre */
+    document.querySelectorAll('#bpmPresets .vel-preset').forEach(b =>
+      b.classList.toggle('on', parseInt(b.dataset.bpm) === parseInt($('bpm').value)));
   });
   const bpmAluno = $('bpmAluno');
   if (bpmAluno) bpmAluno.addEventListener('input', () => {
@@ -178,6 +191,51 @@ export function inicializarControles() {
     $('bpm').dispatchEvent(new Event('input'));
   });
   $('clickVolCtl').addEventListener('input', () => clickKnob.setValue(parseInt($('clickVolCtl').value)));
+
+  /* --- Rack "Velocidade" (Modo Aluno): ajuste fino ±5, presets rápidos,
+     chave do metrônomo e volume. Tudo escreve no #bpm / #clickVolCtl
+     mestres e deixa os handlers acima propagarem — nenhum controle daqui
+     guarda estado próprio. --- */
+  function definirBpm(v) {
+    const bpmEl = $('bpm');
+    const alvo = Math.min(parseInt(bpmEl.max), Math.max(parseInt(bpmEl.min), v));
+    bpmEl.value = alvo;
+    bpmEl.dispatchEvent(new Event('input'));
+  }
+  const btnMenos5 = $('bpmMenos5Aluno');
+  if (btnMenos5) btnMenos5.addEventListener('click', () => definirBpm(parseInt($('bpm').value) - 5));
+  const btnMais5 = $('bpmMais5Aluno');
+  if (btnMais5) btnMais5.addEventListener('click', () => definirBpm(parseInt($('bpm').value) + 5));
+  document.querySelectorAll('#bpmPresets .vel-preset').forEach(b => {
+    b.addEventListener('click', () => definirBpm(parseInt(b.dataset.bpm)));
+  });
+
+  /* Chave do metrônomo = atalho de mudo/desmudo do clique: zera o volume
+     guardando o anterior, e restaura ao religar. Assim continua existindo
+     UMA fonte de verdade (estado.clickVol, lido por playClick em
+     audio.js) — sem um segundo campo de estado pra dessincronizar. */
+  const metroAtivo = $('metroAtivoAluno'), volumeAluno = $('volumeAluno');
+  let volumeAntesDoMudo = parseInt($('clickVolCtl').value) || 60;
+  function sincronizarVolumeAluno() {
+    const v = parseInt($('clickVolCtl').value);
+    if (volumeAluno) volumeAluno.value = v;
+    const pct = $('volumeValAluno'); if (pct) pct.textContent = v + '%';
+    if (metroAtivo) metroAtivo.checked = v > 0;
+  }
+  if (volumeAluno) volumeAluno.addEventListener('input', () => {
+    const v = parseInt(volumeAluno.value);
+    if (v > 0) volumeAntesDoMudo = v;
+    $('clickVolCtl').value = v;
+    $('clickVolCtl').dispatchEvent(new Event('input'));
+  });
+  if (metroAtivo) metroAtivo.addEventListener('change', () => {
+    const atual = parseInt($('clickVolCtl').value);
+    if (atual > 0) volumeAntesDoMudo = atual;
+    $('clickVolCtl').value = metroAtivo.checked ? (volumeAntesDoMudo || 60) : 0;
+    $('clickVolCtl').dispatchEvent(new Event('input'));
+  });
+  $('clickVolCtl').addEventListener('input', sincronizarVolumeAluno);
+  sincronizarVolumeAluno();
   /* Troca a fórmula de compasso "daqui pra frente": grava/substitui uma
      entrada em estado.compassos no compasso em que o cursor está agora,
      preservando as fórmulas de trechos anteriores (compasso alternado). */
@@ -192,27 +250,15 @@ export function inicializarControles() {
   $('timeSig').addEventListener('change', () => {
     const [num, den] = $('timeSig').value.split('/').map(Number);
     definirCompassoNoCursor(num, den);
-    const timeSigAluno = $('timeSigAluno'); if (timeSigAluno) timeSigAluno.value = $('timeSig').value;
-  });
-  const timeSigAluno = $('timeSigAluno');
-  if (timeSigAluno) timeSigAluno.addEventListener('change', () => {
-    $('timeSig').value = timeSigAluno.value;
-    $('timeSig').dispatchEvent(new Event('change'));
   });
   const anacruseSelect = $('anacruseSelect');
   if (anacruseSelect) anacruseSelect.addEventListener('change', () => {
     estado.anacrusia = parseInt(anacruseSelect.value) || 0;
     renderTimeline();
   });
-  /* Loop: sem lógica própria (schedule/animate leem #loop.checked direto) — só mantém os dois checkboxes em sincronia */
-  const loop = $('loop'), loopAluno = $('loopAluno');
-  if (loopAluno) {
-    loop.addEventListener('change', () => { loopAluno.checked = loop.checked; });
-    loopAluno.addEventListener('change', () => { loop.checked = loopAluno.checked; });
-  }
-  /* Metrônomo solto: botão espelhado dispara a mesma ação do mestre */
-  const metroBtnAluno = $('metroBtnAluno');
-  if (metroBtnAluno) metroBtnAluno.addEventListener('click', () => $('metroBtn').click());
+  /* Loop e "Só Metrônomo" existem apenas no Cabeçote do Professor (o
+     rack do Aluno virou só Velocidade) — schedule/animate leem
+     #loop.checked direto, sem espelho pra sincronizar. */
 
   /* --- Gerador de Estudos (Modo Professor): construção da aula --- */
   $('insertScale').addEventListener('click', insertScale);
@@ -237,10 +283,9 @@ export function inicializarControles() {
   $('adicionarExercicioAulaBtn').addEventListener('click', adicionarExercicioNaAula);
   $('cancelarEdicaoExercicioBtn').addEventListener('click', cancelarEdicaoExercicio);
   $('gerarAulaBtn').addEventListener('click', gerarAula);
-  /* Modo Aluno: dropdowns hierárquicos "Aula" -> "Exercício" */
-  $('aulaAlunoSelect').addEventListener('change', () => {
-    selecionarAulaAluno(parseInt($('aulaAlunoSelect').value) || null);
-  });
+  /* Modo Aluno: a seleção de aula virou checklist clicável — cada linha
+     já liga selecionarAulaAluno no próprio render (ver renderAlunoAulas
+     em biblioteca.js), sem listener central aqui. */
   const limparExercicioAlunoBtn = $('limparExercicioAlunoBtn');
   if (limparExercicioAlunoBtn) limparExercicioAlunoBtn.addEventListener('click', limparExercicioAluno);
   /* Modo Aluno: botões de play/parar embutidos no Gestor de Estudos — mesma ação do header */

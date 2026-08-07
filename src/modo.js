@@ -14,6 +14,7 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { stopPlayback } from './player.js';
 import { carregarExercicioAluno } from './biblioteca.js';
+import { fecharTutor } from './tutor.js';
 
 const CHAVE_MODO = 'btp_modo';
 
@@ -101,6 +102,7 @@ function setModo(modo) {
     estado.currentMode = modo;
     entrarModoAluno();
   } else {
+    fecharTutor();   /* balão do Beiss Teacher é exclusivo do Modo Aluno — não deixa vazar pro Professor */
     estado.currentMode = modo;
     restaurarSnapshotProfessor();
     renderTimeline();

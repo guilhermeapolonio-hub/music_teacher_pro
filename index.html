@@ -26,42 +26,24 @@
 
       <div class="sidebar-aluno" id="sidebarAluno">
         <section class="panel aulas-panel">
-          <span class="aluno-titulo-secao">Selecione a sua Aula</span>
-          <div class="bib-aluno">
-            <select id="aulaAlunoSelect"><option value="">— selecione a aula —</option></select>
+          <div class="checklist-card">
+            <div class="checklist-cab">
+              <span>Selecione sua Aula</span>
+              <b id="aulasContagem">0/0 (0%)</b>
+            </div>
+            <div class="checklist-lista" id="aulasLista">
+              <div class="ex-empty">Nenhuma aula disponível ainda.</div>
+            </div>
+            <div class="checklist-rodape">
+              <div class="checklist-barra"><div class="checklist-barra-fill" id="aulasBarraFill"></div></div>
+            </div>
           </div>
-          <span class="aluno-titulo-secao" id="alunoExerciciosTitulo" style="display:none;">Selecione o seu Exercício</span>
+          <span class="aluno-titulo-secao" id="alunoExerciciosTitulo" style="display:none;">Selecione seu Exercício</span>
           <div class="aluno-exercicios-lista" id="alunoExerciciosLista">
             <div class="ex-empty">Selecione uma aula para ver os exercícios.</div>
           </div>
           <div class="aluno-acoes">
             <button class="btn ghost" id="limparExercicioAlunoBtn" title="Zera a timeline e o braço para praticar livremente, sem sair da aula"><span class="icone-mono">🗑️</span> Limpar Exercício</button>
-          </div>
-        </section>
-
-        <section class="panel acompanhamento-panel">
-          <div class="panel-title"><b><span class="icone-mono">📊</span> Evolução</b></div>
-          <div class="anel-progresso-wrap">
-            <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
-              <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
-              <circle class="anel-fill" id="anelProgressoFill" cx="60" cy="60" r="52"></circle>
-            </svg>
-            <div class="anel-progresso-texto">
-              <b id="anelProgressoPct">0%</b>
-              <span>hoje</span>
-            </div>
-          </div>
-          <div class="barras-progresso" id="barrasProgresso">
-            <div class="barra-item" id="barraDiaria" title="Progresso diário — tempo total praticado hoje, sobre a meta diária">
-              <div class="barra-cab"><span>Meta Diária</span><b id="barraDiariaTxt">0 de 20 min</b></div>
-              <div class="barra-trilha"><div class="barra-fill" id="barraDiariaFill"></div></div>
-              <small id="barraDiariaMsg">Hora de aquecer!</small>
-            </div>
-            <div class="barra-item" id="barraSemanal" title="Meta semanal — dias com prática nesta semana, sobre a meta de dias/semana">
-              <div class="barra-cab"><span>Meta Semanal</span><b id="barraSemanalTxt">0/5 dias</b></div>
-              <div class="barra-trilha"><div class="barra-fill" id="barraSemanalFill"></div></div>
-              <small id="barraSemanalStreak"></small>
-            </div>
           </div>
         </section>
       </div>
@@ -148,12 +130,28 @@
       </div>
 
       <div class="assistente-section">
-        <div class="avatar-wrapper" id="btnAvatarAssistente" title="Manual do App e dicas de estudo">
-          <img src="./src/assets/avatar.png" alt="Assistente Virtual" class="avatar-img">
+        <div class="tutor-wrap">
+          <div class="tutor-balao" id="tutorBalao" role="status" aria-live="polite">
+            <div class="tutor-balao-cab">
+              <b>BEISS TEACHER:</b>
+              <button type="button" class="tutor-fechar" id="tutorFecharBtn" title="Entendido!">✕</button>
+            </div>
+            <p id="tutorBalaoTexto"></p>
+          </div>
+          <div class="avatar-wrapper" id="btnAvatarAssistente" title="Manual do App e dicas de estudo">
+            <img src="./src/assets/avatar.png" alt="Assistente Virtual" class="avatar-img">
+          </div>
         </div>
         <div class="assistente-acoes">
           <button type="button" class="btn-assistente-principal" id="btnAjuda">Precisa de ajuda?</button>
         </div>
+      </div>
+
+      <!-- Beiss Teacher "HQ Viva": avatar grande falando, só aparece com o
+           balão (ver tutor.js) — position:fixed, então tanto faz onde no
+           DOM ele mora; fica aqui perto do avatar pequeno por contexto. -->
+      <div class="avatar-falando-wrap" id="avatarFalandoWrap" aria-hidden="true">
+        <img src="./src/assets/avatar_falando.png" alt="" class="avatar-falando-img">
       </div>
     </aside>
 
@@ -291,69 +289,126 @@
 
         <section class="panel cabecote-aluno">
           <div class="panel-title"><b>Cabeçote</b><span>compasso, andamento e reprodução</span></div>
+          <div class="cabecote-empilhado">
+            <div class="cabecote-arte" aria-hidden="true"></div>
           <div class="cabecote-rack transporte-aluno">
-            <div class="cab-modulo cab-compasso">
-              <span class="cab-titulo">Compasso</span>
-              <select id="timeSigAluno" class="cab-select">
-                <optgroup label="Simples">
-                  <option value="2/4">2/4</option>
-                  <option value="3/4">3/4</option>
-                  <option value="4/4" selected>4/4</option>
-                  <option value="5/4">5/4</option>
-                  <option value="6/4">6/4</option>
-                  <option value="7/4">7/4</option>
-                  <option value="2/2">2/2</option>
-                </optgroup>
-                <optgroup label="Compostos">
-                  <option value="3/8">3/8</option>
-                  <option value="5/8">5/8</option>
-                  <option value="6/8">6/8</option>
-                  <option value="7/8">7/8</option>
-                  <option value="9/8">9/8</option>
-                  <option value="12/8">12/8</option>
-                  <option value="15/8">15/8</option>
-                </optgroup>
-              </select>
-              <div class="cab-indicador-pontos" id="compassoIndicadorAluno"></div>
-            </div>
+            <span class="cab-titulo vel-titulo">Velocidade</span>
 
-            <div class="rack-divider"></div>
-
-            <div class="cab-modulo cab-knob">
-              <span class="cab-titulo">BPM <span class="cab-dot-status"></span></span>
-              <div class="knob" id="bpmAlunoKnob"></div>
-              <span class="cab-valor-knob" id="bpmValAluno">80</span>
-              <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
-            </div>
-
-            <div class="rack-divider"></div>
-
-            <div class="cab-modulo cab-toggle">
-              <span class="cab-titulo">Loop</span>
-              <label class="cab-switch">
-                <input type="checkbox" id="loopAluno" checked>
-                <span class="cab-switch-trilho"></span>
-              </label>
-              <span class="cab-infinito" aria-hidden="true">∞</span>
-            </div>
-
-            <div class="rack-divider"></div>
-
-            <div class="cab-modulo cab-toggle">
-              <span class="cab-titulo">Só Metrônomo</span>
-              <button class="cab-switch-btn" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-            </div>
-
-            <div class="rack-divider"></div>
-
-            <div class="cab-transporte-final">
+            <!-- Controle principal: knob expandido ao centro, visor logo
+                 abaixo, com os ajustes finos de -5/+5 BPM nas laterais -->
+            <div class="vel-principal">
               <button class="cab-btn-transporte cab-btn-parar" id="gestorStopBtn" title="Para e volta pro início do exercício">
                 <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
               </button>
+
+              <div class="vel-ajuste-grupo">
+                <button class="vel-ajuste" id="bpmMenos5Aluno" title="Diminuir 5 BPM">−</button>
+                <span class="vel-ajuste-rotulo">-5 BPM</span>
+              </div>
+
+              <div class="vel-arco">
+                <div class="knob" id="bpmAlunoKnob"></div>
+                <div class="vel-arco-centro">
+                  <b id="bpmValAluno">80</b>
+                  <span>BPM</span>
+                </div>
+              </div>
+
+              <div class="vel-ajuste-grupo">
+                <button class="vel-ajuste" id="bpmMais5Aluno" title="Aumentar 5 BPM">+</button>
+                <span class="vel-ajuste-rotulo">+5 BPM</span>
+              </div>
+
               <button class="cab-btn-transporte cab-btn-tocar" id="gestorPlayBtn">
                 <span class="cab-play-icone">▶</span><span class="cab-play-texto">TOCAR</span>
                 <span class="cab-onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
               </button>
+              <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
+            </div>
+
+            <!-- Presets rápidos de andamento -->
+            <div class="vel-presets">
+              <span class="cab-micro-label">Presets rápidos</span>
+              <div class="vel-presets-linha" id="bpmPresets">
+                <button class="vel-preset" data-bpm="40">40</button>
+                <button class="vel-preset" data-bpm="60">60</button>
+                <button class="vel-preset" data-bpm="80">80</button>
+                <button class="vel-preset" data-bpm="100">100</button>
+                <button class="vel-preset" data-bpm="120">120</button>
+                <button class="vel-preset" data-bpm="140">140</button>
+                <button class="vel-preset" data-bpm="160">160</button>
+                <button class="vel-preset" data-bpm="180">180</button>
+                <button class="vel-preset" data-bpm="200">200</button>
+              </div>
+            </div>
+
+            <!-- Rodapé: metrônomo (liga/desliga + volume) e transporte -->
+            <div class="vel-rodape">
+              <label class="vel-metro" title="Liga/desliga o som do clique do metrônomo">
+                <input type="checkbox" id="metroAtivoAluno" checked>
+                <span class="cab-switch-trilho"></span>
+                <span class="cab-titulo">Metrônomo</span>
+              </label>
+              <div class="vel-volume">
+                <input type="range" id="volumeAluno" min="0" max="100" value="60" title="Volume do clique do metrônomo">
+                <span class="vel-volume-pct" id="volumeValAluno">60%</span>
+              </div>
+            </div>
+          </div>
+          </div>
+        </section>
+
+        <section class="panel acompanhamento-panel">
+          <div class="panel-title"><b><span class="icone-mono">📊</span> Evolução</b></div>
+          <!-- Pedaleira: a foto completa do pedal (moldura, LEDs, botões e
+               knobs) é só arte de fundo — a tela retangular dela é ocupada
+               por .pedaleira-tela, um "vidro" de verdade em HTML/CSS
+               posicionado por cima, nas coordenadas exatas da tela na foto
+               (ver CALIBRACAO_TELA em estilo.css). -->
+          <div class="pedaleira-corpo">
+            <div class="pedaleira-tela">
+              <div class="tela-topo">
+                <div class="cronometro-wrap">
+                  <div class="cronometro-visor" id="cronometroVisor" title="Tempo de prática acumulado hoje — acompanha o player do exercício">00:00</div>
+                  <span class="cronometro-rotulo">tempo de prática</span>
+                </div>
+                <div class="aneis-wrap">
+                  <div class="anel-item" title="Meta diária — minutos praticados hoje nos exercícios da aula">
+                    <div class="anel-progresso-wrap">
+                      <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
+                        <circle class="anel-fill" id="anelProgressoFill" cx="60" cy="60" r="52"></circle>
+                      </svg>
+                      <div class="anel-progresso-texto"><b id="anelProgressoPct">0%</b></div>
+                    </div>
+                    <span class="anel-rotulo">Hoje</span>
+                  </div>
+                  <div class="anel-item anel-item-semana" title="Meta semanal — dias desta semana em que a meta diária foi 100% cumprida">
+                    <div class="anel-progresso-wrap">
+                      <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
+                        <circle class="anel-fill anel-fill-semana" id="anelSemanaFill" cx="60" cy="60" r="52"></circle>
+                      </svg>
+                      <div class="anel-progresso-texto"><b id="anelSemanaTxt">0/5</b></div>
+                    </div>
+                    <span class="anel-rotulo">Semana</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Faixa do exercício: aula ativa + exercício selecionado, uma
+                   linha cada, com ellipsis — cabe no espaço pequeno do vidro
+                   sem empurrar cronômetro/anéis (ver renderFaixaExercicioAtivo). -->
+              <div class="tela-rodape">
+                <div class="tela-rodape-linha">
+                  <span class="tela-rodape-rotulo">Aula Ativa</span>
+                  <b id="pedaleiraAulaNome" class="tela-rodape-valor" title="">Nenhuma aula selecionada</b>
+                </div>
+                <div class="tela-rodape-linha">
+                  <span class="tela-rodape-rotulo">Exercício</span>
+                  <b id="pedaleiraExercicioNome" class="tela-rodape-valor" title="">Nenhum exercício selecionado</b>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -543,15 +598,11 @@
         </div>
       </section>
 
-      <div class="dica-aluno" id="dicasProfessor">
-        <div class="dica-aluno-titulo">💡 Dicas e Orientações do Professor</div>
-        <p id="dicaAlunoTexto">Siga a digitação recomendada nas mãos abaixo.</p>
-      </div>
     </div>
 
     <div class="modal" id="anotacaoModal">
       <div class="modal-box">
-        <div class="panel-title" style="margin-bottom:0;"><b>💡 Dicas / Orientações do Professor</b><span>vai aparecer para o aluno no rodapé, logo abaixo do Quadro de Digitação</span></div>
+        <div class="panel-title" style="margin-bottom:0;"><b>💡 Dicas / Orientações do Professor</b><span>vai aparecer para o aluno no balão do Beiss Teacher ao abrir este exercício</span></div>
         <textarea id="anotacaoInput" rows="6" placeholder="Escreva aqui uma dica ou orientação técnica sobre este exercício para o aluno…"></textarea>
         <div class="modal-actions">
           <button class="btn ghost" id="cancelarAnotacaoBtn">Cancelar</button>

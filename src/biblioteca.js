@@ -13,7 +13,8 @@ import { carregarAulas, salvarAulas } from './storage.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
-import { atualizarPainelEstudos } from './gestorEstudos.js';
+import { atualizarPainelEstudos, atualizarStatusAulas } from './gestorEstudos.js';
+import { mostrarTutor } from './tutor.js';
 
 /* Aplica um exercício (eventos/bpm/compasso/dica) no editor principal,
    migrando resolução (tpb) se necessário. Núcleo comum entre carregar
@@ -39,7 +40,6 @@ function aplicarExercicioNoEditor(ex) {
   estado.anacrusia = ex.anacrusia || 0;
   const sigTexto = estado.compassos[0].num + '/' + estado.compassos[0].den;
   $('timeSig').value = sigTexto;
-  const tsAluno = $('timeSigAluno'); if (tsAluno) tsAluno.value = sigTexto;
   const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   $('bpm').value = ex.bpm || 80;
   $('bpm').dispatchEvent(new Event('input'));   /* sincroniza bpmVal + espelho do aluno */
@@ -198,7 +198,7 @@ export function gerarAula() {
   $('exName').value = '';
   renderBufferAula();
   renderAulasCriadas();
-  renderAlunoAulaSelect();
+  renderAlunoAulas();
   return aula.id;
 }
 
@@ -357,7 +357,7 @@ export function excluirAula(id) {
     atualizarPainelEstudos();
   }
   renderAulasCriadas();
-  renderAlunoAulaSelect();
+  renderAlunoAulas();
 }
 
 /* Renderiza a lista de aulas salvas (rodapé, Modo Professor). */
@@ -397,23 +397,42 @@ export function renderAulasCriadas() {
 
 /* ---------------- Modo Aluno: seleção de Aula + Exercício ---------------- */
 
-/* Preenche o dropdown ("Aula") e, em cascata, a lista de exercícios da
-   aula ativa. */
-export function renderAlunoAulaSelect() {
-  const sel = $('aulaAlunoSelect');
-  if (!sel) return;
-  const aulas = carregarAulas();
-  sel.innerHTML = '';
-  const optVazio = document.createElement('option');
-  optVazio.value = ''; optVazio.textContent = '— selecione a aula —';
-  sel.appendChild(optVazio);
-  aulas.forEach(aula => {
-    const o = document.createElement('option');
-    o.value = aula.id; o.textContent = aula.nome + (aula.nivel ? ' · ' + aula.nivel : '');
-    sel.appendChild(o);
-  });
-  sel.value = estado.aulaAtivaId ? String(estado.aulaAtivaId) : '';
+/* Checklist "Aulas do Curso": uma linha por aula, com caixa de seleção
+   (marcada quando todos os exercícios dela estão concluídos), nome
+   numerado e badge de status. Clicar na linha seleciona a aula e
+   carrega os exercícios no card de baixo. Badge/checkbox/contagem/barra
+   são atualizados depois em place por atualizarStatusAulas()
+   (gestorEstudos.js), que roda a cada segundo durante a prática — aqui
+   só montamos a estrutura.
+   Ordem: carregarAulas() devolve mais nova primeiro (gerarAula usa
+   unshift, pro painel do Professor mostrar a mais recente no topo) —
+   aqui invertemos pra cronológica (mais antiga primeiro), já que id é
+   Date.now() na criação e não muda em edições futuras. */
+export function renderAlunoAulas() {
+  const lista = $('aulasLista');
+  if (!lista) return;
+  const aulas = carregarAulas().slice().sort((a, b) => a.id - b.id);
+  lista.innerHTML = '';
+  if (!aulas.length) {
+    lista.innerHTML = '<div class="ex-empty">Nenhuma aula disponível ainda.</div>';
+  } else {
+    aulas.forEach((aula, i) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'checklist-item' + (aula.id === estado.aulaAtivaId ? ' on' : '');
+      item.dataset.aulaId = aula.id;
+      const box = document.createElement('span'); box.className = 'checklist-box'; box.textContent = '☐';
+      const numero = String(i + 1).padStart(2, '0');
+      const nome = document.createElement('span'); nome.className = 'checklist-nome';
+      nome.textContent = `${numero}. ${aula.nome}`; nome.title = aula.nome;
+      const badge = document.createElement('span'); badge.className = 'checklist-badge';
+      item.append(box, nome, badge);
+      item.addEventListener('click', () => selecionarAulaAluno(aula.id));
+      lista.appendChild(item);
+    });
+  }
   renderAlunoExerciciosLista();
+  atualizarStatusAulas();   /* preenche badges/contagem/barra logo na montagem */
 }
 
 /* Lista interativa de exercícios da aula ativa — cada item troca o
@@ -447,8 +466,7 @@ export function renderAlunoExerciciosLista() {
 }
 
 /* Aluno escolheu uma aula: aplica as metas dela às barras de progresso
-   e recarrega o badge de nível + a lista de exercícios (sem exercício
-   ativo ainda). */
+   e recarrega a lista de exercícios (sem exercício ativo ainda). */
 export function selecionarAulaAluno(aulaId) {
   estado.aulaAtivaId = aulaId || null;
   estado.exercicioAtivoId = null;
@@ -458,6 +476,9 @@ export function selecionarAulaAluno(aulaId) {
     estado.metaDiariaMin = aula.metaDiariaMin || 20;
     estado.metaDiasSemana = aula.metaDiasSemana || 5;
   }
+  /* destaca a linha escolhida no checklist (sem remontar a lista) */
+  document.querySelectorAll('#aulasLista .checklist-item').forEach(el =>
+    el.classList.toggle('on', parseInt(el.dataset.aulaId) === estado.aulaAtivaId));
   renderAlunoExerciciosLista();
   atualizarPainelEstudos();
 }
@@ -473,6 +494,8 @@ export function carregarExercicioAluno(exId) {
   aplicarExercicioNoEditor(ex);
   estado.exercicioSelecionadoAlunoId = exId;
   renderAlunoExerciciosLista();
+  atualizarPainelEstudos();   /* barra de energia do novo exercício ativo acende na hora, sem esperar o tick */
+  mostrarTutor(ex);   /* Beiss Teacher: balão com a dica do exercício, zoom só na primeira vez na sessão */
 }
 
 /* "🗑️ Limpar Exercício": zera a timeline e o braço ativos, sem sair da

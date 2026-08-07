@@ -234,12 +234,13 @@ export function renderTimeline() {
   updateFingerUI();
 }
 
-/* Indicador de pontos do Cabeçote (decorativo): um ponto por tempo do
-   compasso onde o cursor está agora — espelhado no Modo Aluno. Chamado a
-   cada renderTimeline(), então cobre troca de #timeSig, restauração de
-   snapshot do professor e o carregamento inicial de um exercício. */
+/* Indicador de pontos do Cabeçote do Professor (decorativo): um ponto por
+   tempo do compasso onde o cursor está agora. Chamado a cada
+   renderTimeline(), então cobre troca de #timeSig, restauração de
+   snapshot do professor e o carregamento inicial de um exercício.
+   (O rack do Aluno não tem mais Compasso — virou só Velocidade.) */
 function atualizarIndicadorCompasso(medidas) {
   const atual = medidas.find(m => estado.cursor >= m.startTick && estado.cursor < m.startTick + m.ticks) || medidas[medidas.length - 1];
-  const html = Array.from({ length: atual.num }, () => '<span></span>').join('');
-  ['compassoIndicador', 'compassoIndicadorAluno'].forEach(id => { const el = $(id); if (el) el.innerHTML = html; });
+  const el = $('compassoIndicador');
+  if (el) el.innerHTML = Array.from({ length: atual.num }, () => '<span></span>').join('');
 }
