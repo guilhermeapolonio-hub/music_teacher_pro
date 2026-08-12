@@ -4,38 +4,22 @@
    a figura rítmica selecionada (seletores na barra superior de ações). */
 
 import { $ } from './dom.js';
-import { NOTE_NAMES, STRINGS, SCALES, SCALE_CATEGORIES, ARPEGGIOS, MAX_FRET } from './modelo.js';
+import { NOTE_NAMES, STRINGS, SCALES, SCALE_CATEGORIES, ARPEGGIOS, MAX_FRET, TPB } from './modelo.js';
 import { estado, curDur, emModoAluno } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
+import { audio, playTone } from './audio.js';
 
 /* Intervalos de um tipo, seja escala ou arpejo. */
 export const getIntervalos = tipo => SCALES[tipo] || ARPEGGIOS[tipo] || null;
 
-/* Preenche o select de tônica (escondido — só guarda o valor real, ver
-   .cab-range-oculto) + a grade cromática de 12 botões que o substitui
-   visualmente no Cabeçote, e o select de tipo (escalas agrupadas por
-   categoria pedagógica + arpejos, como já era). */
+/* Preenche o select de tônica (visível na toolbar slim do Cabeçote) e o
+   select de tipo (escalas agrupadas por categoria pedagógica + arpejos,
+   como já era). */
 export function populateLibSelects() {
   const r = $('scaleRoot');
   NOTE_NAMES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; r.appendChild(o); });
   r.value = 7; /* G */
-
-  const grade = $('notaGrid');
-  if (grade) {
-    NOTE_NAMES.forEach((n, i) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'cab-nota-btn'; b.dataset.nota = String(i); b.textContent = n;
-      if (i === 7) b.classList.add('on');
-      b.addEventListener('click', () => {
-        grade.querySelectorAll('.cab-nota-btn').forEach(x => x.classList.remove('on'));
-        b.classList.add('on');
-        r.value = String(i);
-        r.dispatchEvent(new Event('change'));
-      });
-      grade.appendChild(b);
-    });
-  }
 
   const t = $('scaleType');
   SCALE_CATEGORIES.forEach(cat => {
@@ -112,6 +96,31 @@ function inserirTipo(tipo) {
 /* Insere o tipo escolhido no select (botão "Inserir no cursor"). */
 export function insertScale() {
   inserirTipo($('scaleType').value);
+}
+
+/* "▶️ Tocar Escala": demonstração de áudio da escala/arpejo montado —
+   toca a mesma sequência ascendente de scalePositions() (posição
+   confortável + oitava) na duração de nota selecionada e no BPM atual,
+   via playTone/audio.js direto. Independente do motor de playback
+   principal (player.js): não escreve em estado.events, não usa
+   estado.playing/schedule() — é só uma prévia sonora pontual, como
+   previewSound() já faz para uma nota só. Ignorada durante um Play de
+   verdade pra não sobrepor os dois áudios. */
+let tocandoEscalaAte = 0;
+export function tocarEscala() {
+  if (estado.playing) return;
+  const ac = audio();
+  if (ac.currentTime < tocandoEscalaAte) return;   /* evita sobrepor cliques repetidos */
+  const rootPc = parseInt($('scaleRoot').value) || 0;
+  const ivs = getIntervalos($('scaleType').value);
+  if (!ivs) return;
+  const { pos } = scalePositions(rootPc, ivs);
+  if (!pos.length) return;
+  const secPerTick = 60 / (parseInt($('bpm').value) || 80) / TPB;
+  const durSec = curDur() * secPerTick;
+  let when = ac.currentTime + 0.05;
+  pos.forEach(p => { playTone(p.s, p.f, when, durSec * 0.92); when += durSec; });
+  tocandoEscalaAte = when;
 }
 
 /* ---- Preview de referência no braço (Cabeçote › "Ver no braço") ----

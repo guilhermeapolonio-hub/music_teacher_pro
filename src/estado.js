@@ -4,7 +4,7 @@
    (Bindings 'let' exportados são somente-leitura para quem importa;
    por isso usamos um objeto compartilhado.) */
 
-import { STRINGS, TPB } from './modelo.js';
+import { STRINGS, TPB, PX_PER_TICK } from './modelo.js';
 import { lerValor } from './storage.js';
 
 export const estado = {
@@ -26,22 +26,45 @@ export const estado = {
   view: 'teacher',      /* 'player' = instrumentista · 'teacher' = professor de frente (padrão inicial) */
   fretLo: 0,            /* janela de casas visíveis: início */
   fretHi: 21,           /* janela de casas visíveis: fim */
-  labelMode: 'dedos',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' */
+  labelMode: 'vazio',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' | 'vazio' (sem texto) — 'vazio' é o padrão sempre que o app/exercício carrega ou é limpo (ver resets em biblioteca.js/edicao.js/modo.js) */
+  modoTablatura: false,  /* Linha do Tempo: false = blocos · true = partitura+tab tradicional (só visual, ver partitura.js) */
   scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
+  mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */
+  mostrarMapaCompleto: false, /* marcadores translúcidos em todas as posições de nota do braço (desligado por padrão) */
+  tlZoom: 1,             /* escala horizontal da Linha do Tempo (multiplicador de PX_PER_TICK) — 1 = padrão; ver pxPerTick() abaixo */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
   exercicioAtivoId: null, /* id do exercício carregado (dentro de uma aula) — exibido no Gestor de Estudos */
   anotacao: '',           /* dica/orientação técnica do professor para o exercício ativo */
 
-  /* --- Aula em construção (Modo Professor: Gerador de Estudos) --- */
+  /* --- Aula em construção (Modo Professor: Barra de Fluxograma) --- */
   aulaEmEdicaoId: null,   /* id da aula sendo editada (null = aula nova, ainda não gerada) */
   aulaExercicios: [],     /* buffer dos exercícios já adicionados à aula em construção */
+  cursoAtivoId: null,     /* curso do cartão ativo na Barra de Fluxograma — ver biblioteca.js */
+  moduloAtivoId: null,    /* módulo do cartão ativo na Barra de Fluxograma */
+  alunoFoco: 'video',     /* 'video' | 'exercicio' — layout ativo do Modo Aluno, ver ativarFocoVideo/ativarFocoExercicio */
 
   /* --- Aula selecionada no Modo Aluno --- */
   aulaAtivaId: null,      /* id da aula escolhida no dropdown "Aula" */
   exercicioSelecionadoAlunoId: null, /* id do exercício escolhido no dropdown "Exercício" — independente
                                          do exercicioAtivoId da tela do professor, para que um "Limpar" ou
                                          "Nova Aula" no Modo Professor nunca apague a seleção do aluno */
+  exerciciosConcluidos: lerValor('btp_concluidos', []), /* ids de exercícios já marcados ✔ pelo aluno
+                                         ("✅ Concluir Exercício & Próximo") — ver marcarExercicioConcluido
+                                         em biblioteca.js; persistido via storage.js (lerValor/gravarValor,
+                                         mesmo contrato genérico usado pelas metas do gestor de estudos) */
+  unlockedPractice: [],   /* ids de exercícios que já passaram pela trava de vídeo (Modo Vídeo
+                              Exclusivo) NESTA sessão — só em memória, de propósito: reordenar/
+                              navegar não deve reexibir a trava, mas um recarregamento de página
+                              pode (diferente de exerciciosConcluidos, que É persistido) */
+  gateAlvoAulaId: null,   /* aula-alvo do gate de vídeo ativo — o que "Avançar para a Prática" carrega */
+  gateAlvoExId: null,     /* exercício-alvo do gate de vídeo ativo, ou null = item 100% teórico
+                              (sem nada pra praticar — botão vira "Concluir & Ir para o Próximo") */
+
+  /* --- Seleção na árvore da Biblioteca (Modo Professor) --- */
+  aulaSelecionadaBibId: null, /* aula selecionada por clique no nome (não necessariamente em edição
+                                  na gaveta) — reflete no cartão superior de Aula, ver
+                                  atualizarCartoesFluxo/renderAulaItemBib em biblioteca.js */
 
   /* --- Gestor de estudos: metas definidas pelo professor --- */
   metaDiariaMin: lerValor('btp_meta_diaria', 20),   /* tempo alvo de prática por dia (minutos) */
@@ -52,6 +75,8 @@ export const estado = {
   metroOnly: false,     /* metrônomo solto, sem tocar o exercício */
   pausado: false,       /* Pausar: agendadores parados, mas a sessão (playing) continua ativa */
   pausadoEmTick: null,  /* tick exato onde pausou — próximo "Tocar" retoma daqui em vez de do zero */
+  preRollTicks: 0,      /* ticks de contagem de preparação (count-in) agendados nesta sessão de Play; 0 = sem pré-roll (retomada de pausa, loop ou Só Metrônomo — ver startPlayback) */
+  preRollPulso: 0,      /* ticks de UM clique do pré-roll (ticksPorPulso da fórmula do 1º compasso) */
   clickVol: 0.6,        /* volume do clique (0 = mudo) */
   velocidadePratica: 1, /* Modo Aluno: fator de andamento (1/.75/.5) — resetado ao trocar de modo, ver modo.js */
   startTime: 0,
@@ -77,6 +102,13 @@ export const tabStringOrder = () => STRINGS.map((_, i) => i);
 
 /* Duração corrente em ticks, considerando o pontuado. */
 export const curDur = () => estado.dotted ? Math.round(estado.selDur * 1.5) : estado.selDur;
+
+/* Escala tick->px EFETIVA da Linha do Tempo (blocos, régua, playhead,
+   cursor e Modo Tradicional — todos compartilham esta função em vez do
+   PX_PER_TICK fixo de modelo.js), já com o zoom da timeline aplicado.
+   Exportação (PNG/PDF) e o diagrama do braço NUNCA usam isto — só a
+   área interativa da Linha do Tempo, que é o que o zoom afeta. */
+export const pxPerTick = () => PX_PER_TICK * estado.tlZoom;
 
 /* Modo aluno: trava a edição manual (notas, digitação, seleção) — o
    aluno só acompanha; os dedos acendem em sincronia com o playback. */

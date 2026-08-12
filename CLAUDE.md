@@ -1,4 +1,4 @@
-# Bass Teacher Pro
+# Music Teacher Pro
 
 Ferramenta de ensino para professores de baixo criarem exercícios visuais
 que o aluno assiste "como numa aula ao vivo".
@@ -41,7 +41,7 @@ que o aluno assiste "como numa aula ao vivo".
   `#181b22 → #101216`, borda `rgba(255,255,255,.08)`, raio 8px, sombra em
   camadas (brilho interno no topo, sombra interna embaixo, elevação
   externa) — ver `.panel`/`.sidebar` em estilo.css.
-- Logo: src/assets/logo_nova.png (wordmark "Bass Teacher PRO" já
+- Logo: src/assets/music_logo_NOVA.png (wordmark "Music Teacher PRO" já
   estilizado na própria imagem — não duplicar como texto ao lado).
 - Destaque padrão do app: roxo-azulado da logo, Indigo/Violeta
   `#7c3aed`/`#6366f1` (`--accent`/`--accent-2`/`--accent-dim` em

@@ -4,7 +4,9 @@
    comum das durações/posições/limites de compasso, então a tab fica
    compacta mesmo com TPB fino ou compassos de fórmulas diferentes.
    Reflete ghost (X), articulações (/, L, ~, b) e a técnica de mão
-   direita. gerarTabDados é reaproveitado pelo texto e pelo export. */
+   direita. gerarTabDados é reaproveitado pelo export em PNG/PDF (ver
+   exportar.js) — a visão em texto/modal foi substituída pela chave
+   Tradicional/Moderno da Linha do Tempo (ver partitura.js). */
 
 import { $ } from './dom.js';
 import { STRINGS, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
@@ -68,33 +70,7 @@ export function gerarTabDados() {
     tecBars: hasTec ? segBars(tecLine) : null,
     nBars: medidas.length, barLen, temArt, temGhost,
     bpm: $('bpm').value, sigTexto: rotuloCompasso(medidas),
-    name: ($('exName').value.trim() || 'Exercício — Bass Teacher Pro')
+    name: ($('exName').value.trim() || 'Exercício — Music Teacher Pro')
   };
 }
 
-/* Texto da tab para copiar/colar. */
-export function gerarTabTexto() {
-  const d = gerarTabDados();
-  if (!d) return null;
-  const seg = (bars, sep) => bars.map(b => b + sep).join('');
-  let txt = d.name + '\n' + d.bpm + ' BPM · compasso ' + d.sigTexto + '\n\n';
-  d.cordas.forEach(c => { txt += c.nome + '|' + seg(c.bars, '|') + '\n'; });
-  if (d.lhBars) txt += 'E ' + seg(d.lhBars, ' ') + '  <- dedos mao esquerda (1-4, 0=solta)\n';
-  if (d.rhBars) txt += 'D ' + seg(d.rhBars, ' ') + '  <- mao direita (dedo P/I/M/A ou palheta v/^)\n';
-  if (d.tecBars) txt += 'T ' + seg(d.tecBars, ' ') + '  <- tecnica de ataque (S=slap, P=pop, PM=palm mute)\n';
-  if (d.temArt || d.temGhost) {
-    const leg = [];
-    if (d.temArt) leg.push('/ slide', 'L ligado', '~ vibrato', 'b bend');
-    if (d.temGhost) leg.push('X ghost note');
-    txt += '\nlegenda: ' + leg.join(' · ') + '\n';
-  }
-  return txt;
-}
-
-/* Gera a tablatura do exercício e abre o modal. */
-export function generateTab() {
-  const txt = gerarTabTexto();
-  if (!txt) return;
-  $('tabText').value = txt;
-  $('tabModal').style.display = 'flex';
-}

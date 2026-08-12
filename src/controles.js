@@ -4,28 +4,130 @@
    atalhos de teclado. Chamado uma vez na inicialização. */
 
 import { $ } from './dom.js';
-import { estado, emModoAluno, curDur } from './estado.js';
+import { estado, emModoAluno, curDur, pxPerTick } from './estado.js';
 import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
-  applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao
+  applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao,
+  aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
-import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco } from './braco.js';
+import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarNumCasas, atualizarMapaCompleto } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
+import { insertScale, tocarEscala, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
 import {
-  adicionarExercicioNaAula, gerarAula,
   renderAulasCriadas, renderAlunoAulas, limparExercicioAluno,
-  cancelarEdicaoExercicio
+  cancelarEdicaoExercicio, travarNomeAula,
+  aplicarTemplateAula, duplicarEVariarAtivo, abrirVarPopover, fecharVarPopover, executarVarPopover,
+  alternarGaveta, fecharGaveta,
+  salvarRascunhoCurso, publicarCurso,
+  carregarModuloNaGaveta, salvarModulo,
+  salvarAula, wizardAdicionarOutroExercicio, concluirExercicios,
+  irParaEditor, salvarExercicioAtual, acionarBotaoGateVideo, concluirExercicioEAvancar
 } from './biblioteca.js';
-import { generateTab } from './tablatura.js';
-import { exportarPNG, exportarPDF } from './exportar.js';
-import { PX_PER_TICK, TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
+import {
+  exportarExercicioPNG, exportarExercicioPDF, exportarAulaPNG, exportarAulaPDF,
+  exportarExercicioSalvoPDF, exportarExercicioSalvoJSON,
+  exportarAulaSalvaPDF, exportarAulaSalvaJSON,
+  exportarModuloPDF, exportarModuloJSON,
+  exportarCursoPDF, exportarCursoJSON
+} from './exportar.js';
+import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
+import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { criarKnob } from './knob.js';
+import { reposicionarTutorAberto } from './tutor.js';
+import { abrirModalVideo, fecharModalVideo } from './video.js';
+
+/* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
+   SALVOS — ver .export-menu-niveis em index.html) ----------------
+   Diferente do .export-menu tradicional (que exporta o que está aberto
+   no editor AGORA), este menu identifica o item ATIVO no contexto —
+   curso/módulo do cartão superior, aula em edição/selecionada na
+   árvore, exercício carregado no editor a partir de uma aula salva —
+   e, sem item ativo naquele nível, abre um seletor rápido antes de
+   perguntar o formato (PDF ou JSON). */
+let exportarNivelPendente = null;   /* { nivel, id, aulaId? } aguardando escolha de formato no popover */
+const NIVEL_ROTULO = { curso: 'Curso', modulo: 'Módulo', aula: 'Aula', exercicio: 'Exercício' };
+
+function itemAtivoDoNivelExportacao(nivel) {
+  if (nivel === 'curso') {
+    if (!estado.cursoAtivoId) return null;
+    return carregarCursos().some(c => c.id === estado.cursoAtivoId) ? { id: estado.cursoAtivoId } : null;
+  }
+  if (nivel === 'modulo') {
+    if (!estado.moduloAtivoId) return null;
+    return carregarModulos().some(m => m.id === estado.moduloAtivoId) ? { id: estado.moduloAtivoId } : null;
+  }
+  if (nivel === 'aula') {
+    const id = estado.aulaEmEdicaoId || estado.aulaSelecionadaBibId;
+    if (id == null) return null;
+    return carregarAulas().some(a => a.id === id) ? { id } : null;
+  }
+  if (nivel === 'exercicio') {
+    if (estado.exercicioAtivoId == null) return null;
+    const aula = carregarAulas().find(a => a.exercicios.some(ex => ex.id === estado.exercicioAtivoId));
+    return aula ? { id: estado.exercicioAtivoId, aulaId: aula.id } : null;
+  }
+  return null;
+}
+
+function listaParaSeletorExportacao(nivel) {
+  if (nivel === 'curso') return carregarCursos().map(c => ({ id: c.id, rotulo: c.nome }));
+  if (nivel === 'modulo') return carregarModulos().map(m => ({ id: m.id, rotulo: m.nome }));
+  if (nivel === 'aula') return carregarAulas().map(a => ({ id: a.id, rotulo: a.nome }));
+  if (nivel === 'exercicio') {
+    const out = [];
+    carregarAulas().forEach(aula => (aula.exercicios || []).forEach(ex => out.push({ id: ex.id, aulaId: aula.id, rotulo: `${aula.nome} — ${ex.name}` })));
+    return out;
+  }
+  return [];
+}
+
+function posicionarExportarFormatoPopover(anchorEl) {
+  const pop = $('exportarFormatoPopover');
+  const r = anchorEl.getBoundingClientRect();
+  pop.style.top = Math.min(window.innerHeight - 130, r.bottom + 4) + 'px';
+  pop.style.left = Math.min(window.innerWidth - 220, Math.max(4, r.left)) + 'px';
+  pop.style.display = 'flex';
+}
+
+async function executarExportacaoPorNivel(nivel, formato, id, aulaId) {
+  try {
+    if (nivel === 'curso') { if (formato === 'pdf') await exportarCursoPDF(id); else exportarCursoJSON(id); return; }
+    if (nivel === 'modulo') { if (formato === 'pdf') await exportarModuloPDF(id); else exportarModuloJSON(id); return; }
+    if (nivel === 'aula') { if (formato === 'pdf') await exportarAulaSalvaPDF(id); else exportarAulaSalvaJSON(id); return; }
+    if (nivel === 'exercicio') { if (formato === 'pdf') await exportarExercicioSalvoPDF(aulaId, id); else exportarExercicioSalvoJSON(aulaId, id); return; }
+  } catch (e) {
+    console.error('Falha ao exportar por nível', nivel, formato, e);
+  }
+}
+
+/* Troca a visão do braço (Instrumentista/Professor de frente) e
+   propaga pros dois lugares que dependem dela: a foto/calibração do
+   braço (buildFretboard) e a ordem das faixas da Linha do Tempo
+   (renderTimeline, via stringOrder()). Exportada porque modo.js também
+   precisa chamá-la (o Modo Aluno entra sempre na visão Instrumentista —
+   ver entrarModoAluno()), sem duplicar esta lógica. */
+export function definirVisaoBraco(view) {
+  estado.view = view;
+  document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === view));
+  buildFretboard();
+  renderTimeline();
+}
 
 export function inicializarControles() {
+  /* --- Sidebar ocultar/expandir: recolhe pra dar 100% da largura à área
+     central (Cabeçote/Pedaleira/Braço/Linha do Tempo). Se o balão do
+     Tutor estiver aberto, reposiciona ele (e o avatar) depois que a
+     transição CSS termina (.3s, ver estilo.css), pra acompanhar a nova
+     borda esquerda da área central em vez de ficar "grudado" no lugar
+     antigo. --- */
+  $('sidebarToggleBtn').addEventListener('click', () => {
+    document.body.classList.toggle('sidebar-colapsada');
+    setTimeout(reposicionarTutorAberto, 320);
+  });
+
   /* --- Sidebar em sanfona: clique no cabeçalho abre/fecha aquele
      tópico e recolhe os outros (só um aberto por vez). --- */
   document.querySelectorAll('.acc-item .acc-cabecalho').forEach(cab => {
@@ -121,18 +223,30 @@ export function inicializarControles() {
   $('clickVolCtl').addEventListener('input', () => {
     estado.clickVol = $('clickVolCtl').value / 100;
     $('clickIcon').textContent = estado.clickVol <= 0 ? '🔕' : '🔔';
+    const pill = $('metroPillBtn'); if (pill) pill.classList.toggle('on', estado.clickVol > 0);
   });
+  $('clickVolCtl').dispatchEvent(new Event('input'));   /* sincroniza a pílula/ícone com o volume inicial (60) */
   $('undoBtn').addEventListener('click', undo);
   $('clearBtn').addEventListener('click', clearAll);
 
+  /* --- Linha do Tempo: chave Tradicional/Moderno (mesmo padrão visual e
+     de wiring do seg de Visão do Braço acima — ver [data-view]) alterna
+     partitura+tab impressa <-> blocos neon (só visual, ver partitura.js —
+     não toca no áudio nem em estado.events). Travada em Tradicional no
+     Modo Aluno (ver entrarModoAluno em modo.js) — o aluno só acompanha,
+     nunca edita, então o clique aqui é ignorado nesse modo (mesma régua
+     do clique na régua da timeline, controles.js mais abaixo). --- */
+  document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(b => b.addEventListener('click', () => {
+    if (emModoAluno()) return;
+    document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(x => x.classList.toggle('on', x === b));
+    estado.modoTablatura = b.dataset.tlView === 'tradicional';
+    $('tlPanel').classList.toggle('modo-tablatura', estado.modoTablatura);
+    renderTimeline();
+  }));
+
   /* --- Visão do braço (região fica sempre travada em "Tudo" — 0..MAX_FRET,
      ver estado.fretLo/fretHi) --- */
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    estado.view = b.dataset.view;
-    document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
-    buildFretboard();
-    renderTimeline();   /* faixas da timeline seguem a ordem de cordas da visão */
-  }));
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => definirVisaoBraco(b.dataset.view)));
 
   /* --- Rótulo dos discos (dedos / notas / intervalos) --- */
   document.querySelectorAll('#labelSeg button').forEach(b => b.addEventListener('click', () => {
@@ -140,48 +254,106 @@ export function inicializarControles() {
     setLabelMode(b.dataset.label);   /* reativo, sem resetar o estado da música */
   }));
 
-  /* --- Exportação do diagrama (PNG / PDF) --- */
+  /* --- Opções de visualização do braço: N° das Casas / Mapa Completo --- */
+  $('numCasasBtn').addEventListener('change', e => {
+    estado.mostrarNumCasas = e.target.checked;
+    atualizarNumCasas();
+  });
+  $('mapaCompletoBtn').addEventListener('change', e => {
+    estado.mostrarMapaCompleto = e.target.checked;
+    atualizarMapaCompleto();
+  });
+
+  /* --- Exportação: Exercício Atual / Aula Completa, em PNG ou PDF (via
+     impressão — ver exportar.js). innerHTML (não textContent) pra não
+     perder o <span class="icone-mono"> do botão ao restaurar. */
   const exportarCom = (btn, fn, rotulo) => {
     if (btn.disabled) return;
-    const original = btn.textContent;
+    const original = btn.innerHTML;
     btn.disabled = true; btn.textContent = 'Gerando…';
     Promise.resolve(fn()).catch(e => console.error('Falha ao exportar', rotulo, e))
-      .finally(() => { btn.disabled = false; btn.textContent = original; });
+      .finally(() => { btn.disabled = false; btn.innerHTML = original; });
   };
-  $('exportPngBtn').addEventListener('click', () => exportarCom($('exportPngBtn'), exportarPNG, 'PNG'));
-  $('exportPdfBtn').addEventListener('click', () => exportarCom($('exportPdfBtn'), exportarPDF, 'PDF'));
+  $('exportExercicioPngBtn').addEventListener('click', () => exportarCom($('exportExercicioPngBtn'), exportarExercicioPNG, 'Exercício PNG'));
+  $('exportExercicioPdfBtn').addEventListener('click', () => exportarCom($('exportExercicioPdfBtn'), exportarExercicioPDF, 'Exercício PDF'));
+  $('exportAulaPngBtn').addEventListener('click', () => exportarCom($('exportAulaPngBtn'), exportarAulaPNG, 'Aula PNG'));
+  $('exportAulaPdfBtn').addEventListener('click', () => exportarCom($('exportAulaPdfBtn'), exportarAulaPDF, 'Aula PDF'));
 
-  /* --- Knobs analógicos (BPM mestre + espelho Aluno, Clique) — ver
-     src/knob.js. Cada knob só espelha o <input type=range> escondido
-     correspondente; toda a leitura de áudio (secPerTick, clickVol)
-     continua vindo desses inputs, sem mudança. --- */
-  const bpmKnob = criarKnob({
-    container: $('bpmKnob'), min: 40, max: 220, value: parseInt($('bpm').value), step: 1, cor: 'var(--accent)',
-    onChange: v => { $('bpm').value = v; $('bpm').dispatchEvent(new Event('input')); }
+  /* --- Exportar por Nível: 4 botões (Curso/Módulo/Aula/Exercício) →
+     popover de formato (ou seletor rápido antes, sem item ativo). --- */
+  document.querySelectorAll('.export-nivel-btn').forEach(btn => {
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const nivel = btn.dataset.nivel;
+      const ativo = itemAtivoDoNivelExportacao(nivel);
+      if (ativo) {
+        exportarNivelPendente = { nivel, ...ativo };
+        posicionarExportarFormatoPopover(btn);
+      } else {
+        const lista = listaParaSeletorExportacao(nivel);
+        const sel = $('exportarSeletorSelect');
+        sel.innerHTML = '';
+        if (!lista.length) {
+          const o = document.createElement('option'); o.value = '';
+          o.textContent = `Nada salvo neste nível ainda (${NIVEL_ROTULO[nivel]})`;
+          sel.appendChild(o);
+        } else {
+          lista.forEach(item => {
+            const o = document.createElement('option');
+            o.value = String(item.id);
+            if (item.aulaId != null) o.dataset.aulaId = String(item.aulaId);
+            o.textContent = item.rotulo;
+            sel.appendChild(o);
+          });
+        }
+        $('exportarSeletorTitulo').textContent = `Selecione: ${NIVEL_ROTULO[nivel]}`;
+        $('exportarSeletorModal').dataset.nivel = nivel;
+        $('exportarSeletorModal').dataset.anchorBtn = btn.id;
+        $('exportarSeletorModal').style.display = 'flex';
+      }
+    });
   });
-  /* Mostrador em arco do Modo Aluno: mesmo widget, mas maior e com o arco
-     em gradiente roxo->verde (ver .vel-arco em estilo.css, que esconde o
-     corpo/ponteiro e deixa só o arco + o BPM grande no centro). */
+  $('exportarSeletorCancelarBtn').addEventListener('click', () => { $('exportarSeletorModal').style.display = 'none'; });
+  $('exportarSeletorConfirmarBtn').addEventListener('click', () => {
+    const modal = $('exportarSeletorModal');
+    const nivel = modal.dataset.nivel;
+    const opt = $('exportarSeletorSelect').selectedOptions[0];
+    modal.style.display = 'none';
+    if (!opt || !opt.value) return;
+    exportarNivelPendente = { nivel, id: parseInt(opt.value, 10), aulaId: opt.dataset.aulaId ? parseInt(opt.dataset.aulaId, 10) : undefined };
+    const anchorBtn = $(modal.dataset.anchorBtn);
+    if (anchorBtn) posicionarExportarFormatoPopover(anchorBtn);
+  });
+  $('exportarFormatoPopover').addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-formato]');
+    if (!btn || !exportarNivelPendente) return;
+    const { nivel, id, aulaId } = exportarNivelPendente;
+    const formato = btn.dataset.formato;
+    $('exportarFormatoPopover').style.display = 'none';
+    exportarNivelPendente = null;
+    executarExportacaoPorNivel(nivel, formato, id, aulaId);
+  });
+
+  /* --- Knob analógico (só o espelho do Modo Aluno agora — ver
+     src/knob.js). O BPM mestre do Professor virou stepper +/- na toolbar
+     slim (ver #bpmMenosBtn/#bpmMaisBtn abaixo); o knob só espelha o
+     <input type=range> escondido correspondente, toda a leitura de áudio
+     (secPerTick) continua vindo desse input, sem mudança. --- */
   const bpmAlunoKnob = $('bpmAlunoKnob') ? criarKnob({
     container: $('bpmAlunoKnob'), min: 40, max: 220, value: parseInt($('bpmAluno').value), step: 1,
     cor: '#7c3aed', gradiente: ['#7c3aed', '#22c55e'], tamanho: 132, raio: 52,
     onChange: v => { $('bpmAluno').value = v; $('bpmAluno').dispatchEvent(new Event('input')); }
   }) : null;
-  const clickKnob = criarKnob({
-    container: $('clickKnob'), min: 0, max: 100, value: parseInt($('clickVolCtl').value), step: 5, cor: 'var(--amber)',
-    onChange: v => { $('clickVolCtl').value = v; $('clickVolCtl').dispatchEvent(new Event('input')); }
-  });
 
   /* --- BPM / compasso (mestre no Modo Professor, espelhado no Modo
      Aluno — ver .transporte-aluno em index.html) --- */
   $('bpm').addEventListener('input', () => {
     $('bpmVal').textContent = $('bpm').value;
-    bpmKnob.setValue(parseInt($('bpm').value));
     const bpmAluno = $('bpmAluno'); if (bpmAluno) bpmAluno.value = $('bpm').value;
     if (bpmAlunoKnob) bpmAlunoKnob.setValue(parseInt($('bpm').value));
     const bpmValAluno = $('bpmValAluno'); if (bpmValAluno) bpmValAluno.textContent = $('bpm').value;
     /* preset rápido correspondente acende (Modo Aluno) — a marcação segue
-       o BPM venha ele de onde vier: preset, ±5, knob ou mestre */
+       o BPM venha ele de onde vier: preset, ±5, stepper ou mestre */
     document.querySelectorAll('#bpmPresets .vel-preset').forEach(b =>
       b.classList.toggle('on', parseInt(b.dataset.bpm) === parseInt($('bpm').value)));
   });
@@ -190,18 +362,31 @@ export function inicializarControles() {
     $('bpm').value = bpmAluno.value;
     $('bpm').dispatchEvent(new Event('input'));
   });
-  $('clickVolCtl').addEventListener('input', () => clickKnob.setValue(parseInt($('clickVolCtl').value)));
+  /* Pílula 🔔 (Professor, toolbar slim) = mesmo atalho de mudo/desmudo do
+     clique que a chave do Modo Aluno já usa (ver metroAtivo/
+     volumeAntesDoMudo abaixo): zera o volume guardando o anterior,
+     restaura ao religar. Ícone (🔔/🔕) e a pílula acesa/apagada refletem
+     estado.clickVol direto (ver listener de #clickVolCtl acima) — sem um
+     segundo campo de estado pra dessincronizar. */
+  let volumeAntesDoMudoProf = parseInt($('clickVolCtl').value) || 60;
+  $('metroPillBtn').addEventListener('click', () => {
+    const atual = parseInt($('clickVolCtl').value);
+    if (atual > 0) { volumeAntesDoMudoProf = atual; $('clickVolCtl').value = 0; }
+    else { $('clickVolCtl').value = volumeAntesDoMudoProf || 60; }
+    $('clickVolCtl').dispatchEvent(new Event('input'));
+  });
 
-  /* --- Rack "Velocidade" (Modo Aluno): ajuste fino ±5, presets rápidos,
-     chave do metrônomo e volume. Tudo escreve no #bpm / #clickVolCtl
-     mestres e deixa os handlers acima propagarem — nenhum controle daqui
-     guarda estado próprio. --- */
+  /* --- Rack "Velocidade" (Modo Aluno) + stepper +/- do Professor
+     (toolbar slim): tudo escreve no #bpm mestre e deixa o handler acima
+     propagar — nenhum controle daqui guarda estado próprio. --- */
   function definirBpm(v) {
     const bpmEl = $('bpm');
     const alvo = Math.min(parseInt(bpmEl.max), Math.max(parseInt(bpmEl.min), v));
     bpmEl.value = alvo;
     bpmEl.dispatchEvent(new Event('input'));
   }
+  $('bpmMenosBtn').addEventListener('click', () => definirBpm(parseInt($('bpm').value) - 1));
+  $('bpmMaisBtn').addEventListener('click', () => definirBpm(parseInt($('bpm').value) + 1));
   const btnMenos5 = $('bpmMenos5Aluno');
   if (btnMenos5) btnMenos5.addEventListener('click', () => definirBpm(parseInt($('bpm').value) - 5));
   const btnMais5 = $('bpmMais5Aluno');
@@ -256,12 +441,14 @@ export function inicializarControles() {
     estado.anacrusia = parseInt(anacruseSelect.value) || 0;
     renderTimeline();
   });
-  /* Loop e "Só Metrônomo" existem apenas no Cabeçote do Professor (o
-     rack do Aluno virou só Velocidade) — schedule/animate leem
-     #loop.checked direto, sem espelho pra sincronizar. */
+  /* "Só Metrônomo" existe apenas no Cabeçote do Professor (o rack do
+     Aluno virou só Velocidade). Loop é sempre ativo, sem chave própria
+     (ver player.js: pausePlayback/animate/schedule usam t % T direto) —
+     só PARAR ou Esc interrompem de verdade. */
 
   /* --- Gerador de Estudos (Modo Professor): construção da aula --- */
   $('insertScale').addEventListener('click', insertScale);
+  $('tocarEscalaBtn').addEventListener('click', tocarEscala);
 
   /* --- Cabeçote: referência da escala/tônica selecionadas sempre visível
      no braço (sem toggle — reage direto às trocas de tônica/escala/
@@ -280,9 +467,87 @@ export function inicializarControles() {
     estado.scalePattern = $('scalePattern').value;
     atualizarPreviewEscala();
   });
-  $('adicionarExercicioAulaBtn').addEventListener('click', adicionarExercicioNaAula);
   $('cancelarEdicaoExercicioBtn').addEventListener('click', cancelarEdicaoExercicio);
-  $('gerarAulaBtn').addEventListener('click', gerarAula);
+
+  /* --- Barra de Fluxograma (Curso ➔ Módulo ➔ Aula ➔ Exercício): cada
+     cartão abre/fecha a própria gaveta; ✖ fecha sem salvar. Ver
+     alternarGaveta/fecharGaveta/etc em biblioteca.js. --- */
+  $('fluxoCursoBtn').addEventListener('click', () => alternarGaveta('curso'));
+  $('fluxoModuloBtn').addEventListener('click', () => alternarGaveta('modulo'));
+  $('fluxoAulaBtn').addEventListener('click', () => alternarGaveta('aula'));
+  $('fluxoExercicioBtn').addEventListener('click', () => alternarGaveta('exercicio'));
+  $('fecharGavetaCursoBtn').addEventListener('click', () => fecharGaveta('curso'));
+  $('fecharGavetaModuloBtn').addEventListener('click', () => fecharGaveta('modulo'));
+  $('fecharGavetaAulaBtn').addEventListener('click', () => fecharGaveta('aula'));
+  $('fecharGavetaExercicioBtn').addEventListener('click', () => fecharGaveta('exercicio'));
+
+  $('salvarRascunhoCursoBtn').addEventListener('click', salvarRascunhoCurso);
+  $('publicarCursoBtn').addEventListener('click', publicarCurso);
+
+  $('wizModuloExistente').addEventListener('change', () => carregarModuloNaGaveta($('wizModuloExistente').value));
+  $('wizSalvarModuloBtn').addEventListener('click', salvarModulo);
+
+  $('wizSalvarAulaBtn').addEventListener('click', salvarAula);
+
+  $('wizAdicionarOutroBtn').addEventListener('click', wizardAdicionarOutroExercicio);
+  $('wizConcluirBtn').addEventListener('click', concluirExercicios);
+
+  /* --- ⚡ Templates de Aula: dropdown simples ancorado no próprio botão
+     (mesmo popover compartilhado usado pelo "Duplicar e Variar" — ver
+     abaixo —, só que com opções fixas em vez de um callback por linha). */
+  $('templatesBtn').addEventListener('click', ev => {
+    ev.stopPropagation();
+    const pop = $('templatesPopover');
+    const abrindo = pop.style.display === 'none';
+    fecharVarPopover(); $('varPopover').style.display = 'none';
+    if (!abrindo) { pop.style.display = 'none'; return; }
+    const r = $('templatesBtn').getBoundingClientRect();
+    pop.style.top = Math.min(window.innerHeight - 190, r.bottom + 4) + 'px';
+    pop.style.left = Math.min(window.innerWidth - 220, Math.max(4, r.left)) + 'px';
+    pop.style.display = 'flex';
+  });
+  $('templatesPopover').addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-template]');
+    if (!btn) return;
+    $('templatesPopover').style.display = 'none';
+    aplicarTemplateAula(btn.dataset.template);
+  });
+
+  /* --- 📋 Duplicar e Variar: gatilho do painel do exercício ativo (os
+     outros dois — buffer da aula e Biblioteca — já abrem o mesmo
+     #varPopover diretamente em biblioteca.js, perto de onde o ex/aula
+     de origem é conhecido). Um único listener de clique no popover
+     resolve os 3 gatilhos, via o callback guardado por abrirVarPopover. */
+  $('duplicarVariarBtn').addEventListener('click', ev => { ev.stopPropagation(); abrirVarPopover(ev.currentTarget, chave => duplicarEVariarAtivo(chave)); });
+  $('varPopover').addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-var]');
+    if (btn) executarVarPopover(btn.dataset.var);
+  });
+  /* Fecha os dois popovers ao clicar fora deles/dos próprios gatilhos —
+     o gatilho dinâmico do buffer já faz stopPropagation no próprio
+     clique (ver renderBufferAula), então só precisa ficar de fora do
+     fechamento aqui. */
+  document.addEventListener('click', ev => {
+    const tPop = $('templatesPopover'), vPop = $('varPopover'), ePop = $('exportarFormatoPopover');
+    if (tPop.style.display !== 'none' && !tPop.contains(ev.target) && ev.target.id !== 'templatesBtn') tPop.style.display = 'none';
+    if (vPop.style.display !== 'none' && !vPop.contains(ev.target)) fecharVarPopover();
+    if (ePop.style.display !== 'none' && !ePop.contains(ev.target) && !ev.target.closest('.export-nivel-btn') && ev.target.id !== 'exportarSeletorConfirmarBtn') ePop.style.display = 'none';
+  });
+
+  /* --- Barra de ações flutuante da Linha do Tempo (seleção múltipla,
+     Shift+clique — ver atualizarBarraSelecaoMultipla em linhaDoTempo.js) --- */
+  $('bulkSlapBtn').addEventListener('click', () => aplicarTecnicaEmMassa('S'));
+  $('bulkPopBtn').addEventListener('click', () => aplicarTecnicaEmMassa('Pop'));
+  $('bulkGhostBtn').addEventListener('click', () => marcarGhostEmMassa());
+  $('bulkDeleteBtn').addEventListener('click', () => excluirSelecaoEmMassa());
+  $('bulkCopyBtn').addEventListener('click', () => copiarSelecao());
+  $('bulkPasteBtn').addEventListener('click', () => colarNoCursor());
+  /* "✓ Salvar Nome da Aula": trava o campo pra evitar mudar o nome sem
+     querer enquanto os exercícios são montados — clique no botão ou
+     Enter no próprio campo fazem a mesma coisa (ver travarNomeAula em
+     biblioteca.js). */
+  $('salvarNomeAulaBtn').addEventListener('click', travarNomeAula);
+  $('exAula').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); travarNomeAula(); } });
   /* Modo Aluno: a seleção de aula virou checklist clicável — cada linha
      já liga selecionarAulaAluno no próprio render (ver renderAlunoAulas
      em biblioteca.js), sem listener central aqui. */
@@ -293,22 +558,18 @@ export function inicializarControles() {
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
   const gestorStopBtn = $('gestorStopBtn');
   if (gestorStopBtn) gestorStopBtn.addEventListener('click', () => $('stopBtn').click());
-  /* Ver Exercícios: fecha o modal somente-leitura */
-  $('fecharVerExercicios').addEventListener('click', () => $('verExerciciosModal').style.display = 'none');
-  /* Modal de dicas: abre sempre com o texto do exercício ATIVO no momento
-     (estado.anotacao) — nunca com o que ficou digitado numa visita
-     anterior ao modal. "Salvar Dica" confirma a troca; "Cancelar"
-     descarta o que foi digitado, sem tocar em estado.anotacao. */
-  $('anotacaoBtn').addEventListener('click', () => {
-    $('anotacaoInput').value = estado.anotacao;
-    $('anotacaoModal').style.display = 'flex';
-  });
-  $('salvarAnotacaoBtn').addEventListener('click', () => {
+  /* Dicas/Orientações: campo agora inline na gaveta Exercício (não mais
+     modal) — mantém estado.anotacao sincronizado a cada tecla. */
+  $('anotacaoInput').addEventListener('input', () => {
     estado.anotacao = $('anotacaoInput').value;
-    $('anotacaoModal').style.display = 'none';
     atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
   });
-  $('cancelarAnotacaoBtn').addEventListener('click', () => { $('anotacaoModal').style.display = 'none'; });
+
+  /* --- Fluxo Gaveta ➔ Braço: "Ir para o Editor" salva os metadados,
+     recolhe a gaveta e foca o braço/timeline (ver irParaEditor em
+     biblioteca.js). Rodapé fixo do editor (#editorRodape). --- */
+  $('irParaEditorBtn').addEventListener('click', irParaEditor);
+  $('salvarExercicioBtn').addEventListener('click', salvarExercicioAtual);
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);
@@ -328,26 +589,56 @@ export function inicializarControles() {
     document.querySelectorAll('.manual-aba').forEach(a => a.classList.toggle('on', a.dataset.manualAba === b.dataset.manualTab));
   }));
 
-  /* --- Tablatura --- */
-  $('tabBtn').addEventListener('click', generateTab);
-  $('closeTab').addEventListener('click', () => $('tabModal').style.display = 'none');
-  $('copyTab').addEventListener('click', () => {
-    $('tabText').select();
-    try { navigator.clipboard.writeText($('tabText').value); } catch (e) { document.execCommand('copy'); }
-    $('copyTab').textContent = 'Copiado!';
-    setTimeout(() => $('copyTab').textContent = 'Copiar', 1500);
-  });
+  /* --- Guia de Técnicas (Modo Aluno): glossário estático em modal,
+     substitui o antigo destaque ao vivo nos botões de técnica (removidos
+     do quadrante de Digitação do Aluno — ver estilo.css/aux-tabs). --- */
+  const tecnicasBtn = $('tecnicasBtn');
+  if (tecnicasBtn) tecnicasBtn.addEventListener('click', () => $('tecnicasModal').style.display = 'flex');
+  const fecharTecnicas = $('fecharTecnicas');
+  if (fecharTecnicas) fecharTecnicas.addEventListener('click', () => $('tecnicasModal').style.display = 'none');
+
+  /* --- Foco Exercício (Modo Aluno): botão flutuante 🎬 abre o vídeo em
+     modal sem achatar o braço/tablatura — ver ativarFocoExercicio em
+     biblioteca.js e abrirModalVideo/fecharModalVideo em video.js. --- */
+  $('focoVideoFlutuanteBtn').addEventListener('click', abrirModalVideo);
+  $('fecharFocoVideoModalBtn').addEventListener('click', fecharModalVideo);
+
+  /* --- Modo Vídeo 100% Exclusivo (Modo Aluno): rótulo/ação dinâmicos
+     ("Avançar para a Prática" ou "Concluir & Ir para o Próximo") — ver
+     acionarBotaoGateVideo em biblioteca.js, que já decide qual dos dois
+     está acontecendo. --- */
+  $('avancarExercicioBtn').addEventListener('click', acionarBotaoGateVideo);
+
+  /* --- Fluxo guiado (Modo Aluno): "Concluir Exercício & Próximo" /
+     "Finalizar Curso!" — ver concluirExercicioEAvancar em
+     biblioteca.js, que já decide qual dos dois está acontecendo. --- */
+  $('concluirExercicioBtn').addEventListener('click', concluirExercicioEAvancar);
+  $('fecharFinalizarCursoBtn').addEventListener('click', () => { $('finalizarCursoModal').style.display = 'none'; });
 
   /* --- Clique na régua move o cursor --- */
   $('tl').addEventListener('click', ev => {
     if (emModoAluno()) return;   /* modo aluno: só visualiza o cursor deslizando no play */
     const rect = $('tl').getBoundingClientRect();
-    const t = Math.round((ev.clientX - rect.left - TL_LABEL_W) / PX_PER_TICK);
+    const t = Math.round((ev.clientX - rect.left - TL_LABEL_W) / pxPerTick());
     estado.cursor = Math.max(0, t);
     estado.selectedEv = null;
     estado.selectedRange = null;
     renderTimeline();
   });
+
+  /* --- Zoom da Linha do Tempo: escala horizontal só da timeline
+     (blocos/régua/playhead/Modo Tradicional — ver pxPerTick() em
+     estado.js), nunca do braço ou da exportação PNG/PDF. Multiplicador
+     livre (não passos fixos), com teto/piso pra nunca desaparecer nem
+     virar uma faixa gigante ilegível. */
+  const ZOOM_MIN = 0.4, ZOOM_MAX = 3, ZOOM_PASSO = 1.25;
+  const aplicarZoomTimeline = mult => {
+    estado.tlZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, estado.tlZoom * mult));
+    const lbl = $('tlZoomLabel'); if (lbl) lbl.textContent = Math.round(estado.tlZoom * 100) + '%';
+    renderTimeline();
+  };
+  $('tlZoomInBtn').addEventListener('click', () => aplicarZoomTimeline(ZOOM_PASSO));
+  $('tlZoomOutBtn').addEventListener('click', () => aplicarZoomTimeline(1 / ZOOM_PASSO));
 
   /* --- Atalhos de teclado --- */
   document.addEventListener('keydown', e => {
@@ -366,12 +657,22 @@ export function inicializarControles() {
     else if (e.key === 'ArrowRight') { e.preventDefault(); moveSelection(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(-1); }
     else if (e.key === 'Escape') {
-      if ($('tabModal').style.display === 'flex') $('tabModal').style.display = 'none';
-      else if ($('anotacaoModal').style.display === 'flex') $('anotacaoModal').style.display = 'none';
-      else if ($('verExerciciosModal').style.display === 'flex') $('verExerciciosModal').style.display = 'none';
-      else if ($('manualModal').style.display === 'flex') $('manualModal').style.display = 'none';
+      if ($('manualModal').style.display === 'flex') $('manualModal').style.display = 'none';
+      else if ($('tecnicasModal').style.display === 'flex') $('tecnicasModal').style.display = 'none';
+      else if ($('focoVideoModal').style.display === 'flex') fecharModalVideo();
+      else if ($('finalizarCursoModal').style.display === 'flex') $('finalizarCursoModal').style.display = 'none';
+      else if ($('exportarSeletorModal').style.display === 'flex') $('exportarSeletorModal').style.display = 'none';
+      else if ($('templatesPopover').style.display !== 'none') $('templatesPopover').style.display = 'none';
+      else if ($('varPopover').style.display !== 'none') fecharVarPopover();
+      else if ($('exportarFormatoPopover').style.display !== 'none') $('exportarFormatoPopover').style.display = 'none';
+      else if (estado.playing) stopPlayback();   /* Esc força Parar + reseta a agulha ao início — só quando não há modal/popover pra fechar antes */
       else { estado.selectedEv = null; estado.selectedRange = null; renderTimeline(); }
     }
+    /* Ctrl/Cmd+C e Ctrl/Cmd+V: copiar/colar trecho da Linha do Tempo (ver
+       Barra de Ações Flutuante) — checado ANTES do atalho solto "v" (troca
+       de visão do braço) abaixo, senão Ctrl+V também trocaria a visão. */
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copiarSelecao(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); colarNoCursor(); }
     else if (e.key.toLowerCase() === 'v') {
       const t = document.querySelector(`[data-view="${estado.view === 'player' ? 'teacher' : 'player'}"]`);
       t && t.click();   /* funciona inclusive durante o playback */

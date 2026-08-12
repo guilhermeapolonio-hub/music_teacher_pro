@@ -10,6 +10,7 @@ import { STRINGS, noteName } from './modelo.js';
 import { estado, emModoAluno } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
+import { previewSound } from './audio.js';
 
 /* Mapa dedo -> id do marcador flutuante na foto da mão. */
 const FINGER_MAP = {
@@ -54,6 +55,8 @@ export function setTecnicaAtaque(val) {
     else if (val === 'Pop') e.rh = 'I';
   }
   renderTimeline();
+  /* feedback imediato: professor ouve o timbre da técnica ao aplicá-la */
+  if (!estado.playing) previewSound(e.string, e.fret, { ghost: e.ghost, tec: e.tec });
 }
 
 /* Articulação da mão esquerda (slide/ligado/vibrato/bend). */
@@ -69,6 +72,7 @@ export function toggleGhost() {
   snapshot();
   e.ghost = !e.ghost;
   renderTimeline();
+  if (!estado.playing) previewSound(e.string, e.fret, { ghost: e.ghost, tec: e.tec });
 }
 
 /* Sincroniza o painel de digitação com a nota selecionada. No Modo
@@ -106,13 +110,25 @@ export function highlightGlossario(e) {
   const gb = $('ghostBtn'); if (gb) gb.classList.toggle('on', ativo && !!e.ghost);
 }
 
-/* Alterna I–M na sequência inteira (mão direita). */
+/* Alterna I–M na sequência inteira (mão direita), com sweep picking nas
+   trocas de corda AGUDA → GRAVE (índice crescente em STRINGS — ver
+   modelo.js, ordenado da mais aguda pra mais grave: G,D,A,E): a nota que
+   abre a corda mais grave repete o dedo da última nota da corda
+   anterior, em vez de alternar — é o "arraste" natural do sweep. A
+   alternância retoma normal a partir do dedo repetido. Trocas na direção
+   inversa (grave → aguda) e notas na mesma corda seguem I-M rígido. */
 export function alternateIM() {
   if (emModoAluno()) return;
   const notes = estado.events.filter(e => !e.rest).sort((a, b) => a.start - b.start);
   if (!notes.length) return;
   snapshot();
-  notes.forEach((e, i) => e.rh = i % 2 === 0 ? 'I' : 'M');
+  let dedo = 'I';
+  notes[0].rh = dedo;
+  for (let i = 1; i < notes.length; i++) {
+    const trocaParaCordaMaisGrave = notes[i].string > notes[i - 1].string;
+    if (!trocaParaCordaMaisGrave) dedo = (dedo === 'I') ? 'M' : 'I';
+    notes[i].rh = dedo;
+  }
   renderTimeline();
 }
 

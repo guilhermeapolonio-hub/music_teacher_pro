@@ -1,7 +1,12 @@
 /* ================= Áudio =================
    Web Audio API. Síntese simples do baixo (dente-de-serra + senoide com
    filtro passa-baixa) e clique do metrônomo. O agendamento com lookahead
-   fica no player.js; aqui só disparamos sons pontuais. */
+   fica no player.js; aqui só disparamos sons pontuais. Cada técnica de
+   ataque (Slap/Pop/Palm Mute) e o ghost note têm timbre/envelope
+   próprios (ver funções playSlap/playPop/playPalmMute/playGhost); Slide
+   e Ligado (hammer-on/pull-off) não mudam o timbre, só suavizam o
+   ataque da nota de DESTINO via a flag `legato` (ver ehDestinoDeLigacao
+   em edicao.js e o agendamento em player.js). */
 
 import { freqOf } from './modelo.js';
 import { estado } from './estado.js';
@@ -11,23 +16,130 @@ let ctx = null;
 /* Contexto de áudio compartilhado (criado sob demanda, após interação). */
 export const audio = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
 
+/* Ruído branco puro, usado como base dos transientes percussivos
+   (ghost/Slap/Pop) — cada chamador aplica seu próprio filtro/envelope. */
+function ruidoBranco(ac, dur) {
+  const buf = ac.createBuffer(1, Math.max(1, Math.ceil(ac.sampleRate * dur)), ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource(); src.buffer = buf;
+  return src;
+}
+
 /* Toca uma nota do baixo em 'when' (tempo do AudioContext) por 'durSec'.
-   ghost=true: nota abafada, timbre percussivo (dead note). */
-export function playTone(s, f, when, durSec, ghost) {
+   opts:
+   - ghost: nota abafada (dead note), timbre percussivo sem afinação.
+   - tec: técnica de ataque da mão direita — 'S' (Slap) | 'Pop' | 'PM'
+     (Palm Mute) — cada uma com timbre/envelope próprio; '' = normal.
+   - legato: esta nota é o DESTINO de uma ligadura/slide (a anterior
+     termina exatamente onde ela começa, art 'ligado'/'slide') — ataque
+     suave, sem o transiente de uma pinçada nova, simulando hammer-on/
+     pull-off/slide (nunca re-ataca o envelope como uma nota comum). */
+export function playTone(s, f, when, durSec, opts = {}) {
+  const { ghost = false, tec = '', legato = false } = opts;
   const ac = audio();
   if (ghost) { playGhost(ac, when); return; }
   const fr = freqOf(s, f);
+  if (tec === 'S') { playSlap(ac, fr, when, durSec, legato); return; }
+  if (tec === 'Pop') { playPop(ac, fr, when, durSec, legato); return; }
+  if (tec === 'PM') { playPalmMute(ac, fr, when, durSec, legato); return; }
+  playNormal(ac, fr, when, durSec, legato);
+}
+
+/* Timbre padrão (sem técnica de ataque): dente-de-serra + senoide sob
+   passa-baixa. legato=true (destino de ligadura/slide) só troca o
+   ataque por uma rampa mais lenta — sem o "beliscão" de uma nota nova. */
+function playNormal(ac, fr, when, durSec, legato) {
   const osc = ac.createOscillator(), osc2 = ac.createOscillator(), g = ac.createGain();
   osc.type = 'sawtooth'; osc.frequency.value = fr;
   osc2.type = 'sine'; osc2.frequency.value = fr;
   const lp = ac.createBiquadFilter();
   lp.type = 'lowpass'; lp.frequency.value = Math.min(fr * 6, 1400); lp.Q.value = 1;
+  const ataque = legato ? 0.045 : 0.012;
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(0.5, when + 0.012);
+  g.gain.exponentialRampToValueAtTime(legato ? 0.4 : 0.5, when + ataque);
   g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.08, durSec * 0.95));
   osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(ac.destination);
   osc.start(when); osc2.start(when);
   osc.stop(when + durSec + 0.1); osc2.stop(when + durSec + 0.1);
+}
+
+/* Slap: ataque percussivo e brilhante — filtro bem mais aberto que o
+   timbre normal (mais harmônicos agudos) + onda quadrada somada à
+   dente-de-serra (mais "estalada") + um transiente curto de ruído em
+   passa-alta simulando o golpe do polegar. O transiente some no destino
+   de uma ligadura (legato) — aí é a corda soando sozinha, sem o golpe. */
+function playSlap(ac, fr, when, durSec, legato) {
+  const osc = ac.createOscillator(), osc2 = ac.createOscillator(), g = ac.createGain();
+  osc.type = 'sawtooth'; osc.frequency.value = fr;
+  osc2.type = 'square'; osc2.frequency.value = fr;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(fr * 10, 3200); lp.Q.value = 1.4;
+  const ataque = legato ? 0.05 : 0.006;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(legato ? 0.42 : 0.55, when + ataque);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.09, durSec * 0.85));
+  osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.start(when); osc2.start(when);
+  osc.stop(when + durSec + 0.1); osc2.stop(when + durSec + 0.1);
+  if (!legato) {
+    const dur = 0.02;
+    const src = ruidoBranco(ac, dur);
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2200;
+    const gk = ac.createGain();
+    gk.gain.setValueAtTime(0.22, when);
+    gk.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(hp); hp.connect(gk); gk.connect(ac.destination);
+    src.start(when); src.stop(when + dur);
+  }
+}
+
+/* Pop: estalo agudo e ressonante (o "puxão" da corda contra o braço) —
+   passa-banda com Q alto centrado bem acima da fundamental (o caráter
+   do Pop é o transiente agudo, não o corpo grave da nota) + um
+   transiente de ruído mais agudo e mais curto que o do Slap. */
+function playPop(ac, fr, when, durSec, legato) {
+  const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = 'sawtooth'; osc.frequency.value = fr;
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = Math.min(fr * 4, 2400); bp.Q.value = 6;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(fr * 8, 2600); lp.Q.value = 1;
+  const ataque = legato ? 0.05 : 0.004;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(legato ? 0.4 : 0.6, when + ataque);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.08, durSec * 0.8));
+  osc.connect(bp); bp.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.start(when); osc.stop(when + durSec + 0.1);
+  if (!legato) {
+    const dur = 0.015;
+    const src = ruidoBranco(ac, dur);
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200;
+    const gk = ac.createGain();
+    gk.gain.setValueAtTime(0.26, when);
+    gk.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    src.connect(hp); hp.connect(gk); gk.connect(ac.destination);
+    src.start(when); src.stop(when + dur);
+  }
+}
+
+/* Palm Mute: sustain bem mais curto que a duração escrita (a mão
+   encosta na corda perto do cavalete, sempre a mesma janela curta,
+   mesmo numa nota longa) + passa-baixa bem mais fechado que o timbre
+   normal — o abafamento característico. */
+function playPalmMute(ac, fr, when, durSec, legato) {
+  const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = 'sawtooth'; osc.frequency.value = fr;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(fr * 2.2, 480); lp.Q.value = 0.8;
+  const ataque = legato ? 0.05 : 0.01;
+  const sustain = Math.max(0.05, Math.min(durSec, 0.16));
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(legato ? 0.32 : 0.4, when + ataque);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + sustain);
+  osc.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.start(when);
+  osc.stop(when + Math.max(durSec, sustain) + 0.1);
 }
 
 /* Ghost note: clique/thump seco e percussivo, SEM afinação ressonante
@@ -35,16 +147,9 @@ export function playTone(s, f, when, durSec, ghost) {
    rápido: um corpo abafado (passa-baixa grave) + um clique de ataque
    curtíssimo (passa-alta). */
 function playGhost(ac, when) {
-  const ruido = dur => {
-    const buf = ac.createBuffer(1, Math.max(1, Math.ceil(ac.sampleRate * dur)), ac.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const src = ac.createBufferSource(); src.buffer = buf;
-    return src;
-  };
   /* corpo: thump grave e seco */
   const durCorpo = 0.055;
-  const corpo = ruido(durCorpo);
+  const corpo = ruidoBranco(ac, durCorpo);
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.Q.value = 0.6;
   const gc = ac.createGain();
   gc.gain.setValueAtTime(0.34, when);
@@ -53,7 +158,7 @@ function playGhost(ac, when) {
   corpo.start(when); corpo.stop(when + durCorpo);
   /* clique: transiente curtíssimo de ataque */
   const durClique = 0.02;
-  const clique = ruido(durClique);
+  const clique = ruidoBranco(ac, durClique);
   const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
   const gk = ac.createGain();
   gk.gain.setValueAtTime(0.12, when);
@@ -74,8 +179,10 @@ export function playClick(when, accent) {
   o.start(when); o.stop(when + 0.06);
 }
 
-/* Prévia curta ao escrever/selecionar uma nota (ghost soa percussivo). */
-export function previewSound(s, f, ghost) {
+/* Prévia curta ao escrever/selecionar uma nota (ou ao aplicar uma
+   técnica pelo Quadro de Digitação — ver digitacao.js), já com o
+   mesmo timbre por técnica de playTone. */
+export function previewSound(s, f, opts) {
   const ac = audio();
-  playTone(s, f, ac.currentTime, 0.35, ghost);
+  playTone(s, f, ac.currentTime, 0.35, opts);
 }

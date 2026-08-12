@@ -193,6 +193,90 @@ function criarCelula(cal, si, rowIdx, f, centrosY) {
   return c;
 }
 
+/* ---- Régua "N° das Casas" (opção de visualização do cabeçalho) ----
+   Uma numeração 1..MAX_FRET (o app tem 21 casas reais — modelo.js — não
+   as 24 de um braço genérico) centralizada sobre cada casa, usando a
+   MESMA fracX() das bolinhas — nunca posição fixa por casa. Vive num
+   elemento próprio (#fbRegua), fora de #fretboard, para ficar "acima da
+   borda superior do braço" (a foto ocupa #fretboard de ponta a ponta). */
+function buildRegua(cal) {
+  const regua = $('fbRegua');
+  if (!regua) return;
+  regua.innerHTML = '';
+  for (let f = 1; f <= MAX_FRET; f++) {
+    const lbl = document.createElement('span');
+    lbl.style.left = (fracX(cal, f) * 100) + '%';
+    lbl.textContent = f;
+    regua.appendChild(lbl);
+  }
+}
+
+/* ---- "Mapa Completo" (opção de visualização do cabeçalho) ----
+   Marcadores translúcidos em toda posição de nota do braço (todas as
+   cordas, casas 0..MAX_FRET) — camada de referência independente das
+   bolinhas de edição/playback, construída com os mesmos fracX/fracY.
+   Diâmetro NUNCA fixo: cada casa fica mais estreita que a anterior pela
+   física real da escala (distEscala), então uma bolinha de tamanho único
+   se encostaria/sobreporia nas casas altas (12–21). Em vez disso, o
+   diâmetro de cada COLUNA de casa é uma fração da largura real (em px)
+   daquela casa — sempre com respiro entre vizinhas — com piso (nunca
+   fica ilegível) e teto (nunca maior que a bolinha verde ativa) definidos
+   em CALC_MAPA abaixo. */
+const CALC_MAPA = { fracLargura: 0.62, min: 9, max: 16, fracFonte: 0.5625, fonteMin: 7, fonteMax: 9 };
+
+function buildMapaCompleto(cal, order) {
+  const camada = document.createElement('div');
+  camada.className = 'fb-mapa';
+  const fb = $('fretboard');
+  const larguraPx = fb.getBoundingClientRect().width || cal.imgW;
+  for (let f = 0; f <= MAX_FRET; f++) {
+    const [xA, xB] = limitesCasaX(cal, f);
+    const larguraCasaPx = Math.abs(xB - xA) * larguraPx;
+    const diametro = Math.min(CALC_MAPA.max, Math.max(CALC_MAPA.min, larguraCasaPx * CALC_MAPA.fracLargura));
+    const fonte = Math.min(CALC_MAPA.fonteMax, Math.max(CALC_MAPA.fonteMin, diametro * CALC_MAPA.fracFonte));
+    const centrosY = order.map((si, rowIdx) => fracY(cal, rowIdx, f));
+    order.forEach((si, rowIdx) => {
+      const dot = document.createElement('div');
+      dot.className = 'fb-mapa-dot';
+      dot.dataset.s = si; dot.dataset.f = f;
+      dot.style.left = (fracX(cal, f) * 100) + '%';
+      dot.style.top = (centrosY[rowIdx] * 100) + '%';
+      dot.style.width = diametro.toFixed(1) + 'px';
+      dot.style.height = diametro.toFixed(1) + 'px';
+      dot.style.fontSize = fonte.toFixed(1) + 'px';
+      dot.textContent = estado.labelMode === 'vazio' ? '' : noteName(si, f);
+      camada.appendChild(dot);
+    });
+  }
+  return camada;
+}
+
+/* Reflete estado.labelMode no texto dos pontos do Mapa Completo (camada
+   .fb-mapa, à parte do sistema de células marcadas/textoDisco — ver
+   buildMapaCompleto acima) — chamado a cada atualizarBracoEdicao() pra
+   não deixar o nome da nota vazar quando o modo Vazio está ativo, sem
+   precisar reconstruir a camada inteira (geometria já calculada, só o
+   texto muda). */
+function atualizarTextoMapaCompleto() {
+  document.querySelectorAll('.fb-mapa-dot').forEach(dot => {
+    dot.textContent = estado.labelMode === 'vazio' ? '' : noteName(+dot.dataset.s, +dot.dataset.f);
+  });
+}
+
+/* Aplica a visibilidade atual dos dois toggles (chamado a cada
+   buildFretboard, para sobreviver à troca de Visão/Região). */
+function atualizarVisibilidadeOpcoes() {
+  const wrap = document.querySelector('.fret-wrap');
+  if (wrap) wrap.classList.toggle('sem-regua', !estado.mostrarNumCasas);
+  const fb = $('fretboard');
+  if (fb) fb.classList.toggle('mapa-completo', !!estado.mostrarMapaCompleto);
+}
+
+/* Alterna "N° das Casas"/"Mapa Completo" sem reconstruir o braço
+   inteiro — chamado pelos toggles do cabeçalho (controles.js). */
+export function atualizarNumCasas() { atualizarVisibilidadeOpcoes(); }
+export function atualizarMapaCompleto() { atualizarVisibilidadeOpcoes(); }
+
 /* Monta o braço: foto da visão ativa (via CSS background-image no
    próprio #fretboard, sem <img> no DOM) + bolinhas de notas. Nenhuma
    corda é desenhada em CSS — as cordas de aço da própria foto são o
@@ -219,12 +303,15 @@ export function buildFretboard() {
     order.forEach((si, rowIdx) => notas.appendChild(criarCelula(cal, si, rowIdx, f, centrosY)));
   }
   fb.appendChild(notas);
+  fb.appendChild(buildMapaCompleto(cal, order));
+  buildRegua(cal);
 
   /* overlay SVG (arcos de ligado) — rola junto com o braço */
   const ov = document.createElementNS(SVGNS, 'svg');
   ov.setAttribute('class', 'lig-overlay'); ov.id = 'ligOverlay';
   fb.appendChild(ov);
 
+  atualizarVisibilidadeOpcoes();
   atualizarBracoEdicao();   /* braço limpo; só a nota selecionada aparece, se houver */
 }
 
@@ -270,8 +357,11 @@ function tecnicaDe(e) {
    quando houver (S/P/PM — mais distintiva) e, senão, o dedo/palhetada. */
 const rhBadgeTexto = e => e.tec ? tecSimbolo(e.tec) : rhSimbolo(e.rh);
 
-/* Texto exibido dentro do disco de uma nota, conforme o modo de rótulo. */
+/* Texto exibido dentro do disco de uma nota, conforme o modo de rótulo.
+   'vazio': nenhum texto, nem mesmo o X do ghost — só a bolinha/estilo
+   (cor, contorno, pulso) sobra como informação visual. */
 function textoDisco(e) {
+  if (estado.labelMode === 'vazio') return '';
   if (e.ghost) return 'X';
   if (estado.labelMode === 'notas') return noteName(e.string, e.fret);
   if (estado.labelMode === 'intervalos') return intervaloDe(e.string, e.fret, parseInt($('scaleRoot').value) || 0);
@@ -282,6 +372,17 @@ function textoDisco(e) {
 export function setLabelMode(modo) {
   estado.labelMode = modo;
   atualizarBracoEdicao();
+}
+
+/* Reflete estado.labelMode nos botões [ Dedos | Notas | Intervalos | Vazio ]
+   do Cabeçote — chamado a cada atualizarBracoEdicao() pra cobrir tanto o
+   clique manual (já tratado no próprio listener em controles.js) quanto
+   os resets programáticos pra 'vazio' (carregar/limpar exercício, ver
+   biblioteca.js/edicao.js/modo.js): nenhum desses precisa importar esta
+   função, só mudar estado.labelMode — a UI se sincroniza sozinha aqui. */
+function sincronizarLabelSegUI() {
+  document.querySelectorAll('#labelSeg button').forEach(b =>
+    b.classList.toggle('on', b.dataset.label === estado.labelMode));
 }
 
 /* ---- Preview de referência de escala (Cabeçote › "Ver no braço") ----
@@ -356,6 +457,8 @@ const emPlaybackVisual = () => estado.playing && !estado.metroOnly;
    o braço fica limpo também, nunca com o exercício inteiro aceso de
    uma vez (só a nota tocando, uma de cada vez, durante o playback). */
 export function atualizarBracoEdicao() {
+  sincronizarLabelSegUI();
+  atualizarTextoMapaCompleto();
   atualizarLigados();
   if (emPlaybackVisual()) return;   /* o frame do playback cuida do braço */
   if (previewAtual && !emModoAluno()) mostrarEscalaNoBraco(previewAtual.ocorrencias, previewAtual.rootPc);

@@ -17,6 +17,19 @@ export function snapshot() {
   estado.lastNoteStart = null;   /* qualquer edição invalida a âncora de acorde; placeNote redefine */
 }
 
+/* Nota é o DESTINO de uma ligadura (hammer-on/pull-off) ou slide: a
+   nota anterior na MESMA corda termina exatamente onde esta começa e
+   está marcada com art 'ligado' ou 'slide'. Usada só pela síntese de
+   áudio (ver playTone em audio.js/schedule em player.js) pra suavizar o
+   ataque da nota de destino — nunca re-ataca o envelope, como acontece
+   de verdade num hammer-on/pull-off/slide (a corda não é pinçada de
+   novo). */
+export function ehDestinoDeLigacao(e) {
+  if (e.rest) return false;
+  return estado.events.some(x => !x.rest && x.string === e.string && x.start + x.dur === e.start
+    && (x.art === 'ligado' || x.art === 'slide'));
+}
+
 /* Fidelidade física: cada corda é monofônica. Se uma nota invade a
    seguinte na MESMA corda, ela é cortada no ponto onde a nova começa
    (como no instrumento). Duas notas no mesmo instante e mesma corda:
@@ -185,7 +198,10 @@ export function undo() {
    pra não misturar a anotação de um exercício com a de outro que o
    professor comece a montar do zero em seguida. */
 export function clearAll() {
-  if (emModoAluno() || (!estado.events.length && estado.cursor === 0)) return;
+  if (emModoAluno()) return;
+  const nadaParaLimpar = !estado.events.length && estado.cursor === 0;
+  estado.labelMode = 'vazio';   /* Limpar sempre reseta o braço pro modo Vazio, mesmo sem nada pra apagar — ver CLAUDE.md/estado.js */
+  if (nadaParaLimpar) { renderTimeline(); return; }
   snapshot();
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   estado.selectedRange = null;
@@ -211,6 +227,7 @@ export function deleteSelected(compact) {
   /* padrão: o espaço fica em branco — silêncio implícito, a grade de tempo é preservada */
   estado.selectedEv = null;
   estado.selectedRange = null;
+  if (!estado.events.length) estado.labelMode = 'vazio';   /* apagou a última nota — braço volta pro modo Vazio */
   renderTimeline();
 }
 
@@ -259,6 +276,56 @@ export function syncFromSelection() {
     x.classList.toggle('sel', parseInt(x.dataset.dur) === estado.selDur));
 }
 
+/* ---- Alça de duração (arrastar a borda direita do bloco na Linha do
+   Tempo — ver linhaDoTempo.js) ----
+   Mesma filosofia de "cascata" do applyDurToSelected: o resto do
+   exercício desliza junto, nunca sobrepõe. resizeCtx guarda os valores
+   ORIGINAIS (dur/start de cada evento posterior) no início do arrasto,
+   pra cada passo do mousemove recalcular a partir do zero (delta sobre
+   o original) em vez de acumular erro sobre o frame anterior. */
+let resizeCtx = null;
+
+/* Chamado uma vez no mousedown da alça: tira o snapshot de desfazer
+   (o arrasto inteiro vira UM único undo) e guarda o estado original.
+   Devolve false se não há o que arrastar (pausa, ou índice inválido). */
+export function iniciarResizeSelecionado(i) {
+  const e = estado.events[i];
+  if (!e || e.rest) return false;
+  snapshot();
+  estado.selectedEv = i;
+  estado.selectedRange = null;
+  const oldEnd = e.start + e.dur;
+  resizeCtx = {
+    i, dur0: e.dur, start0: e.start, cursor0: estado.cursor,
+    posteriores: estado.events
+      .map((x, xi) => ({ xi, start: x.start }))
+      .filter(o => o.xi !== i && o.start >= oldEnd)
+  };
+  return true;
+}
+
+/* Chamado a cada passo do arrasto com a duração candidata (já com
+   snap-to-grid aplicado pelo chamador) — nunca abaixo de 1 tick. */
+export function atualizarResizeSelecionado(novaDur) {
+  if (!resizeCtx) return;
+  const e = estado.events[resizeCtx.i];
+  if (!e) return;
+  const dur = Math.max(1, novaDur);
+  const delta = dur - resizeCtx.dur0;
+  e.dur = dur;
+  resizeCtx.posteriores.forEach(p => { estado.events[p.xi].start = p.start + delta; });
+  const oldEnd0 = resizeCtx.start0 + resizeCtx.dur0;
+  estado.cursor = resizeCtx.cursor0 >= oldEnd0 ? Math.max(0, resizeCtx.cursor0 + delta) : resizeCtx.cursor0;
+}
+
+/* Mouseup: encerra o arrasto e sincroniza os controles de figura com a
+   duração final (mesmo comportamento de clicar na nota — syncFromSelection). */
+export function finalizarResizeSelecionado() {
+  if (!resizeCtx) return;
+  resizeCtx = null;
+  syncFromSelection();
+}
+
 /* Move a seleção para o bloco anterior/seguinte (por ordem temporal). */
 export function moveSelection(dir) {
   if (emModoAluno() || !estado.events.length) return;
@@ -268,5 +335,109 @@ export function moveSelection(dir) {
   pos = Math.min(order.length - 1, Math.max(0, pos + dir));
   estado.selectedEv = order[pos].i;
   syncFromSelection();
+  renderTimeline();
+}
+
+/* ================= Seleção múltipla e ações em massa =================
+   Shift+clique na Linha do Tempo já monta estado.selectedRange (ver
+   selecionarIntervalo acima) — as funções daqui só CONSOMEM esse
+   intervalo pra aplicar uma ação a todas as notas de uma vez, quando a
+   Barra de Ações Flutuante aparece (ver atualizarBarraSelecaoMultipla
+   em linhaDoTempo.js). */
+
+/* Índices "selecionados agora": o intervalo múltiplo, se houver, senão
+   a nota única selecionada — usado pelo copiar/colar, que faz sentido
+   mesmo com 1 nota só (as ações em massa propriamente ditas exigem 2+,
+   checado em cada função abaixo). */
+function indicesSelecionados() {
+  if (estado.selectedRange && estado.selectedRange.length) return estado.selectedRange;
+  if (estado.selectedEv !== null) return [estado.selectedEv];
+  return [];
+}
+
+/* Aplica uma técnica de ataque (S/Pop/PM) a TODAS as notas selecionadas
+   de uma vez — pausas são ignoradas, sem erro. */
+export function aplicarTecnicaEmMassa(tec) {
+  if (emModoAluno()) return;
+  const idxs = indicesSelecionados();
+  if (idxs.length < 2) return;
+  snapshot();
+  idxs.forEach(i => {
+    const e = estado.events[i];
+    if (!e || e.rest) return;
+    e.tec = tec; e.ghost = false;
+  });
+  renderTimeline();
+}
+
+/* Transforma todas as notas selecionadas em ghost note — zera a técnica
+   de ataque de cada uma (o ghost domina visualmente sobre ela, ver
+   tecnicaDe em braco.js; manter os dois juntos só confundiria). */
+export function marcarGhostEmMassa() {
+  if (emModoAluno()) return;
+  const idxs = indicesSelecionados();
+  if (idxs.length < 2) return;
+  snapshot();
+  idxs.forEach(i => {
+    const e = estado.events[i];
+    if (!e || e.rest) return;
+    e.ghost = true; e.tec = '';
+  });
+  renderTimeline();
+}
+
+/* Remove todas as notas selecionadas de uma vez — o espaço fica em
+   branco (mesma filosofia do Delete de uma nota só, ver deleteSelected). */
+export function excluirSelecaoEmMassa() {
+  if (emModoAluno()) return;
+  const idxs = indicesSelecionados();
+  if (idxs.length < 2) return;
+  snapshot();
+  const remover = new Set(idxs);
+  estado.events = estado.events.filter((_, i) => !remover.has(i));
+  estado.selectedEv = null;
+  estado.selectedRange = null;
+  if (!estado.events.length) estado.labelMode = 'vazio';   /* apagou a seleção inteira — braço volta pro modo Vazio */
+  renderTimeline();
+}
+
+/* ---- Copiar/Colar (Ctrl+C/Ctrl+V) ----
+   Clipboard só em memória (não é dado de estudo — nunca passa por
+   storage.js), com os tempos normalizados a partir do início da
+   seleção, pra colar em qualquer ponto do cursor sem carregar a
+   posição original. */
+let clipboard = null;
+
+/* Copia a seleção atual (intervalo múltiplo ou a nota única) — inclui
+   pausas, que fazem parte do "trecho" tanto quanto as notas. */
+export function copiarSelecao() {
+  const idxs = indicesSelecionados();
+  if (!idxs.length) return;
+  const evs = idxs.map(i => estado.events[i]).filter(Boolean).sort((a, b) => a.start - b.start);
+  if (!evs.length) return;
+  const inicio = evs[0].start;
+  clipboard = evs.map(e => ({ ...JSON.parse(JSON.stringify(e)), start: e.start - inicio }));
+}
+
+/* Cola o trecho copiado a partir do cursor, empilhando ao final dos
+   eventos (normalize(), chamado no início do próximo renderTimeline(),
+   resolve qualquer sobreposição na mesma corda — mesma regra de corte
+   de sempre). O cursor avança pro fim do trecho colado, como ao
+   escrever notas normalmente. */
+export function colarNoCursor() {
+  if (emModoAluno() || !clipboard || !clipboard.length) return;
+  snapshot();
+  const base = estado.cursor;
+  let fim = base;
+  clipboard.forEach(e => {
+    const novo = JSON.parse(JSON.stringify(e));
+    novo.start = base + e.start;
+    delete novo.tuplet;   /* fora do contexto original, o agrupamento de tupleto não se preserva sozinho */
+    estado.events.push(novo);
+    fim = Math.max(fim, novo.start + novo.dur);
+  });
+  estado.cursor = fim;
+  estado.selectedEv = null;
+  estado.selectedRange = null;
   renderTimeline();
 }

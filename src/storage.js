@@ -3,9 +3,15 @@
    pode virar backend sem tocar no resto do app. Nenhum outro módulo
    deve chamar localStorage diretamente.
 
-   Modelo salvo por aula:
-   { id, nome, nivel, metaDiariaMin, metaDiasSemana,
-     exercicios: [{ id, name, bpm, sig, tpb, events, anotacao }] } */
+   Hierarquia: Curso > Módulo > Aula > Exercício. Modelo salvo por aula:
+   { id, nome, nivel, metaDiariaMin, metaDiasSemana, moduloId,
+     exercicios: [{ id, name, bpm, sig, tpb, events, anotacao }] }
+   moduloId referencia um Módulo (ver carregarModulos abaixo) — null/
+   ausente = aula fora de qualquer módulo ("Sem módulo" na sidebar).
+   Módulo referencia um Curso por cursoId (ver carregarCursos abaixo),
+   mesma regra. Dados salvos antes desta hierarquia existir (sem
+   cursoId/moduloId) são migrados automaticamente ao abrir o app — ver
+   migrateLegacyData() em biblioteca.js. */
 
 const CHAVE_AULAS = 'btp_aulas';
 
@@ -26,6 +32,58 @@ export function salvarAulas(aulas) {
   memAulas = aulas;
   try {
     localStorage.setItem(CHAVE_AULAS, JSON.stringify(aulas));
+  } catch (e) { /* silencioso: mantém apenas em memória */ }
+}
+
+/* ---- Módulos ----
+   Agrupamento de Aulas na sidebar. { id, nome, cursoId, textoExplicativo,
+   videoUrl } — a ligação com aulas é sempre por aula.moduloId; a ligação
+   com o Curso pai é por modulo.cursoId (null/ausente = "Sem curso"). */
+const CHAVE_MODULOS = 'btp_modulos';
+let memModulos = [];
+
+export function carregarModulos() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_MODULOS) || '[]');
+  } catch (e) {
+    return memModulos;
+  }
+}
+
+export function salvarModulos(modulos) {
+  memModulos = modulos;
+  try {
+    localStorage.setItem(CHAVE_MODULOS, JSON.stringify(modulos));
+  } catch (e) { /* silencioso: mantém apenas em memória */ }
+}
+
+/* ---- Cursos ----
+   Nível 0 da hierarquia (Curso > Módulo > Aula > Exercício/Vídeo).
+   { id, nome, status: 'rascunho' | 'publicado', textoExplicativo,
+   videoUrl } — status controla a Regra de Visibilidade: o Modo Aluno só
+   lista cursos publicados (ver renderAlunoAulas em biblioteca.js).
+   textoExplicativo/videoUrl são o último fallback da cascata de
+   vídeo/texto do Modo Aluno (ver nivelAtivoEfetivo em biblioteca.js) —
+   só aparecem se Módulo/Aula/Exercício não tiverem os próprios. Módulo
+   se liga a um curso por modulo.cursoId (mesmo padrão de aula.moduloId);
+   módulo sem cursoId cai no grupo "Sem curso", sempre visível (não é
+   gate de publicação — só cursos DE VERDADE ficam escondidos em
+   rascunho). */
+const CHAVE_CURSOS = 'btp_cursos';
+let memCursos = [];
+
+export function carregarCursos() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_CURSOS) || '[]');
+  } catch (e) {
+    return memCursos;
+  }
+}
+
+export function salvarCursos(cursos) {
+  memCursos = cursos;
+  try {
+    localStorage.setItem(CHAVE_CURSOS, JSON.stringify(cursos));
   } catch (e) { /* silencioso: mantém apenas em memória */ }
 }
 

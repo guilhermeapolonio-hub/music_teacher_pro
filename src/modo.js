@@ -13,8 +13,10 @@ import { lerValor, gravarValor, carregarAulas } from './storage.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { stopPlayback } from './player.js';
-import { carregarExercicioAluno } from './biblioteca.js';
+import { carregarExercicioAluno, ativarFocoVideo } from './biblioteca.js';
 import { fecharTutor } from './tutor.js';
+import { atualizarVideoPlayer } from './video.js';
+import { definirVisaoBraco } from './controles.js';
 
 const CHAVE_MODO = 'btp_modo';
 
@@ -34,8 +36,21 @@ function salvarSnapshotProfessor() {
     exercicioAtivoId: estado.exercicioAtivoId,
     anotacao: estado.anotacao,
     bpm: $('bpm').value,
-    sig: $('timeSig').value
+    sig: $('timeSig').value,
+    view: estado.view,
+    modoTablatura: estado.modoTablatura,
+    labelMode: estado.labelMode
   };
+}
+
+/* Reflete estado.modoTablatura na chave Moderna/Tradicional da Linha do
+   Tempo (classe .on dos botões + .modo-tablatura do painel) — usada
+   tanto ao FORÇAR Tradicional no Modo Aluno (ver entrarModoAluno)
+   quanto ao devolver a preferência do professor (restaurarSnapshotProfessor). */
+function aplicarModoTablaturaUI() {
+  document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(b =>
+    b.classList.toggle('on', (b.dataset.tlView === 'tradicional') === estado.modoTablatura));
+  const painel = $('tlPanel'); if (painel) painel.classList.toggle('modo-tablatura', estado.modoTablatura);
 }
 
 function restaurarSnapshotProfessor() {
@@ -52,24 +67,41 @@ function restaurarSnapshotProfessor() {
   $('timeSig').value = snapshotProfessor.sig;
   const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   const ta = $('anotacaoInput'); if (ta) ta.value = estado.anotacao;
+  definirVisaoBraco(snapshotProfessor.view);
+  estado.modoTablatura = snapshotProfessor.modoTablatura;
+  aplicarModoTablaturaUI();
+  estado.labelMode = snapshotProfessor.labelMode;   /* devolve o rótulo do braço que o professor tinha antes de ir pro Modo Aluno — a UI sincroniza sozinha no renderTimeline() logo abaixo (ver sincronizarLabelSegUI em braco.js) */
   snapshotProfessor = null;
 }
 
 /* Entra no Modo Aluno: recarrega o exercício que já estava selecionado
    nos dropdowns "Aula"/"Exercício" (se houver), ou deixa o braço e a
-   linha do tempo limpos — nunca herda o que o professor estava editando. */
+   linha do tempo limpos — nunca herda o que o professor estava editando.
+   Visão do braço sempre entra em 'player' (instrumentista — pestana à
+   esquerda, a mesma foto real, sem espelhamento por CSS): é a leitura
+   mais direta pro aluno acompanhar de frente pro próprio instrumento; o
+   professor pode continuar usando 'teacher' na própria edição sem que
+   isso vaze pro Aluno (view volta pro que o professor tinha ao sair —
+   ver restaurarSnapshotProfessor). O chaveador de visão continua
+   disponível pro aluno trocar manualmente se quiser. */
 function entrarModoAluno() {
+  definirVisaoBraco('player');
   estado.selectedEv = null;
+  estado.modoTablatura = true;   /* Modo Aluno é sempre leitura tradicional (pauta+tab impressa) — nunca a visão em blocos de edição */
+  aplicarModoTablaturaUI();
   const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
   const ex = aula && aula.exercicios.find(x => x.id === estado.exercicioSelecionadoAlunoId);
   if (ex) {
     carregarExercicioAluno(ex.id);   /* já chama renderTimeline + atualizarPainelEstudos */
     return;
   }
+  estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null; estado.anotacao = '';
   const ta = $('anotacaoInput'); if (ta) ta.value = '';
   renderTimeline();
   atualizarPainelEstudos();
+  atualizarVideoPlayer(aula ? aula.videoUrl : '');   /* vídeo é por aula — mostra mesmo sem exercício escolhido ainda */
+  ativarFocoVideo();   /* sem exercício ativo: começa no layout de Vídeo/Teoria */
 }
 
 /* Reflete o modo corrente na UI: classe do body + estado dos botões.
@@ -103,6 +135,7 @@ function setModo(modo) {
     entrarModoAluno();
   } else {
     fecharTutor();   /* balão do Beiss Teacher é exclusivo do Modo Aluno — não deixa vazar pro Professor */
+    document.body.classList.remove('foco-video-ativo');   /* Modo Vídeo 100% Exclusivo é sempre exclusivo do Aluno — nunca vaza pro Editor */
     estado.currentMode = modo;
     restaurarSnapshotProfessor();
     renderTimeline();

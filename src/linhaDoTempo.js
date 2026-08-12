@@ -4,12 +4,13 @@
    da seleção. */
 
 import { $ } from './dom.js';
-import { STRINGS, noteName, TPB, PX_PER_TICK, TL_LABEL_W, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
-import { estado, tabStringOrder, emModoAluno } from './estado.js';
-import { normalize, syncFromSelection, selecionarIntervalo } from './edicao.js';
+import { STRINGS, noteName, TPB, TL_LABEL_W, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
+import { estado, tabStringOrder, emModoAluno, pxPerTick } from './estado.js';
+import { normalize, syncFromSelection, selecionarIntervalo, iniciarResizeSelecionado, atualizarResizeSelecionado, finalizarResizeSelecionado } from './edicao.js';
 import { updateFingerUI, highlightGlossario, highlightFingers } from './digitacao.js';
 import { atualizarBracoEdicao } from './braco.js';
 import { previewSound } from './audio.js';
+import { renderPartitura } from './partitura.js';
 
 /* faixas compactas p/ a coluna do grid. TL_TOP reserva, de cima pra
    baixo: régua de compasso/tempo, os colchetes de tupleto (y=34, ambos
@@ -23,14 +24,17 @@ const LANE_H = 28, TL_TOP = 74, TL_TUPLET_Y = 34, TL_TECNICA_Y = 46, TL_SEPARADO
    pra 2/4,3/8,6/8 etc. den=4 → TPB ticks · den=8 → TPB/2 ticks. */
 export const ticksPorPulso = den => TPB * 4 / den;
 
-/* Lista de medidas (compassos) que cobre o conteúdo atual, derivada da
-   lista ESPARSA de trocas de fórmula em estado.compassos + a anacruse.
-   Cresce sob demanda (mesmo espírito do totalTicks() de antes) — nunca
-   grava uma medida por compasso, só quando a fórmula muda. Cada medida:
-   { index, startTick, ticks, num, den }. */
-export function getMedidas() {
-  const contentEnd = Math.max(estado.cursor, ...estado.events.map(e => e.start + e.dur), 0);
-  const lista = estado.compassos.slice().sort((a, b) => a.atCompasso - b.atCompasso);
+/* Lista de medidas (compassos) que cobre um conteúdo — versão pura,
+   parametrizada (events/compassos/anacrusia/cursor), reaproveitada por
+   getMedidas() (o exercício AO VIVO no editor, ver abaixo) e por
+   getMedidasDoExercicio() (um exercício qualquer — salvo na Biblioteca
+   ou ainda no buffer da aula em construção — usado só pela exportação
+   em PDF/PNG, ver exportar.js, sem tocar em estado.events). Cresce sob
+   demanda — nunca grava uma medida por compasso, só quando a fórmula
+   muda. Cada medida: { index, startTick, ticks, num, den }. */
+function construirMedidas(events, compassos, anacrusia, cursor) {
+  const contentEnd = Math.max(cursor, ...events.map(e => e.start + e.dur), 0);
+  const lista = compassos.slice().sort((a, b) => a.atCompasso - b.atCompasso);
   const sigEm = idx => {
     let atual = lista[0];
     for (const c of lista) { if (c.atCompasso <= idx) atual = c; else break; }
@@ -41,12 +45,24 @@ export function getMedidas() {
   while (medidas.length === 0 || start < contentEnd - 0.0001) {
     const sig = sigEm(idx);
     const ticksCheios = sig.num * ticksPorPulso(sig.den);
-    const ticks = (idx === 0 && estado.anacrusia > 0) ? Math.min(estado.anacrusia, ticksCheios) : ticksCheios;
+    const ticks = (idx === 0 && anacrusia > 0) ? Math.min(anacrusia, ticksCheios) : ticksCheios;
     medidas.push({ index: idx, startTick: start, ticks, num: sig.num, den: sig.den });
     start += ticks;
     idx++;
   }
   return medidas;
+}
+
+/* Medidas do exercício AO VIVO no editor (estado.events/compassos) —
+   mesma assinatura de sempre, sem argumentos. */
+export function getMedidas() {
+  return construirMedidas(estado.events, estado.compassos, estado.anacrusia, estado.cursor);
+}
+
+/* Medidas de um exercício QUALQUER (salvo ou no buffer da aula em
+   construção), sem tocar em estado.events — usada só pela exportação. */
+export function getMedidasDoExercicio(ex) {
+  return construirMedidas(ex.events, ex.compassos && ex.compassos.length ? ex.compassos : [{ atCompasso: 0, num: ex.sig || 4, den: 4 }], ex.anacrusia || 0, 0);
 }
 
 /* Modo Aluno: símbolos da micro-linha de técnicas acima da corda G —
@@ -74,6 +90,13 @@ export function totalTicks() {
   return ultima.startTick + ultima.ticks;
 }
 
+/* Idem, para um exercício qualquer (ver getMedidasDoExercicio). */
+export function totalTicksDoExercicio(ex) {
+  const medidas = getMedidasDoExercicio(ex);
+  const ultima = medidas[medidas.length - 1];
+  return ultima.startTick + ultima.ticks;
+}
+
 /* Redesenha a linha do tempo inteira. */
 export function renderTimeline() {
   normalize();
@@ -81,7 +104,8 @@ export function renderTimeline() {
   const medidas = getMedidas();
   const T = totalTicks();
   const order = tabStringOrder();   /* Timeline: sempre G-D-A-E, nunca espelhada pela visão do braço */
-  tl.style.width = (TL_LABEL_W + T * PX_PER_TICK) + 'px';
+  const ppt = pxPerTick();   /* escala tick->px efetiva, já com o zoom da timeline (estado.tlZoom) — ver estado.js */
+  tl.style.width = (TL_LABEL_W + T * ppt) + 'px';
   tl.style.height = (TL_TOP + STRINGS.length * LANE_H + 8) + 'px';
   grid.innerHTML = '';
   /* faixas: uma linha por corda, na mesma ordem do braço */
@@ -110,10 +134,10 @@ export function renderTimeline() {
      própria fórmula, ver getMedidas()). */
   medidas.forEach((m, mi) => {
     const l = document.createElement('div');
-    l.className = 'tl-bar-line'; l.style.left = (TL_LABEL_W + m.startTick * PX_PER_TICK) + 'px';
+    l.className = 'tl-bar-line'; l.style.left = (TL_LABEL_W + m.startTick * ppt) + 'px';
     grid.appendChild(l);
     const n = document.createElement('div');
-    n.className = 'tl-bar-num'; n.style.left = (TL_LABEL_W + m.startTick * PX_PER_TICK) + 'px';
+    n.className = 'tl-bar-num'; n.style.left = (TL_LABEL_W + m.startTick * ppt) + 'px';
     n.textContent = 'Compasso ' + (mi + 1) + ' · ' + m.num + '/' + m.den;
     grid.appendChild(n);
     const pulso = ticksPorPulso(m.den);
@@ -122,11 +146,11 @@ export function renderTimeline() {
       const t = m.startTick + p * pulso;
       if (p > 0) {
         const bl = document.createElement('div');
-        bl.className = 'tl-beat-line'; bl.style.left = (TL_LABEL_W + t * PX_PER_TICK) + 'px';
+        bl.className = 'tl-beat-line'; bl.style.left = (TL_LABEL_W + t * ppt) + 'px';
         grid.appendChild(bl);
       }
       const bn = document.createElement('div');
-      bn.className = 'tl-beat-num'; bn.style.left = (TL_LABEL_W + t * PX_PER_TICK) + 'px';
+      bn.className = 'tl-beat-num'; bn.style.left = (TL_LABEL_W + t * ppt) + 'px';
       bn.textContent = String(p + 1);
       grid.appendChild(bn);
     }
@@ -134,13 +158,13 @@ export function renderTimeline() {
   const ultimaMedida = medidas[medidas.length - 1];
   const endLine = document.createElement('div');
   endLine.className = 'tl-bar-line';
-  endLine.style.left = (TL_LABEL_W + (ultimaMedida.startTick + ultimaMedida.ticks) * PX_PER_TICK) + 'px';
+  endLine.style.left = (TL_LABEL_W + (ultimaMedida.startTick + ultimaMedida.ticks) * ppt) + 'px';
   grid.appendChild(endLine);
   estado.events.forEach((e, i) => {
     const d = document.createElement('div');
     d.dataset.i = i;
-    d.style.left = (TL_LABEL_W + e.start * PX_PER_TICK + 1) + 'px';
-    d.style.width = (e.dur * PX_PER_TICK - 3) + 'px';
+    d.style.left = (TL_LABEL_W + e.start * ppt + 1) + 'px';
+    d.style.width = (e.dur * ppt - 3) + 'px';
     const marcado = i === estado.selectedEv || (estado.selectedRange && estado.selectedRange.includes(i));
     if (e.rest) {
       d.className = 'ev rest' + (marcado ? ' sel' : '');
@@ -149,7 +173,7 @@ export function renderTimeline() {
       d.innerHTML = `𝄽`;
     } else {
       const li = order.indexOf(e.string);
-      d.className = 'ev' + (e.ghost ? ' ghost' : '') + (marcado ? ' sel' : '');
+      d.className = 'ev' + (e.ghost ? ' ghost' : '') + (marcado ? ' sel' : '') + (e.tec === 'PM' ? ' tec-pm' : '');
       d.style.top = (TL_TOP + li * LANE_H + 2) + 'px';
       d.style.height = (LANE_H - 4) + 'px';
       if (emModoAluno()) {
@@ -162,7 +186,7 @@ export function renderTimeline() {
           const marca = document.createElement('div');
           marca.className = 'tl-tecnica-simbolo';
           marca.style.top = TL_TECNICA_Y + 'px';
-          marca.style.left = (TL_LABEL_W + e.start * PX_PER_TICK + (e.dur * PX_PER_TICK) / 2) + 'px';
+          marca.style.left = (TL_LABEL_W + e.start * ppt + (e.dur * ppt) / 2) + 'px';
           simbolos.forEach(s => {
             const span = document.createElement('span');
             span.className = s.cls; span.textContent = s.txt;
@@ -174,6 +198,28 @@ export function renderTimeline() {
         const fing = [e.lh, rhSimbolo(e.rh), tecSimbolo(e.tec), artSimbolo(e.art)].filter(Boolean).join('/');
         const cabeca = e.ghost ? 'X' : noteName(e.string, e.fret);
         d.innerHTML = `${cabeca}<small>${e.ghost ? 'X' : e.fret}${fing ? '·' + fing : ''}</small>`;
+        /* Badge de técnica de ataque (S/Pop/PM), acima do bloco — não
+           confundir com o <small> interno acima (que já traz o mesmo
+           símbolo embutido no dedilhado): este é o indicador visual
+           destacado pedido pra Slap/Pop/Palm Mute, sempre visível mesmo
+           sem abrir o Quadro de Digitação. Ghost já vira 'X' na própria
+           cabeça da nota, então não ganha badge (seria redundante). */
+        if (e.tec) {
+          const badge = document.createElement('span');
+          badge.className = 'ev-tec-badge';
+          badge.textContent = tecSimbolo(e.tec);
+          d.appendChild(badge);
+        }
+      }
+      /* Alça de duração: arrasta a borda direita do bloco pra estender/
+         encurtar a nota, com snap nas subdivisões do compasso ativo (ver
+         iniciarArrastoDuracao) — só no Modo Professor, nunca durante o
+         playback (o áudio já está tocando o que está escrito). */
+      if (!emModoAluno()) {
+        const alca = document.createElement('div');
+        alca.className = 'ev-resize-handle';
+        alca.addEventListener('mousedown', ev => iniciarArrastoDuracao(ev, i));
+        d.appendChild(alca);
       }
     }
     d.addEventListener('click', ev => {
@@ -198,10 +244,11 @@ export function renderTimeline() {
       syncFromSelection();
       renderTimeline();
       /* selecionar uma nota acende o disco no braço e toca a referência */
-      if (estado.selectedEv === i && !e.rest && !estado.playing) previewSound(e.string, e.fret, e.ghost);
+      if (estado.selectedEv === i && !e.rest && !estado.playing) previewSound(e.string, e.fret, { ghost: e.ghost, tec: e.tec });
     });
     grid.appendChild(d);
   });
+  desenharLigaduras(grid, order, ppt);
   /* Colchetes de tupleto: uma corrida contígua de notas com o mesmo
      tuplet.grupo vira um colchete + número, na faixa reservada acima
      da corda G — aparece em AMBOS os modos (notação estrutural, não
@@ -216,8 +263,8 @@ export function renderTimeline() {
     gruposTuplet.set(g, atual);
   });
   gruposTuplet.forEach(grp => {
-    const x0 = TL_LABEL_W + grp.ini * PX_PER_TICK;
-    const x1 = TL_LABEL_W + grp.fim * PX_PER_TICK;
+    const x0 = TL_LABEL_W + grp.ini * ppt;
+    const x1 = TL_LABEL_W + grp.fim * ppt;
     const colchete = document.createElement('div');
     colchete.className = 'tl-tuplet-colchete';
     colchete.style.left = x0 + 'px';
@@ -228,10 +275,59 @@ export function renderTimeline() {
     colchete.appendChild(num);
     grid.appendChild(colchete);
   });
-  $('cursorLine').style.left = (TL_LABEL_W + estado.cursor * PX_PER_TICK) + 'px';
+  $('cursorLine').style.left = (TL_LABEL_W + estado.cursor * ppt) + 'px';
   atualizarIndicadorCompasso(medidas);
+  atualizarBarraSelecaoMultipla();
   atualizarBracoEdicao();   /* braço limpo; só a nota selecionada acende (a timeline é o mapa) */
   updateFingerUI();
+  renderPartitura();   /* Modo Tradicional (pauta+tab) — no-op se não estiver ativo, ver partitura.js */
+}
+
+/* Barra de ações flutuante da Linha do Tempo: aparece só com 2+ notas
+   no intervalo Shift+clique (estado.selectedRange — ver
+   selecionarIntervalo em edicao.js), com as ações em massa (transformar
+   técnica, excluir, copiar/colar — ver aplicarTecnicaEmMassa etc. em
+   edicao.js, disparadas por controles.js). */
+function atualizarBarraSelecaoMultipla() {
+  const bar = $('tlBulkBar');
+  if (!bar) return;
+  const n = estado.selectedRange ? estado.selectedRange.length : 0;
+  bar.style.display = n >= 2 ? 'flex' : 'none';
+  const lbl = $('tlBulkCount');
+  if (lbl) lbl.textContent = n + (n === 1 ? ' nota selecionada' : ' notas selecionadas');
+}
+
+/* Arcos de ligadura (hammer-on/pull-off, art='ligado') e slide
+   (art='slide') conectando notas ADJACENTES na mesma corda (a anterior
+   termina exatamente onde a seguinte começa) — mesma convenção visual
+   do braço (ver atualizarLigados em braco.js), só que aqui em
+   coordenadas de tick/lane (centro a centro de cada bloco) em vez de
+   pixel calibrado sobre a foto. Sólido = ligado · tracejado = slide (a
+   timeline não tem eixo de altura pra desenhar a diagonal real do
+   braço). Camada própria, sempre redesenhada do zero — nunca acumula
+   por cima do render anterior. */
+function desenharLigaduras(grid, order, ppt) {
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const ov = document.createElementNS(SVGNS, 'svg');
+  ov.setAttribute('class', 'tl-lig-overlay');
+  for (let s = 0; s < STRINGS.length; s++) {
+    const li = order.indexOf(s);
+    const notas = estado.events.filter(e => !e.rest && e.string === s).sort((a, b) => a.start - b.start);
+    for (let k = 0; k < notas.length - 1; k++) {
+      const a = notas[k], b = notas[k + 1];
+      if (a.start + a.dur !== b.start) continue;   /* só liga notas realmente contíguas, sem vão */
+      if (a.art !== 'ligado' && a.art !== 'slide') continue;
+      const x1 = TL_LABEL_W + (a.start + a.dur / 2) * ppt;
+      const x2 = TL_LABEL_W + (b.start + b.dur / 2) * ppt;
+      const yBase = TL_TOP + li * LANE_H + 4;
+      const topo = yBase - 7;
+      const path = document.createElementNS(SVGNS, 'path');
+      path.setAttribute('class', 'tl-lig-path' + (a.art === 'slide' ? ' slide' : ''));
+      path.setAttribute('d', `M ${x1} ${yBase} Q ${(x1 + x2) / 2} ${topo} ${x2} ${yBase}`);
+      ov.appendChild(path);
+    }
+  }
+  grid.appendChild(ov);
 }
 
 /* Indicador de pontos do Cabeçote do Professor (decorativo): um ponto por
@@ -243,4 +339,46 @@ function atualizarIndicadorCompasso(medidas) {
   const atual = medidas.find(m => estado.cursor >= m.startTick && estado.cursor < m.startTick + m.ticks) || medidas[medidas.length - 1];
   const el = $('compassoIndicador');
   if (el) el.innerHTML = Array.from({ length: atual.num }, () => '<span></span>').join('');
+}
+
+/* ================= Alça de duração (arrastar a borda do bloco) =================
+   Estende/encurta a nota clicando e arrastando a extremidade direita do
+   bloco, sem abrir nenhum menu — o resto do exercício desliza junto
+   (mesma cascata de applyDurToSelected em edicao.js), e o arrasto todo
+   vira UM único passo de desfazer. */
+
+/* Medida que contém um tick — mesma busca de atualizarIndicadorCompasso,
+   mas reutilizável fora do render (não depende da lista já calculada). */
+function medidaDoTick(medidas, tick) {
+  return medidas.find(m => tick >= m.startTick && tick < m.startTick + m.ticks) || medidas[medidas.length - 1];
+}
+
+function iniciarArrastoDuracao(ev, i) {
+  if (ev.button !== 0 || estado.playing) return;   /* só botão esquerdo; nunca durante o playback */
+  ev.preventDefault();
+  ev.stopPropagation();   /* não deixa o mousedown "vazar" pro clique de seleção do bloco */
+  const e0 = estado.events[i];
+  if (!e0 || e0.rest) return;
+  if (!iniciarResizeSelecionado(i)) return;
+  /* Grade de snap: 1/4 do pulso da fórmula vigente na nota (den=4 → 240
+     ticks = semicolcheia; den=8 → 120 — acompanha a "subdivisão do
+     compasso ativo" pedida, em vez de um valor cravado). */
+  const medida = medidaDoTick(getMedidas(), e0.start);
+  const snap = Math.max(1, Math.round(ticksPorPulso(medida.den) / 4));
+  const dur0 = e0.dur, startX = ev.clientX, ppt = pxPerTick();
+
+  const onMove = mv => {
+    const deltaTicks = (mv.clientX - startX) / ppt;
+    const novaDur = Math.max(snap, Math.round((dur0 + deltaTicks) / snap) * snap);
+    atualizarResizeSelecionado(novaDur);
+    renderTimeline();
+  };
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    finalizarResizeSelecionado();
+    renderTimeline();
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
 }

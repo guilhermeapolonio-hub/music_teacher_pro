@@ -4,10 +4,11 @@
    ou apenas o metrônomo. */
 
 import { $ } from './dom.js';
-import { TPB, PX_PER_TICK, TL_LABEL_W } from './modelo.js';
-import { estado, emModoAluno } from './estado.js';
+import { TPB, TL_LABEL_W } from './modelo.js';
+import { estado, emModoAluno, pxPerTick } from './estado.js';
 import { audio, playTone, playClick } from './audio.js';
 import { totalTicks, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
+import { ehDestinoDeLigacao } from './edicao.js';
 import { resetCellVisuals, atualizarBracoPlayback, limparEscalaNoBraco } from './braco.js';
 import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
@@ -40,6 +41,14 @@ function setMetroLabel(texto, tocandoSolto) {
   if (mb) { mb.textContent = texto; mb.classList.toggle('play', tocandoSolto); }
 }
 
+/* Fórmula de compasso vigente no início do exercício (atCompasso:0 —
+   sempre existe, ver a estrutura de estado.compassos) — usada só pelo
+   count-in, que sempre conta 1 compasso COMPLETO nessa fórmula (nunca a
+   duração truncada da anacruse, que é só o 1º compasso "de verdade"). */
+function assinaturaInicial() {
+  return estado.compassos.slice().sort((a, b) => a.atCompasso - b.atCompasso)[0];
+}
+
 /* Inicia a reprodução — ou RETOMA de onde foi pausada (estado.pausadoEmTick).
    onlyMetro=true toca só o metrônomo (solto; nunca retoma, sempre do zero). */
 export function startPlayback(onlyMetro) {
@@ -47,8 +56,9 @@ export function startPlayback(onlyMetro) {
   estado.metroOnly = !!onlyMetro;
   if (!estado.metroOnly && !estado.events.length) { return; }
   const ac = audio();
-  if (ac.state === 'suspended') ac.resume();
+  if (ac.state === 'suspended') ac.resume();   /* warm-up do AudioContext: sempre dentro do clique real do usuário, nunca adiado */
   const retomando = !estado.metroOnly && estado.pausado && estado.pausadoEmTick != null;
+  const spt = secPerTick();
   const tickInicial = retomando ? estado.pausadoEmTick : 0;
   estado.playing = true;
   estado.pausado = false;
@@ -57,8 +67,27 @@ export function startPlayback(onlyMetro) {
   setPlayLabel(estado.metroOnly ? '▶' : '⏸', estado.metroOnly ? 'Tocar' : 'Pausar', !estado.metroOnly);
   setMetroLabel(estado.metroOnly ? '■ Parar metrônomo' : '⏱ Só metrônomo', estado.metroOnly);
   $('playhead').style.display = estado.metroOnly ? 'none' : 'block';
-  estado.startTime = ac.currentTime + 0.15 - tickInicial * secPerTick();
-  estado.scheduledUpTo = Math.floor(tickInicial);
+
+  /* Count-in (pré-roll de 1 compasso completo): só no disparo inicial do
+     Play do exercício de verdade — nunca ao retomar de uma pausa nem no
+     metrônomo solto; as próximas voltas de loop também nunca o repetem,
+     já que loopT só existe pra t>=0 (ver schedule()). Empurra
+     estado.startTime pra frente pela duração do pré-roll, então o tick 0
+     do exercício (onde a 1ª nota é agendada) só chega depois da
+     contagem — dá à engine de áudio recém-retomada uma janela real de
+     estabilização, eliminando o corte da 1ª nota sem precisar de
+     nenhum setTimeout/setInterval no agendamento do som em si. */
+  if (!estado.metroOnly && !retomando) {
+    const sig0 = assinaturaInicial();
+    estado.preRollPulso = ticksPorPulso(sig0.den);
+    estado.preRollTicks = sig0.num * estado.preRollPulso;
+  } else {
+    estado.preRollPulso = 0;
+    estado.preRollTicks = 0;
+  }
+
+  estado.startTime = ac.currentTime + 0.15 + estado.preRollTicks * spt - tickInicial * spt;
+  estado.scheduledUpTo = Math.floor(tickInicial) - estado.preRollTicks;
   estado.schedTimer = setInterval(schedule, 25);
   estado.rafId = requestAnimationFrame(animate);
   iniciarSessaoPratica();   /* gestor de estudos: áudio ativo conta como prática (idempotente — retomar de uma pausa só continua a mesma sessão) */
@@ -75,11 +104,12 @@ export function pausePlayback() {
   const T = totalTicks();
   let t = (ac.currentTime - estado.startTime) / spt;
   if (t < 0) t = 0;
-  estado.pausadoEmTick = $('loop').checked ? (t % T) : Math.min(t, T);
+  estado.pausadoEmTick = t % T;   /* loop sempre ativo: retoma sempre dentro do ciclo (ver PARAR/Esc pra reset de verdade) */
   estado.pausado = true;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
   setPlayLabel('▶', 'Tocar', false);
+  const ind = $('countInIndicador'); if (ind) ind.style.display = 'none';   /* pausou em plena contagem: indicador some na hora */
   pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado até aqui */
 }
 
@@ -90,11 +120,14 @@ export function stopPlayback() {
   estado.metroOnly = false;
   estado.pausado = false;
   estado.pausadoEmTick = null;
+  estado.preRollTicks = 0;
+  estado.preRollPulso = 0;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
   setPlayLabel('▶', 'Tocar', false);
   setMetroLabel('⏱ Só metrônomo', false);
   $('playhead').style.display = 'none';
+  const ind = $('countInIndicador'); if (ind) ind.style.display = 'none';
   resetCellVisuals();
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
   updateFingerUI();
@@ -120,18 +153,49 @@ export function schedule() {
   const horizon = ac.currentTime + 0.15;
   while (estado.startTime + estado.scheduledUpTo * spt < horizon) {
     const t = estado.scheduledUpTo;
-    const loopT = t % T;
     const when = estado.startTime + t * spt;
+    if (t < 0) {
+      /* Pré-roll (count-in): território exclusivo da contagem de
+         preparação, uma única vez por sessão de Play — só cliques,
+         nunca notas, e nunca passa por loopT/medidaEm (o loop só existe
+         pra t>=0, ver startPlayback). */
+      const tPreRoll = t + estado.preRollTicks;   /* 0..preRollTicks-1, sempre não-negativo */
+      if (tPreRoll % estado.preRollPulso === 0) playClick(when, tPreRoll === 0);
+      estado.scheduledUpTo++;
+      continue;
+    }
+    const loopT = t % T;
     const m = estado.metroOnly ? medidas[0] : medidaEm(medidas, loopT);
     const pulso = ticksPorPulso(m.den);
     if ((loopT - m.startTick) % pulso === 0) playClick(when, loopT === m.startTick);
     if (!estado.metroOnly) {
       estado.events.forEach(e => {
-        if (!e.rest && e.start === loopT) playTone(e.string, e.fret, when, e.dur * spt, e.ghost);
+        if (!e.rest && e.start === loopT) {
+          playTone(e.string, e.fret, when, e.dur * spt, { ghost: e.ghost, tec: e.tec, legato: ehDestinoDeLigacao(e) });
+        }
       });
-      if (!$('loop').checked && t >= T) { setTimeout(stopPlayback, (when - ac.currentTime) * 1000); return; }
     }
     estado.scheduledUpTo++;
+  }
+}
+
+/* Indicador "4... 3... 2... 1..." do pré-roll: acompanha o mesmo relógio
+   do AudioContext usado pra agendar os cliques (nunca um timer próprio),
+   e some assim que o tick 0 do exercício é alcançado (since>=0). Nunca
+   aparece fora de uma sessão com count-in — preRollTicks é 0 em
+   retomada de pausa, loop ou Só Metrônomo (ver startPlayback). */
+function atualizarIndicadorCountIn(since, spt) {
+  const ind = $('countInIndicador');
+  if (!ind) return;
+  if (estado.preRollTicks > 0 && since < 0) {
+    const decorridos = since / spt + estado.preRollTicks;   /* 0..preRollTicks */
+    const numCliques = estado.preRollTicks / estado.preRollPulso;
+    const batida = Math.min(numCliques - 1, Math.max(0, Math.floor(decorridos / estado.preRollPulso)));
+    ind.textContent = String(numCliques - batida);
+    ind.style.left = TL_LABEL_W + 'px';
+    ind.style.display = 'flex';
+  } else if (ind.style.display !== 'none') {
+    ind.style.display = 'none';
   }
 }
 
@@ -143,14 +207,23 @@ export function animate() {
   const ac = audio();
   const spt = secPerTick();
   const T = totalTicks();
-  let t = (ac.currentTime - estado.startTime) / spt;
-  if (t < 0) t = 0;
-  const lt = $('loop').checked ? (t % T) : Math.min(t, T);
-  $('playhead').style.left = (TL_LABEL_W + lt * PX_PER_TICK) + 'px';
+  const since = ac.currentTime - estado.startTime;
+  atualizarIndicadorCountIn(since, spt);
+  let t = since / spt;
+  if (t < 0) t = 0;   /* cursor da timeline: parado em t=0 durante todo o pré-roll, só desliza depois do último clique da contagem */
+  const lt = t % T;   /* loop sempre ativo (ver pausePlayback acima) */
+  const ppt = pxPerTick();
+  $('playhead').style.left = (TL_LABEL_W + lt * ppt) + 'px';
   const sc = $('tlScroll');
-  const px = TL_LABEL_W + lt * PX_PER_TICK;
-  if (px < sc.scrollLeft + 40 || px > sc.scrollLeft + sc.clientWidth - 60)
-    sc.scrollLeft = Math.max(0, px - 80);
+  const px = TL_LABEL_W + lt * ppt;
+  /* Rolagem contínua (não em saltos): recalcula a cada frame, então
+     acompanha a agulha 1:1 sem "teleportar" de tela em tela. Mantém o
+     tempo atual a ~30% da largura visível (zona de leitura), com folga
+     à direita pra visão preditiva dos próximos compassos. scroll-behavior
+     do CSS fica desligado pra esse container (ver .tl-scroll) — com ele
+     ligado, cada frame reiniciaria uma animação suave própria e a
+     rolagem nunca alcançaria a agulha. */
+  sc.scrollLeft = Math.max(0, px - sc.clientWidth * 0.3);
 
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
   /* braço: nota atual em neon + hierarquia de opacidade, slide e ligados */

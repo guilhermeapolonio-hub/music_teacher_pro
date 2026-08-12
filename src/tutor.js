@@ -17,14 +17,26 @@ const MARGEM_MIN_BALAO_AVATAR = 10;   /* px — folga mínima pra nunca encostar
 
 let timerAutoFechar = null;
 
+/* Ancora o avatar grande na largura INTEIRA da sidebar de verdade (mede
+   .sidebar a cada abertura, em vez de confiar só nos 26px/380px fixos
+   do CSS) — assim, se a sidebar estiver recolhida (ver #sidebarToggleBtn
+   em controles.js) ou a janela mudar de tamanho, o avatar acompanha em
+   vez de ficar preso na posição antiga. */
+function posicionarAvatarSobreSidebar(avatarGrande) {
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar) return;
+  const r = sidebar.getBoundingClientRect();
+  avatarGrande.style.left = Math.round(r.left) + 'px';
+  avatarGrande.style.width = Math.round(r.width) + 'px';
+}
+
 /* Ancora o balão sobre o painel do Braço (área central-inferior, ver
    CLAUDE.md/.braco-panel): mede a posição REAL do painel a cada
    abertura (em vez de percentuais fixos no CSS) pra acompanhar qualquer
-   mudança de largura da sidebar/janela. O avatar grande agora ocupa a
-   largura INTEIRA da sidebar (ver .avatar-falando-wrap), então o painel
-   já começa exatamente onde a sidebar termina — o Math.max abaixo é só
-   uma trava de segurança pra NUNCA deixar o balão encostar/cobrir o
-   avatar, mesmo que a sidebar mude de largura no futuro. */
+   mudança de largura da sidebar/janela — inclusive a sidebar recolhida,
+   quando o painel passa a começar rente à borda esquerda da tela. O
+   Math.max abaixo é só uma trava de segurança pra NUNCA deixar o balão
+   encostar/cobrir o avatar. */
 function posicionarBalaoSobreBraco(balao) {
   const braco = document.querySelector('.braco-panel');
   if (!braco) return;
@@ -40,6 +52,17 @@ function posicionarBalaoSobreBraco(balao) {
   balao.style.bottom = Math.max(16, Math.round(window.innerHeight - r.bottom) + 24) + 'px';
 }
 
+/* Reposiciona o balão (e o avatar) se o tutor estiver aberto — chamado
+   por controles.js depois de recolher/expandir a sidebar (com o delay
+   da transição CSS), pra sempre alinhar a partir da borda esquerda
+   real da área central, sem esperar o aluno fechar e abrir de novo. */
+export function reposicionarTutorAberto() {
+  const balao = $('tutorBalao'), avatarGrande = $('avatarFalandoWrap');
+  if (!balao || !balao.classList.contains('on')) return;
+  if (avatarGrande) posicionarAvatarSobreSidebar(avatarGrande);
+  posicionarBalaoSobreBraco(balao);
+}
+
 /* Mostra o balão com a dica do exercício (ou a mensagem padrão) e troca
    o avatar pequeno pelo grande falando. Roda em todo clique — clicar de
    novo num exercício já visto só reabre/atualiza o texto normalmente. */
@@ -49,6 +72,7 @@ export function mostrarTutor(ex) {
   if (!avatarPequeno || !avatarGrande || !balao || !texto || !ex) return;
 
   texto.textContent = (ex.anotacao && ex.anotacao.trim()) || MENSAGEM_PADRAO;
+  posicionarAvatarSobreSidebar(avatarGrande);
   posicionarBalaoSobreBraco(balao);
 
   avatarPequeno.classList.add('tutor-oculto');
