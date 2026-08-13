@@ -10,7 +10,7 @@
 import { $ } from './dom.js';
 import { TPB } from './modelo.js';
 import { estado, emModoAluno } from './estado.js';
-import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCursos, salvarCursos, gravarValor, lerValor } from './storage.js';
+import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCursos, salvarCursos, carregarExerciciosAvulsos, salvarExerciciosAvulsos, gravarValor, lerValor } from './storage.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
@@ -315,6 +315,25 @@ export function selecionarBlocoProfessor(aulaId, blocoId) {
   renderAulasCriadas();
 }
 
+/* Reabre um exercício AVULSO (sem curso/módulo/aula — ver
+   salvarExercicioAvulso abaixo) no Estúdio. Espelha
+   selecionarBlocoProfessor, mas busca em carregarExerciciosAvulsos() em
+   vez de aula.blocos. NÃO mexe em cursoAtivoId/moduloAtivoId: um avulso
+   não pertence a nenhum curso/módulo, e preservá-los evita que só dar
+   uma olhada num avulso apague a seleção do professor no Gestor. */
+export function abrirExercicioAvulso(id) {
+  if (emModoAluno()) return;
+  salvarAlteracoesBloco();   /* auto-save do que estava aberto antes de trocar */
+  const bloco = carregarExerciciosAvulsos().find(b => b.id === id);
+  if (!bloco) return;
+  estado.aulaEmEdicaoId = null;
+  estado.blocoEmEdicaoId = id;
+  document.body.dataset.blocoTipo = 'exercicio';
+  snapshot();
+  aplicarExercicioNoEditor(bloco);
+  renderAulasCriadas();
+}
+
 /* Limpa a área central (nenhum bloco selecionado) — depois de excluir o
    bloco que estava aberto, por exemplo. */
 function limparEditorContextual() {
@@ -329,11 +348,14 @@ function limparEditorContextual() {
 /* "💾 Salvar Alterações": grava o bloco atualmente aberto no editor de
    volta na aula, no storage — chamada pelo botão fixo E automaticamente
    sempre que o professor troca de bloco na árvore (ver
-   selecionarBlocoProfessor), pra nunca perder edição em andamento. */
+   selecionarBlocoProfessor), pra nunca perder edição em andamento. Sem
+   aula associada (Estúdio aberto direto/em branco), delega pro caminho
+   de exercício AVULSO — ver salvarExercicioAvulso. */
 export function salvarAlteracoesBloco() {
   if (emModoAluno()) return;
+  if (estado.aulaEmEdicaoId == null) { salvarExercicioAvulso(); return; }
   const aulaId = estado.aulaEmEdicaoId, blocoId = estado.blocoEmEdicaoId;
-  if (aulaId == null || blocoId == null) return;
+  if (blocoId == null) return;
   const tipo = document.body.dataset.blocoTipo;
   const aulas = carregarAulas();
   const aula = aulas.find(a => a.id === aulaId);
@@ -352,6 +374,27 @@ export function salvarAlteracoesBloco() {
   salvarAulas(aulas);
   renderAulasCriadas();
   renderAlunoAulas();
+}
+
+/* "💾 Salvar Alterações" sem aula associada: o Estúdio é um editor
+   autônomo — o exercício vira AVULSO (sem curso/módulo/aula), salvo num
+   array flat próprio (CHAVE_EXERCICIOS_AVULSOS, storage.js), e aparece
+   na Biblioteca de exercícios da sidebar do Gestor pra ser anexado a
+   uma aula depois via "Usar existente" (copiarExercicioProSlot em
+   seletoresGestor.js — já funciona sem mudança, opera só sobre o objeto
+   bloco puro). blocoEmEdicaoId dobra como id do próprio avulso —
+   salvar de novo faz update-in-place em vez de duplicar. */
+function salvarExercicioAvulso() {
+  const avulsos = carregarExerciciosAvulsos();
+  const idExistente = estado.blocoEmEdicaoId;
+  const exercicio = criarExercicioDoEditor(idExistente);
+  const idx = idExistente != null ? avulsos.findIndex(b => b.id === idExistente) : -1;
+  if (idx === -1) avulsos.push(exercicio); else avulsos[idx] = exercicio;
+  salvarExerciciosAvulsos(avulsos);
+  estado.blocoEmEdicaoId = exercicio.id;
+  estado.exercicioAtivoId = exercicio.id;
+  document.body.dataset.blocoTipo = 'exercicio';
+  renderAulasCriadas();
 }
 
 /* ---------------- Aula (Modo Professor): upsert imediato ----------------

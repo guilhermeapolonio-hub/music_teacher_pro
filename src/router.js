@@ -1,6 +1,7 @@
 /* ================= Router (hash routing) =================
    4 vistas navegáveis: #home (landing) · #gestor (biblioteca/cursos) ·
-   #estudio (editor do bloco selecionado) · #aluno (Modo Prática).
+   #estudio (editor autônomo — abre em branco direto ou com o bloco
+   selecionado numa aula) · #aluno (Modo Prática).
    location.hash é a ÚNICA fonte de verdade de navegação — a nav bar,
    os botões da Home, o #modeSwitch da sidebar (ver modo.js) e a
    seleção de bloco na árvore apenas ESCREVEM o hash; só este módulo
@@ -26,7 +27,10 @@ const ROTAS = ['home', 'gestor', 'estudio', 'aluno'];
    grava em estado (cursoAtivoId/moduloAtivoId/aulaEmEdicaoId) — o
    router só LÊ estado e storage, nunca escreve neles. Recalcular a
    cada entrada basta: com a sidebar escondida no #estudio, não há como
-   trocar de bloco sem passar pelo #gestor antes. */
+   trocar de bloco sem passar pelo #gestor antes. Sem aula associada
+   (editor em branco ou exercício avulso, ver abrirExercicioAvulso em
+   biblioteca.js) os 3 níveis caem no fallback "—" — não é um estado de
+   erro, é o autônomo. */
 function renderizarBreadcrumbEstudio() {
   const el = id => document.getElementById(id);
   const nome = (lista, id) => (lista.find(x => x.id === id) || {}).nome || '—';
@@ -44,12 +48,6 @@ function aplicarRota() {
     rota = 'home';
     history.replaceState(null, '', '#home');
   }
-  /* Estúdio sem bloco em edição (F5/link direto — data-bloco-tipo não
-     é persistido) → cai no Gestor pra escolher o que editar */
-  if (rota === 'estudio' && !document.body.dataset.blocoTipo) {
-    rota = 'gestor';
-    history.replaceState(null, '', '#gestor');
-  }
   /* Rota manda no modo; setModo já é idempotente (retorna cedo se o
      modo não mudou), então back/forward nunca re-executa snapshot/
      restore à toa. #home não força modo — só cobre tudo visualmente. */
@@ -63,15 +61,15 @@ export function inicializarRouter() {
   window.addEventListener('hashchange', aplicarRota);
   /* Gestor→Estúdio sem tocar em biblioteca.js: selecionarBlocoProfessor
      grava body[data-bloco-tipo] como sinal canônico de "bloco aberto no
-     editor" (e limparEditorContextual o remove ao excluir o bloco).
-     Observar o EFEITO (atributo) em vez do clique evita falso-positivo
-     dos botões de hover da árvore (renomear/excluir/mover) e cobre
-     navegação programática — e a simetria devolve pro Gestor se o
-     bloco aberto for excluído estando no Estúdio. */
+     editor". Observar o EFEITO (atributo) em vez do clique evita
+     falso-positivo dos botões de hover da árvore (renomear/excluir/
+     mover) e cobre navegação programática. O Estúdio é autônomo — não
+     existe mais o braço simétrico que devolvia pro Gestor quando o
+     bloco aberto era excluído (limparEditorContextual só limpa o
+     editor agora; o professor continua no Estúdio, em branco). */
   new MutationObserver(() => {
     const temBloco = !!document.body.dataset.blocoTipo;
     if (document.body.dataset.rota === 'gestor' && temBloco) location.hash = '#estudio';
-    if (document.body.dataset.rota === 'estudio' && !temBloco) location.hash = '#gestor';
   }).observe(document.body, { attributes: true, attributeFilter: ['data-bloco-tipo'] });
   aplicarRota();
 }

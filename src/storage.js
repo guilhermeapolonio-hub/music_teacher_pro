@@ -19,7 +19,13 @@
    moduloId), ou antes do modelo de blocos existir (aula.videoUrl/
    dicasGerais/exercicios direto na aula, sem blocos), são migrados
    automaticamente ao abrir o app — ver migrateLegacyData() em
-   biblioteca.js. */
+   biblioteca.js.
+
+   Exercícios AVULSOS (ver CHAVE_EXERCICIOS_AVULSOS abaixo): mesmo shape
+   de bloco `{id,tipo:'exercicio',...}` de dentro de aula.blocos, mas num
+   array flat próprio — sem wrapper de aula, já que não pertencem a
+   nenhuma. Salvos pelo Estúdio quando aberto sem vínculo (ver
+   salvarExercicioAvulso/abrirExercicioAvulso em biblioteca.js). */
 
 const CHAVE_AULAS = 'btp_aulas';
 
@@ -40,6 +46,25 @@ export function salvarAulas(aulas) {
   memAulas = aulas;
   try {
     localStorage.setItem(CHAVE_AULAS, JSON.stringify(aulas));
+  } catch (e) { /* silencioso: mantém apenas em memória */ }
+}
+
+/* ---- Exercícios avulsos (Estúdio autônomo, sem curso/módulo/aula) ---- */
+const CHAVE_EXERCICIOS_AVULSOS = 'btp_exercicios_avulsos';
+let memExerciciosAvulsos = [];
+
+export function carregarExerciciosAvulsos() {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_EXERCICIOS_AVULSOS) || '[]');
+  } catch (e) {
+    return memExerciciosAvulsos;
+  }
+}
+
+export function salvarExerciciosAvulsos(exercicios) {
+  memExerciciosAvulsos = exercicios;
+  try {
+    localStorage.setItem(CHAVE_EXERCICIOS_AVULSOS, JSON.stringify(exercicios));
   } catch (e) { /* silencioso: mantém apenas em memória */ }
 }
 

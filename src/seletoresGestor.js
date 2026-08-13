@@ -15,15 +15,19 @@
    exercício no Estúdio) e SELEÇÃO (armado pelo botão "Usar existente"
    de um slot pendente — ver esqueletoAula.js): o clique copia o
    payload do exercício pro slot (CÓPIA independente, decisão de
-   design — editar depois não afeta o original). */
+   design — editar depois não afeta o original). A lista mistura
+   exercícios de aula (`aulaId` preenchido) com exercícios AVULSOS
+   (`aulaId: null` — criados no Estúdio autônomo, sem curso/módulo/aula,
+   ver salvarExercicioAvulso em biblioteca.js), prefixados "🎯 Avulso —"
+   pra diferenciar na lista. */
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { carregarCursos, carregarAulas, salvarAulas } from './storage.js';
+import { carregarCursos, carregarAulas, salvarAulas, carregarExerciciosAvulsos } from './storage.js';
 import {
   registrarRenderNavegacao, renderAlunoAulas,
   excluirCurso,
-  selecionarBlocoProfessor, blocosExercicioDaAula, atualizarCartoesFluxo
+  selecionarBlocoProfessor, abrirExercicioAvulso, blocosExercicioDaAula, atualizarCartoesFluxo
 } from './biblioteca.js';
 import { renderEsqueletoAula, expandir } from './esqueletoAula.js';
 
@@ -73,6 +77,9 @@ function listaExerciciosPreenchidos() {
   carregarAulas().forEach(aula => blocosExercicioDaAula(aula).forEach(ex => {
     if ((ex.events || []).length) out.push({ aulaId: aula.id, bloco: ex, rotulo: `${aula.nome} — ${ex.name}` });
   }));
+  carregarExerciciosAvulsos().forEach(ex => {
+    if ((ex.events || []).length) out.push({ aulaId: null, bloco: ex, rotulo: `🎯 Avulso — ${ex.name}` });
+  });
   return out;
 }
 
@@ -185,7 +192,8 @@ export function renderSeletoresGestor() {
       const escolhido = exercicios[i];
       if (!escolhido) return;
       if (slotAlvo) copiarExercicioProSlot(escolhido);
-      else selecionarBlocoProfessor(escolhido.aulaId, escolhido.bloco.id);
+      else if (escolhido.aulaId != null) selecionarBlocoProfessor(escolhido.aulaId, escolhido.bloco.id);
+      else abrirExercicioAvulso(escolhido.bloco.id);
     }
   });
 

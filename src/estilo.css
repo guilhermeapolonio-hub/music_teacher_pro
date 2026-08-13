@@ -1058,23 +1058,21 @@ body.mode-student .gestor-gavetas{display:none;}
 .editor-rodape-acoes .btn{width:auto; margin-top:0;}   /* sobrepõe .gerar-aula-btn (largura 100%) — aqui os botões ficam lado a lado */
 .editor-rodape-spacer{flex:1 1 auto;}
 body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — ver CLAUDE.md */
-/* Nenhum bloco selecionado ainda: nada pra salvar, rodapé some. */
-body.mode-teacher:not([data-bloco-tipo]) .editor-rodape{display:none;}
+/* Fora do Estúdio: nada pra salvar ali, rodapé some. */
+body.mode-teacher:not([data-rota="estudio"]) .editor-rodape{display:none;}
 
-/* ---- Editor contextual do Professor (body[data-bloco-tipo], ver
-   selecionarBlocoProfessor/limparEditorContextual em biblioteca.js): só
-   o painel do TIPO selecionado aparece por vez. Bloco Exercício
-   reaproveita os painéis que já existiam, na ordem vertical Quadro do
-   Exercício → Cabeçote (escala/metrônomo, ver .bib-panel — só faz
-   sentido tocando o braço de um exercício, não é ferramenta de Texto/
-   Vídeo) → Duração da Nota → Braço → Linha do Tempo → Digitação (ordem
-   já é a do próprio DOM em index.html, esta regra só liga/desliga).
-   Bloco Texto/Vídeo são formulários simples que ocultam esse conjunto
-   inteiro enquanto ativos — "um professor faria isso numa aula ao
-   vivo?" não se aplica a montar ritmo/braço pra ler um texto (ver
-   CLAUDE.md). Sem bloco selecionado, nenhum dos 3 grupos aparece —
-   mesmo display:block de sempre do .panel (nunca existiu display:flex
-   próprio nessas classes fora daqui), só alternando visibilidade. ---- */
+/* ---- Editor do Professor: o grupo Exercício (Quadro do Exercício →
+   Cabeçote, ver .bib-panel — escala/metrônomo → Duração da Nota →
+   Braço → Linha do Tempo → Digitação, ordem já é a do próprio DOM em
+   index.html, esta regra só liga/desliga) fica SEMPRE visível dentro
+   do Estúdio (data-rota="estudio") — editor autônomo, funciona em
+   branco (nenhum bloco carregado ainda) ou com um exercício aberto
+   (de uma aula ou avulso, ver abrirExercicioAvulso em biblioteca.js).
+   Bloco Texto/Vídeo continuam exclusivos de aula: só aparecem com
+   body[data-bloco-tipo] igual ao seu próprio tipo (selecionarBlocoProfessor/
+   limparEditorContextual em biblioteca.js), e OCULTAM o grupo Exercício
+   enquanto ativos — "um professor faria isso numa aula ao vivo?" não
+   se aplica a montar ritmo/braço pra ler um texto (ver CLAUDE.md). ---- */
 body.mode-teacher .bloco-meta-panel,
 body.mode-teacher .bloco-texto-panel,
 body.mode-teacher .bloco-video-panel-prof,
@@ -1084,14 +1082,26 @@ body.mode-teacher .braco-panel,
 body.mode-teacher .tl-panel,
 body.mode-teacher .digitacao-panel{display:none;}
 
-body.mode-teacher[data-bloco-tipo="exercicio"] .bloco-meta-panel,
-body.mode-teacher[data-bloco-tipo="exercicio"] .bib-panel,
-body.mode-teacher[data-bloco-tipo="exercicio"] .fig-panel,
-body.mode-teacher[data-bloco-tipo="exercicio"] .braco-panel,
-body.mode-teacher[data-bloco-tipo="exercicio"] .tl-panel,
-body.mode-teacher[data-bloco-tipo="exercicio"] .digitacao-panel{display:block;}
+body.mode-teacher[data-rota="estudio"] .bloco-meta-panel,
+body.mode-teacher[data-rota="estudio"] .bib-panel,
+body.mode-teacher[data-rota="estudio"] .fig-panel,
+body.mode-teacher[data-rota="estudio"] .braco-panel,
+body.mode-teacher[data-rota="estudio"] .tl-panel,
+body.mode-teacher[data-rota="estudio"] .digitacao-panel{display:block;}
 body.mode-teacher[data-bloco-tipo="texto"] .bloco-texto-panel{display:block;}
 body.mode-teacher[data-bloco-tipo="video"] .bloco-video-panel-prof{display:block;}
+body.mode-teacher[data-bloco-tipo="texto"] .bloco-meta-panel,
+body.mode-teacher[data-bloco-tipo="texto"] .bib-panel,
+body.mode-teacher[data-bloco-tipo="texto"] .fig-panel,
+body.mode-teacher[data-bloco-tipo="texto"] .braco-panel,
+body.mode-teacher[data-bloco-tipo="texto"] .tl-panel,
+body.mode-teacher[data-bloco-tipo="texto"] .digitacao-panel,
+body.mode-teacher[data-bloco-tipo="video"] .bloco-meta-panel,
+body.mode-teacher[data-bloco-tipo="video"] .bib-panel,
+body.mode-teacher[data-bloco-tipo="video"] .fig-panel,
+body.mode-teacher[data-bloco-tipo="video"] .braco-panel,
+body.mode-teacher[data-bloco-tipo="video"] .tl-panel,
+body.mode-teacher[data-bloco-tipo="video"] .digitacao-panel{display:none;}
 
 /* BUG (Correção Urgente): os 3 formulários de edição do bloco acima só
    tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
