@@ -18,7 +18,7 @@ import { insertScale, tocarEscala, getIntervalos, todasOcorrencias, aplicarPadra
 import {
   renderAulasCriadas, renderAlunoAulas,
   travarNomeAula,
-  alternarGaveta, fecharGaveta,
+  fecharGaveta,
   salvarRascunhoCurso, publicarCurso,
   carregarModuloNaGaveta, salvarModulo,
   salvarAula, concluirExercicioEAvancar,
@@ -473,14 +473,11 @@ export function inicializarControles() {
     estado.scalePattern = $('scalePattern').value;
     atualizarPreviewEscala();
   });
-  /* --- Barra de Fluxograma (Curso ➔ Módulo ➔ Aula): cada cartão abre/
-     fecha a própria gaveta; ✖ fecha sem salvar. Ver alternarGaveta/
-     fecharGaveta/etc em biblioteca.js. Blocos (Vídeo/Texto/Exercício)
-     não têm cartão/gaveta própria — vivem na árvore, ver popover de
-     tipo mais abaixo. --- */
-  $('fluxoCursoBtn').addEventListener('click', () => alternarGaveta('curso'));
-  $('fluxoModuloBtn').addEventListener('click', () => alternarGaveta('modulo'));
-  $('fluxoAulaBtn').addEventListener('click', () => alternarGaveta('aula'));
+  /* --- Gavetas de criação (Curso/Módulo/Aula), agora na sidebar: quem
+     as ABRE são as opções "➕ Novo…"/✏️ dos seletores em cascata (ver
+     seletoresGestor.js); ✖ fecha sem salvar. Os antigos cartões da
+     Barra de Fluxograma (#fluxoCursoBtn etc.) foram removidos junto
+     com a barra. --- */
   $('fecharGavetaCursoBtn').addEventListener('click', () => fecharGaveta('curso'));
   $('fecharGavetaModuloBtn').addEventListener('click', () => fecharGaveta('modulo'));
   $('fecharGavetaAulaBtn').addEventListener('click', () => fecharGaveta('aula'));

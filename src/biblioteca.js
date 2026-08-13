@@ -39,6 +39,22 @@ export function migrateLegacyData() {
     }
   }
   migrarBlocosDasAulas();
+  migrarBlocosCursosModulos();
+}
+
+/* Cursos e Módulos também têm blocos (de INTRODUÇÃO — só vídeo/texto,
+   exibidos no topo da área central do Gestor; exercício continua
+   exclusivo de aula). Mesmo padrão idempotente de migrarBlocosDasAulas:
+   registro sem `.blocos` ganha um array vazio, uma vez só. */
+function migrarBlocosCursosModulos() {
+  const cursos = carregarCursos();
+  let mudouCursos = false;
+  cursos.forEach(c => { if (!c.blocos) { c.blocos = []; mudouCursos = true; } });
+  if (mudouCursos) salvarCursos(cursos);
+  const modulos = carregarModulos();
+  let mudouModulos = false;
+  modulos.forEach(m => { if (!m.blocos) { m.blocos = []; mudouModulos = true; } });
+  if (mudouModulos) salvarModulos(modulos);
 }
 
 /* Migração pro modelo de Blocos: aulas salvas antes dele existir tinham
@@ -202,7 +218,6 @@ export function criarBloco(aulaId, tipo, abrirEditor = true) {
   aula.blocos.push(bloco);
   salvarAulas(aulas);
   estado.aulaEmEdicaoId = aulaId;
-  aulaExpandidaBibId = aulaId;
   renderAulasCriadas();
   renderAlunoAulas();
   if (abrirEditor) selecionarBlocoProfessor(aulaId, id);
@@ -343,7 +358,7 @@ export function salvarAlteracoesBloco() {
    Sem "Gerar Aula"/lote — a Aula em si (nome/nível/módulo/metas) é
    salva na hora, igual Curso/Módulo já eram. Blocos são geridos à parte
    (ver CRUD acima), direto na árvore. */
-function iniciarNovaAulaNoModuloAtivo() {
+export function iniciarNovaAulaNoModuloAtivo() {
   estado.aulaEmEdicaoId = null;
   estado.aulaSelecionadaBibId = null;
   $('exAula').value = ''; resetTravaNomeAula();
@@ -379,7 +394,10 @@ export function salvarAula() {
   salvarAulas(aulas);
   estado.aulaEmEdicaoId = id;
   estado.metaDiariaMin = metaDiariaMin; estado.metaDiasSemana = metaDiasSemana;
-  aulaExpandidaBibId = id;
+  /* A aula recém-salva vira a SELECIONADA da navegação (os seletores em
+     cascata e o painel Esqueleto leem aulaSelecionadaBibId — a antiga
+     árvore não precisava disso porque expandia por conta própria). */
+  estado.aulaSelecionadaBibId = id;
   atualizarCartoesFluxo();
   fecharGaveta('aula');
   renderAulasCriadas();
@@ -412,7 +430,7 @@ export function editarAula(id) {
   abrirGaveta('aula');
 }
 
-function excluirAula(id) {
+export function excluirAula(id) {
   const aula = carregarAulas().find(a => a.id === id);
   if (!confirm(`Excluir a aula "${aula ? aula.nome : ''}" e todos os seus blocos? Essa ação não pode ser desfeita.`)) return;
   salvarAulas(carregarAulas().filter(a => a.id !== id));
@@ -422,7 +440,6 @@ function excluirAula(id) {
     estado.aulaAtivaId = null; estado.blocoAtivoAlunoId = null;
     atualizarPainelEstudos();
   }
-  if (aulaExpandidaBibId === id) aulaExpandidaBibId = null;
   renderAulasCriadas();
   renderAlunoAulas();
 }
@@ -564,7 +581,6 @@ export function excluirCurso(id) {
   modulos.forEach(m => { if (m.cursoId === id) m.cursoId = null; });
   salvarModulos(modulos);
   if (estado.cursoAtivoId === id) estado.cursoAtivoId = null;
-  if (cursoExpandidoBibId === id) cursoExpandidoBibId = null;
   if (cursoExpandidoAlunoId === id) cursoExpandidoAlunoId = null;
   renderAulasCriadas();
   renderAlunoAulas();
@@ -649,7 +665,6 @@ export function excluirModulo(id) {
   aulas.forEach(a => { if (a.moduloId === id) a.moduloId = null; });
   salvarAulas(aulas);
   if (estado.moduloAtivoId === id) estado.moduloAtivoId = null;
-  if (moduloExpandidoBibId === id) moduloExpandidoBibId = null;
   if (moduloExpandidoAlunoId === id) moduloExpandidoAlunoId = null;
   renderAulasCriadas();
   renderAlunoAulas();
@@ -658,62 +673,25 @@ export function excluirModulo(id) {
   atualizarCartoesFluxo();
 }
 
-/* ---------------- Painel "Aulas" do Professor (sidebar) ---------------- */
+/* ---------------- Navegação do Professor (sidebar) ----------------
+   A antiga árvore acordeão (#profAulasLista) foi substituída pelos
+   seletores em cascata Curso→Módulo→Aula (ver seletoresGestor.js).
+   renderAulasCriadas() sobrevive como o MESMO sinal de "navegação do
+   Professor precisa re-renderizar" que os ~18 call sites deste arquivo
+   sempre dispararam — só que agora delega pro callback registrado pelo
+   módulo dos seletores (registro tardio evita import circular:
+   seletoresGestor.js importa daqui, nunca o contrário). */
 
-let aulaExpandidaBibId = null;
-let moduloExpandidoBibId = null;
 let moduloExpandidoAlunoId = null;
-let cursoExpandidoBibId = null;
 let cursoExpandidoAlunoId = null;
 let aulaExpandidaAlunoId = null;
 
-let arrastandoModuloId = null;
-let arrastandoAulaId = null;
+let renderNavegacaoProfessor = null;
 
-/* Reordena SÓ dentro de um grupo de irmãos (mesmo pai) de um array
-   plano salvo no storage (módulos de um curso, aulas de um módulo).
-   idsDoGrupo = ids na ordem de EXIBIÇÃO atual daquele grupo; move
-   idArrastado pra posição de idAlvo, preservando a posição relativa de
-   tudo que está FORA do grupo (outros módulos/outras aulas). */
-function reordenarDentroDoGrupo(arrayCompleto, idsDoGrupo, idArrastado, idAlvo) {
-  const novaOrdemGrupo = idsDoGrupo.slice();
-  const idxArrastado = novaOrdemGrupo.indexOf(idArrastado);
-  const idxAlvo = novaOrdemGrupo.indexOf(idAlvo);
-  if (idxArrastado === -1 || idxAlvo === -1 || idxArrastado === idxAlvo) return arrayCompleto;
-  const [item] = novaOrdemGrupo.splice(idxArrastado, 1);
-  novaOrdemGrupo.splice(idxAlvo, 0, item);
-  const porId = new Map(arrayCompleto.map(x => [x.id, x]));
-  let ptr = 0;
-  return arrayCompleto.map(x => (idsDoGrupo.includes(x.id) ? porId.get(novaOrdemGrupo[ptr++]) : x));
-}
+export function registrarRenderNavegacao(fn) { renderNavegacaoProfessor = fn; }
 
-/* Ícones de atalho ✏️ Editar / 🗑️ Excluir, visíveis só no hover do
-   próprio nó — stopPropagation pra clicar no ícone não expandir/
-   selecionar o nó por baixo. onEditar/onExcluir omitidos = ícone
-   correspondente não aparece nesse nó. extras = botões adicionais (ex.:
-   ➕/⬆️/⬇️ dos blocos), inseridos ANTES de editar/excluir. */
-function iconesHoverBib(item, { onEditar, onExcluir, extras } = {}) {
-  const wrap = document.createElement('span');
-  wrap.className = 'checklist-hover-acoes';
-  (extras || []).forEach(({ icone, titulo, onClick }) => {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'checklist-hover-btn'; btn.textContent = icone; btn.title = titulo;
-    btn.addEventListener('click', ev => { ev.stopPropagation(); onClick(); });
-    wrap.appendChild(btn);
-  });
-  if (onEditar) {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'checklist-hover-btn'; btn.textContent = '✏️'; btn.title = 'Editar';
-    btn.addEventListener('click', ev => { ev.stopPropagation(); onEditar(); });
-    wrap.appendChild(btn);
-  }
-  if (onExcluir) {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'checklist-hover-btn'; btn.textContent = '🗑️'; btn.title = 'Excluir';
-    btn.addEventListener('click', ev => { ev.stopPropagation(); onExcluir(); });
-    wrap.appendChild(btn);
-  }
-  item.appendChild(wrap);
+export function renderAulasCriadas() {
+  if (renderNavegacaoProfessor) renderNavegacaoProfessor();
 }
 
 /* Sidebar minimalista: estritamente nome, sem ícone/emoji, sem símbolo
@@ -724,213 +702,6 @@ function criarNomeSpan(rotulo) {
   const nome = document.createElement('span'); nome.className = 'checklist-nome';
   nome.textContent = rotulo;
   return nome;
-}
-
-/* Rótulo por tipo de bloco pro title="" de acessibilidade (ver
-   CLAUDE.md: verde de bloco Exercício é #22c55e, o verde de "sucesso"
-   já usado no resto do app, NUNCA o --neon reservado à nota/posição
-   ativa do braço). */
-const BLOCO_ROTULO_TIPO = { video: 'Vídeo', texto: 'Texto', exercicio: 'Exercício' };
-
-export function renderAulasCriadas() {
-  const list = $('profAulasLista');
-  const contagem = $('profAulasContagem');
-  if (!list) return;
-  const aulas = carregarAulas();
-  const modulos = carregarModulos();
-  const cursos = carregarCursos();
-  if (contagem) contagem.textContent = String(aulas.length);
-  list.innerHTML = '';
-  list.appendChild(botaoNovoCursoBib());
-  if (!aulas.length && !modulos.length && !cursos.length) {
-    const vazio = document.createElement('div');
-    vazio.className = 'ex-empty';
-    vazio.textContent = 'Nada criado ainda — clique em "➕ Novo Curso" acima pra começar.';
-    list.appendChild(vazio);
-    return;
-  }
-  cursos.forEach(curso => renderGrupoCursoBib(list, curso, modulos.filter(m => m.cursoId === curso.id), aulas));
-  const modulosSemCurso = modulos.filter(m => !m.cursoId || !cursos.some(c => c.id === m.cursoId));
-  const aulasSemModulo = aulas.filter(a => !a.moduloId || !modulos.some(m => m.id === a.moduloId));
-  if (modulosSemCurso.length || aulasSemModulo.length || !cursos.length) {
-    renderGrupoCursoBib(list, null, modulosSemCurso, aulas);
-  }
-}
-
-function botaoNovoCursoBib() {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'checklist-item checklist-novo-curso';
-  btn.textContent = '➕ Novo Curso';
-  btn.addEventListener('click', () => {
-    estado.cursoAtivoId = null;
-    atualizarCartoesFluxo();
-    carregarCursoNaGaveta();
-    abrirGaveta('curso');
-  });
-  return btn;
-}
-
-function renderGrupoCursoBib(list, curso, modulosDoCurso, todasAulas) {
-  const id = curso ? curso.id : 'sem-curso';
-  const expandido = cursoExpandidoBibId === id;
-  const item = document.createElement('button');
-  item.type = 'button';
-  item.className = 'checklist-item checklist-curso' + (expandido ? ' on' : '');
-  const nome = document.createElement('span'); nome.className = 'checklist-nome';
-  nome.textContent = curso ? curso.nome : 'Sem curso';
-  nome.title = curso ? curso.nome : 'Sem curso';
-  item.appendChild(nome);
-  item.addEventListener('click', () => {
-    cursoExpandidoBibId = expandido ? null : id;
-    moduloExpandidoBibId = null; aulaExpandidaBibId = null;
-    if (curso) { estado.cursoAtivoId = curso.id; atualizarCartoesFluxo(); }
-    renderAulasCriadas();
-  });
-  if (curso) {
-    iconesHoverBib(item, {
-      onEditar: () => {
-        estado.cursoAtivoId = curso.id;
-        atualizarCartoesFluxo();
-        carregarCursoNaGaveta();
-        abrirGaveta('curso');
-      },
-      onExcluir: () => excluirCurso(curso.id)
-    });
-  }
-  list.appendChild(item);
-  if (!expandido) return;
-
-  if (!modulosDoCurso.length && curso) {
-    const vazio = document.createElement('div');
-    vazio.className = 'ex-empty ex-empty-sub'; vazio.textContent = 'Nenhum módulo neste curso ainda.';
-    list.appendChild(vazio);
-    return;
-  }
-  const idsModulosDoCurso = modulosDoCurso.map(m => m.id);
-  modulosDoCurso.forEach((modulo, i) => renderGrupoModuloBib(list, modulo, todasAulas.filter(a => a.moduloId === modulo.id), i === modulosDoCurso.length - 1, idsModulosDoCurso));
-
-  if (!curso) {
-    const aulasSemModulo = todasAulas.filter(a => !a.moduloId || !carregarModulos().some(m => m.id === a.moduloId));
-    if (aulasSemModulo.length) renderGrupoModuloBib(list, null, aulasSemModulo, true);
-  }
-}
-
-function renderGrupoModuloBib(list, modulo, aulasDoGrupo, ehUltimo, idsModulosDoCurso) {
-  const id = modulo ? modulo.id : 'sem-modulo';
-  const expandido = moduloExpandidoBibId === id;
-  const item = document.createElement('button');
-  item.type = 'button';
-  item.className = 'checklist-item checklist-modulo checklist-sub-item' + (expandido ? ' on' : '');
-  if (modulo) {
-    item.draggable = true;
-    const alca = document.createElement('span'); alca.className = 'drag-handle'; alca.textContent = '⠿';
-    alca.title = 'Arraste para reordenar entre módulos do mesmo curso';
-    item.appendChild(alca);
-  }
-  item.appendChild(criarNomeSpan(modulo ? modulo.nome : 'Sem módulo'));
-  item.addEventListener('click', () => {
-    moduloExpandidoBibId = expandido ? null : id;
-    aulaExpandidaBibId = null;
-    if (modulo) {
-      estado.moduloAtivoId = modulo.id;
-      estado.cursoAtivoId = modulo.cursoId || null;
-      atualizarCartoesFluxo();
-    }
-    renderAulasCriadas();
-  });
-  if (modulo) {
-    iconesHoverBib(item, {
-      onEditar: () => {
-        estado.moduloAtivoId = modulo.id;
-        estado.cursoAtivoId = modulo.cursoId || null;
-        atualizarCartoesFluxo();
-        const sel = $('wizModuloExistente'); if (sel) sel.value = String(modulo.id);
-        carregarModuloNaGaveta(String(modulo.id));
-        abrirGaveta('modulo');
-      },
-      onExcluir: () => excluirModulo(modulo.id)
-    });
-    item.addEventListener('dragstart', ev => { ev.stopPropagation(); arrastandoModuloId = modulo.id; item.classList.add('arrastando'); });
-    item.addEventListener('dragend', () => { item.classList.remove('arrastando'); arrastandoModuloId = null; });
-    item.addEventListener('dragover', ev => { ev.preventDefault(); ev.stopPropagation(); item.classList.add('drag-over'); });
-    item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
-    item.addEventListener('drop', ev => {
-      ev.preventDefault(); ev.stopPropagation();
-      item.classList.remove('drag-over');
-      if (arrastandoModuloId === null || arrastandoModuloId === modulo.id) return;
-      const reordenados = reordenarDentroDoGrupo(carregarModulos(), idsModulosDoCurso, arrastandoModuloId, modulo.id);
-      salvarModulos(reordenados);
-      renderAulasCriadas();
-    });
-  }
-  list.appendChild(item);
-  if (!expandido) return;
-
-  if (!aulasDoGrupo.length) {
-    const vazio = document.createElement('div');
-    vazio.className = 'ex-empty ex-empty-sub'; vazio.textContent = 'Nenhuma aula neste módulo ainda.';
-    list.appendChild(vazio);
-    return;
-  }
-  aulasDoGrupo.forEach((aula, i) => renderAulaItemBib(list, aula, i === aulasDoGrupo.length - 1));
-}
-
-/* Nível 2 (aula) + Nível 3 (blocos Vídeo/Texto/Exercício, na ordem em
-   que estão em aula.blocos). Clicar no nome da aula expande + seleciona
-   como ATIVA (atualiza o cartão superior). "➕" no hover da própria aula
-   abre o popover de escolha de tipo (ver abrirPopoverTipoBloco); cada
-   bloco tem ✏️ Renomear/🗑️ Excluir/⬆️/⬇️ no próprio hover, e clicar nele
-   abre o editor contextual (ver selecionarBlocoProfessor). */
-function renderAulaItemBib(list, aula, ehUltimo) {
-  const expandida = aula.id === aulaExpandidaBibId;
-  const item = document.createElement('button');
-  item.type = 'button';
-  item.className = 'checklist-item checklist-aula checklist-sub-item checklist-sub-sub-item' + (expandida ? ' on' : '');
-  item.appendChild(criarNomeSpan(aula.nome));
-  item.addEventListener('click', () => {
-    aulaExpandidaBibId = expandida ? null : aula.id;
-    estado.aulaSelecionadaBibId = aula.id;
-    estado.moduloAtivoId = aula.moduloId || null;
-    const moduloDaAula = aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
-    estado.cursoAtivoId = moduloDaAula ? (moduloDaAula.cursoId || null) : null;
-    atualizarCartoesFluxo();
-    renderAulasCriadas();
-  });
-  iconesHoverBib(item, {
-    extras: [{ icone: '➕', titulo: 'Adicionar bloco (Vídeo/Texto/Exercício)', onClick: () => abrirPopoverTipoBloco(item, aula.id) }],
-    onEditar: () => editarAula(aula.id),
-    onExcluir: () => excluirAula(aula.id)
-  });
-  list.appendChild(item);
-  if (!expandida) return;
-
-  const blocos = aula.blocos || [];
-  if (!blocos.length) {
-    const vazio = document.createElement('div');
-    vazio.className = 'ex-empty ex-empty-sub'; vazio.textContent = 'Nenhum bloco nesta aula ainda — clique em "➕" acima pra começar.';
-    list.appendChild(vazio);
-    return;
-  }
-  blocos.forEach((bloco, i) => {
-    const selecionado = bloco.id === estado.blocoEmEdicaoId;
-    const nomeBloco = bloco.tipo === 'exercicio' ? bloco.name : bloco.nome;
-    const blocoItem = document.createElement('button');
-    blocoItem.type = 'button';
-    blocoItem.className = `checklist-item checklist-bloco checklist-bloco-${bloco.tipo} checklist-sub-sub-item` + (selecionado ? ' on' : '');
-    blocoItem.appendChild(criarNomeSpan(nomeBloco));
-    blocoItem.firstChild.title = `${BLOCO_ROTULO_TIPO[bloco.tipo]}: ${nomeBloco}`;
-    blocoItem.addEventListener('click', () => selecionarBlocoProfessor(aula.id, bloco.id));
-    iconesHoverBib(blocoItem, {
-      extras: [
-        { icone: '⬆️', titulo: 'Mover para cima', onClick: () => moverBloco(aula.id, bloco.id, -1) },
-        { icone: '⬇️', titulo: 'Mover para baixo', onClick: () => moverBloco(aula.id, bloco.id, 1) }
-      ],
-      onEditar: () => renomearBloco(aula.id, bloco.id),
-      onExcluir: () => excluirBloco(aula.id, bloco.id)
-    });
-    list.appendChild(blocoItem);
-  });
 }
 
 /* ---------------- Modo Aluno: alternância de layout (Foco de exibição) ----------------

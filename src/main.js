@@ -24,6 +24,7 @@ import { inicializarTutor } from './tutor.js';
 import { inicializarMic } from './mic.js';
 import { inicializarRouter } from './router.js';
 import { inicializarEsqueletoAula } from './esqueletoAula.js';
+import { inicializarSeletoresGestor } from './seletoresGestor.js';
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();
@@ -43,3 +44,4 @@ inicializarTutor();            /* liga o botão de fechar do balão do Beiss Tea
 inicializarMic();              /* botão Plugged/Mic do Painel do Aluno */
 inicializarRouter();           /* por último: as rotas pressupõem modo/estado/UI já inicializados */
 inicializarEsqueletoAula();    /* depois do router: o 1º render já lê body[data-rota] correto */
+inicializarSeletoresGestor();  /* registra o callback de navegação e faz o 1º render das caixas */

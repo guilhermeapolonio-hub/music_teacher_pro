@@ -13,6 +13,25 @@ que o aluno assiste "como numa aula ao vivo".
    de escrever qualquer código.
 4. Após implementar, listar os arquivos alterados em uma linha.
 
+## Navegação do Gestor (pós-reformulação da sidebar)
+- A sidebar do Gestor NÃO tem mais árvore acordeão: são 3 seletores em
+  cascata (Curso → Módulo → Aula) + a "Biblioteca de exercícios", em
+  caixas custom (seletoresGestor.js) — a 1ª opção de cada nível é
+  "➕ Novo…", que abre as gavetas de criação (movidas pra sidebar,
+  mesmos ids/formulários de sempre). Criação/edição/exclusão de
+  curso/módulo/aula acontece SÓ por aí.
+- renderAulasCriadas() em biblioteca.js é hoje um sinal de "navegação
+  precisa re-renderizar" (callback registrado por seletoresGestor.js) —
+  os call sites históricos continuam válidos.
+- Curso e Módulo também têm `blocos` (só texto/vídeo de INTRODUÇÃO,
+  editados inline no painel Esqueleto; exercício é exclusivo de aula).
+- Slot de exercício pendente (exercicio com events vazio — estado
+  derivado, nunca um flag) tem 2 fluxos: "Criar no estúdio" (volta ao
+  salvar) e "Usar existente" (CÓPIA independente de um exercício da
+  Biblioteca — nunca referência compartilhada).
+- Exportar vive num painel da área central do Gestor (ids/wiring de
+  controles.js inalterados).
+
 ## Filosofia do produto (inegociável)
 - Fidelidade à aula presencial, NÃO estética de videogame. Nada de notas
   caindo estilo Guitar Hero, pontos, combos.

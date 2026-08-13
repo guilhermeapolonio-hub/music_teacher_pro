@@ -69,141 +69,27 @@
         </section>
       </div>
 
-      <div class="sidebar-accordion" id="sidebarAccordion">
-        <div class="acc-item" data-acc="biblioteca">
-          <button type="button" class="acc-cabecalho">
-            <span class="acc-icone icone-mono">📚</span><span class="acc-titulo">Biblioteca de Estudos</span><span class="acc-seta">❯</span>
-          </button>
-          <div class="acc-corpo"><div class="acc-corpo-inner">
-            <section class="panel aulas-criadas-panel">
-              <div class="checklist-card">
-                <div class="checklist-cab">
-                  <span>Biblioteca</span>
-                  <b id="profAulasContagem">0</b>
-                </div>
-                <!-- Árvore Curso › Módulo › Aula › Vídeo/Exercício, com
-                     guias ├── │ └── — ver renderAulasCriadas em
-                     biblioteca.js. Criação/edição agora é só pela Barra
-                     de Fluxograma no topo (ver .fluxo-bar); esta lista é
-                     puramente navegação/ações rápidas (renomear/excluir). -->
-                <div class="checklist-lista arvore-lista" id="profAulasLista"></div>
-              </div>
-            </section>
-          </div></div>
-        </div>
-
-        <div class="acc-item" data-acc="alunos">
-          <button type="button" class="acc-cabecalho">
-            <span class="acc-icone icone-mono">👥</span><span class="acc-titulo">Alunos</span><span class="acc-seta">❯</span>
-          </button>
-          <div class="acc-corpo"><div class="acc-corpo-inner">
-            <section class="panel alunos-panel">
-              <div class="panel-title"><b><span class="icone-mono">👥</span> Alunos</b><span>em breve</span></div>
-              <p class="alunos-placeholder">Cadastro e acompanhamento dos seus alunos — ainda não implementado nesta versão.</p>
-            </section>
-          </div></div>
-        </div>
-
-        <div class="acc-item" data-acc="exportar">
-          <button type="button" class="acc-cabecalho">
-            <span class="acc-icone icone-mono">📥</span><span class="acc-titulo">Exportar</span><span class="acc-seta">❯</span>
-          </button>
-          <div class="acc-corpo"><div class="acc-corpo-inner">
-            <!-- ==== Exportar por Nível: Curso/Módulo/Aula/Exercício JÁ
-                 SALVOS (independente do que está aberto no editor agora)
-                 — clique escolhe o nível, abre o popover de formato
-                 (PDF/JSON); sem item ativo naquele nível, abre um
-                 seletor rápido antes. Ver iniciarExportacaoPorNivel em
-                 controles.js. ==== -->
-            <div class="export-menu-niveis">
-              <span class="export-niveis-titulo">Exportar por Nível</span>
-              <div class="export-niveis-botoes">
-                <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
-                <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
-                <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelAulaBtn" data-nivel="aula" title="Exportar uma aula já salva"><span class="icone-mono">📄</span> Aula</button>
-                <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelExercicioBtn" data-nivel="exercicio" title="Exportar um exercício já salvo"><span class="icone-mono">🎯</span> Exercício</button>
-              </div>
-            </div>
-            <div class="export-menu">
-              <div class="export-opcao">
-                <span class="export-opcao-titulo"><span class="icone-mono">🎯</span> Exportar Apenas este Exercício</span>
-                <span class="export-opcao-sub">pauta + tab, cabeçalho compacto e a dica deste exercício</span>
-                <div class="seg export-opcao-botoes">
-                  <button id="exportExercicioPngBtn" title="Baixar só o exercício atual como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
-                  <button id="exportExercicioPdfBtn" title="Abre a impressão do exercício atual — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
-                </div>
-              </div>
-              <div class="export-opcao">
-                <span class="export-opcao-titulo"><span class="icone-mono">📚</span> Exportar Aula Completa</span>
-                <span class="export-opcao-sub">todos os exercícios da aula em construção, empilhados com dicas gerais e individuais</span>
-                <div class="seg export-opcao-botoes">
-                  <button id="exportAulaPngBtn" title="Baixar a aula completa como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
-                  <button id="exportAulaPdfBtn" title="Abre a impressão da aula completa — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
-                </div>
-              </div>
-            </div>
-          </div></div>
-        </div>
+      <!-- ==== Navegação do Gestor: 3 seletores em CASCATA (Curso →
+           Módulo → Aula, cada um filtrado pelo nível anterior) + a
+           Biblioteca de exercícios — caixas seletoras custom montadas
+           por seletoresGestor.js (a 1ª opção de cada uma é "➕ Novo…",
+           que abre a gaveta de criação correspondente logo abaixo).
+           Substitui a antiga árvore acordeão (#profAulasLista). ==== -->
+      <div class="gestor-seletores" id="gestorSeletores">
+        <span class="sidebar-secao-titulo">Biblioteca de Estudos</span>
+        <div class="seletor-caixa-slot" data-seletor="curso"></div>
+        <div class="seletor-caixa-slot" data-seletor="modulo"></div>
+        <div class="seletor-caixa-slot" data-seletor="aula"></div>
+        <span class="sidebar-secao-titulo seletor-titulo-bib">Biblioteca de exercícios</span>
+        <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
 
-      <div class="assistente-section">
-        <div class="tutor-wrap">
-          <div class="tutor-balao" id="tutorBalao" role="status" aria-live="polite">
-            <div class="tutor-balao-cab">
-              <b>BEISS TEACHER:</b>
-              <button type="button" class="tutor-fechar" id="tutorFecharBtn" title="Entendido!">✕</button>
-            </div>
-            <p id="tutorBalaoTexto"></p>
-          </div>
-          <div class="avatar-wrapper" id="btnAvatarAssistente" title="Manual do App e dicas de estudo">
-            <img src="./src/assets/avatar.png" alt="Assistente Virtual" class="avatar-img">
-          </div>
-        </div>
-        <div class="assistente-acoes">
-          <button type="button" class="btn-assistente-principal" id="btnAjuda">Precisa de ajuda?</button>
-        </div>
-      </div>
-
-      <!-- Beiss Teacher "HQ Viva": avatar grande falando, só aparece com o
-           balão (ver tutor.js) — position:fixed, então tanto faz onde no
-           DOM ele mora; fica aqui perto do avatar pequeno por contexto. -->
-      <div class="avatar-falando-wrap" id="avatarFalandoWrap" aria-hidden="true">
-        <img src="./src/assets/avatar_falando.png" alt="" class="avatar-falando-img">
-      </div>
-    </aside>
-
-    <div class="main-content">
-      <!-- ==== Barra de Fluxograma (Modo Professor): 4 cartões Curso ➔
-           Módulo ➔ Aula ➔ Exercício/Vídeo, cada um com o nome do item
-           ativo + botão ➕/✏️ que abre uma gaveta retrátil (position:
-           absolute — nunca empurra o layout abaixo, ver estilo.css).
-           Só o professor cria/edita; o Aluno nem carrega esta barra
-           (ver body.mode-student abaixo). Some no Modo Aluno via CSS. ==== -->
-      <div class="fluxo-bar" id="fluxoBar">
-        <div class="fluxo-cartoes">
-          <div class="fluxo-cartao" data-fluxo-nivel="curso">
-            <span class="fluxo-cartao-label">🎓 Curso</span>
-            <span class="fluxo-cartao-nome" id="fluxoCursoNome">Nenhum curso selecionado</span>
-            <span class="fluxo-status-badge" id="fluxoCursoStatusBadge" style="display:none;"></span>
-            <button type="button" class="fluxo-cartao-btn" id="fluxoCursoBtn" title="Criar ou editar curso">➕</button>
-          </div>
-          <span class="fluxo-seta">➔</span>
-          <div class="fluxo-cartao" data-fluxo-nivel="modulo">
-            <span class="fluxo-cartao-label">📁 Módulo</span>
-            <span class="fluxo-cartao-nome" id="fluxoModuloNome">Nenhum módulo selecionado</span>
-            <button type="button" class="fluxo-cartao-btn" id="fluxoModuloBtn" title="Criar ou editar módulo">➕</button>
-          </div>
-          <span class="fluxo-seta">➔</span>
-          <div class="fluxo-cartao" data-fluxo-nivel="aula">
-            <span class="fluxo-cartao-label">📄 Aula</span>
-            <span class="fluxo-cartao-nome" id="fluxoAulaNome">Nenhuma aula selecionada</span>
-            <button type="button" class="fluxo-cartao-btn" id="fluxoAulaBtn" title="Criar ou editar aula">➕</button>
-          </div>
-        </div>
-
-        <!-- ---- Gaveta Curso: seleção/troca de curso agora é exclusiva da
-             árvore da Biblioteca (clicar no curso desejado na sidebar) —
-             sem dropdown redundante aqui. ---- -->
+      <!-- ==== Gavetas de criação/edição (Curso/Módulo/Aula): os MESMOS
+           formulários/ids da antiga Barra de Fluxograma, movidos pra
+           sidebar e abertos pelas opções "➕ Novo…" dos seletores (ou ✏️
+           do nível selecionado). In-flow aqui (position:static via CSS
+           de contexto), não mais popover absoluto. ==== -->
+      <div class="gestor-gavetas" id="gestorGavetas">
         <div class="fluxo-gaveta" id="gavetaCurso" style="display:none;">
           <button type="button" class="fluxo-gaveta-fechar" id="fecharGavetaCursoBtn" title="Fechar">✖</button>
           <label class="gerador-campo gerador-campo-full"><span>Nome do curso</span>
@@ -215,7 +101,6 @@
           </div>
         </div>
 
-        <!-- ---- Gaveta Módulo ---- -->
         <div class="fluxo-gaveta" id="gavetaModulo" style="display:none;">
           <button type="button" class="fluxo-gaveta-fechar" id="fecharGavetaModuloBtn" title="Fechar">✖</button>
           <label class="gerador-campo gerador-campo-full"><span>Módulo existente <small>(opcional — em branco cria um novo)</small></span>
@@ -230,7 +115,6 @@
           <button class="btn play gerar-aula-btn" type="button" id="wizSalvarModuloBtn"><span class="icone-mono">➔</span> Salvar Módulo</button>
         </div>
 
-        <!-- ---- Gaveta Aula ---- -->
         <div class="fluxo-gaveta" id="gavetaAula" style="display:none;">
           <button type="button" class="fluxo-gaveta-fechar" id="fecharGavetaAulaBtn" title="Fechar">✖</button>
           <div class="gerador-campos">
@@ -265,9 +149,35 @@
           </div>
           <button class="btn play gerar-aula-btn" type="button" id="wizSalvarAulaBtn"><span class="icone-mono">➔</span> Salvar Aula</button>
         </div>
-
       </div>
 
+      <div class="assistente-section">
+        <div class="tutor-wrap">
+          <div class="tutor-balao" id="tutorBalao" role="status" aria-live="polite">
+            <div class="tutor-balao-cab">
+              <b>BEISS TEACHER:</b>
+              <button type="button" class="tutor-fechar" id="tutorFecharBtn" title="Entendido!">✕</button>
+            </div>
+            <p id="tutorBalaoTexto"></p>
+          </div>
+          <div class="avatar-wrapper" id="btnAvatarAssistente" title="Manual do App e dicas de estudo">
+            <img src="./src/assets/avatar.png" alt="Assistente Virtual" class="avatar-img">
+          </div>
+        </div>
+        <div class="assistente-acoes">
+          <button type="button" class="btn-assistente-principal" id="btnAjuda">Precisa de ajuda?</button>
+        </div>
+      </div>
+
+      <!-- Beiss Teacher "HQ Viva": avatar grande falando, só aparece com o
+           balão (ver tutor.js) — position:fixed, então tanto faz onde no
+           DOM ele mora; fica aqui perto do avatar pequeno por contexto. -->
+      <div class="avatar-falando-wrap" id="avatarFalandoWrap" aria-hidden="true">
+        <img src="./src/assets/avatar_falando.png" alt="" class="avatar-falando-img">
+      </div>
+    </aside>
+
+    <div class="main-content">
       <!-- ==== Breadcrumb do Estúdio (#estudio): substitui a fluxo-bar
            (escondida nessa rota) por uma trilha SOMENTE-LEITURA
            "Curso › Módulo › Aula" + link de volta pro Gestor. Nomes
@@ -291,8 +201,43 @@
            [data-rota="gestor"] com aula selecionada (.tem-aula). ==== -->
       <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
 
-      <!-- ---- "➕" da árvore (ver renderAulaItemBib em biblioteca.js):
-           popover de escolha do tipo de bloco a criar dentro da aula. ---- -->
+      <!-- ==== Exportar (vista Gestor): entrada realocada do antigo
+           acordeão da sidebar pra área central — MESMOS ids e wiring
+           (controles.js), só mudou de casa. Visível apenas em
+           body.mode-teacher[data-rota="gestor"] (ver estilo.css). ==== -->
+      <section class="panel exportar-panel" id="exportarPanel">
+        <div class="panel-title"><b><span class="icone-mono">📥</span> Exportar</b></div>
+        <div class="export-menu-niveis">
+          <span class="export-niveis-titulo">Exportar por Nível</span>
+          <div class="export-niveis-botoes">
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelAulaBtn" data-nivel="aula" title="Exportar uma aula já salva"><span class="icone-mono">📄</span> Aula</button>
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelExercicioBtn" data-nivel="exercicio" title="Exportar um exercício já salvo"><span class="icone-mono">🎯</span> Exercício</button>
+          </div>
+        </div>
+        <div class="export-menu">
+          <div class="export-opcao">
+            <span class="export-opcao-titulo"><span class="icone-mono">🎯</span> Exportar Apenas este Exercício</span>
+            <span class="export-opcao-sub">pauta + tab, cabeçalho compacto e a dica deste exercício</span>
+            <div class="seg export-opcao-botoes">
+              <button id="exportExercicioPngBtn" title="Baixar só o exercício atual como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
+              <button id="exportExercicioPdfBtn" title="Abre a impressão do exercício atual — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
+            </div>
+          </div>
+          <div class="export-opcao">
+            <span class="export-opcao-titulo"><span class="icone-mono">📚</span> Exportar Aula Completa</span>
+            <span class="export-opcao-sub">todos os exercícios da aula em construção, empilhados com dicas gerais e individuais</span>
+            <div class="seg export-opcao-botoes">
+              <button id="exportAulaPngBtn" title="Baixar a aula completa como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
+              <button id="exportAulaPdfBtn" title="Abre a impressão da aula completa — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---- "➕" do Esqueleto/seletores: popover de escolha do tipo de
+           bloco a criar dentro da aula (ver abrirPopoverTipoBloco). ---- -->
       <div class="var-popover" id="tipoBlocoPopover" style="display:none;">
         <button type="button" data-tipo-bloco="video">🎬 Vídeo<small>player em destaque, sem distrações</small></button>
         <button type="button" data-tipo-bloco="texto">📖 Texto<small>leitura com o avatar de apoio</small></button>
