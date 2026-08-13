@@ -68,30 +68,13 @@ body{
   height:100vh; overflow:hidden;
 }
 
-/* Moldura do amplificador: o app inteiro vira um chassi flutuando sobre
-   o couro (ver body acima), com respiro/bezel visível nas bordas. Vira
-   o novo "viewport" — .logo-bar/.sidebar passam de fixed (relativo à
-   janela) para absolute (relativo a este container), senão vazariam
-   pra fora da moldura; .main-content ganha o scroll que antes era do
-   body inteiro (ver .main-content abaixo). */
-.app-container{position:relative; overflow:hidden;
-  width:calc(100% - 24px); height:calc(100vh - 24px); margin:12px auto;
-  border:14px solid #0a0c0f; border-radius:18px; outline:2px solid #2a2f3d;
-  box-shadow:0 0 0 1px #000, 0 25px 60px rgba(0,0,0,.95), inset 0 0 20px rgba(0,0,0,.85);}
-/* Cantoneiras aparafusadas do chassi externo — 4 parafusos cromados
-   (mesmo token visual do .panel/.sidebar, só que nos 4 cantos em vez de
-   2) via camadas de background num pseudo-elemento, sem precisar de
-   marcação extra no HTML. */
-.app-container::before{
-  content:''; position:absolute; inset:0; z-index:50; pointer-events:none; border-radius:inherit;
-  --parafuso:radial-gradient(circle at 35% 35%, #ffffff, #94a3b8 60%, #1e293b 100%);
-  background:
-    var(--parafuso) 10px 10px / 10px 10px no-repeat,
-    var(--parafuso) calc(100% - 20px) 10px / 10px 10px no-repeat,
-    var(--parafuso) 10px calc(100% - 20px) / 10px 10px no-repeat,
-    var(--parafuso) calc(100% - 20px) calc(100% - 20px) / 10px 10px no-repeat;
-  filter:drop-shadow(1px 1px 2px rgba(0,0,0,.9));
-}
+/* Container raiz do app: ocupa a viewport INTEIRA (a antiga "moldura de
+   amplificador" — chassi com borda de 14px, raio 18px e 4 parafusos
+   cromados nos cantos via ::before — foi removida a pedido: o app não
+   flutua mais numa caixa menor que a tela). Continua sendo o pai de
+   posicionamento: .logo-bar/.sidebar/.estudio-sidebar são absolute
+   relativos a ele, e .main-content tem o scroll do app (ver abaixo). */
+.app-container{position:relative; overflow:hidden; width:100%; height:100vh;}
 
 /* ---------- Sidebar (migração dos controles — Opção B) ----------
    Formulários que antes ficavam espalhados pelo topo (modo de uso,
@@ -2096,8 +2079,7 @@ body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
 
 /* ---- Vista Home: landing page sobre o couro do body (o
    .app-container é transparente — nenhum fundo novo). z-index 45 =
-   acima da sidebar/main-content, abaixo dos parafusos decorativos do
-   .app-container (z-50), mantendo a moldura de rack. ---- */
+   acima da sidebar/main-content. ---- */
 #view-home{display:none;}
 /* Fundo EXCLUSIVO da Home (fundo_tela_uma.png, 1672×941 ~16:9 — mesa
    com amplificador/partituras nas bordas e centro livre pro conteúdo):
