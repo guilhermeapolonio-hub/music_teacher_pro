@@ -2088,8 +2088,21 @@ body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
    acima da sidebar/main-content, abaixo dos parafusos decorativos do
    .app-container (z-50), mantendo a moldura de rack. ---- */
 #view-home{display:none;}
+/* Fundo EXCLUSIVO da Home (fundo_tela_uma.png, 1672×941 ~16:9 — mesa
+   com amplificador/partituras nas bordas e centro livre pro conteúdo):
+   cover + centralizado + sem repeat, com um overlay radial POR CIMA
+   escurecendo as bordas pra garantir a legibilidade do miolo (logo/
+   tagline/CTAs) em qualquer viewport. A imagem vive NESTA regra de
+   propósito: como #view-home é display:none fora da rota home, o
+   browser só baixa o background quando a Home renderiza de fato —
+   nenhuma pré-carga nas outras rotas. url() relativo, como todo asset
+   de src/assets/ no CSS (ver fundo_couro.jpg no body). */
 body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-index:45;
-  flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;}
+  flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;
+  background:
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 32%, rgba(0,0,0,.35) 66%, rgba(0,0,0,.75) 100%),
+    url('./assets/fundo_tela_uma.png') center / cover no-repeat,
+    #0b0b0f;}
 body[data-rota="home"] .logo-bar,
 body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
