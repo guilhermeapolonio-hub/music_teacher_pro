@@ -15,6 +15,11 @@
   /* Blocos: dois tons de roxo/lilás (Vídeo mais rosado, Texto mais
      violeta) + o verde de sucesso pro Exercício — nunca --neon. */
   --bloco-video-cor:#c084fc; --bloco-texto-cor:#a78bfa; --bloco-exercicio-cor:#22c55e;
+  /* Cor de Bloco Vídeo EXCLUSIVA do mural do Gestor (esqueletoAula.js,
+     ver .esq-bloco-video em estilo.css) — rosa/vermelho, deliberadamente
+     diferente de --bloco-video-cor (lilás) acima, que segue reservada
+     pra árvore do Aluno em outro lugar (não mexer nela). */
+  --mural-video-cor:#fb7185;
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
 }
@@ -2126,24 +2131,44 @@ body.mode-teacher[data-rota="gestor"] .tl-panel,
 body.mode-teacher[data-rota="gestor"] .digitacao-panel,
 body.mode-teacher[data-rota="gestor"] .editor-rodape{display:none;}
 
-/* ---- Mural do Curso (só no Gestor). Placa de rack padrão (.panel);
-   cores por tipo de bloco reaproveitam as variáveis --bloco-*-cor da
-   sidebar; "Pendente" em âmbar (cursor de edição — nunca o neon). ---- */
+/* ---- Mural do Curso (só no Gestor). Placa de rack padrão (.panel).
+   Hierarquia visual em 2 eixos, independentes:
+   1) TIPOGRAFIA por nível (Curso > Módulo > Aula > Bloco) — cada nível
+      um degrau visível de tamanho/peso abaixo do anterior, sinaliza
+      profundidade na árvore mesmo com os cards recolhidos.
+   2) COR DE FUNDO por TIPO de conteúdo — Curso âmbar/dourado, Módulo
+      azul, Aula cinza neutro (é container, não conteúdo — sem tingir).
+      Blocos: Texto roxo, Vídeo rosa, Exercício verde (cores PRÓPRIAS do
+      mural — --bloco-video-cor/--bloco-texto-cor continuam intocadas,
+      usadas em outro lugar pela árvore do Aluno). Sempre tingido BEM
+      sutil (fundo escuro de sempre + wash de baixa opacidade) pra não
+      cansar em cards empilhados, com o NOME no tom claro da mesma
+      família (nunca --text genérico) pra reforçar a cor sem perder
+      legibilidade. "Pendente" continua no --amber de alerta de sempre,
+      sem mudar essa cor mesmo dentro de um bloco Exercício (verde). ---- */
 .esqueleto-aula-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .mural-vazio{display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
 
-/* Card do Curso: topo do mural, sem handle de drag. */
-.mural-curso-card{margin-bottom:14px; padding-bottom:2px; border-bottom:1px solid var(--border);}
+/* Card do Curso: topo do mural, sem handle de drag. Reaproveita
+   --curso-cor (#eab308, âmbar/dourado — mesma identidade já usada pela
+   árvore antiga) — wash no card inteiro (inclui os blocos de
+   introdução) + cabeçalho um degrau mais saturado, mesma família. */
+.mural-curso-card{margin-bottom:14px; padding:8px 10px 6px; border-radius:10px;
+  background:rgba(234,179,8,.055); border-bottom:1px solid rgba(234,179,8,.16);}
 .mural-card-cab{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px;
   cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
   transition:border-color .15s;}
 .mural-card-cab:hover{border-color:var(--accent-2);}
-.mural-card-cab-curso{background:linear-gradient(180deg,#201c28,#17141c); border-color:rgba(124,58,237,.35);}
+.mural-card-cab-curso{background:linear-gradient(180deg,rgba(234,179,8,.16),rgba(234,179,8,.05)),
+  linear-gradient(180deg,#1c1c20,#171719); border-color:rgba(234,179,8,.4);}
+.mural-card-cab-curso:hover{border-color:rgba(234,179,8,.6);}
 .mural-drag-handle{flex:0 0 auto; cursor:grab; opacity:.5; font-size:14px; padding:0 2px;}
 .mural-drag-handle:active{cursor:grabbing;}
 .mural-card-nome{flex:1 1 auto; min-width:0; font-size:14px; font-weight:600; color:var(--text);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+/* Degrau 1 (maior/mais peso): nome do Curso. */
+.mural-card-cab-curso .mural-card-nome{font-size:16.5px; font-weight:700; color:var(--curso-cor);}
 .mural-card-badge{flex:0 0 auto; font-size:10.5px; font-weight:600; color:var(--muted);
   padding:2px 8px; border-radius:6px; background:rgba(255,255,255,.05); border:1px solid var(--border);
   white-space:nowrap;}
@@ -2151,14 +2176,26 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .mural-card-cab.arrastando{opacity:.4;}
 .mural-card-cab.drag-over{border-color:var(--accent-2); box-shadow:0 0 0 2px rgba(124,58,237,.3) inset;}
 
-/* Módulos do curso ativo, cada um com suas Aulas aninhadas embaixo. */
+/* Módulos do curso ativo, cada um com suas Aulas aninhadas embaixo.
+   Reaproveita --modulo-cor (#22d3ee, azul-ciano). */
 .mural-modulos{display:flex; flex-direction:column; gap:12px; margin:10px 0;}
-.mural-modulo-card{padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.02);
-  border:1px solid var(--border);}
+.mural-modulo-card{padding:10px 12px; border-radius:10px; background:rgba(34,211,238,.05);
+  border:1px solid rgba(34,211,238,.18);}
+.mural-modulo-card > .mural-card-cab{background:linear-gradient(180deg,rgba(34,211,238,.13),rgba(34,211,238,.04)),
+  linear-gradient(180deg,#1c1c20,#171719); border-color:rgba(34,211,238,.32);}
+.mural-modulo-card > .mural-card-cab:hover{border-color:rgba(34,211,238,.55);}
+/* Degrau 2: nome do Módulo — menor que Curso, ainda em negrito. */
+.mural-modulo-card > .mural-card-cab .mural-card-nome{font-size:14px; font-weight:600; color:var(--modulo-cor);}
 .mural-intro{margin:8px 0 4px 34px;}
 .mural-aulas{display:flex; flex-direction:column; gap:8px; margin:10px 0 0 34px;}
-.mural-aula-card{padding:8px 10px; border-radius:8px; background:rgba(255,255,255,.03);
+/* Aula: cinza neutro (--aula-cor, igual --text) — é CONTAINER (agrupa
+   blocos), não conteúdo em si, por isso sem tingir de fundo; só um tom
+   levemente destacado do fundo do card pai pra ainda se distinguir. */
+.mural-aula-card{padding:8px 10px; border-radius:8px; background:rgba(255,255,255,.035);
   border:1px solid var(--border);}
+/* Degrau 3: nome da Aula — menor que Módulo, peso médio, cor neutra
+   (sem família própria — reforça "é container"). */
+.mural-aula-card > .mural-card-cab .mural-card-nome{font-size:13px; font-weight:600; color:var(--aula-cor);}
 .mural-blocos{margin:8px 0 0 30px;}
 
 /* Região expandida de um card (gaveta relocada ou mini-form/CTAs).
@@ -2176,12 +2213,27 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .esq-bloco{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px;
   background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
   border-left-width:3px;}
-.esq-bloco-texto{border-left-color:var(--bloco-texto-cor);}
-.esq-bloco-video{border-left-color:var(--bloco-video-cor);}
-.esq-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);}
+/* Degrau 4 (menor): nome do bloco — wash de fundo BEM sutil (linear-
+   gradient escuro de sempre + tinta translúcida por cima) + texto no
+   tom claro da própria família, mesma lógica do Curso/Módulo acima.
+   Cor do Bloco Vídeo é PRÓPRIA do mural (--mural-video-cor, rosa) —
+   deliberadamente diferente de --bloco-video-cor (lilás, usada pela
+   árvore do Aluno noutro lugar) pra não mexer em nada fora daqui. */
+.esq-bloco-texto{border-left-color:var(--bloco-texto-cor);
+  background:linear-gradient(180deg,rgba(167,139,250,.09),rgba(167,139,250,.02)),
+    linear-gradient(180deg,#1c1c20,#171719);}
+.esq-bloco-video{border-left-color:var(--mural-video-cor);
+  background:linear-gradient(180deg,rgba(251,113,133,.09),rgba(251,113,133,.02)),
+    linear-gradient(180deg,#1c1c20,#171719);}
+.esq-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);
+  background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(34,197,94,.02)),
+    linear-gradient(180deg,#1c1c20,#171719);}
 .esq-bloco-icone{flex:0 0 auto; font-size:14px;}
-.esq-bloco-nome{flex:1 1 auto; min-width:0; font-size:13.5px; color:var(--text);
+.esq-bloco-nome{flex:1 1 auto; min-width:0; font-size:12.5px; font-weight:500; color:var(--text);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.esq-bloco-texto .esq-bloco-nome{color:var(--bloco-texto-cor);}
+.esq-bloco-video .esq-bloco-nome{color:var(--mural-video-cor);}
+.esq-bloco-exercicio .esq-bloco-nome{color:var(--bloco-exercicio-cor);}
 .esq-badge-pendente{flex:0 0 auto; font-size:10.5px; font-weight:700; letter-spacing:.4px;
   color:var(--amber); border:1px solid rgba(240,168,50,.45); background:rgba(240,168,50,.1);
   padding:2px 8px; border-radius:6px; text-transform:uppercase;}
