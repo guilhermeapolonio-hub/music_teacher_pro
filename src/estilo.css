@@ -1128,6 +1128,19 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
   white-space:nowrap; cursor:pointer;}
 .estudio-novo-btn:hover{filter:brightness(1.1);}
 
+/* "🎯 Inserir no Braço" (Harmonia): ação principal da seção — mesmo peso
+   visual do .btn.play (CTA cheia, negrito, glow), mas na paleta verde
+   --bloco-exercicio-cor em vez do roxo --accent, pra não competir com
+   os CTAs roxos padrão do resto do app (Salvar/Publicar/Concluir). */
+.harmonia-inserir-btn{width:100%; margin-top:8px; display:flex; align-items:center;
+  justify-content:center; gap:8px; padding:11px 14px; border-radius:8px;
+  background:var(--bloco-exercicio-cor); border:1px solid var(--bloco-exercicio-cor);
+  color:#0b0f0c; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  box-shadow:0 0 18px rgba(34,197,94,.4), inset 0 1px 0 rgba(255,255,255,.3);
+  transition:filter .15s, box-shadow .15s;}
+.harmonia-inserir-btn:hover{filter:brightness(1.08);
+  box-shadow:0 0 24px rgba(34,197,94,.55), inset 0 1px 0 rgba(255,255,255,.3);}
+
 /* ---- Popover "➕ Adicionar Bloco" (ver #tipoBlocoPopover em index.html,
    aberto pelo ➕ de cada Aula na árvore — abrirPopoverTipoBloco em
    biblioteca.js, posicionado via JS a partir do botão que o abriu).
@@ -2098,6 +2111,20 @@ body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(3){grid-column:2;}
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
   flex-direction:row; height:32px; padding:0 9px; gap:5px;}
+
+/* Digitação preenche a altura sobrando na sidebar direita (.estudio-
+   config é flex-column) — sem isso o painel fica do tamanho do
+   conteúdo e deixa vão vazio até o rodapé de transporte. Especificidade
+   maior que "body.mode-teacher[data-rota=estudio] .digitacao-panel
+   {display:block}" pra sobrescrever sem !important. SEM min-height:0
+   aqui de propósito: flex-grow ainda estica o painel quando sobra
+   espaço (viewport alta — encosta no rodapé, sem vão), mas o painel
+   nunca encolhe abaixo do conteúdo (min-height:auto, o padrão) — em
+   viewport baixa, o conteúdo natural continua cabendo dentro do
+   scroll já existente de .estudio-config (overflow-y:auto), em vez de
+   transbordar visualmente pra fora do card. */
+body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
+  display:flex; flex-direction:column; flex:1 1 auto;}
 
 /* ================= Roteamento por hash (vistas) =================
    4 vistas navegáveis (#home/#gestor/#estudio/#aluno) — ver router.js.

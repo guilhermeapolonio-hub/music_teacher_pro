@@ -14,7 +14,7 @@ import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarNumCasas, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale, tocarEscala, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
+import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
 import {
   renderAulasCriadas, renderAlunoAulas,
   travarNomeAula,
@@ -565,7 +565,6 @@ export function inicializarControles() {
 
   /* --- Gerador de Estudos (Modo Professor): construção da aula --- */
   $('insertScale').addEventListener('click', insertScale);
-  $('tocarEscalaBtn').addEventListener('click', tocarEscala);
 
   /* --- Cabeçote: referência da escala/tônica selecionadas sempre visível
      no braço (sem toggle — reage direto às trocas de tônica/escala/
