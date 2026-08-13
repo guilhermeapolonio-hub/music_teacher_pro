@@ -1120,6 +1120,29 @@ body.mode-student .bloco-meta-panel,
 body.mode-student .bloco-texto-panel,
 body.mode-student .bloco-video-panel-prof{display:none;}
 
+/* ---- Card Exercício recolhível (Estúdio) — mesmo padrão dos cards do
+   mural do Gestor (.mural-card-cab: cabeçalho clicável, fechado por
+   padrão, só um resumo à vista). Aqui o "resumo" é o próprio #exName
+   AO VIVO (não um espelho) — cursor:text sobrepõe o cursor:pointer
+   herdado do cabeçalho, e ganha aparência de campo normal só no hover/
+   foco, pra não parecer inerte. Toggle via classe .aberto no
+   .bloco-meta-panel, ver controles.js. ---- */
+.bloco-meta-cab{display:flex; align-items:center; gap:8px; padding:8px 10px; margin:-2px -2px 0;
+  border-radius:8px; cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719);
+  border:1px solid var(--border); transition:border-color .15s;}
+.bloco-meta-cab:hover{border-color:var(--accent-2);}
+.bloco-meta-seta{flex:0 0 auto; font-size:11px; color:var(--muted); display:inline-block;
+  transition:transform .15s;}
+.bloco-meta-panel.aberto .bloco-meta-seta{transform:rotate(90deg);}
+.bloco-meta-nome-input{flex:1 1 auto; min-width:0; cursor:text; background:transparent;
+  border:1px solid transparent; border-radius:6px; color:var(--text); font-family:inherit;
+  font-size:14.5px; font-weight:700; padding:4px 8px; transition:background .15s, border-color .15s;}
+.bloco-meta-nome-input::placeholder{color:var(--muted); font-weight:400;}
+.bloco-meta-nome-input:hover{background:rgba(255,255,255,.04);}
+.bloco-meta-nome-input:focus{outline:none; background:var(--panel2); border-color:var(--accent-2);}
+.bloco-meta-corpo{display:none; padding-top:14px;}
+.bloco-meta-panel.aberto .bloco-meta-corpo{display:block;}
+
 /* ---- Popover "➕ Adicionar Bloco" (ver #tipoBlocoPopover em index.html,
    aberto pelo ➕ de cada Aula na árvore — abrirPopoverTipoBloco em
    biblioteca.js, posicionado via JS a partir do botão que o abriu).

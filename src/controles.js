@@ -535,6 +535,21 @@ export function inicializarControles() {
     atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
   });
 
+  /* --- Card Exercício recolhível (#blocoMetaCab/.bloco-meta-panel):
+     fechado por padrão (ver index.html), mesmo padrão do mural do
+     Gestor. Clique no #exName não alterna (deixa focar/digitar);
+     clique fora fecha se estiver aberto. --- */
+  const blocoMetaPanel = document.querySelector('.bloco-meta-panel');
+  $('blocoMetaCab').addEventListener('click', ev => {
+    if (ev.target.id === 'exName') return;
+    blocoMetaPanel.classList.toggle('aberto');
+  });
+  document.addEventListener('click', ev => {
+    if (!blocoMetaPanel.classList.contains('aberto')) return;
+    if (ev.target.closest('.bloco-meta-panel')) return;
+    blocoMetaPanel.classList.remove('aberto');
+  });
+
   /* --- Rodapé fixo do editor contextual (#editorRodape): "💾 Salvar
      Alterações" grava o bloco selecionado na hora (ver
      salvarAlteracoesBloco em biblioteca.js — mesma função chamada
