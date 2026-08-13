@@ -22,6 +22,7 @@ import { prepararFotosMaos } from './maos.js';
 import { inicializarModo } from './modo.js';
 import { inicializarTutor } from './tutor.js';
 import { inicializarMic } from './mic.js';
+import { inicializarRouter } from './router.js';
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();
@@ -39,3 +40,4 @@ prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */
 inicializarModo();            /* restaura o modo (professor/aluno) e liga o seletor */
 inicializarTutor();            /* liga o botão de fechar do balão do Beiss Teacher */
 inicializarMic();              /* botão Plugged/Mic do Painel do Aluno */
+inicializarRouter();           /* por último: as rotas pressupõem modo/estado/UI já inicializados */

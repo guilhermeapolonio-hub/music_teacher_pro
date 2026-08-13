@@ -10,6 +10,20 @@
 
     <div class="app-container">
 
+    <!-- ==== Vista Home (#home): landing page — a única vista com uma
+         section física própria; #gestor/#estudio/#aluno são vistas
+         LÓGICAS via body[data-rota] (os painéis do editor e do Modo
+         Prática são os mesmos nós DOM, compartilhados — ver router.js
+         e "Roteamento por hash" em estilo.css). ==== -->
+    <section id="view-home">
+      <img class="home-logo" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
+      <p class="home-tagline">Exercícios visuais de contrabaixo, como numa aula ao vivo.</p>
+      <div class="home-acoes">
+        <a class="btn play home-cta" href="#gestor"><span class="icone-mono">🎓</span> Abrir Editor</a>
+        <a class="btn home-cta" href="#aluno"><span class="icone-mono">🎧</span> Modo Prática</a>
+      </div>
+    </section>
+
     <div class="logo-bar">
       <img class="logo-img" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
     </div>
@@ -17,6 +31,16 @@
     <button type="button" class="sidebar-toggle" id="sidebarToggleBtn" title="Ocultar/expandir barra lateral">
       <span class="sidebar-toggle-icone">◀</span>
     </button>
+
+    <!-- Navegação principal (todas as vistas exceto #home): links de
+         hash puros — nenhum wiring JS; o router reage a hashchange e o
+         destaque do ativo é CSS por body[data-rota]. -->
+    <nav class="app-nav" aria-label="Navegação principal">
+      <a href="#home" title="Página inicial"><span class="icone-mono">⌂</span> Início</a>
+      <a href="#gestor" title="Gestor de Cursos — biblioteca, módulos e aulas">📚 Gestor</a>
+      <a href="#estudio" title="Estúdio de Exercícios — editor do bloco selecionado">🎸 Estúdio</a>
+      <a href="#aluno" title="Modo Prática — visão do aluno">🎧 Prática</a>
+    </nav>
 
     <aside class="sidebar">
       <div class="sidebar-secao sidebar-modo">

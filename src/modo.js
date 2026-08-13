@@ -118,8 +118,11 @@ function aplicarModo() {
   atualizarPainelEstudos();   /* a legenda de consistência muda de conteúdo conforme o modo */
 }
 
-/* Troca o modo corrente, persiste a escolha e sincroniza braço/timeline. */
-function setModo(modo) {
+/* Troca o modo corrente, persiste a escolha e sincroniza braço/timeline.
+   Exportada pro router (router.js): a rota manda no modo (#aluno →
+   student, #gestor/#estudio → teacher); idempotente (retorna cedo se o
+   modo já é o atual), então pode ser chamada a cada hashchange. */
+export function setModo(modo) {
   if (modo !== 'teacher' && modo !== 'student') return;
   if (modo === estado.currentMode) return;
   if (estado.playing) stopPlayback();   /* nunca deixa áudio tocando pro exercício errado */
@@ -164,7 +167,11 @@ export function inicializarModo() {
   if (seletor) {
     seletor.addEventListener('click', ev => {
       const btn = ev.target.closest('[data-modo]');
-      if (btn) setModo(btn.dataset.modo);
+      /* Escreve só o hash — o router (router.js) é quem chama setModo,
+         mantendo location.hash como única fonte de verdade de
+         navegação (o botão 🎓 leva ao Gestor, porta de entrada do lado
+         Professor; de lá um clique num bloco cai no Estúdio). */
+      if (btn) location.hash = btn.dataset.modo === 'student' ? '#aluno' : '#gestor';
     });
   }
 }

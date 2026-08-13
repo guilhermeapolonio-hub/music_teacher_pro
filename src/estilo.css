@@ -2072,3 +2072,78 @@ body.mode-teacher .digitacao-panel .fc-maos{flex-direction:row; flex-wrap:wrap; 
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
   flex-direction:row; height:32px; padding:0 9px; gap:5px;}
+
+/* ================= Roteamento por hash (vistas) =================
+   4 vistas navegáveis (#home/#gestor/#estudio/#aluno) — ver router.js.
+   O router grava body[data-rota]; este bloco liga/desliga os painéis
+   existentes por rota, reaproveitando o mecanismo de visibilidade que
+   o app sempre usou (mode-teacher/mode-student/data-bloco-tipo).
+   NO FIM do arquivo de propósito: as regras de esconder do #gestor têm
+   a MESMA especificidade (0,2,1) das regras de mostrar
+   body.mode-teacher[data-bloco-tipo="exercicio"] lá de cima — a ordem
+   no arquivo decide o empate, e aqui a rota vence. */
+
+/* ---- Vista Home: landing page sobre o couro do body (o
+   .app-container é transparente — nenhum fundo novo). z-index 45 =
+   acima da sidebar/main-content, abaixo dos parafusos decorativos do
+   .app-container (z-50), mantendo a moldura de rack. ---- */
+#view-home{display:none;}
+body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-index:45;
+  flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;}
+body[data-rota="home"] .logo-bar,
+body[data-rota="home"] .sidebar,
+body[data-rota="home"] .sidebar-toggle,
+body[data-rota="home"] .main-content,
+body[data-rota="home"] .app-nav{display:none;}
+.home-logo{width:min(440px, 72vw);}
+.home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
+.home-acoes{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+a.home-cta{text-decoration:none; font-size:15px; padding:12px 26px;}
+
+/* ---- Vista Gestor: modo Professor com sidebar/árvore/fluxo-bar como
+   sempre, mas SEM o editor — esconde os painéis contextuais e o rodapé
+   Salvar mesmo que um bloco ainda esteja carregado (data-bloco-tipo
+   gravado); voltar pro #estudio os revela de novo sem reconstruir
+   nada. ---- */
+body.mode-teacher[data-rota="gestor"] .bloco-meta-panel,
+body.mode-teacher[data-rota="gestor"] .bloco-texto-panel,
+body.mode-teacher[data-rota="gestor"] .bloco-video-panel-prof,
+body.mode-teacher[data-rota="gestor"] .bib-panel,
+body.mode-teacher[data-rota="gestor"] .fig-panel,
+body.mode-teacher[data-rota="gestor"] .braco-panel,
+body.mode-teacher[data-rota="gestor"] .tl-panel,
+body.mode-teacher[data-rota="gestor"] .digitacao-panel,
+body.mode-teacher[data-rota="gestor"] .editor-rodape{display:none;}
+
+/* ---- Vista Estúdio: só o editor — sidebar/logo/fluxo-bar fora.
+   Mesmo padrão visual do sidebar-colapsada (translate + margin 0),
+   mas SEM setar a classe: a preferência do toggle do usuário no
+   #gestor/#aluno nunca é clobberada pela rota. ---- */
+body[data-rota="estudio"] .sidebar,
+body[data-rota="estudio"] .logo-bar{transform:translateX(-100%); opacity:0; pointer-events:none;}
+body[data-rota="estudio"] .main-content{margin-left:0;}
+body[data-rota="estudio"] .fluxo-bar,
+body[data-rota="estudio"] .sidebar-toggle{display:none;}
+
+/* ---- Vista Aluno: Modo Prática intocado — só o respiro da nav
+   (regra compartilhada abaixo). ---- */
+
+/* ---- Nav principal: pílula de rack discreta no topo direito (nunca
+   --neon — acento indigo padrão do app), visível em todas as vistas
+   exceto #home (escondida lá em cima junto com o resto). O link ativo
+   acende por body[data-rota] — CSS puro, sem JS. ---- */
+.app-nav{position:absolute; top:8px; right:16px; z-index:35; display:flex; gap:2px;
+  padding:3px; border-radius:10px; background:linear-gradient(180deg,#181b22,#101216);
+  border:1px solid rgba(255,255,255,.08); box-shadow:0 4px 14px rgba(0,0,0,.45);}
+.app-nav a{color:var(--muted); text-decoration:none; font-size:11.5px; font-weight:600;
+  padding:5px 10px; border-radius:8px; white-space:nowrap;
+  transition:color .15s, background .15s;}
+.app-nav a:hover{color:var(--text); background:rgba(255,255,255,.04);}
+body[data-rota="gestor"]  .app-nav a[href="#gestor"],
+body[data-rota="estudio"] .app-nav a[href="#estudio"],
+body[data-rota="aluno"]   .app-nav a[href="#aluno"]{color:var(--accent-2); background:var(--accent-dim);}
+/* A nav flutua sobre o topo do main-content → respiro pra não cobrir
+   o primeiro painel (único efeito visual novo no #aluno). */
+body[data-rota="gestor"] .main-content,
+body[data-rota="estudio"] .main-content,
+body[data-rota="aluno"] .main-content{padding-top:42px;}
