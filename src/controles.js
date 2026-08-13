@@ -647,21 +647,28 @@ export function inicializarControles() {
     atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
   });
 
-  /* --- Coluna direita do Estúdio (.estudio-config): acordeão de 3 itens
-     (Exercício/Harmonia/Ritmo) — um aberto por vez, clique no item
-     aberto fecha; o conteúdo (.estudio-config-secao) expande abaixo da
-     Linha do Tempo (ver index.html/estilo.css). --- */
-  document.querySelectorAll('.estudio-config-item').forEach(item => {
-    item.addEventListener('click', () => {
-      const jaAberto = item.classList.contains('on');
-      document.querySelectorAll('.estudio-config-item').forEach(i => i.classList.remove('on'));
-      document.querySelectorAll('.estudio-config-secao').forEach(s => s.classList.remove('ativa'));
-      if (jaAberto) return;
-      item.classList.add('on');
-      const secao = document.querySelector(`.estudio-config-secao[data-secao="${item.dataset.secao}"]`);
-      if (secao) secao.classList.add('ativa');
-    });
+  /* --- Coluna direita do Estúdio (.estudio-config): só o card Exercício
+     é recolhível (Harmonia/Ritmo/Digitação ficam sempre visíveis, sem
+     clique — ver index.html/estilo.css). --- */
+  $('estudioItemExercicio').addEventListener('click', () => {
+    $('estudioCardExercicio').classList.toggle('aberto');
   });
+
+  /* --- Digitação muda de casa conforme a rota: na rota estudio o
+     painel (.digitacao-panel, nó ÚNICO — listeners sobrevivem ao
+     appendChild) entra no fim da coluna direita; fora dela volta pro
+     fim de .aluno-col-direita (posição original, preservando o
+     glossário do Modo Prática). Mesmo padrão de MutationObserver que o
+     router já usa pra data-bloco-tipo. --- */
+  const digitacaoPanel = document.querySelector('.digitacao-panel');
+  const reposicionarDigitacao = () => {
+    const alvo = document.body.dataset.rota === 'estudio'
+      ? $('estudioConfig') : document.querySelector('.aluno-col-direita');
+    if (alvo && digitacaoPanel.parentElement !== alvo) alvo.appendChild(digitacaoPanel);
+  };
+  new MutationObserver(reposicionarDigitacao)
+    .observe(document.body, { attributes: true, attributeFilter: ['data-rota'] });
+  reposicionarDigitacao();
 
   /* --- "➕ Novo Exercício" (sidebar do Estúdio): preserva o trabalho
      aberto (salvarAlteracoesBloco — só se houver algo a salvar, senão
@@ -688,6 +695,10 @@ export function inicializarControles() {
     $('exVideoUrlInput').value = '';
     renderTimeline();
     atualizarPainelEstudos();
+    /* Feedback visível SEMPRE (mesmo com o editor já em branco): abre o
+       card Exercício na coluna direita com o cursor no nome. */
+    $('estudioCardExercicio').classList.add('aberto');
+    $('exName').focus();
   });
 
   /* --- "💾 Salvar Alterações" (seção Exercício da coluna direita):

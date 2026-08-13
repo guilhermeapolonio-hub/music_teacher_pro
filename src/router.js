@@ -3,9 +3,9 @@
    #estudio (editor autônomo — abre em branco direto ou com o bloco
    selecionado numa aula) · #aluno (Modo Prática).
    location.hash é a ÚNICA fonte de verdade de navegação — a nav bar,
-   os botões da Home, o #modeSwitch da sidebar (ver modo.js) e a
-   seleção de bloco na árvore apenas ESCREVEM o hash; só este módulo
-   reage a hashchange e aplica os efeitos (modo + body[data-rota]).
+   os botões da Home e a seleção de bloco no mural apenas ESCREVEM o
+   hash; só este módulo reage a hashchange e aplica os efeitos
+   (modo + body[data-rota]).
    Só a Home tem uma <section> física própria (#view-home): as outras
    3 vistas são lógicas — os painéis do editor e do Modo Prática são os
    MESMOS nós DOM (braço/timeline/digitação compartilhados entre
@@ -16,29 +16,8 @@
    estilo.css). */
 
 import { setModo } from './modo.js';
-import { estado } from './estado.js';
-import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
 
 const ROTAS = ['home', 'gestor', 'estudio', 'aluno'];
-
-/* Breadcrumb somente-leitura do Estúdio ("Curso › Módulo › Aula" —
-   ver #estudioBreadcrumb no index.html): nomes resolvidos na ENTRADA
-   da rota a partir dos ids ativos que selecionarBlocoProfessor já
-   grava em estado (cursoAtivoId/moduloAtivoId/aulaEmEdicaoId) — o
-   router só LÊ estado e storage, nunca escreve neles. Recalcular a
-   cada entrada basta: com a sidebar escondida no #estudio, não há como
-   trocar de bloco sem passar pelo #gestor antes. Sem aula associada
-   (editor em branco ou exercício avulso, ver abrirExercicioAvulso em
-   biblioteca.js) os 3 níveis caem no fallback "—" — não é um estado de
-   erro, é o autônomo. */
-function renderizarBreadcrumbEstudio() {
-  const el = id => document.getElementById(id);
-  const nome = (lista, id) => (lista.find(x => x.id === id) || {}).nome || '—';
-  if (!el('bcCursoNome')) return;
-  el('bcCursoNome').textContent = nome(carregarCursos(), estado.cursoAtivoId);
-  el('bcModuloNome').textContent = nome(carregarModulos(), estado.moduloAtivoId);
-  el('bcAulaNome').textContent = nome(carregarAulas(), estado.aulaEmEdicaoId);
-}
 
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');
@@ -53,7 +32,6 @@ function aplicarRota() {
      restore à toa. #home não força modo — só cobre tudo visualmente. */
   if (rota === 'aluno') setModo('student');
   else if (rota === 'gestor' || rota === 'estudio') setModo('teacher');
-  if (rota === 'estudio') renderizarBreadcrumbEstudio();
   document.body.dataset.rota = rota;
 }
 

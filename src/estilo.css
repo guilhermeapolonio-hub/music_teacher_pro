@@ -1049,13 +1049,6 @@ body.mode-teacher[data-bloco-tipo="video"] .braco-panel,
 body.mode-teacher[data-bloco-tipo="video"] .tl-panel,
 body.mode-teacher[data-bloco-tipo="video"] .digitacao-panel{display:none;}
 
-/* Digitação "abre sozinha": no Estúdio o painel só aparece com uma nota
-   selecionada na Timeline — updateFingerUI (digitacao.js) já toggla
-   .dis em #perNote a cada renderTimeline; sem seleção o .dis está lá e
-   este :has() esconde o painel inteiro (CSS puro, digitacao.js/
-   linhaDoTempo.js intactos — ver CLAUDE.md). */
-body.mode-teacher[data-rota="estudio"] .digitacao-panel:has(#perNote.dis){display:none;}
-
 /* BUG (Correção Urgente): os formulários de edição do bloco acima só
    tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
    então os <input>/<textarea> do Professor ficavam empilhados por cima
@@ -1064,44 +1057,54 @@ body.mode-teacher[data-rota="estudio"] .digitacao-panel:has(#perNote.dis){displa
 body.mode-student .bloco-texto-panel,
 body.mode-student .bloco-video-panel-prof{display:none;}
 
-/* ---- Coluna direita do Estúdio (.estudio-config): 3 itens clicáveis
-   no padrão do mural do Gestor (.mural-card-cab), um aberto por vez —
-   o conteúdo (seções abaixo) expande embaixo da Linha do Tempo, não na
-   própria coluna. Placa igual à .sidebar; padding-top abre respiro pro
-   .app-nav (z-index 35 > 20) que flutua no topo direito. ---- */
+/* ---- Coluna direita do Estúdio (.estudio-config): card Exercício
+   recolhível no topo (verde de exercício do mural — mesmo look do
+   .esq-bloco-exercicio) + Harmonia/Ritmo/Digitação SEMPRE visíveis
+   abaixo, sem clique. Placa igual à .sidebar; padding-top abre respiro
+   pro .app-nav (z-index 35 > 20) que flutua no topo direito. 360px pra
+   Digitação em 2 colunas e a toolbar de Harmonia não espremerem. ---- */
 .estudio-config{display:none;}
 body.mode-teacher[data-rota="estudio"] .estudio-config{
-  display:flex; flex-direction:column; gap:8px;
-  position:absolute; top:0; right:0; bottom:0; width:220px;
+  display:flex; flex-direction:column; gap:16px;
+  position:absolute; top:0; right:0; bottom:0; width:360px;
   background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
   border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-right:none;
   box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
   overflow-y:auto; overflow-x:hidden; padding:56px 14px 20px; z-index:20;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-config,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
-body[data-rota="estudio"] .main-content{margin-right:220px;}
-.estudio-config-item{display:flex; align-items:center; gap:8px; padding:10px 12px;
-  border-radius:8px; cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719);
-  border:1px solid var(--border); color:var(--text); font-family:inherit;
-  font-size:13px; font-weight:600; text-align:left; transition:border-color .15s, background .15s;}
-.estudio-config-item:hover{border-color:var(--accent-2);}
-.estudio-config-item.on{border-color:var(--accent-2); background:var(--accent-dim); color:var(--accent-2);}
+body[data-rota="estudio"] .main-content{margin-right:360px;}
 
-/* Seções de conteúdo dos itens (abaixo da Linha do Tempo): uma por vez,
-   via .ativa (acordeão em controles.js). display:contents no container
-   pra seção ativa se comportar como filha direta da coluna flex do
-   .main-content (mesmo truque do .aluno-notacao-wrap). */
-.estudio-config-conteudo{display:none;}
-body.mode-teacher[data-rota="estudio"] .estudio-config-conteudo{display:contents;}
-body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-conteudo,
-body.mode-teacher[data-bloco-tipo="video"] .estudio-config-conteudo{display:none;}
-.estudio-config-secao{display:none;}
-body.mode-teacher[data-rota="estudio"] .estudio-config-secao.ativa{display:block;}
-body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-secao,
-body.mode-teacher[data-bloco-tipo="video"] .estudio-config-secao{display:none;}
+/* Card Exercício — único item recolhível (distinto dos 3 permanentes),
+   fundido com o "+ Novo Exercício" da sidebar esquerda: mesmo verde
+   --bloco-exercicio-cor do bloco de exercício no mural do Gestor. */
+.estudio-card-exercicio{border:1px solid var(--border);
+  border-left:3px solid var(--bloco-exercicio-cor); border-radius:8px;
+  background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(34,197,94,.02)),
+    linear-gradient(180deg,#1c1c20,#171719);
+  flex:0 0 auto;}
+.estudio-exercicio-cab{display:flex; align-items:center; gap:8px; width:100%;
+  padding:10px 12px; border:none; background:transparent; cursor:pointer;
+  color:var(--bloco-exercicio-cor); font-family:inherit; font-size:13px;
+  font-weight:600; text-align:left;}
+.estudio-exercicio-cab:hover{filter:brightness(1.2);}
+.estudio-exercicio-seta{flex:0 0 auto; font-size:11px; color:var(--muted);
+  display:inline-block; transition:transform .15s;}
+.estudio-card-exercicio.aberto .estudio-exercicio-seta{transform:rotate(90deg);}
+.estudio-exercicio-corpo{display:none; padding:0 12px 12px;}
+.estudio-card-exercicio.aberto .estudio-exercicio-corpo{display:block;}
 .estudio-secao-acoes{display:flex; justify-content:flex-end; margin-top:12px;}
 .estudio-secao-acoes .btn{width:auto; margin-top:0;}   /* sobrepõe .gerar-aula-btn (largura 100%) */
-.estudio-novo-btn{width:100%;}
+
+/* Blocos permanentes (Harmonia/Ritmo — a Digitação chega via JS e mantém
+   a chapa .panel dela). Toolbar dentro da aside quebra linha (override
+   do nowrap base do .toolbar-slim) pra caber em 360px. */
+.estudio-config-bloco{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
+.estudio-config .toolbar-slim.estudio-toolbar-wrap{flex-wrap:wrap; overflow-x:visible; min-height:0;}
+/* "+ Novo Exercício" (sidebar esquerda): verde casado com o card. */
+.estudio-novo-btn{width:100%; background:var(--bloco-exercicio-cor);
+  border-color:var(--bloco-exercicio-cor); color:#0b0f0c;}
+.estudio-novo-btn:hover{filter:brightness(1.1);}
 
 /* ---- Popover "➕ Adicionar Bloco" (ver #tipoBlocoPopover em index.html,
    aberto pelo ➕ de cada Aula na árvore — abrirPopoverTipoBloco em
@@ -1696,7 +1699,6 @@ footer{color:#55555c; font-size:11px; text-align:center; padding:4px;}
    fotos das mãos com os marcadores (viram guia visual passivo). ---------- */
 body.mode-student #undoBtn,          /* desfazer edição */
 body.mode-student #clearBtn,         /* limpar exercício */
-body.mode-student .estudio-config-conteudo,  /* seções de configuração do Estúdio (Exercício/Harmonia/Ritmo) — montagem, tarefa do professor */
 body.mode-student .estudio-rodape,   /* transporte do Estúdio — a Prática tem a própria mediabar */
 body.mode-student .gerador-panel,    /* Gerador de Estudos: monta a aula — tarefa do professor */
 body.mode-student .aulas-criadas-panel{ /* Aulas Criadas: gestão de aulas — tarefa do professor */
@@ -2042,24 +2044,35 @@ body.mode-student .digitacao-panel .fingering{
 body.mode-student .digitacao-panel .hand-box{zoom:.5;}
 
 /* ---- Digitação no Modo Editor (Professor): sem as fotos das mãos —
-   a posição já é lida no próprio Braço (bolinha ativa/dedo em foco), a
-   foto aqui só ocupava espaço vertical. M.E./M.D./Técnicas condensam
-   numa única barra horizontal compacta de pílulas rápidas, logo abaixo
-   da Linha do Tempo (ordem visual já é essa — ver .aluno-notacao-wrap
-   acima). Modo Aluno preserva as fotos intactas (regras próprias
-   acima, .digitacao-panel .hand-box só é escondido aqui). ---- */
+   a posição já é lida no próprio Braço. O painel vive na coluna direita
+   do Estúdio (realocado via JS — ver reposicionarDigitacao em
+   controles.js), SEMPRE visível, em DUAS colunas verticais lado a lado:
+   Mão Esquerda (técnicas ME + dedos 0-4) | Mão Direita (técnicas MD +
+   dedos P/I/M/A + palheta). #perNote vira grid 2 colunas e o wrapper
+   .fc-maos vira display:contents pra as 3 rows dele entrarem no grid
+   como itens; a colocação explícita por grid-column empilha cada coluna
+   na ordem do DOM (auto-placement esparso). Sem seleção, #perNote.dis
+   só esmaece (digitacao.js intocado). Modo Aluno preserva as fotos
+   intactas (regras próprias acima). ---- */
 body.mode-teacher .digitacao-panel .hand-box{display:none;}
 body.mode-teacher .digitacao-panel .fingering{display:block;}
 body.mode-teacher .digitacao-panel .digitacao-centro{max-width:none; width:100%;}
 body.mode-teacher .digitacao-panel .finger-controls{width:100%;}
 body.mode-teacher .digitacao-panel #perNote{
-  flex-direction:row; flex-wrap:wrap; align-items:center; row-gap:8px; column-gap:18px;}
-body.mode-teacher .digitacao-panel .fc-row{gap:5px;}
-body.mode-teacher .digitacao-panel .fc-row label{width:auto; margin-right:2px;}
+  display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; align-items:start;}
+body.mode-teacher .digitacao-panel .fc-maos{display:contents;}
+body.mode-teacher .digitacao-panel .fc-row{
+  flex-direction:column; align-items:flex-start; gap:6px;}
+body.mode-teacher .digitacao-panel .fc-row label{width:auto;}
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md{border-bottom:none; padding-bottom:0;}
-body.mode-teacher .digitacao-panel .fc-maos{flex-direction:row; flex-wrap:wrap; width:auto; gap:18px; padding-top:0;}
-/* Botões de técnica (M.E./M.D.) em pílula compacta: ícone ao lado do
-   símbolo em vez de empilhado — reduz bastante a altura da barra. */
+/* Coluna Mão Esquerda: técnicas ME + dedos 0-4 */
+body.mode-teacher .digitacao-panel .fc-row.tecnicas-me,
+body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(1){grid-column:1;}
+/* Coluna Mão Direita: técnicas MD + dedos P/I/M/A + palheta */
+body.mode-teacher .digitacao-panel .fc-row.tecnicas-md,
+body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(2),
+body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(3){grid-column:2;}
+/* Botões de técnica em pílula compacta (ícone ao lado do símbolo). */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
   flex-direction:row; height:32px; padding:0 9px; gap:5px;}
@@ -2153,7 +2166,6 @@ body.mode-teacher[data-rota="gestor"] .bloco-video-panel-prof,
 body.mode-teacher[data-rota="gestor"] .braco-panel,
 body.mode-teacher[data-rota="gestor"] .tl-panel,
 body.mode-teacher[data-rota="gestor"] .digitacao-panel,
-body.mode-teacher[data-rota="gestor"] .estudio-config-conteudo,
 body.mode-teacher[data-rota="gestor"] .estudio-rodape{display:none;}
 
 /* ---- Mural do Curso (só no Gestor). Placa de rack padrão (.panel).
@@ -2303,25 +2315,6 @@ body[data-rota="estudio"] .gestor-seletores,
 body[data-rota="estudio"] .gestor-gavetas{display:none;}
 .estudio-biblioteca{display:none;}
 body[data-rota="estudio"] .estudio-biblioteca{display:flex; flex-direction:column; gap:10px;}
-/* Breadcrumb do Estúdio: trilha compacta somente-leitura no topo (nomes
-   preenchidos pelo router a cada entrada na rota). display:none fora do
-   #estudio. Mesma linguagem de placa de rack dos painéis, em versão
-   fina; só o "← Gestor" é clicável. */
-.estudio-breadcrumb{display:none;}
-body[data-rota="estudio"] .estudio-breadcrumb{display:flex; align-items:center; gap:12px;
-  padding:7px 14px; border-radius:8px; flex:0 0 auto;
-  background:linear-gradient(180deg,#181b22,#101216);
-  border:1px solid rgba(255,255,255,.08); box-shadow:0 4px 14px rgba(0,0,0,.35);}
-.estudio-bc-voltar{color:var(--accent-2); text-decoration:none; font-size:12.5px; font-weight:600;
-  white-space:nowrap; padding:3px 10px; border-radius:7px; background:var(--accent-dim);
-  transition:background .15s;}
-.estudio-bc-voltar:hover{background:rgba(124,58,237,.26);}
-.estudio-bc-trilha{display:flex; align-items:center; gap:8px; min-width:0; font-size:12.5px;}
-.estudio-bc-item{color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-  max-width:220px;}
-.estudio-bc-item:last-child{color:var(--text); font-weight:600;}
-.estudio-bc-sep{color:var(--muted); opacity:.55; flex:0 0 auto;}
-
 /* ---- Vista Aluno: Modo Prática intocado — só o respiro da nav
    (regra compartilhada abaixo). ---- */
 
