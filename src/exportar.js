@@ -27,7 +27,7 @@ import { getMedidasDoExercicio, totalTicksDoExercicio } from './linhaDoTempo.js'
 import { rotuloCompasso } from './tablatura.js';
 import { construirSvgPartitura } from './partitura.js';
 import { criarExercicioDoEditor, blocosExercicioDaAula, blocoVideoDaAula, blocoTextoDaAula } from './biblioteca.js';
-import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
+import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const LARGURA_DOC = 780;   /* largura lógica (px) — aproxima a área útil de uma A4 com margens */
@@ -274,16 +274,36 @@ async function documentoCurso(curso, modulosComAulas) {
     ${blocoRodapeHtml(qr)}`;
 }
 
-/* ---- Fontes de dados: exercício atual / aula ativa ---- */
-const nomeAulaAtual = () => ($('exAula') ? $('exAula').value.trim() : '');
+/* ---- Fontes de dados: exercício ativo / aula ativa (o que está
+   SELECIONADO — Biblioteca de Exercícios, mural — nunca o buffer do
+   editor: exportar não deve exigir o item aberto no Estúdio). Mesma
+   precedência de itemAtivoDoNivelExportacao em controles.js, pros dois
+   mecanismos de exportação (menu simples e "por nível") ficarem
+   consistentes. */
+function exercicioAtivoResolvido() {
+  if (estado.exercicioAtivoId == null) return null;
+  const aula = carregarAulas().find(a => blocosExercicioDaAula(a).some(ex => ex.id === estado.exercicioAtivoId));
+  if (aula) return { ex: blocosExercicioDaAula(aula).find(ex => ex.id === estado.exercicioAtivoId), aulaNome: aula.nome };
+  const avulso = carregarExerciciosAvulsos().find(ex => ex.id === estado.exercicioAtivoId);
+  return avulso ? { ex: avulso, aulaNome: null } : null;
+}
 
-/* "Aula ativa" pro professor AGORA: a aula com a árvore de blocos
-   aberta (estado.aulaEmEdicaoId) — cada bloco já é persistido na hora
-   (ver biblioteca.js), então é sempre a MESMA aula do storage, nunca um
-   buffer à parte (diferente do antigo fluxo de "Gerar Aula"). */
-function aulaEmConstrucao() {
-  if (estado.aulaEmEdicaoId == null) return null;
-  return carregarAulas().find(a => a.id === estado.aulaEmEdicaoId) || null;
+function aulaAtivaResolvida() {
+  const id = estado.aulaEmEdicaoId || estado.aulaSelecionadaBibId;
+  return id == null ? null : (carregarAulas().find(a => a.id === id) || null);
+}
+
+/* Exercício salvo por id — aula normal (aulaId != null) ou avulso
+   (aulaId null/undefined, ver salvarExercicioAvulso em biblioteca.js).
+   Compartilhado pelas exportações "por nível" (ver controles.js). */
+function resolverExercicioSalvo(aulaId, exId) {
+  if (aulaId != null) {
+    const aula = carregarAulas().find(a => a.id === aulaId);
+    const ex = aula && blocosExercicioDaAula(aula).find(x => x.id === exId);
+    return ex ? { ex, aulaNome: aula.nome } : null;
+  }
+  const avulso = carregarExerciciosAvulsos().find(x => x.id === exId);
+  return avulso ? { ex: avulso, aulaNome: null } : null;
 }
 
 /* ---- Nome de arquivo / download ---- */
@@ -521,17 +541,17 @@ function baixarJson(dados, nomeBase) {
 /* ================= API pública (ver controles.js) ================= */
 
 export async function exportarExercicioPDF() {
-  if (!estado.events.length) { alert('Monte um exercício no editor antes de exportar.'); return; }
-  const ex = criarExercicioDoEditor(null);
-  await imprimir(await documentoExercicio(ex, nomeAulaAtual()), ex.name);
+  const r = exercicioAtivoResolvido();
+  if (!r) { alert('Selecione um exercício (Biblioteca de Exercícios da sidebar) antes de exportar.'); return; }
+  await imprimir(await documentoExercicio(r.ex, r.aulaNome), r.ex.name);
 }
 
 export async function exportarExercicioPNG() {
-  if (!estado.events.length) { alert('Monte um exercício no editor antes de exportar.'); return; }
-  const ex = criarExercicioDoEditor(null);
-  const { svg, width, height } = await svgDocExercicio(ex, nomeAulaAtual());
+  const r = exercicioAtivoResolvido();
+  if (!r) { alert('Selecione um exercício (Biblioteca de Exercícios da sidebar) antes de exportar.'); return; }
+  const { svg, width, height } = await svgDocExercicio(r.ex, r.aulaNome);
   const canvas = await svgParaCanvas(svg, width, height);
-  await baixarCanvasPng(canvas, nomeArquivo(ex.name, 'png'));
+  await baixarCanvasPng(canvas, nomeArquivo(r.ex.name, 'png'));
 }
 
 export function exportarExercicioJSON() {
@@ -541,14 +561,14 @@ export function exportarExercicioJSON() {
 }
 
 export async function exportarAulaPDF() {
-  const aula = aulaEmConstrucao();
-  if (!aula) { alert('Monte ou carregue uma aula (painel "Nova Aula") antes de exportar a aula completa.'); return; }
+  const aula = aulaAtivaResolvida();
+  if (!aula) { alert('Selecione uma aula (Curso → Módulo → Aula) antes de exportar.'); return; }
   await imprimir(await documentoAula(aula), aula.nome);
 }
 
 export async function exportarAulaPNG() {
-  const aula = aulaEmConstrucao();
-  if (!aula) { alert('Monte ou carregue uma aula (painel "Nova Aula") antes de exportar a aula completa.'); return; }
+  const aula = aulaAtivaResolvida();
+  if (!aula) { alert('Selecione uma aula (Curso → Módulo → Aula) antes de exportar.'); return; }
   const { svg, width, height } = await svgDocAula(aula);
   const canvas = await svgParaCanvas(svg, width, height);
   await baixarCanvasPng(canvas, nomeArquivo(aula.nome, 'png'));
@@ -567,17 +587,15 @@ export function exportarAulaJSON() {
    o professor tem aberto na tela agora. ---- */
 
 export async function exportarExercicioSalvoPDF(aulaId, exId) {
-  const aula = carregarAulas().find(a => a.id === aulaId);
-  const ex = aula && blocosExercicioDaAula(aula).find(x => x.id === exId);
-  if (!ex) { alert('Exercício não encontrado.'); return; }
-  await imprimir(await documentoExercicio(ex, aula.nome), ex.name);
+  const r = resolverExercicioSalvo(aulaId, exId);
+  if (!r) { alert('Exercício não encontrado.'); return; }
+  await imprimir(await documentoExercicio(r.ex, r.aulaNome), r.ex.name);
 }
 
 export function exportarExercicioSalvoJSON(aulaId, exId) {
-  const aula = carregarAulas().find(a => a.id === aulaId);
-  const ex = aula && blocosExercicioDaAula(aula).find(x => x.id === exId);
-  if (!ex) { alert('Exercício não encontrado.'); return; }
-  baixarJson(ex, ex.name);
+  const r = resolverExercicioSalvo(aulaId, exId);
+  if (!r) { alert('Exercício não encontrado.'); return; }
+  baixarJson(r.ex, r.ex.name);
 }
 
 export async function exportarAulaSalvaPDF(aulaId) {

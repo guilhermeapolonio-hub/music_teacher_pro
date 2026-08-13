@@ -33,7 +33,7 @@ import {
   exportarModuloPDF, exportarModuloJSON,
   exportarCursoPDF, exportarCursoJSON
 } from './exportar.js';
-import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
+import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { reposicionarTutorAberto } from './tutor.js';
@@ -68,7 +68,9 @@ function itemAtivoDoNivelExportacao(nivel) {
   if (nivel === 'exercicio') {
     if (estado.exercicioAtivoId == null) return null;
     const aula = carregarAulas().find(a => blocosExercicioDaAula(a).some(ex => ex.id === estado.exercicioAtivoId));
-    return aula ? { id: estado.exercicioAtivoId, aulaId: aula.id } : null;
+    if (aula) return { id: estado.exercicioAtivoId, aulaId: aula.id };
+    const avulso = carregarExerciciosAvulsos().find(ex => ex.id === estado.exercicioAtivoId);
+    return avulso ? { id: estado.exercicioAtivoId, aulaId: undefined } : null;
   }
   return null;
 }
@@ -80,6 +82,7 @@ function listaParaSeletorExportacao(nivel) {
   if (nivel === 'exercicio') {
     const out = [];
     carregarAulas().forEach(aula => blocosExercicioDaAula(aula).forEach(ex => out.push({ id: ex.id, aulaId: aula.id, rotulo: `${aula.nome} — ${ex.name}` })));
+    carregarExerciciosAvulsos().forEach(ex => out.push({ id: ex.id, aulaId: undefined, rotulo: `🎯 Avulso — ${ex.name}` }));
     return out;
   }
   return [];
