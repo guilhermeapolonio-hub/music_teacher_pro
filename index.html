@@ -268,6 +268,22 @@
 
       </div>
 
+      <!-- ==== Breadcrumb do Estúdio (#estudio): substitui a fluxo-bar
+           (escondida nessa rota) por uma trilha SOMENTE-LEITURA
+           "Curso › Módulo › Aula" + link de volta pro Gestor. Nomes
+           preenchidos pelo router (renderizarBreadcrumbEstudio) a cada
+           entrada na rota — nenhum clique aqui edita nada. ==== -->
+      <div class="estudio-breadcrumb" id="estudioBreadcrumb">
+        <a href="#gestor" class="estudio-bc-voltar" title="Voltar pro Gestor de Cursos">← Gestor</a>
+        <span class="estudio-bc-trilha">
+          <span class="estudio-bc-item" id="bcCursoNome">—</span>
+          <span class="estudio-bc-sep">›</span>
+          <span class="estudio-bc-item" id="bcModuloNome">—</span>
+          <span class="estudio-bc-sep">›</span>
+          <span class="estudio-bc-item" id="bcAulaNome">—</span>
+        </span>
+      </div>
+
       <!-- ---- "➕" da árvore (ver renderAulaItemBib em biblioteca.js):
            popover de escolha do tipo de bloco a criar dentro da aula. ---- -->
       <div class="var-popover" id="tipoBlocoPopover" style="display:none;">

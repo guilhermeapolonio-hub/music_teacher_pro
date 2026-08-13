@@ -2137,6 +2137,25 @@ body[data-rota="estudio"] .logo-bar{transform:translateX(-100%); opacity:0; poin
 body[data-rota="estudio"] .main-content{margin-left:0;}
 body[data-rota="estudio"] .fluxo-bar,
 body[data-rota="estudio"] .sidebar-toggle{display:none;}
+/* Breadcrumb do Estúdio: trilha compacta somente-leitura no lugar da
+   fluxo-bar (nomes preenchidos pelo router a cada entrada na rota).
+   display:none fora do #estudio — em qualquer outra rota é a fluxo-bar
+   (ou nada) que aparece. Mesma linguagem de placa de rack dos painéis,
+   em versão fina; só o "← Gestor" é clicável. */
+.estudio-breadcrumb{display:none;}
+body[data-rota="estudio"] .estudio-breadcrumb{display:flex; align-items:center; gap:12px;
+  padding:7px 14px; border-radius:8px; flex:0 0 auto;
+  background:linear-gradient(180deg,#181b22,#101216);
+  border:1px solid rgba(255,255,255,.08); box-shadow:0 4px 14px rgba(0,0,0,.35);}
+.estudio-bc-voltar{color:var(--accent-2); text-decoration:none; font-size:12.5px; font-weight:600;
+  white-space:nowrap; padding:3px 10px; border-radius:7px; background:var(--accent-dim);
+  transition:background .15s;}
+.estudio-bc-voltar:hover{background:rgba(124,58,237,.26);}
+.estudio-bc-trilha{display:flex; align-items:center; gap:8px; min-width:0; font-size:12.5px;}
+.estudio-bc-item{color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:220px;}
+.estudio-bc-item:last-child{color:var(--text); font-weight:600;}
+.estudio-bc-sep{color:var(--muted); opacity:.55; flex:0 0 auto;}
 
 /* ---- Vista Aluno: Modo Prática intocado — só o respiro da nav
    (regra compartilhada abaixo). ---- */
