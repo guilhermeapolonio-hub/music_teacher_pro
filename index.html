@@ -187,10 +187,39 @@
            (montarCaixa em seletoresGestor.js popula os dois). Vive na
            MESMA sidebar de sempre (chassi único: largura/logo/avatar
            iguais nas 3 abas) — visível só em data-rota="estudio"
-           (ver estilo.css). ==== -->
+           (ver estilo.css). O card Exercício (verde, recolhível) fica
+           acima da lista — assume a função do antigo botão "+ Novo
+           Exercício": o botão ➕ Novo no cabeçalho do card salva o que
+           estiver aberto e começa um exercício em branco; o resto do
+           card edita nome/tonalidade/vídeo/dicas do exercício atual. ==== -->
       <div class="estudio-biblioteca" id="estudioBiblioteca">
-        <button type="button" class="btn play estudio-novo-btn" id="novoExercicioBtn"
-          title="Salva o que estiver aberto e começa um exercício em branco">➕ Novo Exercício</button>
+        <div class="estudio-card-exercicio" id="estudioCardExercicio">
+          <div class="estudio-exercicio-cab">
+            <button type="button" class="estudio-exercicio-toggle" id="estudioItemExercicio" title="Nome, tonalidade, vídeo e dicas deste exercício">
+              <span class="estudio-exercicio-seta icone-mono">▸</span>
+              <span class="icone-mono">🎸</span> Exercício
+            </button>
+            <button type="button" class="estudio-novo-btn" id="novoExercicioBtn"
+              title="Salva o que estiver aberto e começa um exercício em branco">➕ Novo</button>
+          </div>
+          <div class="estudio-exercicio-corpo">
+            <label class="gerador-campo gerador-campo-full"><span>Nome do Exercício</span>
+              <input id="exName" type="text" placeholder="ex.: Pentatônica G — aluno João" maxlength="60">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>Tonalidade</span>
+              <input id="exTonalidade" type="text" placeholder="ex.: G maior" maxlength="30" title="Aparece no cabeçalho da exportação em PDF/PNG — opcional">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>URL do Vídeo Demonstrativo <small>(opcional)</small></span>
+              <input id="exVideoUrlInput" type="url" placeholder="ex.: https://www.youtube.com/watch?v=..." maxlength="300">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>Dicas / Orientações do Professor <small>(opcional)</small></span>
+              <textarea id="anotacaoInput" rows="3" placeholder="Escreva aqui uma dica ou orientação técnica sobre este exercício para o aluno…"></textarea>
+            </label>
+            <div class="estudio-secao-acoes">
+              <button type="button" class="btn play gerar-aula-btn" id="salvarAlteracoesBlocoBtn" title="Grava as alterações deste bloco"><span class="icone-mono">💾</span> Salvar Alterações</button>
+            </div>
+          </div>
+        </div>
         <span class="sidebar-secao-titulo">Biblioteca de Exercícios</span>
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
@@ -221,39 +250,15 @@
       </div>
     </aside>
 
-    <!-- ==== Coluna direita do Estúdio: card Exercício recolhível no topo
-         (verde de exercício do mural, fundido com o "+ Novo Exercício" da
-         sidebar esquerda — clicar lá também abre este card) + Harmonia,
-         Ritmo e Digitação SEMPRE visíveis abaixo, sem clique. A Digitação
-         é o MESMO nó .digitacao-panel de sempre, realocado pra cá via JS
-         na rota estudio (e devolvido pra .aluno-col-direita fora dela —
-         ver reposicionarDigitacao em controles.js). Visível só em
-         body.mode-teacher[data-rota="estudio"]. ==== -->
+    <!-- ==== Coluna direita do Estúdio: Harmonia (topo) e Digitação
+         (abaixo) SEMPRE visíveis, sem clique. O card Exercício e o
+         Ritmo saíram daqui — Exercício foi pra sidebar esquerda (acima
+         da Biblioteca) e Ritmo pra coluna central (abaixo da Linha do
+         Tempo). A Digitação é o MESMO nó .digitacao-panel de sempre,
+         realocado pra cá via JS na rota estudio (e devolvido pra
+         .aluno-col-direita fora dela — ver reposicionarDigitacao em
+         controles.js). Visível só em body.mode-teacher[data-rota="estudio"]. ==== -->
     <aside class="estudio-config" id="estudioConfig">
-      <div class="estudio-card-exercicio" id="estudioCardExercicio">
-        <button type="button" class="estudio-exercicio-cab" id="estudioItemExercicio" title="Nome, tonalidade, vídeo e dicas deste exercício">
-          <span class="estudio-exercicio-seta icone-mono">▸</span>
-          <span class="icone-mono">🎸</span> Exercício
-        </button>
-        <div class="estudio-exercicio-corpo">
-          <label class="gerador-campo gerador-campo-full"><span>Nome do Exercício</span>
-            <input id="exName" type="text" placeholder="ex.: Pentatônica G — aluno João" maxlength="60">
-          </label>
-          <label class="gerador-campo gerador-campo-full"><span>Tonalidade</span>
-            <input id="exTonalidade" type="text" placeholder="ex.: G maior" maxlength="30" title="Aparece no cabeçalho da exportação em PDF/PNG — opcional">
-          </label>
-          <label class="gerador-campo gerador-campo-full"><span>URL do Vídeo Demonstrativo <small>(opcional)</small></span>
-            <input id="exVideoUrlInput" type="url" placeholder="ex.: https://www.youtube.com/watch?v=..." maxlength="300">
-          </label>
-          <label class="gerador-campo gerador-campo-full"><span>Dicas / Orientações do Professor <small>(opcional)</small></span>
-            <textarea id="anotacaoInput" rows="3" placeholder="Escreva aqui uma dica ou orientação técnica sobre este exercício para o aluno…"></textarea>
-          </label>
-          <div class="estudio-secao-acoes">
-            <button type="button" class="btn play gerar-aula-btn" id="salvarAlteracoesBlocoBtn" title="Grava as alterações deste bloco"><span class="icone-mono">💾</span> Salvar Alterações</button>
-          </div>
-        </div>
-      </div>
-
       <section class="estudio-config-bloco">
         <span class="sidebar-secao-titulo">🎼 Harmonia</span>
         <div class="toolbar-slim estudio-toolbar-wrap">
@@ -271,65 +276,6 @@
           <div class="tb-bloco tb-acoes">
             <button type="button" id="insertScale" class="tb-acao-btn" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">🎯 Inserir no Braço</button>
             <button type="button" id="tocarEscalaBtn" class="tb-acao-btn" title="Toca a escala/arpejo montado, na duração de nota e BPM atuais">▶️ Tocar Escala</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="estudio-config-bloco">
-        <span class="sidebar-secao-titulo">🥁 Ritmo</span>
-        <div class="toolbar-slim estudio-toolbar-wrap">
-          <div class="tb-bloco tb-metrica">
-            <select id="timeSig" class="tb-select" title="Compasso">
-              <optgroup label="Simples">
-                <option value="2/4">2/4</option>
-                <option value="3/4">3/4</option>
-                <option value="4/4" selected>4/4</option>
-                <option value="5/4">5/4</option>
-                <option value="6/4">6/4</option>
-                <option value="7/4">7/4</option>
-                <option value="2/2">2/2</option>
-              </optgroup>
-              <optgroup label="Compostos">
-                <option value="3/8">3/8</option>
-                <option value="5/8">5/8</option>
-                <option value="6/8">6/8</option>
-                <option value="7/8">7/8</option>
-                <option value="9/8">9/8</option>
-                <option value="12/8">12/8</option>
-                <option value="15/8">15/8</option>
-              </optgroup>
-            </select>
-            <div class="cab-indicador-pontos" id="compassoIndicador"></div>
-            <select id="anacruseSelect" class="tb-select" title="Compasso de anacruse (pickup) no início do exercício">
-              <option value="0" selected>Nenhuma</option>
-              <option value="60">Semifusa</option>
-              <option value="120">Fusa</option>
-              <option value="240">Semicolcheia</option>
-              <option value="480">Colcheia</option>
-              <option value="960">Semínima</option>
-            </select>
-          </div>
-        </div>
-        <div class="figuras-wrap">
-          <div class="figures" id="figures">
-            <div class="fig" data-dur="3840" title="Semibreve · 1 (5)"><span class="sym">𝅝</span></div>
-            <div class="fig" data-dur="1920" title="Mínima · 1/2 (4)"><span class="sym">𝅗𝅥</span></div>
-            <div class="fig sel" data-dur="960" title="Semínima · 1/4 (1)"><span class="sym">♩</span></div>
-            <div class="fig" data-dur="480" title="Colcheia · 1/8 (2)"><span class="sym">♪</span></div>
-            <div class="fig" data-dur="240" title="Semicolcheia · 1/16 (3)"><span class="sym">𝅘𝅥𝅯</span></div>
-            <div class="fig" data-dur="120" title="Fusa · 1/32 (6)"><span class="sym">𝅘𝅥𝅰</span></div>
-            <div class="fig" data-dur="60" title="Semifusa · 1/64 (7)"><span class="sym">𝅘𝅥𝅱</span></div>
-            <div class="rack-divider"></div>
-            <div class="fig toggle" id="dotBtn" title="Ponto de Aumento ×1,5"><span class="sym">·</span></div>
-            <div class="fig" id="restBtn" title="Pausa"><span class="sym">𝄽</span></div>
-            <div class="fig" id="preencherPausasBtn" title="Preencher pausas — preenche os vãos em branco entre as notas já escritas com pausas explícitas"><span class="sym">𝄽…</span></div>
-            <div class="rack-divider"></div>
-            <div class="fig tuplet" data-tuplet-n="3" data-tuplet-m="2" title="Tercina de Semínima"><span class="sym">3</span></div>
-            <div class="fig tuplet" data-tuplet-n="2" data-tuplet-m="3" title="Duína de Semínima"><span class="sym">2</span></div>
-            <div class="fig tuplet" data-tuplet-n="5" data-tuplet-m="4" title="Quintina de Semínima"><span class="sym">5</span></div>
-            <div class="fig tuplet" data-tuplet-n="6" data-tuplet-m="4" title="Sextina de Semínima"><span class="sym">6</span></div>
-            <div class="fig tuplet" data-tuplet-n="7" data-tuplet-m="4" title="Septina de Semínima"><span class="sym">7</span></div>
-            <div class="fig tuplet" data-tuplet-n="9" data-tuplet-m="8" title="Nonina de Semínima"><span class="sym">9</span></div>
           </div>
         </div>
       </section>
@@ -504,6 +450,71 @@
       </section>
       </div>
 
+      <!-- ==== Coluna central do Estúdio: Ritmo (compasso/anacruse/
+           figura), sempre visível logo abaixo da Linha do Tempo, acima
+           do rodapé de transporte fixo — MESMOS ids/wiring de sempre
+           (controles.js), só mudou de casa (era um bloco da coluna
+           direita). Mesmo gating de Braço/Timeline/Digitação: visível em
+           body.mode-teacher[data-rota="estudio"], some em bloco
+           Texto/Vídeo. ==== -->
+      <section class="panel estudio-ritmo-panel" id="estudioRitmoPanel">
+        <div class="panel-title"><b><span class="icone-mono">🥁</span> Ritmo</b></div>
+        <div class="toolbar-slim">
+          <div class="tb-bloco tb-metrica">
+            <select id="timeSig" class="tb-select" title="Compasso">
+              <optgroup label="Simples">
+                <option value="2/4">2/4</option>
+                <option value="3/4">3/4</option>
+                <option value="4/4" selected>4/4</option>
+                <option value="5/4">5/4</option>
+                <option value="6/4">6/4</option>
+                <option value="7/4">7/4</option>
+                <option value="2/2">2/2</option>
+              </optgroup>
+              <optgroup label="Compostos">
+                <option value="3/8">3/8</option>
+                <option value="5/8">5/8</option>
+                <option value="6/8">6/8</option>
+                <option value="7/8">7/8</option>
+                <option value="9/8">9/8</option>
+                <option value="12/8">12/8</option>
+                <option value="15/8">15/8</option>
+              </optgroup>
+            </select>
+            <div class="cab-indicador-pontos" id="compassoIndicador"></div>
+            <select id="anacruseSelect" class="tb-select" title="Compasso de anacruse (pickup) no início do exercício">
+              <option value="0" selected>Nenhuma</option>
+              <option value="60">Semifusa</option>
+              <option value="120">Fusa</option>
+              <option value="240">Semicolcheia</option>
+              <option value="480">Colcheia</option>
+              <option value="960">Semínima</option>
+            </select>
+          </div>
+        </div>
+        <div class="figuras-wrap">
+          <div class="figures" id="figures">
+            <div class="fig" data-dur="3840" title="Semibreve · 1 (5)"><span class="sym">𝅝</span></div>
+            <div class="fig" data-dur="1920" title="Mínima · 1/2 (4)"><span class="sym">𝅗𝅥</span></div>
+            <div class="fig sel" data-dur="960" title="Semínima · 1/4 (1)"><span class="sym">♩</span></div>
+            <div class="fig" data-dur="480" title="Colcheia · 1/8 (2)"><span class="sym">♪</span></div>
+            <div class="fig" data-dur="240" title="Semicolcheia · 1/16 (3)"><span class="sym">𝅘𝅥𝅯</span></div>
+            <div class="fig" data-dur="120" title="Fusa · 1/32 (6)"><span class="sym">𝅘𝅥𝅰</span></div>
+            <div class="fig" data-dur="60" title="Semifusa · 1/64 (7)"><span class="sym">𝅘𝅥𝅱</span></div>
+            <div class="rack-divider"></div>
+            <div class="fig toggle" id="dotBtn" title="Ponto de Aumento ×1,5"><span class="sym">·</span></div>
+            <div class="fig" id="restBtn" title="Pausa"><span class="sym">𝄽</span></div>
+            <div class="fig" id="preencherPausasBtn" title="Preencher pausas — preenche os vãos em branco entre as notas já escritas com pausas explícitas"><span class="sym">𝄽…</span></div>
+            <div class="rack-divider"></div>
+            <div class="fig tuplet" data-tuplet-n="3" data-tuplet-m="2" title="Tercina de Semínima"><span class="sym">3</span></div>
+            <div class="fig tuplet" data-tuplet-n="2" data-tuplet-m="3" title="Duína de Semínima"><span class="sym">2</span></div>
+            <div class="fig tuplet" data-tuplet-n="5" data-tuplet-m="4" title="Quintina de Semínima"><span class="sym">5</span></div>
+            <div class="fig tuplet" data-tuplet-n="6" data-tuplet-m="4" title="Sextina de Semínima"><span class="sym">6</span></div>
+            <div class="fig tuplet" data-tuplet-n="7" data-tuplet-m="4" title="Septina de Semínima"><span class="sym">7</span></div>
+            <div class="fig tuplet" data-tuplet-n="9" data-tuplet-m="8" title="Nonina de Semínima"><span class="sym">9</span></div>
+          </div>
+        </div>
+      </section>
 
       <!-- ==== Rodapé (Modo Aluno) — container único roxo/magenta sob a
            Linha do Tempo, sempre visível, irmão de .aluno-notacao-wrap

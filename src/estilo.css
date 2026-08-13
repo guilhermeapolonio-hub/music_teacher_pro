@@ -1049,6 +1049,15 @@ body.mode-teacher[data-bloco-tipo="video"] .braco-panel,
 body.mode-teacher[data-bloco-tipo="video"] .tl-panel,
 body.mode-teacher[data-bloco-tipo="video"] .digitacao-panel{display:none;}
 
+/* .estudio-ritmo-panel NÃO é compartilhado com o Aluno (ao contrário de
+   braço/timeline/digitação acima) — hide incondicional (não só dentro de
+   mode-teacher), igual ao padrão já usado por .estudio-config/
+   .estudio-biblioteca/.estudio-rodape. */
+.estudio-ritmo-panel{display:none;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel{display:block;}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-ritmo-panel,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-ritmo-panel{display:none;}
+
 /* BUG (Correção Urgente): os formulários de edição do bloco acima só
    tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
    então os <input>/<textarea> do Professor ficavam empilhados por cima
@@ -1057,12 +1066,11 @@ body.mode-teacher[data-bloco-tipo="video"] .digitacao-panel{display:none;}
 body.mode-student .bloco-texto-panel,
 body.mode-student .bloco-video-panel-prof{display:none;}
 
-/* ---- Coluna direita do Estúdio (.estudio-config): card Exercício
-   recolhível no topo (verde de exercício do mural — mesmo look do
-   .esq-bloco-exercicio) + Harmonia/Ritmo/Digitação SEMPRE visíveis
-   abaixo, sem clique. Placa igual à .sidebar; padding-top abre respiro
+/* ---- Coluna direita do Estúdio (.estudio-config): Harmonia SEMPRE
+   visível no topo + Digitação abaixo (chega via JS) — Card Exercício e
+   Ritmo saíram daqui. Placa igual à .sidebar; padding-top abre respiro
    pro .app-nav (z-index 35 > 20) que flutua no topo direito. 360px pra
-   Digitação em 2 colunas e a toolbar de Harmonia não espremerem. ---- */
+   Digitação em 2 colunas não espremer. ---- */
 .estudio-config{display:none;}
 body.mode-teacher[data-rota="estudio"] .estudio-config{
   display:flex; flex-direction:column; gap:16px;
@@ -1075,19 +1083,29 @@ body.mode-teacher[data-bloco-tipo="texto"] .estudio-config,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
 body[data-rota="estudio"] .main-content{margin-right:360px;}
 
-/* Card Exercício — único item recolhível (distinto dos 3 permanentes),
-   fundido com o "+ Novo Exercício" da sidebar esquerda: mesmo verde
-   --bloco-exercicio-cor do bloco de exercício no mural do Gestor. */
+/* Card Exercício — agora no topo da sidebar ESQUERDA (.estudio-biblioteca,
+   acima da Biblioteca de Exercícios), único item recolhível ali. Verde
+   --bloco-exercicio-cor do bloco de exercício no mural do Gestor. Some
+   junto com Braço/Timeline/Ritmo/Digitação em bloco Texto/Vídeo — editar
+   nome/tonalidade/vídeo/dicas de "exercício" não se aplica a um bloco
+   que não é exercício. */
 .estudio-card-exercicio{border:1px solid var(--border);
   border-left:3px solid var(--bloco-exercicio-cor); border-radius:8px;
   background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(34,197,94,.02)),
     linear-gradient(180deg,#1c1c20,#171719);
   flex:0 0 auto;}
-.estudio-exercicio-cab{display:flex; align-items:center; gap:8px; width:100%;
-  padding:10px 12px; border:none; background:transparent; cursor:pointer;
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-card-exercicio,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;}
+/* Cabeçalho: container flex com 2 botões IRMÃOS (não pode ser <button>
+   aninhado) — .estudio-exercicio-toggle abre/fecha o corpo do card;
+   .estudio-novo-btn (ver abaixo) assume a função do antigo "+ Novo
+   Exercício" standalone, agora integrada ao próprio card. */
+.estudio-exercicio-cab{display:flex; align-items:center; gap:6px; width:100%; padding:8px 8px 8px 12px;}
+.estudio-exercicio-toggle{flex:1; min-width:0; display:flex; align-items:center; gap:8px;
+  border:none; background:transparent; cursor:pointer; padding:2px 0;
   color:var(--bloco-exercicio-cor); font-family:inherit; font-size:13px;
   font-weight:600; text-align:left;}
-.estudio-exercicio-cab:hover{filter:brightness(1.2);}
+.estudio-exercicio-toggle:hover{filter:brightness(1.2);}
 .estudio-exercicio-seta{flex:0 0 auto; font-size:11px; color:var(--muted);
   display:inline-block; transition:transform .15s;}
 .estudio-card-exercicio.aberto .estudio-exercicio-seta{transform:rotate(90deg);}
@@ -1096,14 +1114,18 @@ body[data-rota="estudio"] .main-content{margin-right:360px;}
 .estudio-secao-acoes{display:flex; justify-content:flex-end; margin-top:12px;}
 .estudio-secao-acoes .btn{width:auto; margin-top:0;}   /* sobrepõe .gerar-aula-btn (largura 100%) */
 
-/* Blocos permanentes (Harmonia/Ritmo — a Digitação chega via JS e mantém
-   a chapa .panel dela). Toolbar dentro da aside quebra linha (override
-   do nowrap base do .toolbar-slim) pra caber em 360px. */
+/* Bloco permanente (Harmonia — a Digitação chega via JS e mantém a chapa
+   .panel dela). Toolbar dentro da aside quebra linha (override do
+   nowrap base do .toolbar-slim) pra caber em 360px. */
 .estudio-config-bloco{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
 .estudio-config .toolbar-slim.estudio-toolbar-wrap{flex-wrap:wrap; overflow-x:visible; min-height:0;}
-/* "+ Novo Exercício" (sidebar esquerda): verde casado com o card. */
-.estudio-novo-btn{width:100%; background:var(--bloco-exercicio-cor);
-  border-color:var(--bloco-exercicio-cor); color:#0b0f0c;}
+/* "➕ Novo" (dentro do cabeçalho do card, sidebar esquerda): pill
+   compacta, verde casado com o card — substitui o antigo botão
+   standalone de largura cheia. */
+.estudio-novo-btn{flex:0 0 auto; width:auto; padding:5px 10px; border-radius:6px;
+  background:var(--bloco-exercicio-cor); border:1px solid var(--bloco-exercicio-cor);
+  color:#0b0f0c; font-family:inherit; font-size:11px; font-weight:600;
+  white-space:nowrap; cursor:pointer;}
 .estudio-novo-btn:hover{filter:brightness(1.1);}
 
 /* ---- Popover "➕ Adicionar Bloco" (ver #tipoBlocoPopover em index.html,
