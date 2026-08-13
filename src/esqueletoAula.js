@@ -633,10 +633,15 @@ export function inicializarEsqueletoAula() {
        volta pro holder da sidebar ANTES desse clique terminar de
        borbulhar até o document — sem essa checagem, o clique em
        "Salvar Módulo"/"Salvar Aula" fecharia o próprio card que acabou
-       de abrir (ver sincronizarExpansaoMural). */
+       de abrir (ver sincronizarExpansaoMural). .mural-vazio cobre o
+       "➕ Novo Curso" do estado vazio (sem curso ativo) pelo mesmo
+       motivo: sem isso, o clique que chama expandir('curso') borbulhava
+       até aqui e fechava a gaveta no mesmo clique que acabou de abrir —
+       o botão parecia simplesmente não responder. */
     if (ev.target.closest('.mural-expandido') || ev.target.closest('.mural-card-cab')
       || ev.target.closest('.mural-bloco-cab') || ev.target.closest('.mural-add-modulo')
-      || ev.target.closest('.mural-add-aula') || ev.target.closest('.fluxo-gaveta')) return;
+      || ev.target.closest('.mural-add-aula') || ev.target.closest('.fluxo-gaveta')
+      || ev.target.closest('.mural-vazio')) return;
     fecharCardExpandido();
   });
   document.addEventListener('keydown', ev => {

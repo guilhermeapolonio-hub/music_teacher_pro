@@ -48,6 +48,17 @@ que o aluno assiste "como numa aula ao vivo".
   um professor faria com o aluno numa rotina real de prática. Usar
   sempre nomenclatura profissional de gestão de treino nesses cards.
 
+## Modelo de acesso (temporário — grátis por enquanto)
+- A Home (#home) tem 3 caminhos: "Estúdio de Criação" (#estudio, atalho
+  rápido — monta e testa 1 exercício sem estruturar curso/módulo/aula),
+  "Criar Meu Curso" (#gestor, ferramenta completa) e "Modo Prática"
+  (#aluno). Nenhum dos 3 tem limite ou trava hoje — todos livres.
+- A diferenciação grátis vs. pago (ex.: limitar quantidade de exercícios
+  avulsos no Estúdio, travar Criar Meu Curso atrás de conta paga) é uma
+  decisão PENDENTE, não esquecida — fica pra quando existir sistema de
+  contas/autenticação. Qualquer ticket que mexer nisso antes disso deve
+  perguntar antes de assumir qual caminho vira pago.
+
 ## Referência de comportamento
 - O arquivo referencia/prototipo.html é a ESPECIFICAÇÃO VIVA de todo o
   comportamento: modelo de dados, edição rítmica, digitação, visões,
