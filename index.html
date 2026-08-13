@@ -612,6 +612,10 @@
 
       <section class="panel digitacao-panel">
         <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
+        <!-- #fingerHint continua no DOM (digitacao.js escreve o texto por
+             id, protegido — não pode sumir) mas é sempre escondido no
+             Estúdio via CSS (ver .estudio-config .digitacao-panel
+             #fingerHint em estilo.css). -->
         <div class="fingering">
           <div class="hand-box hand-box-esquerda">
             <div class="hand-foto foto-esquerda">
@@ -697,27 +701,32 @@
                 </button>
               </div>
               <div class="fc-maos">
-                <div class="fc-row"><label>Mão esquerda</label>
+                <div class="fc-row fc-row-me"><label>Mão esquerda</label>
                   <button class="fbtn" data-lh="0" title="Corda solta">0</button>
                   <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
                   <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
                   <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
                   <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
                 </div>
-                <div class="fc-row"><label>Mão direita</label>
+                <div class="fc-row fc-row-md"><label>Mão direita</label>
                   <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
                   <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
                   <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
                   <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
                 </div>
-                <div class="fc-row"><label>Palheta</label>
+                <!-- "I-M": mesmo formato/tamanho dos botões de Mão Direita
+                     acima (.fbtn), verde de destaque (não o --neon do
+                     estado .on dos outros .fbtn) — logo abaixo do PIMA. -->
+                <div class="fc-row fc-row-altim">
+                  <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
+                </div>
+                <div class="fc-row fc-row-palheta"><label>Palheta</label>
                   <button class="fbtn" data-rh="↓" title="Palhetada para baixo (↓)">↓</button>
                   <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
                 </div>
               </div>
             </div>
             <div class="fc-row fc-acoes">
-              <button class="btn fc-mini" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">Alternar I–M em toda a sequência</button>
               <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
             </div>
           </div>

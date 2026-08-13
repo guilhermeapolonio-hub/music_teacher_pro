@@ -2102,15 +2102,29 @@ body.mode-teacher .digitacao-panel .fc-row label{width:auto;}
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md{border-bottom:none; padding-bottom:0;}
 /* Coluna Mão Esquerda: técnicas ME + dedos 0-4 */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me,
-body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(1){grid-column:1;}
-/* Coluna Mão Direita: técnicas MD + dedos P/I/M/A + palheta */
+body.mode-teacher .digitacao-panel .fc-row-me{grid-column:1;}
+/* Coluna Mão Direita: técnicas MD + dedos P/I/M/A + "I-M" + palheta */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md,
-body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(2),
-body.mode-teacher .digitacao-panel .fc-maos .fc-row:nth-child(3){grid-column:2;}
+body.mode-teacher .digitacao-panel .fc-row-md,
+body.mode-teacher .digitacao-panel .fc-row-altim,
+body.mode-teacher .digitacao-panel .fc-row-palheta{grid-column:2;}
 /* Botões de técnica em pílula compacta (ícone ao lado do símbolo). */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
   flex-direction:row; height:32px; padding:0 9px; gap:5px;}
+/* "I-M": mesmo .fbtn dos botões de dedo (38x34, .wide pro texto de 3
+   caracteres), verde --bloco-exercicio-cor (nunca --neon, reservado ao
+   .fbtn.on do braço) — pra se distinguir como AÇÃO em vez de estado de
+   dedo/técnica selecionável. */
+body.mode-teacher .digitacao-panel .fbtn.altim-btn{
+  background:var(--bloco-exercicio-cor); border-color:var(--bloco-exercicio-cor);
+  color:#0b0f0c; font-weight:700;}
+body.mode-teacher .digitacao-panel .fbtn.altim-btn:hover{filter:brightness(1.1);}
+/* Hint de edição ("selecione um bloco.../Editando a nota...") não se
+   aplica no Estúdio: o professor já vê a nota selecionada destacada na
+   Linha do Tempo. Elemento fica no DOM (digitacao.js escreve nele por
+   id) só escondido. */
+body.mode-teacher[data-rota="estudio"] .digitacao-panel #fingerHint{display:none;}
 
 /* Digitação preenche a altura sobrando na sidebar direita (.estudio-
    config é flex-column) — sem isso o painel fica do tamanho do
@@ -2122,9 +2136,32 @@ body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
    nunca encolhe abaixo do conteúdo (min-height:auto, o padrão) — em
    viewport baixa, o conteúdo natural continua cabendo dentro do
    scroll já existente de .estudio-config (overflow-y:auto), em vez de
-   transbordar visualmente pra fora do card. */
+   transbordar visualmente pra fora do card.
+   (position:sticky foi tentado aqui e descartado: combinado com
+   flex:1 1 auto num flex item cujo tamanho depende do espaço
+   disponível, o cálculo de sticky conflita com o de flex-grow e faz a
+   Digitação sobrepor a Harmonia em viewports baixas — bug pior que o
+   vão original. flex-grow sozinho já resolve o caso comum: some/o
+   painel encosta exatamente no padding da aside sem sobra, igual ao
+   rodapé; só em viewport muito baixa o conjunto precisa do scroll da
+   própria aside, mesmo padrão já aceito no braço+timeline do centro.) */
 body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
   display:flex; flex-direction:column; flex:1 1 auto;}
+/* O painel crescer sozinho (regra acima) só resolve o vão ENTRE o
+   painel e o rodapé — sobra um vão igual DENTRO do painel, entre
+   "Limpar digitação" e a borda inferior, porque #perNote/.fc-acoes
+   continuam do tamanho do conteúdo. Encadeia flex:1 (SEM min-height:0,
+   mesmo motivo de sempre — nunca encolher abaixo do conteúdo) por
+   .fingering/.digitacao-centro/.finger-controls até #perNote+.fc-acoes,
+   e margin-top:auto em .fc-acoes empurra "Limpar digitação" pra
+   encostar na base — sem esticar/centralizar #perNote (isso é que
+   causava o transbordo visual da tentativa anterior). */
+body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .fingering,
+body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .digitacao-centro,
+body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .finger-controls{
+  flex:1; display:flex; flex-direction:column;}
+body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .fc-acoes{
+  margin-top:auto;}
 
 /* ================= Roteamento por hash (vistas) =================
    4 vistas navegáveis (#home/#gestor/#estudio/#aluno) — ver router.js.
