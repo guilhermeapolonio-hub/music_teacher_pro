@@ -26,7 +26,7 @@ import { estado, tabStringOrder } from './estado.js';
 import { getMedidasDoExercicio, totalTicksDoExercicio } from './linhaDoTempo.js';
 import { rotuloCompasso } from './tablatura.js';
 import { construirSvgPartitura } from './partitura.js';
-import { criarExercicioDoEditor } from './biblioteca.js';
+import { criarExercicioDoEditor, blocosExercicioDaAula, blocoVideoDaAula, blocoTextoDaAula } from './biblioteca.js';
 import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -193,9 +193,11 @@ async function documentoExercicio(ex, aulaNome) {
 /* ---- Exportação da aula inteira: cabeçalho + dicas gerais + todos os
    exercícios empilhados, cada um com page-break-inside:avoid. ---- */
 async function documentoAula(aula) {
-  const exs = aula.exercicios || [];
+  const exs = blocosExercicioDaAula(aula);
   const corpo = exs.map((ex, i) => blocoExercicioHtml(ex, i + 1, exs.length)).join('');
-  const qr = await gerarQrDataUrl(aula.videoUrl);
+  const videoUrl = (blocoVideoDaAula(aula) || {}).videoUrl || '';
+  const dicasGerais = (blocoTextoDaAula(aula) || {}).conteudo || '';
+  const qr = await gerarQrDataUrl(videoUrl);
   const meta = [
     ['Data', new Date().toLocaleDateString('pt-BR')],
     ['Exercícios', exs.length],
@@ -206,7 +208,7 @@ async function documentoAula(aula) {
     ${blocoCabecalhoHtml(aula.nome, meta)}
     <div class="doc-linha-assinatura"><span>Professor</span><span>Aluno</span></div>
     ${blocoGuiaDigitacaoHtml()}
-    ${aula.dicasGerais ? `<div class="doc-dicas-gerais"><b>Orientações gerais da aula</b>${esc(aula.dicasGerais)}</div>` : ''}
+    ${dicasGerais ? `<div class="doc-dicas-gerais"><b>Orientações gerais da aula</b>${esc(dicasGerais)}</div>` : ''}
     ${corpo}
     ${blocoRodapeHtml(qr)}`;
 }
@@ -215,20 +217,24 @@ async function documentoAula(aula) {
    exercícios empilhados de blocoExercicioHtml, com um subtítulo próprio
    e as dicas gerais da aula (se houver). */
 function blocoAulaAgregada(aula) {
-  const exs = aula.exercicios || [];
+  const exs = blocosExercicioDaAula(aula);
   const corpo = exs.map((ex, i) => blocoExercicioHtml(ex, i + 1, exs.length)).join('');
+  const dicasGerais = (blocoTextoDaAula(aula) || {}).conteudo || '';
   return `<div class="doc-subsecao">
     <h2 class="doc-subtitulo">📄 ${esc(aula.nome)}</h2>
-    ${aula.dicasGerais ? `<div class="doc-dicas-gerais doc-dicas-mini"><b>Orientações da aula</b>${esc(aula.dicasGerais)}</div>` : ''}
+    ${dicasGerais ? `<div class="doc-dicas-gerais doc-dicas-mini"><b>Orientações da aula</b>${esc(dicasGerais)}</div>` : ''}
     ${corpo || '<div class="doc-vazio">Nenhum exercício cadastrado nesta aula.</div>'}
   </div>`;
 }
 
-/* ---- Exportação de um Módulo inteiro: cabeçalho + texto explicativo +
-   todas as aulas do módulo, cada uma com seus exercícios empilhados. ---- */
+/* ---- Exportação de um Módulo inteiro: cabeçalho + todas as aulas do
+   módulo, cada uma com seus exercícios empilhados. textoExplicativo/
+   videoUrl só existem em módulos salvos antes do formulário virar
+   "nome apenas" — segue funcionando pra dados antigos, undefined em
+   módulos novos (gerarQrDataUrl/o ternário abaixo já degradam bem). ---- */
 async function documentoModulo(modulo, aulas) {
   const qr = await gerarQrDataUrl(modulo.videoUrl);
-  const totalExs = aulas.reduce((n, a) => n + (a.exercicios || []).length, 0);
+  const totalExs = aulas.reduce((n, a) => n + blocosExercicioDaAula(a).length, 0);
   const meta = [['Aulas', aulas.length], ['Exercícios', totalExs], ['Instrumento', INSTRUMENTO_PADRAO]];
   return `
     ${blocoCabecalhoHtml(modulo.nome, meta)}
@@ -255,7 +261,7 @@ function blocoModuloAgregado(modulo, aulas) {
 async function documentoCurso(curso, modulosComAulas) {
   const qr = await gerarQrDataUrl(curso.videoUrl);
   const totalAulas = modulosComAulas.reduce((n, m) => n + m.aulas.length, 0);
-  const totalExs = modulosComAulas.reduce((n, m) => n + m.aulas.reduce((n2, a) => n2 + (a.exercicios || []).length, 0), 0);
+  const totalExs = modulosComAulas.reduce((n, m) => n + m.aulas.reduce((n2, a) => n2 + blocosExercicioDaAula(a).length, 0), 0);
   const meta = [
     ['Módulos', modulosComAulas.length], ['Aulas', totalAulas],
     ['Exercícios', totalExs], ['Instrumento', INSTRUMENTO_PADRAO]
@@ -271,18 +277,13 @@ async function documentoCurso(curso, modulosComAulas) {
 /* ---- Fontes de dados: exercício atual / aula ativa ---- */
 const nomeAulaAtual = () => ($('exAula') ? $('exAula').value.trim() : '');
 
-/* "Aula ativa" pro professor AGORA: o buffer em construção (nova aula
-   ou edição de uma já salva) — sempre o que está na tela, nunca lido
-   direto do storage (mesma régua do resto da Biblioteca). */
+/* "Aula ativa" pro professor AGORA: a aula com a árvore de blocos
+   aberta (estado.aulaEmEdicaoId) — cada bloco já é persistido na hora
+   (ver biblioteca.js), então é sempre a MESMA aula do storage, nunca um
+   buffer à parte (diferente do antigo fluxo de "Gerar Aula"). */
 function aulaEmConstrucao() {
-  if (!estado.aulaExercicios.length) return null;
-  return {
-    nome: nomeAulaAtual() || 'Aula em andamento',
-    nivel: $('exNivel') ? $('exNivel').value : '',
-    dicasGerais: $('aulaDicasInput') ? $('aulaDicasInput').value.trim() : '',
-    videoUrl: $('aulaVideoUrlInput') ? $('aulaVideoUrlInput').value.trim() : '',
-    exercicios: estado.aulaExercicios
-  };
+  if (estado.aulaEmEdicaoId == null) return null;
+  return carregarAulas().find(a => a.id === estado.aulaEmEdicaoId) || null;
 }
 
 /* ---- Nome de arquivo / download ---- */
@@ -444,14 +445,16 @@ async function svgDocExercicio(ex, aulaNome) {
 /* Idem, pra aula inteira (cabeçalho + guia + dicas gerais + todos os
    blocos de exercício empilhados + rodapé com QR). */
 async function svgDocAula(aula) {
-  const exs = aula.exercicios || [];
+  const exs = blocosExercicioDaAula(aula);
   const blocos = exs.map(ex => {
     const medidas = getMedidasDoExercicio(ex);
     const T = totalTicksDoExercicio(ex);
     const pauta = construirSvgPartitura(ex.events, medidas, T, tabStringOrder(), 0);
     return { ex, medidas, pauta };
   });
-  const qr = await gerarQrDataUrl(aula.videoUrl);
+  const videoUrl = (blocoVideoDaAula(aula) || {}).videoUrl || '';
+  const dicasGerais = (blocoTextoDaAula(aula) || {}).conteudo || '';
+  const qr = await gerarQrDataUrl(videoUrl);
   const W = Math.max(LARGURA_DOC, ...blocos.map(b => b.pauta.width + 56), LARGURA_DOC);
   const corpo = [];
   let y = 20;
@@ -461,7 +464,7 @@ async function svgDocAula(aula) {
   corpo.push(`<text x="28" y="${y}" font-size="11" fill="#333333" font-family="${FONTE_SVG}">Professor: ______________________      Aluno: ______________________</text>`);
   y += 16;
   y += blocoGuiaDigitacaoSvg(20, y, W, corpo);
-  if (aula.dicasGerais) y += blocoDicaSvg(20, y, W - 40, 'ORIENTAÇÕES GERAIS DA AULA', aula.dicasGerais, corpo) + 16;
+  if (dicasGerais) y += blocoDicaSvg(20, y, W - 40, 'ORIENTAÇÕES GERAIS DA AULA', dicasGerais, corpo) + 16;
   blocos.forEach((b, i) => {
     const titulo = exs.length > 1 ? `${i + 1}. ${b.ex.name}` : b.ex.name;
     corpo.push(`<text x="28" y="${y + 14}" font-size="14" font-weight="700" fill="#111111" font-family="${FONTE_SVG}">${esc(titulo)}</text>`);
@@ -565,14 +568,14 @@ export function exportarAulaJSON() {
 
 export async function exportarExercicioSalvoPDF(aulaId, exId) {
   const aula = carregarAulas().find(a => a.id === aulaId);
-  const ex = aula && aula.exercicios.find(x => x.id === exId);
+  const ex = aula && blocosExercicioDaAula(aula).find(x => x.id === exId);
   if (!ex) { alert('Exercício não encontrado.'); return; }
   await imprimir(await documentoExercicio(ex, aula.nome), ex.name);
 }
 
 export function exportarExercicioSalvoJSON(aulaId, exId) {
   const aula = carregarAulas().find(a => a.id === aulaId);
-  const ex = aula && aula.exercicios.find(x => x.id === exId);
+  const ex = aula && blocosExercicioDaAula(aula).find(x => x.id === exId);
   if (!ex) { alert('Exercício não encontrado.'); return; }
   baixarJson(ex, ex.name);
 }

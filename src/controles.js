@@ -11,19 +11,19 @@ import {
   aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
-import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarNumCasas, atualizarMapaCompleto } from './braco.js';
+import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarNumCasas, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale, tocarEscala, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
 import {
-  renderAulasCriadas, renderAlunoAulas, limparExercicioAluno,
-  cancelarEdicaoExercicio, travarNomeAula,
-  aplicarTemplateAula, duplicarEVariarAtivo, abrirVarPopover, fecharVarPopover, executarVarPopover,
+  renderAulasCriadas, renderAlunoAulas,
+  travarNomeAula,
   alternarGaveta, fecharGaveta,
   salvarRascunhoCurso, publicarCurso,
   carregarModuloNaGaveta, salvarModulo,
-  salvarAula, wizardAdicionarOutroExercicio, concluirExercicios,
-  irParaEditor, salvarExercicioAtual, acionarBotaoGateVideo, concluirExercicioEAvancar
+  salvarAula, concluirExercicioEAvancar,
+  criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
+  blocosExercicioDaAula
 } from './biblioteca.js';
 import {
   exportarExercicioPNG, exportarExercicioPDF, exportarAulaPNG, exportarAulaPDF,
@@ -35,9 +35,9 @@ import {
 import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
-import { criarKnob } from './knob.js';
 import { reposicionarTutorAberto } from './tutor.js';
 import { abrirModalVideo, fecharModalVideo } from './video.js';
+import { ajustarVolumeGeral } from './audio.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
    SALVOS — ver .export-menu-niveis em index.html) ----------------
@@ -66,7 +66,7 @@ function itemAtivoDoNivelExportacao(nivel) {
   }
   if (nivel === 'exercicio') {
     if (estado.exercicioAtivoId == null) return null;
-    const aula = carregarAulas().find(a => a.exercicios.some(ex => ex.id === estado.exercicioAtivoId));
+    const aula = carregarAulas().find(a => blocosExercicioDaAula(a).some(ex => ex.id === estado.exercicioAtivoId));
     return aula ? { id: estado.exercicioAtivoId, aulaId: aula.id } : null;
   }
   return null;
@@ -78,7 +78,7 @@ function listaParaSeletorExportacao(nivel) {
   if (nivel === 'aula') return carregarAulas().map(a => ({ id: a.id, rotulo: a.nome }));
   if (nivel === 'exercicio') {
     const out = [];
-    carregarAulas().forEach(aula => (aula.exercicios || []).forEach(ex => out.push({ id: ex.id, aulaId: aula.id, rotulo: `${aula.nome} — ${ex.name}` })));
+    carregarAulas().forEach(aula => blocosExercicioDaAula(aula).forEach(ex => out.push({ id: ex.id, aulaId: aula.id, rotulo: `${aula.nome} — ${ex.name}` })));
     return out;
   }
   return [];
@@ -220,6 +220,13 @@ export function inicializarControles() {
     if (estado.playing && estado.metroOnly) stopPlayback();
     else { if (estado.playing) stopPlayback(); startPlayback(true); }
   });
+  /* Mesmo "Só Metrônomo" acima, espelhado no rodapé do Modo Aluno —
+     setMetroLabel (player.js) já sincroniza os dois textos/estados. */
+  const metroBtnAluno = $('metroBtnAluno');
+  if (metroBtnAluno) metroBtnAluno.addEventListener('click', () => {
+    if (estado.playing && estado.metroOnly) stopPlayback();
+    else { if (estado.playing) stopPlayback(); startPlayback(true); }
+  });
   $('clickVolCtl').addEventListener('input', () => {
     estado.clickVol = $('clickVolCtl').value / 100;
     $('clickIcon').textContent = estado.clickVol <= 0 ? '🔕' : '🔔';
@@ -262,6 +269,13 @@ export function inicializarControles() {
   $('mapaCompletoBtn').addEventListener('change', e => {
     estado.mostrarMapaCompleto = e.target.checked;
     atualizarMapaCompleto();
+  });
+  /* Zoom/Foco de Casas (Professor e Aluno) — ver aplicarZoomBraco em
+     braco.js; não reconstrói o braço, só reaplica o transform. */
+  const zoomFocoSelect = $('zoomFocoSelect');
+  if (zoomFocoSelect) zoomFocoSelect.addEventListener('change', e => {
+    estado.zoomFoco = e.target.value;
+    atualizarZoomBraco();
   });
 
   /* --- Exportação: Exercício Atual / Aula Completa, em PNG ou PDF (via
@@ -334,23 +348,14 @@ export function inicializarControles() {
     executarExportacaoPorNivel(nivel, formato, id, aulaId);
   });
 
-  /* --- Knob analógico (só o espelho do Modo Aluno agora — ver
-     src/knob.js). O BPM mestre do Professor virou stepper +/- na toolbar
-     slim (ver #bpmMenosBtn/#bpmMaisBtn abaixo); o knob só espelha o
-     <input type=range> escondido correspondente, toda a leitura de áudio
-     (secPerTick) continua vindo desse input, sem mudança. --- */
-  const bpmAlunoKnob = $('bpmAlunoKnob') ? criarKnob({
-    container: $('bpmAlunoKnob'), min: 40, max: 220, value: parseInt($('bpmAluno').value), step: 1,
-    cor: '#7c3aed', gradiente: ['#7c3aed', '#22c55e'], tamanho: 132, raio: 52,
-    onChange: v => { $('bpmAluno').value = v; $('bpmAluno').dispatchEvent(new Event('input')); }
-  }) : null;
-
-  /* --- BPM / compasso (mestre no Modo Professor, espelhado no Modo
-     Aluno — ver .transporte-aluno em index.html) --- */
+  /* --- BPM / compasso (mestre no Modo Professor, espelhado na barra
+     MediaPlayer de rodapé do Modo Aluno — ver .aluno-mediabar em
+     index.html). O Aluno usa o mesmo estilo de stepper +/- do Cabeçote
+     (#bpmMenos5Aluno/#bpmMais5Aluno, ±5 em vez de ±1 — ajuste mais
+     grosso pra prática), sem knob. --- */
   $('bpm').addEventListener('input', () => {
     $('bpmVal').textContent = $('bpm').value;
     const bpmAluno = $('bpmAluno'); if (bpmAluno) bpmAluno.value = $('bpm').value;
-    if (bpmAlunoKnob) bpmAlunoKnob.setValue(parseInt($('bpm').value));
     const bpmValAluno = $('bpmValAluno'); if (bpmValAluno) bpmValAluno.textContent = $('bpm').value;
     /* preset rápido correspondente acende (Modo Aluno) — a marcação segue
        o BPM venha ele de onde vier: preset, ±5, stepper ou mestre */
@@ -467,19 +472,17 @@ export function inicializarControles() {
     estado.scalePattern = $('scalePattern').value;
     atualizarPreviewEscala();
   });
-  $('cancelarEdicaoExercicioBtn').addEventListener('click', cancelarEdicaoExercicio);
-
-  /* --- Barra de Fluxograma (Curso ➔ Módulo ➔ Aula ➔ Exercício): cada
-     cartão abre/fecha a própria gaveta; ✖ fecha sem salvar. Ver
-     alternarGaveta/fecharGaveta/etc em biblioteca.js. --- */
+  /* --- Barra de Fluxograma (Curso ➔ Módulo ➔ Aula): cada cartão abre/
+     fecha a própria gaveta; ✖ fecha sem salvar. Ver alternarGaveta/
+     fecharGaveta/etc em biblioteca.js. Blocos (Vídeo/Texto/Exercício)
+     não têm cartão/gaveta própria — vivem na árvore, ver popover de
+     tipo mais abaixo. --- */
   $('fluxoCursoBtn').addEventListener('click', () => alternarGaveta('curso'));
   $('fluxoModuloBtn').addEventListener('click', () => alternarGaveta('modulo'));
   $('fluxoAulaBtn').addEventListener('click', () => alternarGaveta('aula'));
-  $('fluxoExercicioBtn').addEventListener('click', () => alternarGaveta('exercicio'));
   $('fecharGavetaCursoBtn').addEventListener('click', () => fecharGaveta('curso'));
   $('fecharGavetaModuloBtn').addEventListener('click', () => fecharGaveta('modulo'));
   $('fecharGavetaAulaBtn').addEventListener('click', () => fecharGaveta('aula'));
-  $('fecharGavetaExercicioBtn').addEventListener('click', () => fecharGaveta('exercicio'));
 
   $('salvarRascunhoCursoBtn').addEventListener('click', salvarRascunhoCurso);
   $('publicarCursoBtn').addEventListener('click', publicarCurso);
@@ -489,48 +492,16 @@ export function inicializarControles() {
 
   $('wizSalvarAulaBtn').addEventListener('click', salvarAula);
 
-  $('wizAdicionarOutroBtn').addEventListener('click', wizardAdicionarOutroExercicio);
-  $('wizConcluirBtn').addEventListener('click', concluirExercicios);
-
-  /* --- ⚡ Templates de Aula: dropdown simples ancorado no próprio botão
-     (mesmo popover compartilhado usado pelo "Duplicar e Variar" — ver
-     abaixo —, só que com opções fixas em vez de um callback por linha). */
-  $('templatesBtn').addEventListener('click', ev => {
-    ev.stopPropagation();
-    const pop = $('templatesPopover');
-    const abrindo = pop.style.display === 'none';
-    fecharVarPopover(); $('varPopover').style.display = 'none';
-    if (!abrindo) { pop.style.display = 'none'; return; }
-    const r = $('templatesBtn').getBoundingClientRect();
-    pop.style.top = Math.min(window.innerHeight - 190, r.bottom + 4) + 'px';
-    pop.style.left = Math.min(window.innerWidth - 220, Math.max(4, r.left)) + 'px';
-    pop.style.display = 'flex';
+  /* --- "➕" da árvore: popover de escolha do tipo de bloco a criar
+     dentro da aula (ver abrirPopoverTipoBloco em biblioteca.js, chamado
+     de dentro de renderAulaItemBib). --- */
+  $('tipoBlocoPopover').addEventListener('click', ev => {
+    const btn = ev.target.closest('[data-tipo-bloco]');
+    if (btn) criarBlocoEscolhido(btn.dataset.tipoBloco);
   });
-  $('templatesPopover').addEventListener('click', ev => {
-    const btn = ev.target.closest('[data-template]');
-    if (!btn) return;
-    $('templatesPopover').style.display = 'none';
-    aplicarTemplateAula(btn.dataset.template);
-  });
-
-  /* --- 📋 Duplicar e Variar: gatilho do painel do exercício ativo (os
-     outros dois — buffer da aula e Biblioteca — já abrem o mesmo
-     #varPopover diretamente em biblioteca.js, perto de onde o ex/aula
-     de origem é conhecido). Um único listener de clique no popover
-     resolve os 3 gatilhos, via o callback guardado por abrirVarPopover. */
-  $('duplicarVariarBtn').addEventListener('click', ev => { ev.stopPropagation(); abrirVarPopover(ev.currentTarget, chave => duplicarEVariarAtivo(chave)); });
-  $('varPopover').addEventListener('click', ev => {
-    const btn = ev.target.closest('[data-var]');
-    if (btn) executarVarPopover(btn.dataset.var);
-  });
-  /* Fecha os dois popovers ao clicar fora deles/dos próprios gatilhos —
-     o gatilho dinâmico do buffer já faz stopPropagation no próprio
-     clique (ver renderBufferAula), então só precisa ficar de fora do
-     fechamento aqui. */
   document.addEventListener('click', ev => {
-    const tPop = $('templatesPopover'), vPop = $('varPopover'), ePop = $('exportarFormatoPopover');
-    if (tPop.style.display !== 'none' && !tPop.contains(ev.target) && ev.target.id !== 'templatesBtn') tPop.style.display = 'none';
-    if (vPop.style.display !== 'none' && !vPop.contains(ev.target)) fecharVarPopover();
+    const pop = $('tipoBlocoPopover'), ePop = $('exportarFormatoPopover');
+    if (pop.style.display !== 'none' && !pop.contains(ev.target) && !ev.target.closest('.checklist-hover-btn')) fecharPopoverTipoBloco();
     if (ePop.style.display !== 'none' && !ePop.contains(ev.target) && !ev.target.closest('.export-nivel-btn') && ev.target.id !== 'exportarSeletorConfirmarBtn') ePop.style.display = 'none';
   });
 
@@ -551,8 +522,6 @@ export function inicializarControles() {
   /* Modo Aluno: a seleção de aula virou checklist clicável — cada linha
      já liga selecionarAulaAluno no próprio render (ver renderAlunoAulas
      em biblioteca.js), sem listener central aqui. */
-  const limparExercicioAlunoBtn = $('limparExercicioAlunoBtn');
-  if (limparExercicioAlunoBtn) limparExercicioAlunoBtn.addEventListener('click', limparExercicioAluno);
   /* Modo Aluno: botões de play/parar embutidos no Gestor de Estudos — mesma ação do header */
   const gestorPlayBtn = $('gestorPlayBtn');
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
@@ -565,11 +534,11 @@ export function inicializarControles() {
     atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
   });
 
-  /* --- Fluxo Gaveta ➔ Braço: "Ir para o Editor" salva os metadados,
-     recolhe a gaveta e foca o braço/timeline (ver irParaEditor em
-     biblioteca.js). Rodapé fixo do editor (#editorRodape). --- */
-  $('irParaEditorBtn').addEventListener('click', irParaEditor);
-  $('salvarExercicioBtn').addEventListener('click', salvarExercicioAtual);
+  /* --- Rodapé fixo do editor contextual (#editorRodape): "💾 Salvar
+     Alterações" grava o bloco selecionado na hora (ver
+     salvarAlteracoesBloco em biblioteca.js — mesma função chamada
+     automaticamente ao trocar de bloco na árvore). --- */
+  $('salvarAlteracoesBlocoBtn').addEventListener('click', salvarAlteracoesBloco);
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);
@@ -589,31 +558,34 @@ export function inicializarControles() {
     document.querySelectorAll('.manual-aba').forEach(a => a.classList.toggle('on', a.dataset.manualAba === b.dataset.manualTab));
   }));
 
-  /* --- Guia de Técnicas (Modo Aluno): glossário estático em modal,
-     substitui o antigo destaque ao vivo nos botões de técnica (removidos
-     do quadrante de Digitação do Aluno — ver estilo.css/aux-tabs). --- */
-  const tecnicasBtn = $('tecnicasBtn');
-  if (tecnicasBtn) tecnicasBtn.addEventListener('click', () => $('tecnicasModal').style.display = 'flex');
-  const fecharTecnicas = $('fecharTecnicas');
-  if (fecharTecnicas) fecharTecnicas.addEventListener('click', () => $('tecnicasModal').style.display = 'none');
-
   /* --- Foco Exercício (Modo Aluno): botão flutuante 🎬 abre o vídeo em
      modal sem achatar o braço/tablatura — ver ativarFocoExercicio em
-     biblioteca.js e abrirModalVideo/fecharModalVideo em video.js. --- */
-  $('focoVideoFlutuanteBtn').addEventListener('click', abrirModalVideo);
-  $('fecharFocoVideoModalBtn').addEventListener('click', fecharModalVideo);
+     biblioteca.js e abrirModalVideo/fecharModalVideo em video.js.
+     Guardas de nulidade: um erro aqui interromperia o resto de
+     inicializarControles() (todo listener declarado depois nunca seria
+     ligado), causando um "sumiço" de elementos que nada tem a ver com
+     este bloco em si — sintoma exatamente do tipo de bug que já
+     aconteceu uma vez nesta tela. --- */
+  const focoVideoFlutuanteBtn = $('focoVideoFlutuanteBtn');
+  if (focoVideoFlutuanteBtn) focoVideoFlutuanteBtn.addEventListener('click', abrirModalVideo);
+  const fecharFocoVideoModalBtn = $('fecharFocoVideoModalBtn');
+  if (fecharFocoVideoModalBtn) fecharFocoVideoModalBtn.addEventListener('click', fecharModalVideo);
 
-  /* --- Modo Vídeo 100% Exclusivo (Modo Aluno): rótulo/ação dinâmicos
-     ("Avançar para a Prática" ou "Concluir & Ir para o Próximo") — ver
-     acionarBotaoGateVideo em biblioteca.js, que já decide qual dos dois
-     está acontecendo. --- */
-  $('avancarExercicioBtn').addEventListener('click', acionarBotaoGateVideo);
+  /* --- Barra de rodapé (Modo Aluno): "🔊 Volume Geral" — ganho mestre
+     real de saída (instrumento + clique), ver ajustarVolumeGeral em
+     audio.js. --- */
+  const volumeGeralAluno = $('volumeGeralAluno');
+  if (volumeGeralAluno) volumeGeralAluno.addEventListener('input', () => {
+    ajustarVolumeGeral(parseInt(volumeGeralAluno.value) / 100);
+  });
 
   /* --- Fluxo guiado (Modo Aluno): "Concluir Exercício & Próximo" /
      "Finalizar Curso!" — ver concluirExercicioEAvancar em
      biblioteca.js, que já decide qual dos dois está acontecendo. --- */
-  $('concluirExercicioBtn').addEventListener('click', concluirExercicioEAvancar);
-  $('fecharFinalizarCursoBtn').addEventListener('click', () => { $('finalizarCursoModal').style.display = 'none'; });
+  const concluirExercicioBtn = $('concluirExercicioBtn');
+  if (concluirExercicioBtn) concluirExercicioBtn.addEventListener('click', concluirExercicioEAvancar);
+  const fecharFinalizarCursoBtn = $('fecharFinalizarCursoBtn');
+  if (fecharFinalizarCursoBtn) fecharFinalizarCursoBtn.addEventListener('click', () => { $('finalizarCursoModal').style.display = 'none'; });
 
   /* --- Clique na régua move o cursor --- */
   $('tl').addEventListener('click', ev => {
@@ -658,12 +630,10 @@ export function inicializarControles() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(-1); }
     else if (e.key === 'Escape') {
       if ($('manualModal').style.display === 'flex') $('manualModal').style.display = 'none';
-      else if ($('tecnicasModal').style.display === 'flex') $('tecnicasModal').style.display = 'none';
       else if ($('focoVideoModal').style.display === 'flex') fecharModalVideo();
       else if ($('finalizarCursoModal').style.display === 'flex') $('finalizarCursoModal').style.display = 'none';
       else if ($('exportarSeletorModal').style.display === 'flex') $('exportarSeletorModal').style.display = 'none';
-      else if ($('templatesPopover').style.display !== 'none') $('templatesPopover').style.display = 'none';
-      else if ($('varPopover').style.display !== 'none') fecharVarPopover();
+      else if ($('tipoBlocoPopover').style.display !== 'none') fecharPopoverTipoBloco();
       else if ($('exportarFormatoPopover').style.display !== 'none') $('exportarFormatoPopover').style.display = 'none';
       else if (estado.playing) stopPlayback();   /* Esc força Parar + reseta a agulha ao início — só quando não há modal/popover pra fechar antes */
       else { estado.selectedEv = null; estado.selectedRange = null; renderTimeline(); }

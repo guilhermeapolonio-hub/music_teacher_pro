@@ -1,12 +1,15 @@
 /* ================= Braço do instrumento =================
-   Renderiza o braço sobre a foto real do Fender Jazz Bass (uma foto por
-   visão, recorte fechado no braço), com as bolinhas de notas
-   posicionadas por cálculo — nunca em grade fixa. As cordas de aço da
-   própria foto são o único elemento visual de corda (nenhuma linha CSS
-   sobreposta). Duas visões: 'player' (instrumentista) e 'teacher'
-   (professor de frente / aluno) — cada uma com sua própria calibração e
-   sua própria imagem; a troca de visão troca a foto e recalcula tudo
-   (inclusive a ordem das cordas, via stringOrder()). */
+   Braço FOTORREALISTA: a foto real de cada visão (src/assets/) é o
+   elemento visível de verdade (.fb-foto), com as bolinhas de notas
+   posicionadas por cálculo por cima dela — nunca em grade fixa (ver
+   CLAUDE.md, seção Braço do instrumento — um ticket anterior tinha
+   trocado essa direção pra um braço 100% CSS/SVG, revertido a pedido;
+   ver Changelog no fim deste comentário). A calibração em fração de
+   pixel (CALIBRACAO abaixo) é a fonte de verdade de POSIÇÃO das
+   bolinhas/hitboxes/arcos sobre a foto. Duas visões: 'player'
+   (instrumentista) e 'teacher' (professor de frente / aluno) — cada uma
+   com sua própria calibração e sua própria foto; a troca de visão
+   recalcula tudo (inclusive a ordem das cordas, via stringOrder()). */
 
 import { $ } from './dom.js';
 import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
@@ -277,13 +280,104 @@ function atualizarVisibilidadeOpcoes() {
 export function atualizarNumCasas() { atualizarVisibilidadeOpcoes(); }
 export function atualizarMapaCompleto() { atualizarVisibilidadeOpcoes(); }
 
-/* Monta o braço: foto da visão ativa (via CSS background-image no
-   próprio #fretboard, sem <img> no DOM) + bolinhas de notas. Nenhuma
-   corda é desenhada em CSS — as cordas de aço da própria foto são o
-   único elemento visual de corda.
-   Duas camadas de background no MESMO #fretboard: a foto da visão ativa
-   na frente (100% 100% — precisa preencher a caixa de ponta a ponta,
-   é o que a calibração em pixel pressupõe) e a textura fundo_baixo.png
+/* ================= Zoom / Foco de Casas =================
+   Zoom: NÃO mexe em quais células existem (estado.fretLo/fretHi
+   continuam travados em 0..MAX_FRET — o Professor sempre pode clicar em
+   qualquer casa pra escrever, mesmo com um zoom "Região Básica" ativo)
+   nem reconstrói o braço — é só um transform CSS aplicado a UM wrapper
+   (.fb-zoom-stage, ver buildFretboard) que contém TODAS as camadas
+   juntas (foto/notas/mapa/overlay), na mesma calibração fracX das
+   notas, então tudo escala/desliza em perfeita sincronia — a foto
+   (background-image) escala tão nítido quanto qualquer imagem CSS
+   ampliada pelo navegador (mesmo mecanismo de sempre, não perde
+   qualidade além do que a resolução original da foto já permite). */
+const ZOOM_PRESETS = {
+  completa: null,             /* sem recorte — mesmo intervalo pleno de sempre */
+  basica: [0, 5],
+  central: [5, 12],
+  agudos: [12, 21]
+};
+
+/* Limites [xEsq, xDir] (fração da imagem, sempre xEsq<xDir) da REGIÃO
+   entre as casas fretoStart..fretoEnd — mesma calibração wireFracX das
+   hitboxes; funciona em qualquer visão (X pode estar invertido entre
+   player/teacher, daí o min/max no final). */
+function limitesRegiao(cal, fretoStart, fretoEnd) {
+  const x0 = fretoStart <= 0 ? cal.OFFSET_NUT_X : wireFracX(cal, fretoStart - 1);
+  const x1 = wireFracX(cal, fretoEnd);
+  return [Math.min(x0, x1), Math.max(x0, x1)];
+}
+
+/* "Auto-Focus": intervalo de casas realmente usado no exercício ativo
+   (estado.events) — sem notas, cai pra "completa" (nada pra enquadrar). */
+function limitesAutoFoco(cal) {
+  const usadas = estado.events.filter(e => !e.rest).map(e => e.fret);
+  if (!usadas.length) return null;
+  const min = Math.min(...usadas), max = Math.max(...usadas);
+  return limitesRegiao(cal, min, max);
+}
+
+/* Calcula e aplica o transform de zoom no wrapper .fb-zoom-stage —
+   fórmula: scale(S) translate(-x0*100%, Ty%), origin (0,0), onde
+   S = 1/(x1-x0) enquadra a região inteira na largura da caixa, e Ty
+   recentraliza verticalmente o conteúdo (que também cresce S× na
+   vertical, já que é um scale uniforme — nunca escala X/Y diferente,
+   senão a madeira/inlays circulares distorceriam pra oval). */
+export function aplicarZoomBraco() {
+  const stage = document.querySelector('#fretboard .fb-zoom-stage');
+  const regua = $('fbRegua');
+  if (!stage) return;
+  const cal = calibracaoAtual();
+  const range = estado.zoomFoco === 'auto' ? null : ZOOM_PRESETS[estado.zoomFoco];
+  const preset = estado.zoomFoco === 'auto' ? limitesAutoFoco(cal)
+    : (range ? limitesRegiao(cal, range[0], range[1]) : null);
+  const limpar = () => {
+    stage.style.transform = ''; stage.style.transformOrigin = '';
+    if (regua) { regua.style.transform = ''; regua.style.transformOrigin = ''; }
+  };
+  if (!preset) { limpar(); atualizarLigados(); return; }
+  const [x0, x1] = preset;
+  const largura = x1 - x0;
+  if (largura <= 0.001) { limpar(); atualizarLigados(); return; }
+  const S = 1 / largura;
+  const Ty = (1 - S) / (2 * S) * 100;   /* recentraliza verticalmente após o scale uniforme */
+  stage.style.transformOrigin = '0 0';
+  stage.style.transform = `scale(${S.toFixed(4)}) translate(${(-x0 * 100).toFixed(3)}%, ${Ty.toFixed(3)}%)`;
+  /* #fbRegua (numeração das casas) mora FORA de #fretboard (irmão em
+     .fret-wrap) — mesmo eixo X só, sem recentralização vertical (é uma
+     tira fina de uma linha só), pra os números continuarem alinhados
+     com as casas ampliadas. */
+  if (regua) {
+    regua.style.transformOrigin = '0 0';
+    regua.style.transform = `scaleX(${S.toFixed(4)}) translateX(${(-x0 * 100).toFixed(3)}%)`;
+  }
+  atualizarLigados();   /* remede a posição real dos discos (já pós-zoom) e redesenha os arcos/feixes */
+}
+
+/* Chamado pelo seletor de zoom do cabeçalho (controles.js) — não
+   precisa reconstruir o braço, só reaplicar o transform. */
+export function atualizarZoomBraco() { aplicarZoomBraco(); }
+
+/* Breve reforço do glow neon do disco no instante do dedilhado/clique —
+   reaproveita o MESMO burst que o clique de escrita já usa (.cell.pulse
+   + @keyframes placedDot em estilo.css, ver preencherCelula/edicao.js),
+   em vez de inventar uma classe/keyframe paralela. Um único remove+
+   reflow+add reinicia a animação mesmo se a mesma célula já estivesse
+   pulsando (retrigger). Chamada tanto pelo clique de escrita
+   (edicao.js/placeNote) quanto pelo instante em que uma nota passa a
+   "tocando" no playback (ver atualizarBracoPlayback abaixo). */
+export function vibrarCorda(s, f) {
+  const cell = cellOf(s, f);
+  if (!cell) return;
+  cell.classList.remove('pulse'); void cell.offsetWidth; cell.classList.add('pulse');
+}
+
+/* Monta o braço: a foto real (.fb-foto) é o elemento VISÍVEL de verdade
+   + bolinhas de notas por cima, todas usando a MESMA calibração
+   fracX/fracY, então nunca desalinham entre si.
+   Duas camadas de background na .fb-foto: a foto da visão ativa na
+   frente (100% 100% — precisa preencher a caixa de ponta a ponta, é o
+   que a calibração em pixel pressupõe) e a textura fundo_baixo.png
    atrás dela (cover — ver background-size/position em estilo.css, que
    já declara os 2 valores por camada), visível onde a foto tiver
    transparência (visão Instrumentista). */
@@ -292,9 +386,21 @@ export function buildFretboard() {
   fb.innerHTML = '';
   const cal = calibracaoAtual();
   fb.style.aspectRatio = `${cal.imgW} / ${cal.imgH}`;
-  fb.style.backgroundImage = `url("${cal.bg}"), url("${fundoBraco}")`;
 
   const order = stringOrder();
+
+  /* .fb-zoom-stage: wrapper único pra TODAS as camadas — o zoom (ver
+     aplicarZoomBraco) aplica um único transform aqui, mantendo
+     foto/notas/mapa/overlay perfeitamente sincronizados (todos nasceram
+     da mesma calibração fracX/fracY, então escalam/deslizam juntos sem
+     qualquer cálculo extra por camada). */
+  const stage = document.createElement('div');
+  stage.className = 'fb-zoom-stage';
+
+  const foto = document.createElement('div');
+  foto.className = 'fb-foto';
+  foto.style.backgroundImage = `url("${cal.bg}"), url("${fundoBraco}")`;
+  stage.appendChild(foto);
 
   const notas = document.createElement('div');
   notas.className = 'fb-notas';
@@ -302,16 +408,25 @@ export function buildFretboard() {
     const centrosY = order.map((si, rowIdx) => fracY(cal, rowIdx, f));
     order.forEach((si, rowIdx) => notas.appendChild(criarCelula(cal, si, rowIdx, f, centrosY)));
   }
-  fb.appendChild(notas);
-  fb.appendChild(buildMapaCompleto(cal, order));
+  stage.appendChild(notas);
+  stage.appendChild(buildMapaCompleto(cal, order));
   buildRegua(cal);
 
-  /* overlay SVG (arcos de ligado) — rola junto com o braço */
+  fb.appendChild(stage);
+
+  /* overlay SVG (arcos de ligado): FORA da .fb-zoom-stage, de propósito
+     — ele se desenha em coordenadas de PIXEL REAL já pós-zoom (ver
+     posicaoDot(), que lê getBoundingClientRect() do disco já
+     renderizado); se estivesse dentro do stage, o transform de zoom
+     escalaria essas coordenadas de novo (zoom em dobro nos arcos). Por
+     isso aplicarZoomBraco() sempre chama atualizarLigados() de novo
+     depois de mudar o zoom — os arcos são remedidos na posição nova. */
   const ov = document.createElementNS(SVGNS, 'svg');
   ov.setAttribute('class', 'lig-overlay'); ov.id = 'ligOverlay';
   fb.appendChild(ov);
 
   atualizarVisibilidadeOpcoes();
+  aplicarZoomBraco();
   atualizarBracoEdicao();   /* braço limpo; só a nota selecionada aparece, se houver */
 }
 
@@ -459,7 +574,13 @@ const emPlaybackVisual = () => estado.playing && !estado.metroOnly;
 export function atualizarBracoEdicao() {
   sincronizarLabelSegUI();
   atualizarTextoMapaCompleto();
-  atualizarLigados();
+  /* Auto-Focus: o intervalo de casas usadas muda a cada nota escrita/
+     apagada — reaplica o zoom aqui (que já rechama atualizarLigados()
+     por dentro) em vez de só atualizarLigados() sozinho, senão o
+     enquadramento ficaria sempre um passo atrasado em relação à
+     última edição. Nos outros modos de zoom (fixos) é um no-op barato. */
+  if (estado.zoomFoco === 'auto') aplicarZoomBraco();
+  else atualizarLigados();
   if (emPlaybackVisual()) return;   /* o frame do playback cuida do braço */
   if (previewAtual && !emModoAluno()) mostrarEscalaNoBraco(previewAtual.ocorrencias, previewAtual.rootPc);
   cancelarTimersFoco();
@@ -674,6 +795,7 @@ export function atualizarBracoPlayback(lt) {
     }
     preencherCelula(cell, cand.e);
     if (cand.rank === 2) {          /* tocando: neon a 100% */
+      if (!cell.classList.contains('playing')) vibrarCorda(cand.e.string, cand.e.fret);   /* só no INSTANTE em que a nota começa a tocar, nunca a cada frame */
       cell.classList.add('playing');
       dot.style.opacity = '';
       if (cand.e.art === 'slide') aplicarSlide(cand.e, lt, cell, dot);

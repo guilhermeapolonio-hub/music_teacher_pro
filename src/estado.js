@@ -31,35 +31,36 @@ export const estado = {
   scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
   mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */
   mostrarMapaCompleto: false, /* marcadores translúcidos em todas as posições de nota do braço (desligado por padrão) */
+  zoomFoco: 'completa',       /* zoom do braço: 'completa'|'basica'(0-5)|'central'(5-12)|'agudos'(12-21)|'auto' (enquadra o intervalo de casas usado no exercício ativo) — ver aplicarZoomBraco em braco.js */
   tlZoom: 1,             /* escala horizontal da Linha do Tempo (multiplicador de PX_PER_TICK) — 1 = padrão; ver pxPerTick() abaixo */
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
   exercicioAtivoId: null, /* id do exercício carregado (dentro de uma aula) — exibido no Gestor de Estudos */
   anotacao: '',           /* dica/orientação técnica do professor para o exercício ativo */
 
-  /* --- Aula em construção (Modo Professor: Barra de Fluxograma) --- */
-  aulaEmEdicaoId: null,   /* id da aula sendo editada (null = aula nova, ainda não gerada) */
-  aulaExercicios: [],     /* buffer dos exercícios já adicionados à aula em construção */
+  /* --- Aula/Bloco em edição (Modo Professor: Barra de Fluxograma) ---
+     Modelo: Curso > Módulo > Aula > Bloco (tipo 'video'|'texto'|
+     'exercicio', ver biblioteca.js). Cada bloco é criado e persistido na
+     hora (sem buffer/lote — diferente do antigo "Gerar Aula"); o
+     professor clica um bloco na árvore e o editor contextual certo
+     carrega (Braço/Timeline pro tipo exercício, formulário simples pros
+     outros dois). */
+  aulaEmEdicaoId: null,   /* id da aula com a árvore de blocos aberta (null = nenhuma) */
+  blocoEmEdicaoId: null,  /* id do bloco carregado no editor contextual agora (qualquer tipo) */
   cursoAtivoId: null,     /* curso do cartão ativo na Barra de Fluxograma — ver biblioteca.js */
   moduloAtivoId: null,    /* módulo do cartão ativo na Barra de Fluxograma */
-  alunoFoco: 'video',     /* 'video' | 'exercicio' — layout ativo do Modo Aluno, ver ativarFocoVideo/ativarFocoExercicio */
+  alunoFoco: null,     /* null | 'video' | 'exercicio' — layout ativo do Modo Aluno; null = tela de Boas-Vindas, ver ativarBoasVindas/ativarFocoVideo/ativarFocoExercicio */
 
-  /* --- Aula selecionada no Modo Aluno --- */
-  aulaAtivaId: null,      /* id da aula escolhida no dropdown "Aula" */
-  exercicioSelecionadoAlunoId: null, /* id do exercício escolhido no dropdown "Exercício" — independente
-                                         do exercicioAtivoId da tela do professor, para que um "Limpar" ou
-                                         "Nova Aula" no Modo Professor nunca apague a seleção do aluno */
-  exerciciosConcluidos: lerValor('btp_concluidos', []), /* ids de exercícios já marcados ✔ pelo aluno
-                                         ("✅ Concluir Exercício & Próximo") — ver marcarExercicioConcluido
+  /* --- Bloco ativo no Modo Aluno --- */
+  aulaAtivaId: null,      /* id da aula escolhida na árvore */
+  blocoAtivoAlunoId: null, /* id do bloco (vídeo/texto/exercício) em exibição pro aluno — independente
+                               do blocoEmEdicaoId da tela do professor, pra um "Limpar"/troca de aula no
+                               Modo Professor nunca apagar a seleção do aluno. Persistido via storage.js
+                               (ver CHAVE_PROGRESSO_ALUNO em biblioteca.js) pra retomar de onde parou. */
+  exerciciosConcluidos: lerValor('btp_concluidos', []), /* ids de blocos já marcados ✔ pelo aluno
+                                         ("Concluir e Próximo") — ver marcarExercicioConcluido
                                          em biblioteca.js; persistido via storage.js (lerValor/gravarValor,
                                          mesmo contrato genérico usado pelas metas do gestor de estudos) */
-  unlockedPractice: [],   /* ids de exercícios que já passaram pela trava de vídeo (Modo Vídeo
-                              Exclusivo) NESTA sessão — só em memória, de propósito: reordenar/
-                              navegar não deve reexibir a trava, mas um recarregamento de página
-                              pode (diferente de exerciciosConcluidos, que É persistido) */
-  gateAlvoAulaId: null,   /* aula-alvo do gate de vídeo ativo — o que "Avançar para a Prática" carrega */
-  gateAlvoExId: null,     /* exercício-alvo do gate de vídeo ativo, ou null = item 100% teórico
-                              (sem nada pra praticar — botão vira "Concluir & Ir para o Próximo") */
 
   /* --- Seleção na árvore da Biblioteca (Modo Professor) --- */
   aulaSelecionadaBibId: null, /* aula selecionada por clique no nome (não necessariamente em edição
@@ -78,6 +79,7 @@ export const estado = {
   preRollTicks: 0,      /* ticks de contagem de preparação (count-in) agendados nesta sessão de Play; 0 = sem pré-roll (retomada de pausa, loop ou Só Metrônomo — ver startPlayback) */
   preRollPulso: 0,      /* ticks de UM clique do pré-roll (ticksPorPulso da fórmula do 1º compasso) */
   clickVol: 0.6,        /* volume do clique (0 = mudo) */
+  volumeGeral: 1,        /* ganho mestre de saída (0-1) — Modo Aluno, ver audio.js/ajustarVolumeGeral */
   velocidadePratica: 1, /* Modo Aluno: fator de andamento (1/.75/.5) — resetado ao trocar de modo, ver modo.js */
   startTime: 0,
   schedTimer: null,

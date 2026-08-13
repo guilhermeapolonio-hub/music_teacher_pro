@@ -63,31 +63,59 @@ que o aluno assiste "como numa aula ao vivo".
   `.panel` comum, sem fundo próprio — a textura fundo_baixo.png fica
   restrita à caixa do braço (`#fretboard`, ver abaixo), não ao card
   inteiro.
-- Braço do instrumento: fotorrealista. Renderizado como background-image
-  CSS do próprio #fretboard (uma foto por visão, importada como módulo
-  ES em src/assets/ — nunca referenciada por caminho de string para
-  public/ — para o bundler resolver e empacotar a URL final de forma
-  permanente), background-size:100% 100% — nunca um elemento &lt;img&gt;
-  no DOM, para não haver alt text nem elemento solto na tela), com
-  bolinhas de notas. O próprio #fretboard declara uma SEGUNDA camada de
-  background atrás da foto (src/assets/fundo_baixo.png, background-size
-  "cover" só nessa camada — nunca na foto, que precisa ficar 100% 100%
-  pra calibração bater), visível onde a foto da visão ativa tiver
-  transparência (ver buildFretboard() em braco.js).
-  posicionadas por CÁLCULO sobre a foto — nunca em grade fixa e nunca
-  com posição de casa chumbada por número. As cordas de aço da própria
-  foto são o único elemento visual de corda: NENHUMA linha de corda é
-  desenhada em CSS sobre o instrumento.
+- Braço do instrumento: FOTORREALISTA — a foto real de alta qualidade de
+  cada visão (`src/assets/baixo_braço_intrumentista01.png` /
+  `baixo_braço_aluno_2.0.png`) é o elemento VISÍVEL de verdade
+  (`.fb-foto`, background-image dentro de `#fretboard`, sem
+  &lt;img&gt; no DOM), preenchendo a caixa de ponta a ponta
+  (`background-size:100% 100%` — nunca "cover" aqui, senão a foto
+  desalinha da calibração em pixel). NUNCA desenhar corda/traste/nut/
+  cabeçote/corpo em CSS/SVG por cima da foto — ver Changelog abaixo
+  (regra "inegociável" deste arquivo; um ticket que peça o oposto exige
+  confirmação antes de agir, mesmo protocolo já usado nas duas trocas
+  de direção anteriores). Bolinhas de notas posicionadas por CÁLCULO —
+  nunca em grade fixa e nunca com posição de casa chumbada por número —
+  sobre a foto, usando a MESMA calibração que mediu a foto, então nunca
+  desalinham dela.
   A calibração (ponto X da pestana, ponto X da casa 21, Y de cada corda
   na pestana e na casa 21) é obtida por inspeção de pixel de cada foto
-  e vive em constantes no topo de braco.js (CALIBRACAO), para ajuste
-  fino rápido caso o enquadramento de uma foto mude. A posição de cada
-  casa 1–21 e o leque das cordas nunca são hardcoded por casa: são
-  sempre recalculados a partir dessas 2 âncoras pela fórmula real de
-  escala de luthieria (ver "Regras de fidelidade física"). As bolinhas
-  são ancoradas pelo centro (transform: translate(-50%,-50%)), nunca
-  por margem, para que left/top correspondam exatamente ao centro da
-  nota e da hitbox de clique.
+  e vive em constantes no topo de braco.js (CALIBRACAO) — é a fonte de
+  verdade de POSIÇÃO tanto da foto (via `fb.style.aspectRatio` = a
+  proporção nativa da imagem) quanto das bolinhas/hitboxes/arcos de
+  ligado. A posição de cada casa 1–21 e o leque das cordas nunca são
+  hardcoded por casa: são sempre recalculados a partir dessas 2 âncoras
+  pela fórmula real de escala de luthieria (ver "Regras de fidelidade
+  física"). As bolinhas são ancoradas pelo centro
+  (transform: translate(-50%,-50%)), nunca por margem, para que
+  left/top correspondam exatamente ao centro da nota e da hitbox de
+  clique.
+- Zoom/Foco de Casas (Visão Completa/Mão Esquerda/Região Central/
+  Agudos/Automático — ver aplicarZoomBraco em braco.js): um único
+  `transform:scale()+translate()` CSS no wrapper `.fb-zoom-stage`
+  (que envolve foto + bolinhas + mapa completo juntos), independente do
+  braço ser foto ou vetor — continua funcionando sobre a foto sem
+  mudança nenhuma na fórmula. `estado.fretLo`/`fretHi` nunca mudam com
+  o zoom (o Professor sempre pode clicar em qualquer casa).
+
+### Changelog do braço (fotorrealista → vetorial → fotorrealista)
+- Até um certo ponto, o braço era uma foto real calibrada por pixel,
+  com regra explícita de "NUNCA desenhar corda/traste em CSS". Um
+  ticket pediu explicitamente o oposto (braço 100% CSS/SVG, foto só
+  como gabarito translúcido de conferência) — confirmado com o usuário
+  antes de implementar, por ser mudança direta de uma regra até então
+  "inegociável" deste arquivo. Ao longo de algumas tickets o braço
+  vetorial ganhou afunilamento anatômico, cabeçote, corpo do
+  instrumento, cor de madeira por visão e animação de vibração das
+  cordas — a maior parte disso foi então revertida/ajustada porque
+  destoava da referência fotográfica real (afunilamento removido,
+  depois o braço vetorial inteiro removido). Uma ticket posterior
+  pediu a reversão completa de volta pro braço 100% fotográfico
+  (mantendo o sistema de Zoom, que é agnóstico a foto-vs-vetor) —
+  confirmado com o usuário antes de implementar, pelo mesmo motivo (a
+  nota acima já pedia essa checagem explicitamente). A partir daqui,
+  fotorrealista voltou a ser a direção válida — se aparecer de novo um
+  pedido de braço 100% CSS/SVG, checar se é reversão intencional antes
+  de agir (mesmo protocolo).
 
 ## Modelo de dados (coração do app — não alterar sem discussão)
 - Resolução: 960 ticks por tempo (semínima = TPB). Constante TPB = 960
@@ -111,21 +139,23 @@ que o aluno assiste "como numa aula ao vivo".
 - Notas simultâneas em cordas DIFERENTES são permitidas (double stops).
 - Delete deixa espaço em branco (grade de tempo preservada);
   Shift+Delete compacta.
-- Duas visões do braço, cada uma com foto e calibração próprias:
-  'player' (instrumentista — src/assets/baixo_braço_intrumentista.jpg)
+- Duas visões do braço, cada uma com sua própria foto e calibração:
+  'player' (instrumentista — src/assets/baixo_braço_intrumentista01.png)
   e 'teacher'/aluno (professor de frente —
-  src/assets/baixo_braço_aluno_2.jpg). Trocar de visão troca a foto
-  inteira e recalcula posições — NUNCA usar transform scaleX(-1) para
-  simular a visão espelhada (espelharia a marca/logo da foto e
-  qualquer texto). A ordem das cordas (G em cima no player, E em cima
-  no teacher) é sempre resolvida por stringOrder(), igual antes.
+  src/assets/baixo_braço_aluno_2.0.png). Trocar de visão reconstrói o
+  braço inteiro (buildFretboard) e recalcula posições — NUNCA usar
+  transform scaleX(-1) para simular a visão espelhada (espelharia
+  qualquer marca/texto que a foto tenha, tipo o logo da Fender). A ordem
+  das cordas (G em cima no player, E em cima no teacher) é sempre
+  resolvida por stringOrder(), igual antes.
 - A linha do tempo tem uma faixa por corda (formato tab) e segue a ordem
   de cordas da visão ativa.
-- Marcações do braço (pontos nas casas 3,5,7,9,12,15,17,19): já existem
-  na própria foto (inlays reais), não são desenhadas em código.
+- Marcações do braço (inlays de madrepérola nas casas 3,5,7,9,12,15,17,
+  19,21): já existem na própria foto — não são desenhadas pelo app.
   Espaçamento real dos trastes: fórmula de escala de luthieria
-  d(n) = 1 - 2^(-n/12), usada para interpolar a posição de cada casa
-  1–21 entre a pestana e a casa 21 calibradas (ver braco.js).
+  d(n) = 1 - 2^(-n/12), usada só para interpolar a POSIÇÃO das
+  bolinhas/hitboxes de cada casa 1–21 entre a pestana e a casa 21
+  calibradas (ver braco.js) — nunca pra desenhar nada por cima da foto.
 
 ## Convenções técnicas
 - Vanilla JS com módulos ES + Vite. Sem framework por enquanto.

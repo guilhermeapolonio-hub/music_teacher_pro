@@ -44,7 +44,6 @@ const tempoExercicioHojeSeg = exId => exId == null ? 0 : lerValor(chaveTempoExer
 const elapsedSessaoSeg = () => inicioSessao === null ? 0 : (Date.now() - inicioSessao) / 1000;
 
 const tempoHojeSegAoVivo = () => tempoHojeSeg() + elapsedSessaoSeg();
-const tempoExercicioHojeSegAoVivo = () => tempoExercicioHojeSeg(estado.exercicioAtivoId) + elapsedSessaoSeg();
 
 /* Início (segunda-feira, 00:00) da semana corrente. */
 function inicioSemanaAtual() {
@@ -91,36 +90,6 @@ function progressoPct() {
   return Math.min(100, Math.round((tempoHojeSegAoVivo() / (estado.metaDiariaMin * 60)) * 100));
 }
 
-/* Exercício ativo (dentro de uma aula salva), se houver. Lê direto do
-   storage.js (não de biblioteca.js) para não criar import circular —
-   biblioteca.js já importa este módulo. */
-function exercicioAtivo() {
-  if (estado.exercicioAtivoId == null) return null;
-  for (const aula of carregarAulas()) {
-    const ex = (aula.exercicios || []).find(x => x.id === estado.exercicioAtivoId);
-    if (ex) return ex;
-  }
-  return null;
-}
-
-/* Nível da aula ativa (Modo Aluno), se houver. */
-function nivelAulaAtiva() {
-  if (estado.aulaAtivaId == null) return '';
-  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
-  return aula ? (aula.nivel || '') : '';
-}
-
-/* Rótulo de compasso de um exercício SALVO — lista esparsa de trocas
-   (formato novo, ver biblioteca.js) com 1 entrada = fórmula única,
-   mais de 1 = compasso alternado ("variado"); exercícios salvos antes
-   dessa mudança só têm o campo antigo `sig` (numerador, sempre /4). */
-function rotuloCompassosSalvos(ex) {
-  if (ex.compassos && ex.compassos.length) {
-    return ex.compassos.length === 1 ? `${ex.compassos[0].num}/${ex.compassos[0].den}` : 'variado';
-  }
-  return `${ex.sig || 4}/4`;
-}
-
 /* Cronômetro do painel Evolução (Modo Aluno): mostra o MESMO tempo de
    prática de hoje que alimenta a Meta Diária — não é uma contagem
    paralela. MM:SS até 1h; a partir daí H:MM:SS. */
@@ -130,28 +99,58 @@ function formatarCronometro(totalSeg) {
   return h > 0 ? `${h}:${pad(m)}:${pad(seg)}` : `${pad(m)}:${pad(seg)}`;
 }
 
+const DIAS_ABREV = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
+
+/* Últimos `n` dias (hoje incluso), do mais antigo pro mais recente —
+   cada um com o rótulo (HOJE / abreviação do dia da semana) e os
+   segundos acumulados naquele dia. Hoje soma o trecho em andamento (ao
+   vivo, mesma fonte do cronômetro); os anteriores são só o valor já
+   persistido em bass_teacher_tempo_YYYY_MM_DD (ver cabeçalho do
+   arquivo) — não há como haver sessão "ao vivo" num dia passado. */
+function historicoUltimosDias(n) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const seg = i === 0 ? tempoHojeSegAoVivo() : lerValor(PREFIXO_TEMPO_DIA + chaveDia(d), 0);
+    out.push({ label: i === 0 ? 'HOJE' : DIAS_ABREV[d.getDay()], seg });
+  }
+  return out;
+}
+
 /* Tempo de hoje num exercício específico, somando o trecho em andamento
    quando ele é o exercício ativo (o único que está acumulando agora). */
 function tempoExercicioAoVivo(exId) {
   return tempoExercicioHojeSeg(exId) + (exId === estado.exercicioAtivoId ? elapsedSessaoSeg() : 0);
 }
 
-/* Meta de cada exercício = meta diária da aula dividida pela quantidade
-   de exercícios dela. Assim a soma dos exercícios é exatamente a meta do
-   dia — o "progresso total da aula" e o anel "Hoje" contam a mesma
-   história, sem inventar um segundo alvo por exercício no modelo de
+/* Blocos do tipo Exercício de uma aula — mesmo filtro de
+   blocosExercicioDaAula em biblioteca.js, duplicado aqui (não
+   importado) pra não criar import circular (biblioteca.js já importa
+   atualizarPainelEstudos/atualizarStatusAulas DESTE arquivo). Blocos
+   Vídeo/Texto não entram na régua de tempo de prática — só o que tem
+   notas pra tocar conta pra meta diária. */
+function blocosExercicioDaAula(aula) {
+  return (aula && aula.blocos || []).filter(b => b.tipo === 'exercicio');
+}
+
+/* Meta de cada bloco-exercício = meta diária da aula dividida pela
+   quantidade de blocos-exercício dela. Assim a soma deles é exatamente
+   a meta do dia — o "progresso total da aula" e o anel "Hoje" contam a
+   mesma história, sem inventar um segundo alvo por bloco no modelo de
    dados (que hoje não tem esse campo). Usa a meta da PRÓPRIA aula (não
    estado.metaDiariaMin) pra também valer nas aulas não selecionadas,
    que aparecem no checklist da sidebar. */
 function metaExercicioSeg(aula) {
-  const n = Math.max(1, (aula.exercicios || []).length);
+  const n = Math.max(1, blocosExercicioDaAula(aula).length);
   return ((aula.metaDiariaMin || estado.metaDiariaMin) * 60) / n;
 }
 
 /* Status de conclusão de uma aula, pela mesma régua das barras de
-   energia: um exercício está concluído quando bateu a meta individual. */
+   energia: um bloco-exercício está concluído quando bateu a meta
+   individual (blocos de Vídeo/Texto não entram nesta contagem). */
 export function statusAula(aula) {
-  const exs = (aula && aula.exercicios) || [];
+  const exs = blocosExercicioDaAula(aula);
   if (!exs.length) return { concluidos: 0, total: 0, estado: 'nao-iniciado' };
   const meta = metaExercicioSeg(aula);
   let concluidos = 0, algumIniciado = false;
@@ -197,24 +196,6 @@ export function atualizarStatusAulas() {
   if (barra) barra.style.width = pctCurso + '%';
 }
 
-/* Faixa do rodapé da pedaleira: aula ativa + exercício selecionado, só
-   texto (com ellipsis via CSS) — o vidro da pedaleira é pequeno demais
-   pra caber uma lista de barras por exercício, então aqui é só o
-   essencial de "onde o aluno está agora". title="" espelha o texto
-   completo, pra funcionar como tooltip quando o ellipsis cortar o nome. */
-function renderFaixaExercicioAtivo() {
-  const nomeAulaEl = $('pedaleiraAulaNome'), nomeExEl = $('pedaleiraExercicioNome');
-  if (!nomeAulaEl || !nomeExEl) return;
-  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
-  const nomeAula = aula ? aula.nome : 'Nenhuma aula selecionada';
-  nomeAulaEl.textContent = nomeAula;
-  nomeAulaEl.title = nomeAula;
-  const ex = exercicioAtivo();
-  const nomeEx = ex ? ex.name : 'Nenhum exercício selecionado';
-  nomeExEl.textContent = nomeEx;
-  nomeExEl.title = nomeEx;
-}
-
 /* Redesenha as três barras do painel (chamada a cada frame durante o
    playback — ver player.js — e em qualquer mudança de estado relevante;
    só lê, nunca grava, então é seguro chamar com frequência). */
@@ -240,33 +221,53 @@ export function atualizarPainelEstudos() {
   const elAnelPct = $('anelProgressoPct');
   if (elAnelPct) elAnelPct.textContent = pctDiario + '%';
 
-  /* Anel 2 — "Semana": dias em que a meta diária foi 100% cumprida
-     (ver registrarMetaDiariaCumprida) sobre a meta de dias/semana. */
+  /* "Semana": dias em que a meta diária foi 100% cumprida (ver
+     registrarMetaDiariaCumprida) sobre a meta de dias/semana — bateria
+     de segmentos em vez de anel (ver referencia/ideia_layout_aluno.png),
+     mesmo dado de sempre, só outro desenho. */
   const semana = Math.min(diasEstaSemana(), estado.metaDiasSemana);
-  const pctSemana = Math.min(100, (semana / estado.metaDiasSemana) * 100);
-  const elSemanaFill = $('anelSemanaFill');
-  if (elSemanaFill) {
-    elSemanaFill.style.strokeDasharray = String(circ);
-    elSemanaFill.style.strokeDashoffset = String(circ * (1 - pctSemana / 100));
+  const bateria = $('bateriaSemana');
+  if (bateria) {
+    if (bateria.childElementCount !== estado.metaDiasSemana) {
+      bateria.innerHTML = '';
+      for (let i = 0; i < estado.metaDiasSemana; i++) {
+        bateria.appendChild(document.createElement('span')).className = 'bateria-seg';
+      }
+    }
+    Array.from(bateria.children).forEach((seg, i) => seg.classList.toggle('cheio', i < semana));
   }
   const elSemanaTxt = $('anelSemanaTxt');
   if (elSemanaTxt) elSemanaTxt.textContent = `${semana}/${estado.metaDiasSemana}`;
 
-  renderFaixaExercicioAtivo();
-  atualizarStatusAulas();
-
-  /* Modo Aluno: nome/detalhes do exercício ativo (selecionado na Biblioteca) */
-  const ex = exercicioAtivo();
-  const elGeNome = $('geNome'), elGeDetalhes = $('geDetalhes');
-  if (elGeNome) {
-    elGeNome.textContent = ex ? ex.name : 'Nenhum exercício selecionado';
-    if (elGeDetalhes) {
-      const minutosNesteExercicio = Math.floor(tempoExercicioHojeSegAoVivo() / 60);
-      elGeDetalhes.textContent = ex
-        ? `${nivelAulaAtiva() || '—'} · ${ex.bpm || 80} BPM · ${rotuloCompassosSalvos(ex)} · ${minutosNesteExercicio} min hoje`
-        : '';
+  /* Mini-gráfico de colunas: minutos praticados por dia, HOJE + os 4
+     anteriores — mesma leitura de tempoHojeSegAoVivo()/histórico do
+     cronômetro acima, nunca um dado paralelo. Altura relativa ao maior
+     valor do grupo (ou à meta diária, o que for maior, pra uma barra
+     zerada não ficar do tamanho de uma cheia por falta de escala). */
+  const elDias = $('graficoDias');
+  if (elDias) {
+    const dias = historicoUltimosDias(5);
+    const metaSeg = estado.metaDiariaMin * 60;
+    const maxSeg = Math.max(metaSeg, ...dias.map(d => d.seg), 1);
+    if (elDias.childElementCount !== dias.length) {
+      elDias.innerHTML = '';
+      dias.forEach(() => {
+        const barra = document.createElement('div'); barra.className = 'dia-barra';
+        barra.innerHTML = '<span class="dia-barra-valor"></span><span class="dia-barra-col"><i></i></span><span class="dia-barra-rotulo"></span>';
+        elDias.appendChild(barra);
+      });
     }
+    Array.from(elDias.children).forEach((barra, i) => {
+      const d = dias[i];
+      const pct = Math.min(100, Math.round((d.seg / maxSeg) * 100));
+      barra.querySelector('.dia-barra-col i').style.height = pct + '%';
+      barra.querySelector('.dia-barra-valor').textContent = formatarCronometro(d.seg);
+      barra.querySelector('.dia-barra-rotulo').textContent = d.label;
+      barra.classList.toggle('hoje', d.label === 'HOJE');
+    });
   }
+
+  atualizarStatusAulas();
 }
 
 /* Soma o trecho decorrido ao tempo do dia (total e do exercício ativo,

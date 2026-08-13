@@ -5,6 +5,16 @@
   --amber:#f0a832; --radius:16px;
   --accent:#7c3aed; --accent-2:#6366f1;   /* roxo-azulado da logo — acento padrão do app inteiro; --neon fica só pra nota/posição do braço ativa no áudio */
   --accent-dim:rgba(124,58,237,.14);
+  /* Identidade por tipo de nó na árvore da Biblioteca (ver renderAulasCriadas/
+     renderAlunoAulas em biblioteca.js): sidebar minimalista, sem ícone/emoji
+     — cada nível se distingue só pela cor do nome/borda, pra escaneio rápido
+     sem poluição visual. O verde do bloco Exercício é o mesmo #22c55e de
+     "sucesso" já usado no resto do app — NUNCA --neon, reservado à
+     nota/posição ativa do braço (ver CLAUDE.md). */
+  --curso-cor:#eab308; --modulo-cor:#22d3ee; --aula-cor:#f2f2f2;
+  /* Blocos: dois tons de roxo/lilás (Vídeo mais rosado, Texto mais
+     violeta) + o verde de sucesso pro Exercício — nunca --neon. */
+  --bloco-video-cor:#c084fc; --bloco-texto-cor:#a78bfa; --bloco-exercicio-cor:#22c55e;
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
 }
@@ -92,13 +102,13 @@ body{
    a logo flutua por cima (z-index maior) do topo da própria chapa. O
    padding-top da sidebar abre o respiro pro conteúdo real (Modo de uso
    etc.) começar só depois da altura da logo. */
-.logo-bar{position:absolute; top:0; left:0; width:380px; height:88px; z-index:21;
+.logo-bar{position:absolute; top:0; left:0; width:340px; height:88px; z-index:21;
   display:flex; align-items:center; justify-content:center; padding:6px; pointer-events:none;
   transition:transform .3s ease, opacity .3s ease;}
 .logo-bar .logo-img{width:100%; height:100%; object-fit:contain; display:block;}
 
 .sidebar{
-  position:absolute; top:0; left:0; bottom:0; width:380px;
+  position:absolute; top:0; left:0; bottom:0; width:340px;
   background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
   border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-left:none;
   box-shadow:0 0 0 1px #000,
@@ -116,7 +126,7 @@ body{
    por conta própria (margin-left), ver logo abaixo. */
 body.sidebar-colapsada .sidebar,
 body.sidebar-colapsada .logo-bar{transform:translateX(-100%); opacity:0; pointer-events:none;}
-.sidebar-toggle{position:absolute; top:96px; left:366px; width:28px; height:48px;
+.sidebar-toggle{position:absolute; top:96px; left:326px; width:28px; height:48px;
   border-radius:0 10px 10px 0; z-index:25; cursor:pointer;
   display:flex; align-items:center; justify-content:center;
   background:linear-gradient(180deg,#232733,#181b22); border:1px solid #363c4c; border-left:none;
@@ -183,27 +193,36 @@ body.mode-student .assistente-section{bottom:36px;}
 body.mode-student .sidebar-aluno{display:flex;}
 body.mode-student #sidebarAccordion{display:none;}
 
-/* "Limpar Exercício": zera a timeline/braço (treino livre) sem sair da
-   aula selecionada. */
-.aluno-acoes{display:flex; flex-direction:column; gap:10px; margin-bottom:10px;}
-.aluno-acoes .btn{width:100%;}
-
 /* ---- Checklist "Aulas do Curso" (sidebar, Modo Aluno) ----
    Card com cabeçalho + contagem, uma linha por aula (checkbox, nome e
    badge de status) e uma mini-barra de progresso do curso no rodapé. */
 .checklist-card{background:var(--panel2); border:1px solid var(--border); border-radius:10px;
   padding:10px; margin-bottom:12px;}
 .checklist-cab{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px;}
+/* Modo Aluno: cabeçalho ("Selecione sua Aula" + contagem) e a barra de
+   progresso do rodapé são redundantes com a própria árvore (que já
+   mostra status por linha) — escondidos pra sobrar só a lista, contínua
+   e sem caixa por cima (ver referencia/ideia_layout_aluno.png). */
+body.mode-student .aulas-panel .checklist-cab,
+body.mode-student .aulas-panel .checklist-rodape{display:none;}
+body.mode-student .aulas-panel .checklist-card{background:none; border:none; padding:0; margin-bottom:0;}
 /* Título em destaque: marca o ponto de partida do aluno. Sem
    text-transform aqui — em 1.15rem o caixa-alta ficaria pesado demais
    pra largura da sidebar. */
 .checklist-cab span{font-size:1.15rem; font-weight:700; letter-spacing:.2px;
   color:var(--accent-2); text-shadow:0 0 10px rgba(99,102,241,.55);}
 .checklist-cab b{font-size:11px; font-weight:800; color:var(--accent-2); font-variant-numeric:tabular-nums;}
-.checklist-lista{display:flex; flex-direction:column; gap:5px; max-height:210px; overflow-y:auto;}
-.checklist-item{display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+/* Sem max-height/overflow-y própria: a lista cresce naturalmente e quem
+   rola é a .sidebar (overflow-y:auto lá em cima) — evita a barra de
+   rolagem dupla/aninhada de antes (ver ticket "Container da Biblioteca
+   sem Rolagem Interna"). flex:1 deixa a lista esticar e ocupar o espaço
+   vazio da sidebar quando há poucos itens; width:100%+box-sizing
+   garante que os cards nunca estourem a largura interna da coluna. */
+.checklist-lista{display:flex; flex-direction:column; gap:4px; width:100%; box-sizing:border-box;
+  overflow-x:hidden; flex:1;}
+.checklist-item{display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; text-align:left;
   background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
-  border-radius:8px; padding:8px 10px; color:var(--text); font-family:inherit; font-size:12px;
+  border-radius:8px; padding:6px 10px; color:var(--text); font-family:inherit; font-size:15px;
   cursor:pointer; transition:border-color .15s, background .15s;}
 .checklist-item:hover{border-color:var(--accent);}
 .checklist-item.on{background:var(--accent-dim); border-color:var(--accent);}
@@ -216,11 +235,6 @@ body.mode-student #sidebarAccordion{display:none;}
   white-space:nowrap; border:1px solid var(--border); color:var(--muted); background:rgba(255,255,255,.03);}
 .checklist-item.st-concluido .checklist-badge{color:#22c55e; border-color:rgba(34,197,94,.45); background:rgba(34,197,94,.1);}
 .checklist-item.st-progresso .checklist-badge{color:var(--amber); border-color:rgba(240,168,50,.45); background:rgba(240,168,50,.1);}
-/* 🎬 Vídeo é atributo de Módulo/Aula/Exercício agora (não mais um nó
-   próprio na árvore) — badge discreto ao lado do nome, sem peso de
-   pill (o ✔ concluído/status já usam .checklist-badge/.aluno-ex-check,
-   este é só um indicador, sem cor própria pra não competir com eles). */
-.checklist-video-badge{flex-shrink:0; font-size:11px; opacity:.85;}
 .checklist-rodape{margin-top:9px;}
 .checklist-barra{height:5px; border-radius:4px; overflow:hidden;
   background:linear-gradient(180deg,#0c0d11,#131519); box-shadow:inset 0 1px 3px rgba(0,0,0,.8);}
@@ -242,49 +256,93 @@ body.mode-student #sidebarAccordion{display:none;}
 
 /* Biblioteca de Aulas do Professor (mesmo .checklist-lista do Modo
    Aluno): o exercício (.aluno-ex-item) ganha um leve recuo pra ler
-   como "dentro" da aula expandida acima dele. */
-.checklist-sub-item{margin-left:16px; width:calc(100% - 16px);}
+   como "dentro" da aula expandida acima dele. Recuo micro-compacto
+   (8-10px por nível, ver ticket "Barra Lateral Minimalista") — SEM
+   linha-guia de ramificação (nem texto ├──/└── nem pseudo-elemento):
+   a hierarquia se lê pelo recuo + pela cor por tipo, de propósito, pra
+   manter a sidebar "Apenas Nomes e Botões Funcionais". */
+.checklist-sub-item{margin-left:9px; width:calc(100% - 9px);}
 /* Nível 2 (Aula), um recuo além de .checklist-sub-item — árvore de 4
-   níveis Curso > Módulo > Aula > Vídeo/Exercício (ver renderAulasCriadas/
-   renderAlunoAulas em biblioteca.js). */
-.checklist-sub-sub-item{margin-left:32px; width:calc(100% - 32px);}
-/* Nível 3 (🎬 Vídeo/Teoria + 🎯 Exercício), mais um recuo. */
-.checklist-sub-sub-sub-item{margin-left:48px; width:calc(100% - 48px);}
-/* Nível -1/0 (Curso/Módulo): mesmo cartão da Aula, com um tom de borda
-   mais sóbrio (accent-2 em vez de accent) só pra diferenciar hierarquia
-   de relance — sem inventar uma cor fora da paleta documentada. */
-.checklist-curso, .checklist-modulo{border-color:rgba(99,102,241,.35);}
-.checklist-curso.on, .checklist-modulo.on{border-color:var(--accent-2); background:rgba(99,102,241,.1);}
-.checklist-curso.on .checklist-nome, .checklist-modulo.on .checklist-nome{color:var(--accent-2);}
+   níveis Curso > Módulo > Aula > Vídeo/Texto/Exercício (ver
+   renderAulasCriadas/renderAlunoAulas em biblioteca.js). */
+.checklist-sub-sub-item{margin-left:18px; width:calc(100% - 18px);}
+/* Nível 3 (bloco Vídeo/Texto/Exercício), mais um recuo. */
+.checklist-sub-sub-sub-item{margin-left:27px; width:calc(100% - 27px);}
+/* Nível 0 (Curso, dourado): destaque master em negrito — cor própria
+   mesmo fora do estado .on, pra ler de relance qual nível da árvore é
+   qual (ver --curso-cor no :root). */
+.checklist-curso{border-color:rgba(234,179,8,.35); font-size:14px;}
+.checklist-curso .checklist-nome{color:var(--curso-cor); font-weight:800;}
+.checklist-curso.on{border-color:var(--curso-cor); background:rgba(234,179,8,.1);
+  box-shadow:0 0 10px rgba(234,179,8,.25);}
+/* Mesma especificidade de .checklist-item.on .checklist-nome (cor
+   roxa padrão de "selecionado") — precisa ser repetida aqui, depois
+   dela no arquivo, pra a identidade dourada vencer o empate mesmo
+   com o nó expandido/ativo. */
+.checklist-curso.on .checklist-nome{color:var(--curso-cor);}
+/* Nível 1 (Módulo, azul cyan): card de grupo com borda sutil na mesma
+   cor (ver --modulo-cor no :root). */
+.checklist-modulo{border-color:rgba(34,211,238,.3); font-size:13px;}
+.checklist-modulo .checklist-nome{color:var(--modulo-cor); font-weight:700;}
+.checklist-modulo.on{border-color:var(--modulo-cor); background:rgba(34,211,238,.08);
+  box-shadow:0 0 10px rgba(34,211,238,.2);}
+.checklist-modulo.on .checklist-nome{color:var(--modulo-cor);}
+/* Nível 2 (Aula, branco/cinza claro — ver .checklist-item.checklist-aula
+   em renderAulaItemBib/renderGrupoModuloAluno): mesmo tom de texto
+   padrão do app (--aula-cor = --text), só com peso maior, pra se
+   diferenciar de relance do bloco (roxo/verde) um nível abaixo, sem
+   inventar uma cor nova fora da paleta documentada. */
+.checklist-aula{font-size:13px;}
+.checklist-aula .checklist-nome{color:var(--aula-cor); font-weight:700;}
+.checklist-aula.on .checklist-nome{color:var(--aula-cor);}
 /* "➕ Novo Curso": único ponto de criação a partir da árvore — borda
    tracejada (mesma linguagem de affordance do ❓ Dúvidas), pra não se
    confundir com um curso de verdade. */
 .checklist-novo-curso{border-style:dashed; border-color:var(--border); color:var(--muted); justify-content:center; font-weight:600;}
 .checklist-novo-curso:hover{color:var(--text); border-color:var(--accent);}
-.ex-empty-sub{margin-left:16px; width:calc(100% - 16px); font-size:11.5px;}
-/* Guia de árvore tradicional (├── │ └──) — monoespaçada só neste trecho
-   do rótulo, pra os conectores alinharem verticalmente entre irmãos,
-   sem exigir uma fonte monoespaçada no resto da UI. */
-.arvore-prefixo{font-family:'Cascadia Code','Consolas','Courier New',monospace; color:var(--muted);
-  white-space:pre; margin-right:2px;}
-/* 🎬 Vídeo/Teoria (Modo Aluno): mesmo cartão do exercício, cor neutra
-   pra não competir visualmente com os 🎯 Exercício Prático abaixo. */
-.aluno-ex-video{opacity:.9;}
+.ex-empty-sub{margin-left:9px; width:calc(100% - 9px); font-size:12.5px;}
+/* Nível 3 (bloco Vídeo/Texto/Exercício, Professor e Aluno — mesma
+   classe checklist-bloco-<tipo> nas duas árvores, ver renderAulaItemBib/
+   renderGrupoModuloAluno em biblioteca.js): faixa lateral colorida +
+   nome tingido na cor do tipo, mantida mesmo selecionado (.on), pra
+   identidade nunca sumir. */
+.checklist-bloco{border-left-width:3px; font-size:12px;}
+.checklist-bloco-video{border-left-color:var(--bloco-video-cor);}
+.checklist-bloco-video .checklist-nome{color:var(--bloco-video-cor);}
+.checklist-bloco-texto{border-left-color:var(--bloco-texto-cor);}
+.checklist-bloco-texto .checklist-nome{color:var(--bloco-texto-cor);}
+.checklist-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);}
+.checklist-bloco-exercicio .checklist-nome{color:var(--bloco-exercicio-cor);}
+.checklist-bloco.on{background:var(--accent-dim);}
+/* .checklist-item.on{border-color:var(--accent);} (acima) muda TODAS as
+   bordas, inclusive a esquerda — e teria a mesma especificidade de
+   .checklist-bloco-<tipo> sozinho, então empataria e o resultado viraria
+   ordem-no-arquivo (frágil). Repetir com .on encadeado garante que a cor
+   de identidade do tipo sempre vença, selecionado ou não. */
+.checklist-bloco-video.on{border-left-color:var(--bloco-video-cor);}
+.checklist-bloco-video.on .checklist-nome{color:var(--bloco-video-cor);}
+.checklist-bloco-texto.on{border-left-color:var(--bloco-texto-cor);}
+.checklist-bloco-texto.on .checklist-nome{color:var(--bloco-texto-cor);}
+.checklist-bloco-exercicio.on{border-left-color:var(--bloco-exercicio-cor);}
+.checklist-bloco-exercicio.on .checklist-nome{color:var(--bloco-exercicio-cor);}
+/* Mesma identidade de cor no card do Modo Aluno (.aluno-ex-item, que
+   também recebe checklist-bloco-<tipo> — ver renderGrupoModuloAluno). */
+.aluno-ex-item.checklist-bloco-video{border-left-width:3px; border-left-color:var(--bloco-video-cor);}
+.aluno-ex-item.checklist-bloco-video b, .aluno-ex-item.checklist-bloco-video .checklist-nome{color:var(--bloco-video-cor);}
+.aluno-ex-item.checklist-bloco-texto{border-left-width:3px; border-left-color:var(--bloco-texto-cor);}
+.aluno-ex-item.checklist-bloco-texto b, .aluno-ex-item.checklist-bloco-texto .checklist-nome{color:var(--bloco-texto-cor);}
+.aluno-ex-item.checklist-bloco-exercicio{border-left-width:3px; border-left-color:var(--bloco-exercicio-cor);}
+.aluno-ex-item.checklist-bloco-exercicio b, .aluno-ex-item.checklist-bloco-exercicio .checklist-nome{color:var(--bloco-exercicio-cor);}
+.aluno-ex-item.on.checklist-bloco-video{border-left-color:var(--bloco-video-cor);}
+.aluno-ex-item.on.checklist-bloco-video b, .aluno-ex-item.on.checklist-bloco-video .checklist-nome{color:var(--bloco-video-cor);}
+.aluno-ex-item.on.checklist-bloco-texto{border-left-color:var(--bloco-texto-cor);}
+.aluno-ex-item.on.checklist-bloco-texto b, .aluno-ex-item.on.checklist-bloco-texto .checklist-nome{color:var(--bloco-texto-cor);}
+.aluno-ex-item.on.checklist-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);}
+.aluno-ex-item.on.checklist-bloco-exercicio b, .aluno-ex-item.on.checklist-bloco-exercicio .checklist-nome{color:var(--bloco-exercicio-cor);}
 
-/* Título "Selecione seu Exercício" — mesma tipografia em destaque do
-   título de Aula acima (ver .checklist-cab span), pra marcar as duas
-   etapas do fluxo do aluno com o mesmo peso visual. */
-.aluno-titulo-secao{display:block; font-size:1.15rem; font-weight:700; letter-spacing:.2px;
-  color:var(--accent-2); text-shadow:0 0 10px rgba(99,102,241,.55); margin-bottom:8px;}
-
-/* Lista interativa de exercícios: troca o exercício ativo com 1 clique,
-   sem precisar abrir um dropdown — rolagem suave se a aula tiver
-   muitos itens. */
-.aluno-exercicios-lista{display:flex; flex-direction:column; gap:6px; max-height:260px;
-  overflow-y:auto; scroll-behavior:smooth; margin-bottom:10px;}
 .aluno-ex-item{display:flex; align-items:center; justify-content:space-between; gap:10px;
-  width:100%; text-align:left; background:var(--panel2); border:1px solid var(--border);
-  border-radius:10px; padding:9px 12px; color:var(--text); font-family:inherit; font-size:12.5px;
+  width:100%; box-sizing:border-box; text-align:left; background:var(--panel2); border:1px solid var(--border);
+  border-radius:10px; padding:6px 10px; color:var(--text); font-family:inherit; font-size:12px;
   cursor:pointer; transition:border-color .15s, background .15s;}
 .aluno-ex-item b{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .aluno-ex-item span{font-size:10.5px; color:var(--muted); white-space:nowrap;}
@@ -313,7 +371,51 @@ body.mode-student #sidebarAccordion{display:none;}
   align-items:center; justify-content:center; gap:2px;}
 .anel-progresso-texto b{font-size:19px; font-weight:800; color:var(--accent-2);
   text-shadow:0 0 12px rgba(99,102,241,.5); font-variant-numeric:tabular-nums;}
-.anel-item-semana .anel-progresso-texto b{color:#22c55e; text-shadow:0 0 12px rgba(34,197,94,.5);}
+/* Anel ampliado (quadro Desempenho, Modo Aluno) — mesmo anel de sempre,
+   só maior e com glow mais forte (ver referencia/ideia_layout_aluno.png):
+   ainda o roxo-azulado padrão do app, nunca o --neon reservado à
+   nota/posição ativa do braço (ver CLAUDE.md). */
+.anel-progresso-wrap--grande{width:128px; height:128px;}
+.anel-progresso-wrap--grande .anel-fill{filter:drop-shadow(0 0 10px rgba(99,102,241,.85)) drop-shadow(0 0 20px rgba(99,102,241,.4));}
+.anel-progresso-wrap--grande .anel-progresso-texto b{font-size:28px;
+  text-shadow:0 0 16px rgba(99,102,241,.7), 0 0 30px rgba(99,102,241,.35);}
+
+/* ---- Quadro Desempenho (Modo Aluno) — título centralizado + 2 blocos:
+   Prática (anel) & Semana (bateria) em cima, cronômetro & gráfico
+   diário embaixo (ver referencia/ideia_layout_aluno.png). ---- */
+.panel-title-centro{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text);
+  text-align:center; margin-bottom:14px; font-weight:700;}
+.desemp-topo{display:flex; align-items:center; justify-content:space-around; gap:10px; margin-bottom:14px;}
+.desemp-pratica, .desemp-semana{display:flex; flex-direction:column; align-items:center; gap:6px;}
+.desemp-rotulo{font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted);}
+/* Bateria semanal: segmentos retangulares tipo indicador de energia —
+   mesmo verde de sucesso já usado em "Semana"/checklist concluído no
+   app inteiro (#22c55e, não o --neon reservado ao braço), preenchidos
+   da esquerda pra direita conforme os dias da semana com a meta batida
+   (ver renderização em gestorEstudos.js/atualizarPainelEstudos). */
+.bateria-semana{display:flex; gap:4px;}
+.bateria-seg{width:14px; height:26px; border-radius:2px; background:rgba(34,197,94,.12);
+  border:1px solid rgba(34,197,94,.35);}
+.bateria-seg.cheio{background:#22c55e; border-color:#22c55e;
+  box-shadow:0 0 8px rgba(34,197,94,.7), inset 0 1px 0 rgba(255,255,255,.3);}
+.bateria-semana-txt{font-size:15px; font-weight:800; color:#22c55e; text-shadow:0 0 10px rgba(34,197,94,.5);
+  font-variant-numeric:tabular-nums;}
+.desemp-baixo{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+.cronometro-wrap--grande .cronometro-visor{font-size:2rem; min-width:126px;}
+/* Mini-gráfico de colunas: minutos por dia, HOJE + 4 anteriores — barra
+   de HOJE em destaque (mesmo verde "sessão ativa" do cronômetro
+   rodando), as demais na cor de acento padrão. */
+.dias-grafico{display:flex; align-items:flex-end; gap:9px; height:60px; flex:1; justify-content:flex-end;}
+.dia-barra{display:flex; flex-direction:column; align-items:center; gap:3px; width:26px;}
+.dia-barra-valor{font-size:8px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.dia-barra-col{display:flex; align-items:flex-end; width:9px; height:38px; border-radius:3px;
+  background:rgba(255,255,255,.06); overflow:hidden;}
+.dia-barra-col i{display:block; width:100%; height:0; border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,var(--accent-2),var(--accent)); transition:height .5s ease;}
+.dia-barra.hoje .dia-barra-col i{background:linear-gradient(180deg,#34d766,#16a34a);
+  box-shadow:0 0 8px rgba(34,197,94,.6);}
+.dia-barra-rotulo{font-size:8px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);}
+.dia-barra.hoje .dia-barra-rotulo{color:#22c55e;}
 
 /* ---------- Sanfona (accordion) dos tópicos da sidebar ----------
    Só um tópico aberto por vez (ver controles.js). A altura anima via
@@ -349,17 +451,16 @@ body.mode-student #sidebarAccordion{display:none;}
 
 /* Biblioteca de Estudos migrada pra dentro da sanfona: o checklist de
    aulas (mesmo componente do Modo Aluno — ver .checklist-card acima)
-   não precisa de altura máxima própria aqui, já que quem rola é a
-   sanfona inteira. */
+   não tem altura máxima própria (ver .checklist-lista) — quem rola é a
+   sanfona/sidebar inteira. */
 .sidebar .aulas-criadas-panel{padding:0;}
-.sidebar .aulas-criadas-panel .checklist-lista{max-height:none;}
 
 /* Antes o body inteiro rolava (viewport = janela); com a moldura do
    amplificador (.app-container, com overflow:hidden), o scroll da área
    de trabalho passa a ser do próprio .main-content. */
 /* padding-top:0 — a borda superior do primeiro painel (Cabeçote) fica
    exatamente no mesmo eixo Y do topo da .logo-bar (ver acima). */
-.main-content{margin-left:380px; padding:0 22px 22px; display:flex; flex-direction:column; gap:16px;
+.main-content{margin-left:340px; padding:0 22px 22px; display:flex; flex-direction:column; gap:16px;
   height:100%; overflow-y:auto; overflow-x:hidden; transition:margin-left .3s ease;}
 /* Sidebar recolhida: a área central reclama a largura inteira (100% da
    tela) — Cabeçote, Pedaleira, Braço e Linha do Tempo ganham o espaço. */
@@ -428,7 +529,7 @@ input[type=range]{padding:0; height:6px;}
    cada número centralizado sobre o espaço da casa via a mesma fracX()
    de braco.js (nunca posição fixa por casa). Ligada por padrão; some
    por completo (sem herança de layout) quando desligada. */
-.fb-regua{position:relative; height:14px; margin-bottom:3px;}
+.fb-regua{position:relative; height:14px; margin-bottom:3px; overflow:hidden; transition:transform .35s ease;}
 .fret-wrap.sem-regua .fb-regua{display:none;}
 .fb-regua span{position:absolute; top:0; transform:translateX(-50%);
   font-size:9px; font-weight:600; color:#ffffff; opacity:.6; letter-spacing:.2px;
@@ -449,32 +550,38 @@ input[type=range]{padding:0; height:6px;}
   background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4);
   box-shadow:0 0 1px rgba(0,0,0,.6);
   font-weight:700; color:#ffffff; line-height:1; white-space:nowrap;}
-/* Foto do braço renderizada via background-image (sem <img> no DOM —
-   ver braco.js), preenchendo 100% da área do container. braco.js
-   declara DUAS camadas na mesma propriedade: a foto da visão ativa na
-   frente + fundo_baixo.png atrás — visível onde a foto tiver
-   transparência (visão Instrumentista; a visão Professor usa PNG
-   opaco, então não muda nada nela). background-size/position/repeat
-   abaixo têm 2 valores (um por camada, na mesma ordem): a foto sempre
-   100% 100% (a calibração em pixel de braco.js pressupõe que ela
-   preenche a caixa de ponta a ponta — nunca trocar por "cover" aqui,
-   senão as bolinhas desalinham das cordas/trastes reais da foto); a
-   textura em "cover" (preserva a proporção dela, recortando se preciso).
-   Regras com !important: garantia permanente contra qualquer sobrescrita
-   futura de CSS — o braço nunca deve colapsar ou cortar a foto. */
-.fretboard{position:relative; width:100%; min-height:220px; border-radius:6px; overflow:hidden;
+.fretboard{position:relative; width:100%; min-height:220px; border-radius:6px; overflow:hidden;}
+/* Camada da Foto: a foto real do braço (calibrada por pixel — ver
+   CALIBRACAO em braco.js) é o elemento VISÍVEL de verdade, sem nenhuma
+   camada vetorial por cima (ver CLAUDE.md, braço voltou de "vetorial"
+   pra fotorrealista). Duas camadas de background (mesma regra de
+   sempre — ver braco.js): a foto da visão ativa na frente +
+   fundo_baixo.png atrás, visível onde a foto tiver transparência
+   (visão Instrumentista). A foto sempre 100% 100% (a calibração em
+   pixel pressupõe que ela preenche a caixa de ponta a ponta — nunca
+   "cover" aqui, senão as bolinhas/hitboxes desalinham); a textura em
+   "cover". pointer-events:none porque os cliques são tratados pela
+   camada de células (.fb-notas), por cima. */
+/* Wrapper único de TODAS as camadas do braço (foto/notas/mapa) — o
+   Zoom/Foco de Casas (ver aplicarZoomBraco em braco.js) aplica UM
+   transform:scale()+translate() aqui, então tudo escala/desliza junto.
+   transition suaviza a troca entre presets de zoom; o overlay de arcos
+   de ligado (#ligOverlay) fica DE PROPÓSITO fora deste wrapper — ver
+   comentário em buildFretboard()/braco.js. */
+.fb-zoom-stage{position:absolute; inset:0; transition:transform .35s ease;}
+.fb-foto{position:absolute; inset:0; z-index:0; pointer-events:none;
   background-size:100% 100%, cover !important;
   background-position:center, center !important;
   background-repeat:no-repeat, no-repeat !important;}
-/* Bolinhas de notas — só elas ficam visíveis, sem grade, quadros ou
-   cordas em CSS (as cordas de aço da própria foto são o único
-   elemento visual de corda). .cell é a HITBOX (área clicável): cobre a
-   casa inteira (da barra de metal anterior até a seguinte, na faixa
-   daquela corda) via left/top/width/height em % — por isso não tem
-   transform de centralização própria. .nota-marca é o ponto exato da
-   nota DENTRO da hitbox (calculado em braco.js), ancorado pelo centro
-   via translate(-50%,-50%) — nunca por margem — para que a bolinha
-   sempre pouse no centro da casa/corda mesmo com a hitbox expandida. */
+/* Bolinhas de notas — sobre a foto, sem grade própria (a posição já é
+   a mesma calibração usada pra medir a foto). .cell é a HITBOX (área
+   clicável): cobre a casa inteira (da barra de metal anterior até a
+   seguinte, na faixa daquela corda) via left/top/width/height em % —
+   por isso não tem transform de centralização própria. .nota-marca é o
+   ponto exato da nota DENTRO da hitbox (calculado em braco.js),
+   ancorado pelo centro via translate(-50%,-50%) — nunca por margem —
+   para que a bolinha sempre pouse no centro da casa/corda mesmo com a
+   hitbox expandida. */
 .fb-notas{position:absolute; inset:0; z-index:3;}
 .cell{position:absolute; cursor:pointer;}
 /* pointer-events:none: a bolinha é só decorativa para o clique — nas
@@ -831,8 +938,17 @@ input[type=range]{padding:0; height:6px;}
    com um "pino" metálico/cromado decorativo entre os dois rótulos. O
    lado ativo ganha um acabamento escuro em relevo (preto/cinza
    metalizado), não mais o fundo neon-dim genérico do .seg. */
-.mode-switch{justify-content:space-between; gap:2px; padding:4px 6px;}
-.mode-switch button{font-size:12.5px; font-weight:600; padding:7px 12px; white-space:nowrap;
+.mode-switch{justify-content:space-between; gap:2px; padding:4px 6px; width:100%; box-sizing:border-box;}
+/* flex:1 + min-width:0: sem isso os dois botões ficam no tamanho
+   "auto" do próprio texto (mínimo padrão de um item flex) e, somados
+   ao pino de 30px, estouram a largura fixa da sidebar — o excesso só
+   não aparecia como scroll horizontal visível por causa do
+   .sidebar{overflow-x:hidden}, mas cortava o rótulo sem aviso (ver
+   ticket "Container da Biblioteca sem Rolagem Interna"). Com flex:1 os
+   dois dividem o espaço igualmente e, se ainda faltar, o texto trunca
+   em reticências em vez de cortar cru. */
+.mode-switch button{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  font-size:12.5px; font-weight:600; padding:7px 12px; white-space:nowrap;
   transition:all .3s ease;}
 .sidebar .mode-switch button.on{background:linear-gradient(180deg,#3a3f4c,#1c1e24); color:var(--text);
   box-shadow:inset 0 1px 2px rgba(255,255,255,.08), inset 0 -2px 4px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.4);
@@ -849,28 +965,13 @@ input[type=range]{padding:0; height:6px;}
   box-shadow:0 1px 2px rgba(0,0,0,.6), 0 0 0 3px rgba(124,58,237,.4), 0 0 10px 2px rgba(124,58,237,.7);   /* anel de LED roxo em volta do pino */
   transition:transform .3s ease, box-shadow .3s ease;}
 #modeSwitch.modo-aluno .mode-switch-pino::after{transform:translateX(14px);}
-/* ---------- Barra superior ---------- */
-/* Modo Professor: 1 coluna só (Cabeçote ocupa a barra inteira). Modo
-   Aluno: 2 colunas lado a lado — Cabeçote compacto (~55%) + Evolução
-   (~45%), ver body.mode-student .top-grid mais abaixo. */
-.top-grid{display:grid; grid-template-columns:1fr; gap:16px; align-items:stretch;}
-/* minmax(0,Nfr) em vez de Nfr puro: sem isso, o grid daria a cada
-   coluna o tamanho "auto" do seu próprio conteúdo antes de distribuir o
-   fr sobrando — como os dois painéis têm conteúdos bem diferentes
-   (rack de controles vs. anel+metas), a proporção 11:9 saía torta. Com
-   minmax(0,·), a distribuição respeita exatamente a proporção pedida
-   (~55%/45%), e o conteúdo interno de cada um encolhe (ver overflow do
-   .cabecote-rack e flex-wrap) em vez de forçar a coluna a crescer. */
-body.mode-student .top-grid{grid-template-columns:minmax(0,11fr) minmax(0,9fr);}
-/* Aulas e Exercícios (sidebar) + Evolução (agora na barra superior, ao
-   lado do Cabeçote do Aluno): painéis exclusivos do Modo Aluno — ver
+/* Aulas e Exercícios (sidebar): painel exclusivo do Modo Aluno — ver
    regras de .mode-student mais abaixo. */
 .aulas-panel,.acompanhamento-panel{display:none; flex-direction:column;}
 /* Aulas Criadas: painel na sanfona "Biblioteca de Estudos" (Modo
    Professor) — checklist de aulas com exercícios expansíveis (ver
    .checklist-card/renderAulasCriadas em biblioteca.js). */
 .aulas-criadas-panel{display:flex; flex-direction:column;}
-.aulas-criadas-panel .checklist-lista{max-height:320px;}
 .acoes-esq{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
 /* metas do Gestor de Estudos (definidas pelo professor no Gerador de
    Estudos — ver .gerador-panel) */
@@ -912,11 +1013,12 @@ body.mode-student .top-grid{grid-template-columns:minmax(0,11fr) minmax(0,9fr);}
 .wiz-acoes-linha .btn{flex:1; min-width:160px;}
 
 /* ---- Barra de Fluxograma (Modo Professor): 4 cartões Curso ➔ Módulo ➔
-   Aula ➔ Exercício no topo do .main-content, antes do .top-grid — o
-   Cabeçote continua exatamente onde sempre esteve, logo acima do Braço
-   (ver body.mode-student mais abaixo pra por que ela some no Aluno).
+   Aula ➔ Exercício no topo do .main-content — o Cabeçote agora vive
+   dentro do fluxo do Bloco Exercício, não mais aqui (ver .bib-panel em
+   body.mode-teacher[data-bloco-tipo="exercicio"] mais abaixo).
    position:relative no wrapper é a âncora das gavetas (position:
-   absolute) — abrir uma gaveta nunca empurra o .top-grid pra baixo. ---- */
+   absolute) — abrir uma gaveta nunca empurra o resto do conteúdo pra
+   baixo. ---- */
 .fluxo-bar{position:relative; margin-bottom:16px;}
 .fluxo-cartoes{display:flex; align-items:stretch; gap:8px; flex-wrap:wrap;}
 .fluxo-cartao{flex:1; min-width:170px; display:flex; flex-direction:column; gap:4px;
@@ -937,7 +1039,8 @@ body.mode-student .top-grid{grid-template-columns:minmax(0,11fr) minmax(0,9fr);}
 .fluxo-seta{align-self:center; color:var(--muted); font-size:14px; flex-shrink:0;}
 
 /* Gaveta retrátil: overlay absoluto logo abaixo da fileira de cartões —
-   nunca empurra o .top-grid, só sobrepõe (z-index) o que vem depois. */
+   nunca empurra o conteúdo abaixo, só sobrepõe (z-index) o que vem
+   depois. */
 .fluxo-gaveta{position:absolute; top:calc(100% + 8px); left:0; right:0; z-index:40;
   display:flex; flex-direction:column; gap:8px; padding:16px;
   border-radius:12px; background:linear-gradient(180deg,#1c1c20,#131316);
@@ -967,11 +1070,57 @@ body.mode-student .fluxo-bar{display:none;}   /* só o Professor cria/edita — 
 .editor-rodape-acoes .btn{width:auto; margin-top:0;}   /* sobrepõe .gerar-aula-btn (largura 100%) — aqui os botões ficam lado a lado */
 .editor-rodape-spacer{flex:1 1 auto;}
 body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — ver CLAUDE.md */
-/* ---- Popover compartilhado "⚡ Templates" / "📋 Duplicar e Variar"
-   (ver #templatesPopover/#varPopover em index.html, posicionados via JS
-   em controles.js/biblioteca.js — top/left calculados a partir do botão
-   que os abriu). Mesma chapa escura dos demais painéis, só que flutuante
-   e compacta. */
+/* Nenhum bloco selecionado ainda: nada pra salvar, rodapé some. */
+body.mode-teacher:not([data-bloco-tipo]) .editor-rodape{display:none;}
+
+/* ---- Editor contextual do Professor (body[data-bloco-tipo], ver
+   selecionarBlocoProfessor/limparEditorContextual em biblioteca.js): só
+   o painel do TIPO selecionado aparece por vez. Bloco Exercício
+   reaproveita os painéis que já existiam, na ordem vertical Quadro do
+   Exercício → Cabeçote (escala/metrônomo, ver .bib-panel — só faz
+   sentido tocando o braço de um exercício, não é ferramenta de Texto/
+   Vídeo) → Duração da Nota → Braço → Linha do Tempo → Digitação (ordem
+   já é a do próprio DOM em index.html, esta regra só liga/desliga).
+   Bloco Texto/Vídeo são formulários simples que ocultam esse conjunto
+   inteiro enquanto ativos — "um professor faria isso numa aula ao
+   vivo?" não se aplica a montar ritmo/braço pra ler um texto (ver
+   CLAUDE.md). Sem bloco selecionado, nenhum dos 3 grupos aparece —
+   mesmo display:block de sempre do .panel (nunca existiu display:flex
+   próprio nessas classes fora daqui), só alternando visibilidade. ---- */
+body.mode-teacher .bloco-meta-panel,
+body.mode-teacher .bloco-texto-panel,
+body.mode-teacher .bloco-video-panel-prof,
+body.mode-teacher .bib-panel,
+body.mode-teacher .fig-panel,
+body.mode-teacher .braco-panel,
+body.mode-teacher .tl-panel,
+body.mode-teacher .digitacao-panel{display:none;}
+
+body.mode-teacher[data-bloco-tipo="exercicio"] .bloco-meta-panel,
+body.mode-teacher[data-bloco-tipo="exercicio"] .bib-panel,
+body.mode-teacher[data-bloco-tipo="exercicio"] .fig-panel,
+body.mode-teacher[data-bloco-tipo="exercicio"] .braco-panel,
+body.mode-teacher[data-bloco-tipo="exercicio"] .tl-panel,
+body.mode-teacher[data-bloco-tipo="exercicio"] .digitacao-panel{display:block;}
+body.mode-teacher[data-bloco-tipo="texto"] .bloco-texto-panel{display:block;}
+body.mode-teacher[data-bloco-tipo="video"] .bloco-video-panel-prof{display:block;}
+
+/* BUG (Correção Urgente): os 3 formulários de edição do bloco acima só
+   tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
+   então os <input>/<textarea> do Professor ("Nome do exercício", "URL
+   do Vídeo", "Título do bloco"...) ficavam empilhados por cima do
+   conteúdo do Aluno (e, como .aluno-col-esquerda é display:flex em
+   mode-student, essas caixas ainda disputavam altura no flex e
+   espremiam o player de vídeo/braço a quase 0px). Sempre ocultos no
+   Aluno, que só lê, nunca edita (ver CLAUDE.md). */
+body.mode-student .bloco-meta-panel,
+body.mode-student .bloco-texto-panel,
+body.mode-student .bloco-video-panel-prof{display:none;}
+
+/* ---- Popover "➕ Adicionar Bloco" (ver #tipoBlocoPopover em index.html,
+   aberto pelo ➕ de cada Aula na árvore — abrirPopoverTipoBloco em
+   biblioteca.js, posicionado via JS a partir do botão que o abriu).
+   Mesma chapa escura dos demais painéis, só que flutuante e compacta. */
 .var-popover{position:fixed; z-index:60; display:none; flex-direction:column; gap:3px;
   min-width:180px; max-width:220px; padding:6px; border-radius:10px;
   background:linear-gradient(180deg,#1c2029,#11141b); border:1px solid #363c4c;
@@ -1047,6 +1196,11 @@ body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — v
 .tb-harmonico .tb-select:nth-child(2){max-width:150px;}   /* Escala: nomes longos (ex. "Menor Dupla Harmônica") */
 .tb-harmonico .tb-select:last-child{max-width:130px;}   /* Padrão de Exibição */
 .tb-metrica .tb-select{max-width:76px;}
+/* Zoom/Foco de Casas (.braco-controles-topo, fora da toolbar do
+   Cabeçote — ver index.html): mesmo visual de .tb-select, com um teto
+   de largura pra não estourar a linha de controles do braço com o
+   rótulo mais longo ("🔎 Automático (exercício ativo)"). */
+#zoomFocoSelect{max-width:190px;}
 /* Bloco 2 — Ações Rápidas: botões de texto compactos, mesma linguagem
    discreta de .btn.ghost usada no resto do app. */
 .tb-acao-btn{background:var(--panel2); border:1px solid var(--border); color:var(--text);
@@ -1090,61 +1244,9 @@ body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — v
 
 .cab-titulo{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px;
   display:flex; align-items:center; gap:5px;}
-/* ---- Rack "Velocidade" do Painel do Aluno (Controles) ----
-   Modo Aluno não monta exercício, só executa: sem Compasso/Loop/Só
-   Metrônomo (montagem é tarefa do professor). Sobra o andamento, em
-   3 faixas empilhadas — dial expandido com ajuste fino, presets
-   rápidos e o rodapé de metrônomo/volume/transporte. */
-/* Faixa 1 — PARAR na ponta esquerda, TOCAR na direita, e no meio o
-   mostrador em arco ladeado pelos ajustes circulares de ±5 BPM.
-   space-between joga o transporte pras extremidades; o miolo fica
-   centrado porque os dois botões de transporte têm a mesma largura. */
-.vel-principal{display:flex; align-items:center; justify-content:space-between; gap:10px;}
-/* Mostrador em arco: reaproveita o widget de knob (arraste/rodinha e o
-   arco SVG continuam os mesmos), mas escondendo o corpo de alumínio e o
-   ponteiro — sobra só o arco iluminado, com o BPM grande sobreposto ao
-   centro. O gradiente roxo->verde do arco vem de knob.js (opção
-   `gradiente`), não dá pra fazer em CSS puro num stroke SVG. */
-.vel-arco{position:relative; flex-shrink:0; display:flex; align-items:center; justify-content:center;}
-.vel-arco .knob{width:132px; height:132px; cursor:ns-resize;}
-.vel-arco .knob-corpo, .vel-arco .knob-ponteiro{display:none;}
-.vel-arco .knob-trilha{stroke-width:9; stroke:rgba(255,255,255,.07);}
-.vel-arco .knob-progresso{stroke-width:9; filter:drop-shadow(0 0 6px rgba(124,58,237,.7));}
-.vel-arco .knob::before{inset:2px; filter:blur(14px); opacity:.45;}   /* halo mais difuso: o arco agora é o protagonista */
-.vel-arco-centro{position:absolute; inset:0; display:flex; flex-direction:column;
-  align-items:center; justify-content:center; gap:1px; pointer-events:none;}
-.vel-arco-centro b{font-size:34px; font-weight:800; line-height:1; color:var(--text);
-  font-variant-numeric:tabular-nums; text-shadow:0 0 14px rgba(124,58,237,.65);}
-.vel-arco-centro span{font-size:9px; font-weight:700; letter-spacing:1.5px;
-  text-transform:uppercase; color:var(--muted);}
-/* Ajustes ±5: botão redondo com o sinal centralizado e o rótulo abaixo. */
-.vel-ajuste-grupo{display:flex; flex-direction:column; align-items:center; gap:5px; flex-shrink:0;}
-.vel-ajuste{width:42px; height:42px; border-radius:50%; cursor:pointer; flex-shrink:0;
-  display:flex; align-items:center; justify-content:center;
-  font-family:inherit; font-size:20px; font-weight:800; line-height:1; color:#fff;
-  background:radial-gradient(circle at 35% 30%, #a78bfa, #8b5cf6 55%, var(--accent) 100%);
-  border:1px solid #5b21b6;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 2px 5px rgba(0,0,0,.65), 0 0 12px rgba(124,58,237,.3);
-  transition:all .15s ease;}
-.vel-ajuste:hover{filter:brightness(1.12); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 2px 5px rgba(0,0,0,.65), 0 0 20px rgba(124,58,237,.65);}
-.vel-ajuste:active{box-shadow:inset 0 3px 7px rgba(0,0,0,.7);}
-.vel-ajuste-rotulo{font-size:9px; font-weight:700; letter-spacing:.4px; color:var(--muted); white-space:nowrap;}
-/* Faixa 2 — presets rápidos; o preset que bate com o BPM atual acende
-   em roxo (classe .on, ver marcarPresetAtivo em controles.js). */
-.vel-presets{display:flex; flex-direction:column; gap:5px;}
-.vel-presets-linha{display:flex; flex-wrap:wrap; gap:4px;}
-.vel-preset{flex:1 1 auto; min-width:34px; padding:6px 2px; border-radius:7px; cursor:pointer;
-  background:var(--panel2); border:1px solid var(--border); color:var(--muted);
-  font-family:inherit; font-size:11px; font-weight:700; transition:all .15s ease;}
-.vel-preset:hover{border-color:#555d72; color:var(--text);}
-.vel-preset.on{border-color:var(--accent); color:var(--accent-2);
-  background:var(--accent-dim); box-shadow:0 0 8px rgba(124,58,237,.5);}
-/* Faixa 3 — rodapé: chave do metrônomo na ponta esquerda e o volume
-   centrado. Grid 1fr/46%/1fr em vez de flex: com as duas colunas
-   laterais iguais, a do meio fica centrada em relação ao PAINEL (com
-   flex ela centraria só no espaço que sobra da chave, saindo torta). */
-.vel-rodape{display:grid; grid-template-columns:1fr minmax(0,46%) 1fr; align-items:center; gap:10px;
-  padding-top:10px; border-top:1px solid rgba(255,255,255,.06);}
+/* ---- Chave do metrônomo + volume (agora vivem só na barra MediaPlayer
+   de rodapé do Modo Aluno — ver .aluno-mediabar-metro/.aluno-mediabar-
+   volume abaixo). ---- */
 .vel-metro{display:flex; align-items:center; gap:6px; cursor:pointer; flex-shrink:0;}
 .vel-metro input{position:absolute; opacity:0; width:0; height:0;}
 .vel-metro .cab-switch-trilho{position:relative; width:38px; height:20px; flex-shrink:0;}
@@ -1156,12 +1258,45 @@ body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — v
 .vel-volume input[type=range]{flex:1; min-width:0;}
 .vel-volume-pct{font-size:11px; font-weight:700; color:var(--accent-2);
   font-variant-numeric:tabular-nums; min-width:34px; text-align:right;}
-/* Transporte nas pontas da faixa 1: acrílico retroiluminado, um pouco
-   maior que o do rack do professor pra ancorar visualmente as bordas. */
-.transporte-aluno .cab-btn-transporte{width:68px; padding:12px 6px; gap:3px; flex-shrink:0;}
-.transporte-aluno .cab-parar-icone, .transporte-aluno .cab-play-icone{font-size:18px;}
-.transporte-aluno .cab-parar-texto, .transporte-aluno .cab-play-texto{font-size:9.5px;}
-.transporte-aluno .cab-onda{display:none;}   /* VU meter decorativo: dispensável no espaço reduzido */
+
+/* ---- Rodapé (Modo Aluno) — container único roxo/magenta (ver
+   .aluno-mediabar-container mais abaixo), 2 barras dentro dele. Barra
+   superior: "Finalizar Exercício e Próximo" full-width (reaproveita
+   .btn-concluir-exercicio). Barra inferior: Metrônomo — toggle+BPM+Só
+   Metrônomo (esquerda) · Tocar/Parar do exercício (centro) · Volume
+   Geral+Mic+Rever Vídeo (direita). Mesmos controles/ids de sempre,
+   nenhuma lógica nova (ver controles.js). ---- */
+.aluno-mediabar-container{padding:14px 18px; border-radius:10px;
+  background:linear-gradient(180deg, #1c1424 0%, #120c18 100%);
+  border:1px solid var(--accent); box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28),
+    inset 0 1px 0 rgba(255,255,255,.06);}
+.aluno-mediabar{padding-top:12px; border-top:1px solid rgba(255,255,255,.15); justify-content:space-between;}
+.aluno-mediabar-metro-grupo{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+.aluno-mediabar-bpm{display:flex; align-items:center; gap:2px; background:var(--panel2); border:1px solid var(--border);
+  border-radius:7px; padding:2px 3px; flex-shrink:0;}
+.aluno-mediabar-transporte{display:flex; align-items:center; gap:10px; flex-shrink:0; margin:0 auto;}
+.aluno-mediabar-audio{display:flex; align-items:center; gap:10px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;}
+/* Metrônomo: mesma chave .vel-metro de sempre, só com o rótulo de texto
+   trocado por um ícone único (compacto o bastante pra caber na barra
+   inline) — comportamento/estado inalterados. */
+.aluno-mediabar-metro .icone-mono{font-size:14px;}
+/* Volume Geral: ganho mestre real (ver ajustarVolumeGeral em audio.js),
+   não só um espelho do clique — largura travada pra não dominar o
+   grupo de Áudio & Mídia. */
+.aluno-mediabar-vol-geral{display:flex; align-items:center; gap:8px; width:110px; flex-shrink:0;}
+.aluno-mediabar-vol-geral input[type=range]{flex:1; min-width:0;}
+/* Volume do clique: mesmo .vel-volume de sempre, com largura travada
+   pra não esticar e dominar a barra ao lado dos outros controles. */
+.aluno-mediabar-volume{width:90px; flex-shrink:0;}
+/* Mic: versão compacta do botão — mesmo miolo visual (.dash-mic-btn),
+   só com padding/label reduzidos pra caber na barra de 1 linha. */
+.aluno-mediabar-mic{padding:6px 10px; gap:6px;}
+.aluno-mediabar-mic .dash-mic-label{font-size:10.5px;}
+/* "Rever Vídeo" (mesmo .foco-video-flutuante de sempre — ver
+   ativarFocoExercicio/abrirModalVideo): agora encaixado como pílula
+   inline no canto da barra, não mais flutuante sobre a tela inteira
+   (ver override abaixo, junto de body.mode-student.aluno-foco-exercicio). */
+.aluno-mediabar-audio .foco-video-flutuante{padding:8px 12px; font-size:11px;}
 
 .cab-select{background:var(--panel2); border:1px solid var(--border); color:var(--text);
   border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13px; min-width:0;}
@@ -1174,47 +1309,7 @@ body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — v
   background:var(--border); vertical-align:middle; margin-left:4px;}
 .cab-indicador-pontos span:last-child::after{display:none;}
 
-/* ---- Knob (espelho de BPM do Modo Aluno): arco SVG + corpo metálico +
-   ponteiro, arraste vertical ou rodinha do mouse (ver src/knob.js). O
-   <input type=range> real fica escondido — o knob só espelha o valor
-   dele. ---- */
 .cab-range-oculto{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;}
-.knob{position:relative; width:60px; height:60px; cursor:ns-resize; touch-action:none;}
-/* Halo LED fluorescente atrás do knob — mesma fração (--pct, 0–100) e cor
-   (--knob-cor) que o arco SVG preciso já desenha por cima, só que borrado
-   e mais intenso, pra dar aquele "acende conforme o valor" de rack VST.
-   270° de arco = 75% do círculo total; a matemática do conic-gradient
-   abaixo espelha a mesma varredura de -135° a 135° usada em knob.js. */
-.knob::before{content:''; position:absolute; inset:-6px; border-radius:50%; z-index:0;
-  background:conic-gradient(from -135deg,
-    var(--knob-cor,#39FF14) 0%,
-    var(--knob-cor,#39FF14) calc(var(--pct,0) * 0.75%),
-    transparent calc(var(--pct,0) * 0.75%),
-    transparent 75%, transparent 100%);
-  filter:blur(6px); opacity:.7; pointer-events:none;}
-.knob-svg{position:absolute; inset:0; width:100%; height:100%;}
-.knob-trilha{fill:none; stroke:rgba(255,255,255,.08); stroke-width:4; stroke-linecap:round;}
-.knob-progresso{fill:none; stroke-width:4; stroke-linecap:round; filter:drop-shadow(0 0 4px currentColor);}
-/* Escala graduada impressa em volta do knob (ver criarTicks em knob.js) —
-   traços maiores em 0%/50%/100%, finos e neutros nos demais, como um
-   dial serigrafado no painel do rack. */
-.knob-tick{stroke:rgba(255,255,255,.22); stroke-width:1; stroke-linecap:round;}
-.knob-tick-maior{stroke:rgba(255,255,255,.4); stroke-width:1.5;}
-/* Zonas de nível tipo VU-meter de hardware (verde = faixa normal,
-   laranja = faixa alta) — puramente indicação de nível físico do dial,
-   não é o acento de seleção roxo do resto do app (ver CLAUDE.md). */
-.knob-tick-verde{stroke:#22c55e; opacity:.75;}
-.knob-tick-laranja{stroke:#f0a832; opacity:.85;}
-/* Corpo do knob: alumínio escovado (não mais metal escuro) — gradiente
-   claro + textura de escovado sutil via listras finas repetidas. */
-.knob-corpo{position:absolute; inset:9px; border-radius:50%;
-  background:
-    repeating-linear-gradient(95deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px),
-    radial-gradient(circle at 35% 30%, #e8eaef, #b6bcc6 55%, #7c828c 100%);
-  border:1px solid rgba(255,255,255,.4);
-  box-shadow:inset 0 2px 3px rgba(255,255,255,.55), inset 0 -3px 6px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.6);}
-.knob-ponteiro{position:absolute; left:50%; top:8%; width:2px; height:32%; margin-left:-1px;
-  background:#1c1c1f; border-radius:2px; transform-origin:50% 155%;}   /* escuro: contraste contra o corpo claro de alumínio */
 
 /* ---- Toggles (N° das Casas/Mapa Completo do Braço, chave de metrônomo
    do Modo Aluno) e o botão "Só Metrônomo" (reaproveitado no popover
@@ -1364,17 +1459,19 @@ body.mode-student #tlViewSeg{display:none;}
 .hand-box:last-child{grid-column:3;}
 .hand-name{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-top:10px;}
 /* container da foto: espaço no topo p/ os marcadores das pontas (dedos que
-   apontam pra cima). O marcador do polegar da mão direita não soma largura
-   ao card: ele "escapa" pela esquerda da própria foto (posição negativa),
-   assim as duas mãos mantêm a largura da foto real e o painel central
-   fica no meio verdadeiro do card. */
-.hand-foto{position:relative; width:236px; padding-top:69px; margin:0 auto;}
-.hand-foto.foto-direita{width:266px; padding-top:78px;}
+   apontam pra cima). As novas fotos (esquerda_nova.png/direita_nova.png)
+   têm proporção quase idêntica entre si (~510×567 / ~514×574) e mostram
+   a mão inteira dentro do quadro — inclusive o polegar, que não precisa
+   mais "escapar" pela esquerda em posição negativa como nas fotos
+   antigas — então as duas mãos usam a MESMA largura/padding, marcadores
+   calibrados por inspeção de pixel de cada foto (mesmo método do braço,
+   ver CALIBRACAO em braco.js) e sempre no padrão vertical (círculo em
+   cima + linha até a ponta do dedo). */
+.hand-foto{position:relative; width:320px; padding-top:94px; margin:0 auto;}
 /* o fundo branco da foto é removido no load (chroma-key via canvas em maos.js):
    a mão fica com tom de pele sobre o dark do app, fundindo o branco perfeitamente */
-.hand-img{display:block; width:236px; height:auto; user-select:none;
+.hand-img{display:block; width:320px; height:auto; user-select:none;
   filter:brightness(1.05) drop-shadow(0 10px 18px rgba(0,0,0,.5));}
-.foto-direita .hand-img{width:266px;}
 /* marcador flutuante: círculo escuro no topo + linha guia pontilhada até a ponta */
 .marcador{position:absolute; top:2px; left:var(--x); transform:translateX(-50%);
   display:flex; flex-direction:column; align-items:center; z-index:3; pointer-events:none;}
@@ -1382,10 +1479,6 @@ body.mode-student #tlViewSeg{display:none;}
   background:#141518; border:1.5px solid #3a3a44; color:#c8c8d0; font-weight:800; font-size:12px;
   box-shadow:0 2px 6px rgba(0,0,0,.55); transition:border-color .14s, box-shadow .14s, color .14s;}
 .mk-line{width:0; height:var(--lh,40px); border-left:2px dashed #10b981; opacity:.45;}
-/* marcador do polegar (mão direita): fica ao lado da ponta, não acima —
-   círculo e linha guia dispostos na horizontal em vez de na vertical */
-.marcador.thumb{transform:none; flex-direction:row;}
-.marcador.thumb .mk-line{width:var(--lh,36px); height:0; border-left:none; border-top:2px dashed #10b981;}
 .marcador.on .mk-circ{border-color:var(--neon); color:#eafff0;
   box-shadow:0 0 10px rgba(57,255,20,.55), inset 0 0 4px rgba(57,255,20,.25);}
 .marcador.on .mk-line{opacity:.95; border-color:var(--neon);}
@@ -1413,7 +1506,7 @@ body.mode-student #tlViewSeg{display:none;}
    MARGEM_MIN_BALAO_AVATAR) pra nunca invadir a sidebar nem encavalar o
    avatar. width usa min(650px,55vw) — cartão de HQ com proporção
    própria, não estica pra preencher o painel inteiro. */
-.tutor-balao{position:fixed; left:calc(12px + 14px + 380px + 22px); width:min(650px, 55vw);
+.tutor-balao{position:fixed; left:calc(12px + 14px + 340px + 22px); width:min(650px, 55vw);
   bottom:24px; max-height:48vh; overflow-y:auto;
   background:rgba(13,15,23,.96);
   border:1px solid var(--accent-2); border-radius:14px; padding:18px 22px 16px;
@@ -1445,13 +1538,13 @@ body.mode-student #tlViewSeg{display:none;}
 .tutor-balao p{font-size:14.5px; line-height:1.6; color:var(--text); margin:0;}
 
 /* Avatar grande falando: só existe enquanto o balão está aberto. Ocupa a
-   largura INTEIRA da sidebar (left:26px/width:380px = exatamente a
+   largura INTEIRA da sidebar (left:26px/width:340px = exatamente a
    mesma caixa de .sidebar — ver .app-container/.sidebar acima — ponta a
    ponta, sem respeitar o padding interno dela: efeito de pôster/bleed,
    de propósito, pro impacto visual pedido), ancorado no rodapé.
    z-index:100 — abaixo do balão (101) pra garantir que o texto do balão
    nunca fique coberto, mesmo que as caixas um dia cheguem a se tocar. */
-.avatar-falando-wrap{position:fixed; left:26px; bottom:16px; width:380px; aspect-ratio:1/1; z-index:100;
+.avatar-falando-wrap{position:fixed; left:26px; bottom:16px; width:340px; aspect-ratio:1/1; z-index:100;
   opacity:0; pointer-events:none; transform:scale(.92);
   transition:opacity .4s ease, transform .4s ease;}
 .avatar-falando-wrap.on{opacity:1; transform:scale(1); pointer-events:auto;
@@ -1585,9 +1678,14 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 .manual-aba ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px;}
 .manual-aba li{font-size:12.5px; line-height:1.5; color:var(--text);}
 
-/* ---- Guia de Técnicas (modal ❓ Dúvidas do Modo Aluno) — glossário
-   estático em lista só de leitura, mesmo estilo do Manual do Usuário. */
-.tecnicas-conteudo{display:flex; flex-direction:column; gap:14px;}
+/* ---- Guia de Técnicas: aba "Técnicas" do Manual do Usuário/Assistente
+   Virtual (migrado do antigo modal próprio ❓ Dúvidas) — glossário
+   estático em lista só de leitura. Especificidade maior que
+   .manual-aba/.manual-aba.on (que também miram este elemento) pra
+   garantir que o toggle de exibição da aba continue funcionando mesmo
+   com o display:flex do layout em coluna dos verbetes. */
+.manual-aba.tecnicas-conteudo{display:none; flex-direction:column; gap:14px;}
+.manual-aba.on.tecnicas-conteudo{display:flex;}
 .tecnica-verbete h4{color:var(--neon); font-size:13px; margin:0 0 4px;}
 .tecnica-verbete p{font-size:12.5px; line-height:1.5; color:var(--text); margin:0;}
 
@@ -1629,25 +1727,7 @@ body.mode-student .aulas-panel{display:flex;}
    aqui é bem menor que o resto do app. ---- */
 .cronometro-wrap{display:flex; flex-direction:column; align-items:center; gap:1px; flex-shrink:0;}
 .cronometro-rotulo{font-size:8px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);}
-/* Dois anéis lado a lado: Hoje (% da meta diária) e Semana (dias com a
-   meta cumprida). Mesmo SVG/raio dos dois — o viewBox escala, então dá
-   pra encolher só pelo CSS sem mexer na matemática do dashoffset em
-   gestorEstudos.js. */
-.aneis-wrap{display:flex; align-items:center; justify-content:center; gap:8px; flex:1;}
-.anel-item{display:flex; flex-direction:column; align-items:center; gap:1px;}
-.anel-rotulo{font-size:8px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);}
-.anel-fill-semana{stroke:#22c55e; filter:drop-shadow(0 0 6px rgba(34,197,94,.6));}
 
-/* ---- Rodapé da tela: aula ativa + exercício selecionado, uma linha de
-   texto cada (ver renderFaixaExercicioAtivo em gestorEstudos.js) — sem
-   quebra/scroll de verdade, só ellipsis; flex-shrink:0 garante que o
-   rodapé nunca invade/empurra o topo (cronômetro/anéis) mesmo comprimido. ---- */
-.tela-rodape{display:flex; flex-direction:column; justify-content:center; gap:0; flex-shrink:0;
-  padding-top:2px; border-top:1px solid rgba(255,255,255,.08); overflow:hidden;}
-.tela-rodape-linha{display:flex; align-items:baseline; gap:5px; overflow:hidden;}
-.tela-rodape-rotulo{font-size:6.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); flex-shrink:0;}
-.tela-rodape-valor{font-size:9.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis;
-  white-space:nowrap; flex:1; min-width:0;}
 .cronometro-visor{
   font-size:2.2rem; font-weight:800; letter-spacing:1px; font-variant-numeric:tabular-nums;
   color:var(--accent-2); text-shadow:0 0 8px currentColor, 0 0 18px rgba(99,102,241,.55);
@@ -1691,9 +1771,6 @@ body.mode-student .panel{padding:14px 18px;}
    podem rolar internamente quando o conteúdo deles (ex.: uma aula longa
    na Linha do Tempo) excede o espaço do quadrante; é a rolagem da
    PÁGINA que fica eliminada. ---------- */
-.top-grid{ }
-body.mode-student .top-grid{display:none;}   /* só sobrava o Cabeçote do professor (.bib-panel), já oculto em Aluno */
-
 /* Braço no Modo Editor (Professor): sem teto artificial nem o piso
    estreito de 220px da regra base — o card ocupa a largura inteira do
    .main-content (ao contrário do quadrante estreito do Aluno) e ganha
@@ -1713,13 +1790,33 @@ body.mode-teacher .braco-panel .fretboard{min-height:460px;}
    exclusivos do Aluno (vídeo/desempenho/controles) têm sua PRÓPRIA regra
    de display:none abaixo — não dependem mais do wrapper pra sumir. */
 .aluno-col-esquerda, .aluno-col-direita{display:contents;}
-.aluno-video-panel, .aluno-desempenho-panel, .aluno-controles-panel{display:none;}
+/* Seletores qualificados com "div" (não classe pura): essas mesmas
+   strings de classe também identificam ESTADOS do <body> em algumas
+   telas (ver classList.add em biblioteca.js/modo.js) — um seletor de
+   classe pura aqui bateria no body também e apagaria a página inteira
+   por engano. Sempre qualificar com o elemento ao esconder por padrão
+   um painel cujo nome de classe possa colidir com um nome de estado. */
+.aluno-video-panel, .aluno-desempenho-panel, .aluno-mediabar-container, div.aluno-boas-vindas{display:none;}
+/* #concluirExercicioBtn não está mais aninhado dentro de .aluno-mediabar
+   (virou a barra 1, independente, ver index.html) — perdeu a ocultação
+   automática por herança do pai no Modo Professor. atualizarBotaoConcluir
+   Exercicio() (biblioteca.js) mexe no style.display inline pra mostrar/
+   esconder conforme exercício selecionado (Modo Aluno); !important aqui
+   garante que o Professor nunca vê o botão, mesmo com esse inline style. */
+body.mode-teacher #concluirExercicioBtn{display:none !important;}
 .aluno-notacao-wrap{display:contents;}   /* invisível ao layout no Modo Professor — .braco-panel/.fig-panel/.tl-panel seguem como irmãos soltos do .main-content */
 
 body.mode-student .main-content{
   display:flex; flex-direction:row; gap:14px;
   overflow:hidden; padding-bottom:14px;}
 body.mode-student .aluno-col-esquerda{display:flex; flex-direction:column; gap:14px; flex:1.3; min-width:0; min-height:0;}
+/* Container do rodapé: fixo abaixo da coluna de notação (irmão de
+   .aluno-notacao-wrap, não faz parte dela) — sempre visível, nunca rola
+   junto com braço/timeline. Empilha as 2 barras internas (Finalizar em
+   cima, Metrônomo/Transporte/Áudio embaixo) — ver .aluno-mediabar-*
+   mais abaixo pro detalhe de cada bloco. */
+body.mode-student .aluno-mediabar-container{display:flex; flex-direction:column; flex:0 0 auto;}
+body.mode-student .aluno-mediabar{display:flex; align-items:center; gap:14px; flex:0 0 auto; flex-wrap:wrap;}
 /* overflow-y:auto: Desempenho e Controles têm altura de conteúdo fixa
    (flex:0 0 auto) — em viewports baixos, sobra pouco pra Digitação no
    meio; ela tem um piso mínimo (ver .digitacao-panel abaixo) e, se ainda
@@ -1753,7 +1850,6 @@ body.mode-student .aluno-notacao-wrap .fret-wrap{flex:0 0 auto;}
    na pior das hipóteses a coluna ganha uma rolagem própria. */
 body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:10px; flex:0 0 auto;}
 body.mode-student .digitacao-panel{flex:1 1 150px; min-height:150px; overflow-y:auto; display:flex; flex-direction:column;}
-body.mode-student .aluno-controles-panel{display:flex; flex-direction:column; gap:10px; flex:0 0 auto;}
 
 /* ---- Foco de exibição (Modo Aluno): alterna qual conteúdo domina a
    tela conforme o item ativo na árvore — ver ativarFocoVideo/
@@ -1772,6 +1868,22 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .fret-wrap{max-height:70p
 body.mode-student.aluno-foco-video .aluno-notacao-wrap .fretboard{min-height:0; max-height:70px;}
 body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;}   /* timeline não faz sentido sem o exercício ativo */
 
+/* ---- Conteúdo do bloco dentro do painel (body[data-bloco-tipo-aluno],
+   ver aplicarModoConteudoAluno em biblioteca.js): Bloco Vídeo mostra o
+   player (.video-quadrante); Bloco Texto esconde o player e mostra o
+   avatar de apoio + a leitura em destaque (mesmo #videoOrientacoesTexto
+   do texto/dica de sempre, só maior e sem o teto de altura da legenda
+   — ver CLAUDE.md: nunca duplicar o avatar como elemento solto). Sem o
+   atributo (preview de Curso/Módulo, fora de um bloco), comporta-se
+   como vídeo — avatar escondido por padrão. ---- */
+.aluno-leitura-avatar-wrap{display:none; justify-content:center; padding:6px 0 2px;}
+.aluno-leitura-avatar{width:92px; height:92px; border-radius:50%; object-fit:cover; display:block;
+  border:3px solid var(--accent-2); box-shadow:0 0 20px rgba(99,102,241,.4);}
+body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante{display:none;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap{display:flex;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes{
+  flex:1 1 auto; max-height:none; margin-top:12px; font-size:14px; line-height:1.7;}
+
 /* 🎯 Foco Exercício: o vídeo vira o botão flutuante (ver
    .foco-video-flutuante); braço/tablatura ganham praticamente toda a
    coluna esquerda, em tamanho "gigante" — .fretboard base já tem um
@@ -1780,21 +1892,60 @@ body.mode-student.aluno-foco-exercicio .aluno-video-panel{display:none;}
 body.mode-student.aluno-foco-exercicio .aluno-col-esquerda{flex:2.4;}
 body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .braco-panel{flex:0 0 auto;}
 body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .fretboard{min-height:360px;}
+/* Despoluição do Avatar (Correção Urgente): o círculo grande do Beiss
+   Teacher some no Modo Prática inteiro — não só no Foco Exercício, como
+   antes — o espaço que ele ocupava na sidebar fica livre pro botão de
+   ajuda (que continua visível, só o avatar circular some) e pros
+   controles de mídia do rodapé, sem competir por atenção com o
+   braço/vídeo/leitura em destaque, qualquer que seja o tipo de bloco. */
+body.mode-student .assistente-section .avatar-wrapper{display:none;}
 
 /* Botão flutuante "🎬 Assistir Vídeo": só existe (visualmente) no Foco
    Exercício — nos outros contextos (Modo Professor, Foco Vídeo) fica
    sempre oculto. Modal reaproveita .modal/.modal-box já existentes. */
 .foco-video-flutuante{display:none;}
 body.mode-student.aluno-foco-exercicio .foco-video-flutuante{
-  display:flex; align-items:center; gap:6px; position:fixed; right:20px; bottom:20px; z-index:45;
+  display:flex; align-items:center; gap:6px;
   padding:10px 16px; border-radius:24px; border:1px solid var(--accent); color:#fff;
   background:linear-gradient(180deg,#8b5cf6,var(--accent)); font-family:inherit; font-size:12.5px; font-weight:700;
-  cursor:pointer; box-shadow:0 8px 24px rgba(124,58,237,.5), inset 0 1px 0 rgba(255,255,255,.25);}
+  cursor:pointer; box-shadow:0 4px 14px rgba(124,58,237,.5), inset 0 1px 0 rgba(255,255,255,.25);}
 .foco-video-flutuante:hover{filter:brightness(1.1);}
 .foco-video-modal-box{max-width:min(900px,92vw);}
 .foco-video-modal-corpo .video-quadrante{position:relative; width:100%; height:min(60vh,506px); border-radius:8px; overflow:hidden;
   background:#05070a; border:1px solid var(--border);}
 .foco-video-modal-corpo .video-orientacoes{margin-top:10px; max-height:140px;}
+
+/* ---- Tela de Boas-Vindas (div .aluno-boas-vindas, ver ativarBoasVindas
+   em biblioteca.js): estado inicial do Modo Aluno, nada escolhido ainda
+   na árvore — some por completo com as 2 colunas (vídeo/notação/
+   desempenho/digitação) e o rodapé, deixando só o avatar + mensagem
+   centralizados ocupando o miolo da tela. Sai sozinha ao escolher
+   qualquer Curso/Módulo/Aula/Exercício (ativarFocoVideo/
+   ativarFocoExercicio removem a classe do body abaixo).
+   A classe do <body> é "aluno-sem-selecao" — DE PROPÓSITO diferente do
+   nome da div "aluno-boas-vindas" (ver .aluno-boas-vindas{display:none}
+   mais acima, a ocultação padrão da div): se body e div tivessem o
+   MESMO nome de classe, aquela regra bateria no body também e apagaria
+   a página inteira (bug já corrigido uma vez — não reintroduzir). ---- */
+body.mode-student.aluno-sem-selecao .aluno-col-esquerda,
+body.mode-student.aluno-sem-selecao .aluno-col-direita,
+body.mode-student.aluno-sem-selecao .aluno-mediabar-container{display:none;}
+body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:22px; flex:1 1 auto; text-align:center; padding:0 40px;}
+.boas-vindas-avatar-wrap{position:relative; width:220px; height:220px; border-radius:50%; overflow:hidden;
+  background:radial-gradient(circle at 50% 40%, rgba(124,58,237,.35), rgba(10,10,14,0) 70%);
+  border:2px solid var(--accent-2);
+  box-shadow:0 0 24px rgba(124,58,237,.55), 0 0 46px rgba(99,102,241,.3), inset 0 0 20px rgba(0,0,0,.4);}
+.boas-vindas-avatar{width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;}
+/* Se avatar_tela01.png não carregar (onerror em index.html remove o
+   <img> e marca .sem-imagem no wrap), este ícone ocupa o círculo
+   inteiro no lugar dela — nunca um "buraco"/ícone de imagem quebrada
+   do navegador, nunca layout quebrado. */
+.boas-vindas-avatar-fallback{display:none;}
+.boas-vindas-avatar-wrap.sem-imagem .boas-vindas-avatar-fallback{
+  display:flex; align-items:center; justify-content:center; width:100%; height:100%; font-size:76px;}
+.boas-vindas-msg{max-width:440px; font-size:16px; line-height:1.6; color:var(--text); font-weight:500;}
 
 /* ---- Modo Vídeo 100% Exclusivo (.foco-video-ativo): versão mais
    estrita do 🎬 Foco Vídeo acima — some por completo com Desempenho,
@@ -1805,7 +1956,8 @@ body.mode-student.aluno-foco-exercicio .foco-video-flutuante{
    esconder mais. Sai sozinho ao selecionar um Exercício Prático ou
    voltar pro Modo Editor (ver ativarFocoExercicio/setModo). ---- */
 body.mode-student.foco-video-ativo .aluno-col-direita,
-body.mode-student.foco-video-ativo .aluno-notacao-wrap{display:none;}
+body.mode-student.foco-video-ativo .aluno-notacao-wrap,
+body.mode-student.foco-video-ativo .aluno-mediabar-container{display:none;}
 body.mode-student.foco-video-ativo .aluno-col-esquerda{flex:1 1 auto;}
 body.mode-student.foco-video-ativo .aluno-video-panel{
   flex:1 1 auto; height:100%; min-height:0; position:relative;}
@@ -1863,20 +2015,10 @@ body.mode-student.foco-video-ativo .btn-avancar-exercicio:hover{filter:brightnes
   padding:8px 10px; border-radius:6px; background:var(--panel2); border:1px solid var(--border);
   font-size:12px; line-height:1.5; color:var(--text); white-space:pre-wrap;}
 
-/* ---- Desempenho (topo direita): cronômetro/anéis/precisão/faixa do
-   exercício, reaproveitando os mesmos ids do antigo Evolução/pedaleira
-   — ver gestorEstudos.js/biblioteca.js, nenhum JS mudou. ---- */
-.dash-desempenho-linha{display:flex; align-items:center; justify-content:space-between; gap:10px;}
-.dash-precisao{display:flex; align-items:center; justify-content:space-between; gap:8px;
-  padding:7px 10px; border-radius:6px; background:var(--panel2); border:1px solid var(--border);}
-.dash-precisao-label{font-size:10px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted);}
-.dash-precisao-valor{font-size:11px; font-weight:700; color:var(--muted); font-style:italic;}
-
 /* ---- Botão Plugged/Mic: conexão real de microfone (getUserMedia) com
    medidor de nível ao vivo — nunca uma métrica de afinação/ritmo
-   fabricada (isso fica em .dash-precisao como "Em breve" até existir
-   DSP de verdade). Barra de nível controlada por --nivel (0–1), escrita
-   por mic.js a cada frame via requestAnimationFrame. ---- */
+   fabricada. Barra de nível controlada por --nivel (0–1), escrita por
+   mic.js a cada frame via requestAnimationFrame. ---- */
 .dash-mic-btn{position:relative; display:flex; align-items:center; justify-content:center; gap:8px;
   padding:10px 14px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;
   color:var(--text); background:var(--panel2); border:1px solid var(--border); overflow:hidden;}
@@ -1890,25 +2032,23 @@ body.mode-student.foco-video-ativo .btn-avancar-exercicio:hover{filter:brightnes
 
 /* ---- Digitação no Modo Aluno: as duas mãos lado a lado, compactas e
    centralizadas, SEM a botoeira de técnicas/dedos (.digitacao-centro —
-   consulta agora é sob demanda no modal ❓ Guia de Técnicas, não mais um
-   destaque ao vivo nos botões). No Modo Professor o layout original (3
-   colunas, botoeira incluída) continua igual — nada aqui se aplica lá. */
-.aux-tabs{display:none;}
-body.mode-student .aux-tabs{display:flex; justify-content:flex-end; margin-bottom:10px; flex-shrink:0;}
-.aux-duvidas-btn{flex-shrink:0; padding:8px 10px; border-radius:6px; border:1px dashed var(--border);
-  background:transparent; color:var(--muted); font-family:inherit; font-size:11px; font-weight:600;
-  cursor:pointer; transition:all .15s ease;}
-.aux-duvidas-btn:hover{color:var(--text); border-color:var(--muted);}
-
-body.mode-student .digitacao-panel .digitacao-centro{display:none;}   /* botões de técnica: fora do Modo Aluno, ver ❓ Guia de Técnicas */
+   consulta agora é sob demanda na aba "Técnicas" do Manual do Usuário/
+   Assistente Virtual, não mais um destaque ao vivo nos botões nem um
+   modal próprio — ver #manualModal). No Modo Professor o layout
+   original (3 colunas, botoeira incluída) continua igual — nada aqui
+   se aplica lá. */
+body.mode-student .digitacao-panel .digitacao-centro{display:none;}   /* botões de técnica: fora do Modo Aluno, ver aba Técnicas do Manual */
 body.mode-student #fingerHint{display:none;}   /* o hint de edição não se aplica mais aqui, sem a botoeira */
 body.mode-student .digitacao-panel .fingering{
-  display:flex; align-items:flex-start; justify-content:center; gap:8px; min-height:0; overflow:hidden; padding-top:6px;}
-/* Fotos em tamanho natural (236/266px) não cabem lado a lado no
-   quadrante estreito — zoom encolhe a foto INTEIRA (incluindo os
-   marcadores, posicionados em px sobre ela) mantendo o alinhamento das
-   pontas dos dedos sem precisar recalcular --x/--lh. */
-body.mode-student .digitacao-panel .hand-box{zoom:.45;}
+  display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:center; gap:8px; min-height:0; overflow:hidden; padding-top:6px;}
+/* Fotos em tamanho natural (320px) não cabem lado a lado no quadrante
+   estreito — zoom encolhe a foto INTEIRA (incluindo os marcadores,
+   posicionados em px sobre ela) mantendo o alinhamento das pontas dos
+   dedos sem precisar recalcular --x/--lh; flex-wrap acima deixa a 2ª
+   mão empilhar abaixo da 1ª (usando o scroll vertical que o card já
+   tem) em vez de forçar rolagem horizontal quando não cabem lado a
+   lado num quadrante bem estreito. */
+body.mode-student .digitacao-panel .hand-box{zoom:.5;}
 
 /* ---- Digitação no Modo Editor (Professor): sem as fotos das mãos —
    a posição já é lida no próprio Braço (bolinha ativa/dedo em foco), a

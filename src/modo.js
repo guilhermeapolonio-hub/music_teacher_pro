@@ -9,13 +9,12 @@
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { lerValor, gravarValor, carregarAulas } from './storage.js';
+import { lerValor, gravarValor } from './storage.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { stopPlayback } from './player.js';
-import { carregarExercicioAluno, ativarFocoVideo } from './biblioteca.js';
+import { selecionarBlocoAluno, ativarBoasVindas, restaurarProgressoAluno } from './biblioteca.js';
 import { fecharTutor } from './tutor.js';
-import { atualizarVideoPlayer } from './video.js';
 import { definirVisaoBraco } from './controles.js';
 
 const CHAVE_MODO = 'btp_modo';
@@ -89,19 +88,19 @@ function entrarModoAluno() {
   estado.selectedEv = null;
   estado.modoTablatura = true;   /* Modo Aluno é sempre leitura tradicional (pauta+tab impressa) — nunca a visão em blocos de edição */
   aplicarModoTablaturaUI();
-  const aula = carregarAulas().find(a => a.id === estado.aulaAtivaId);
-  const ex = aula && aula.exercicios.find(x => x.id === estado.exercicioSelecionadoAlunoId);
-  if (ex) {
-    carregarExercicioAluno(ex.id);   /* já chama renderTimeline + atualizarPainelEstudos */
+  /* estado.aulaAtivaId/blocoAtivoAlunoId sobrevivem à troca de modo (e a
+     um recarregamento — ver inicializarModo/restaurarProgressoAluno em
+     biblioteca.js), então reaplicar o bloco ativo aqui é só reencaixar a
+     UI (o dado em si já está certo). Sem bloco ativo: Boas-Vindas. */
+  if (estado.aulaAtivaId != null && estado.blocoAtivoAlunoId != null) {
+    selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId);
     return;
   }
   estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null; estado.anotacao = '';
   const ta = $('anotacaoInput'); if (ta) ta.value = '';
   renderTimeline();
-  atualizarPainelEstudos();
-  atualizarVideoPlayer(aula ? aula.videoUrl : '');   /* vídeo é por aula — mostra mesmo sem exercício escolhido ainda */
-  ativarFocoVideo();   /* sem exercício ativo: começa no layout de Vídeo/Teoria */
+  ativarBoasVindas();
 }
 
 /* Reflete o modo corrente na UI: classe do body + estado dos botões.
@@ -151,7 +150,16 @@ function setModo(modo) {
    listener por listener. */
 export function inicializarModo() {
   estado.currentMode = lerValor(CHAVE_MODO, 'teacher');
+  /* Retoma de onde o aluno parou (persistido via storage.js, ver
+     CHAVE_PROGRESSO_ALUNO em biblioteca.js) — sobrevive a um
+     recarregamento da página, diferente do resto do estado em memória. */
+  const progresso = restaurarProgressoAluno();
+  if (progresso) { estado.aulaAtivaId = progresso.aulaAtivaId; estado.blocoAtivoAlunoId = progresso.blocoAtivoAlunoId; }
   aplicarModo();
+  if (estado.currentMode === 'student') {
+    if (estado.aulaAtivaId != null && estado.blocoAtivoAlunoId != null) selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId);
+    else ativarBoasVindas();
+  }
   const seletor = $('modeSwitch');
   if (seletor) {
     seletor.addEventListener('click', ev => {

@@ -7,7 +7,7 @@ import { estado, curDur, emModoAluno } from './estado.js';
 import { STRINGS, FIGURAS, duracoesTuplet } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline } from './linhaDoTempo.js';
-import { flashNota } from './braco.js';
+import { flashNota, vibrarCorda } from './braco.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 
 /* Guarda um ponto de desfazer e invalida a âncora de acorde. */
@@ -94,6 +94,7 @@ export function placeNote(s, f, cellEl, chord) {
   previewSound(s, f);
   renderTimeline();
   flashNota(novo);   /* disco acende agora e faz fade após ~1,5s de inatividade */
+  vibrarCorda(s, f);   /* corda "treme" no braço vetorial — ver braco.js */
 }
 
 /* Insere uma pausa (silêncio explícito) no cursor. */

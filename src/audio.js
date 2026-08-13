@@ -12,9 +12,30 @@ import { freqOf } from './modelo.js';
 import { estado } from './estado.js';
 
 let ctx = null;
+let masterGain = null;   /* barramento único de saída — ver ajustarVolumeGeral() */
 
-/* Contexto de áudio compartilhado (criado sob demanda, após interação). */
-export const audio = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
+/* Contexto de áudio compartilhado (criado sob demanda, após interação).
+   masterGain nasce junto do contexto: todo som (nota, clique) passa por
+   ele antes de destination, então "Volume Geral" (barra MediaPlayer do
+   Modo Aluno) é um controle real de ganho mestre, não cosmético. */
+export const audio = () => {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = ctx.createGain();
+    masterGain.gain.value = estado.volumeGeral;
+    masterGain.connect(ctx.destination);
+  }
+  return ctx;
+};
+
+/* "Volume Geral" (Modo Aluno): ganho mestre de tudo que passa por
+   masterGain — instrumento e clique do metrônomo juntos, já que o
+   próprio clique some por trás dele. setTargetAtTime evita o "clique"
+   de uma mudança abrupta de gain em pleno playback. */
+export function ajustarVolumeGeral(v) {
+  estado.volumeGeral = v;
+  if (masterGain) masterGain.gain.setTargetAtTime(v, audio().currentTime, 0.01);
+}
 
 /* Ruído branco puro, usado como base dos transientes percussivos
    (ghost/Slap/Pop) — cada chamador aplica seu próprio filtro/envelope. */
@@ -59,7 +80,7 @@ function playNormal(ac, fr, when, durSec, legato) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(legato ? 0.4 : 0.5, when + ataque);
   g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.08, durSec * 0.95));
-  osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(masterGain);
   osc.start(when); osc2.start(when);
   osc.stop(when + durSec + 0.1); osc2.stop(when + durSec + 0.1);
 }
@@ -79,7 +100,7 @@ function playSlap(ac, fr, when, durSec, legato) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(legato ? 0.42 : 0.55, when + ataque);
   g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.09, durSec * 0.85));
-  osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.connect(lp); osc2.connect(lp); lp.connect(g); g.connect(masterGain);
   osc.start(when); osc2.start(when);
   osc.stop(when + durSec + 0.1); osc2.stop(when + durSec + 0.1);
   if (!legato) {
@@ -89,7 +110,7 @@ function playSlap(ac, fr, when, durSec, legato) {
     const gk = ac.createGain();
     gk.gain.setValueAtTime(0.22, when);
     gk.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-    src.connect(hp); hp.connect(gk); gk.connect(ac.destination);
+    src.connect(hp); hp.connect(gk); gk.connect(masterGain);
     src.start(when); src.stop(when + dur);
   }
 }
@@ -109,7 +130,7 @@ function playPop(ac, fr, when, durSec, legato) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(legato ? 0.4 : 0.6, when + ataque);
   g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.08, durSec * 0.8));
-  osc.connect(bp); bp.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.connect(bp); bp.connect(lp); lp.connect(g); g.connect(masterGain);
   osc.start(when); osc.stop(when + durSec + 0.1);
   if (!legato) {
     const dur = 0.015;
@@ -118,7 +139,7 @@ function playPop(ac, fr, when, durSec, legato) {
     const gk = ac.createGain();
     gk.gain.setValueAtTime(0.26, when);
     gk.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-    src.connect(hp); hp.connect(gk); gk.connect(ac.destination);
+    src.connect(hp); hp.connect(gk); gk.connect(masterGain);
     src.start(when); src.stop(when + dur);
   }
 }
@@ -137,7 +158,7 @@ function playPalmMute(ac, fr, when, durSec, legato) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.exponentialRampToValueAtTime(legato ? 0.32 : 0.4, when + ataque);
   g.gain.exponentialRampToValueAtTime(0.0001, when + sustain);
-  osc.connect(lp); lp.connect(g); g.connect(ac.destination);
+  osc.connect(lp); lp.connect(g); g.connect(masterGain);
   osc.start(when);
   osc.stop(when + Math.max(durSec, sustain) + 0.1);
 }
@@ -154,7 +175,7 @@ function playGhost(ac, when) {
   const gc = ac.createGain();
   gc.gain.setValueAtTime(0.34, when);
   gc.gain.exponentialRampToValueAtTime(0.0001, when + durCorpo);
-  corpo.connect(lp); lp.connect(gc); gc.connect(ac.destination);
+  corpo.connect(lp); lp.connect(gc); gc.connect(masterGain);
   corpo.start(when); corpo.stop(when + durCorpo);
   /* clique: transiente curtíssimo de ataque */
   const durClique = 0.02;
@@ -163,7 +184,7 @@ function playGhost(ac, when) {
   const gk = ac.createGain();
   gk.gain.setValueAtTime(0.12, when);
   gk.gain.exponentialRampToValueAtTime(0.0001, when + durClique);
-  clique.connect(hp); hp.connect(gk); gk.connect(ac.destination);
+  clique.connect(hp); hp.connect(gk); gk.connect(masterGain);
   clique.start(when); clique.stop(when + durClique);
 }
 
@@ -175,7 +196,7 @@ export function playClick(when, accent) {
   o.type = 'square'; o.frequency.value = accent ? 1568 : 1046;
   g.gain.setValueAtTime((accent ? 0.16 : 0.09) * estado.clickVol, when);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
-  o.connect(g); g.connect(ac.destination);
+  o.connect(g); g.connect(masterGain);
   o.start(when); o.stop(when + 0.06);
 }
 

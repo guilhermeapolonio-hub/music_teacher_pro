@@ -3,15 +3,23 @@
    pode virar backend sem tocar no resto do app. Nenhum outro módulo
    deve chamar localStorage diretamente.
 
-   Hierarquia: Curso > Módulo > Aula > Exercício. Modelo salvo por aula:
+   Hierarquia: Curso > Módulo > Aula > Bloco. Modelo salvo por aula:
    { id, nome, nivel, metaDiariaMin, metaDiasSemana, moduloId,
-     exercicios: [{ id, name, bpm, sig, tpb, events, anotacao }] }
-   moduloId referencia um Módulo (ver carregarModulos abaixo) — null/
-   ausente = aula fora de qualquer módulo ("Sem módulo" na sidebar).
-   Módulo referencia um Curso por cursoId (ver carregarCursos abaixo),
-   mesma regra. Dados salvos antes desta hierarquia existir (sem
-   cursoId/moduloId) são migrados automaticamente ao abrir o app — ver
-   migrateLegacyData() em biblioteca.js. */
+     blocos: [ { id, tipo:'video', nome, videoUrl } |
+               { id, tipo:'texto', nome, conteudo } |
+               { id, tipo:'exercicio', name, bpm, sig, tpb, events,
+                 anotacao, tonalidade, videoUrl } ] }
+   Cada bloco é um dos 3 tipos (vídeo/texto/exercício), na ordem em que
+   aparecem no array — sem campo "ordem" próprio, é só a ordem do
+   array (mesma régua de reordenação por índice de sempre). moduloId
+   referencia um Módulo (ver carregarModulos abaixo) — null/ausente =
+   aula fora de qualquer módulo ("Sem módulo" na sidebar). Módulo
+   referencia um Curso por cursoId (ver carregarCursos abaixo), mesma
+   regra. Dados salvos antes desta hierarquia existir (sem cursoId/
+   moduloId), ou antes do modelo de blocos existir (aula.videoUrl/
+   dicasGerais/exercicios direto na aula, sem blocos), são migrados
+   automaticamente ao abrir o app — ver migrateLegacyData() em
+   biblioteca.js. */
 
 const CHAVE_AULAS = 'btp_aulas';
 
