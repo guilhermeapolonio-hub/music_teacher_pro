@@ -69,26 +69,25 @@
         </section>
       </div>
 
-      <!-- ==== Navegação do Gestor: 3 seletores em CASCATA (Curso →
-           Módulo → Aula, cada um filtrado pelo nível anterior) + a
-           Biblioteca de exercícios — caixas seletoras custom montadas
-           por seletoresGestor.js (a 1ª opção de cada uma é "➕ Novo…",
-           que abre a gaveta de criação correspondente logo abaixo).
-           Substitui a antiga árvore acordeão (#profAulasLista). ==== -->
+      <!-- ==== Navegação do Gestor: só o seletor de Curso (troca o curso
+           ATIVO — o mural da área central mostra ele inteiro, ver
+           esqueletoAula.js) + a Biblioteca de exercícios — caixas
+           seletoras custom montadas por seletoresGestor.js. A cascata
+           Módulo/Aula saiu daqui: agora é visual no mural central, com
+           cards recolhíveis/arrastáveis. ==== -->
       <div class="gestor-seletores" id="gestorSeletores">
         <span class="sidebar-secao-titulo">Biblioteca de Estudos</span>
         <div class="seletor-caixa-slot" data-seletor="curso"></div>
-        <div class="seletor-caixa-slot" data-seletor="modulo"></div>
-        <div class="seletor-caixa-slot" data-seletor="aula"></div>
         <span class="sidebar-secao-titulo seletor-titulo-bib">Biblioteca de exercícios</span>
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
 
       <!-- ==== Gavetas de criação/edição (Curso/Módulo/Aula): os MESMOS
-           formulários/ids da antiga Barra de Fluxograma, movidos pra
-           sidebar e abertos pelas opções "➕ Novo…" dos seletores (ou ✏️
-           do nível selecionado). In-flow aqui (position:static via CSS
-           de contexto), não mais popover absoluto. ==== -->
+           formulários/ids de sempre — moram aqui (holder fixo) quando
+           nenhum card do mural está expandido, e são relocadas
+           (appendChild) pro card expandido a cada render (ver
+           esqueletoAula.js). In-flow (position:static via CSS de
+           contexto), não mais popover absoluto. ==== -->
       <div class="gestor-gavetas" id="gestorGavetas">
         <div class="fluxo-gaveta" id="gavetaCurso" style="display:none;">
           <button type="button" class="fluxo-gaveta-fechar" id="fecharGavetaCursoBtn" title="Fechar">✖</button>
@@ -151,6 +150,41 @@
         </div>
       </div>
 
+      <!-- ==== Exportar (vista Gestor): de volta pra sidebar (estava na
+           área central) — MESMOS ids e wiring (controles.js), só mudou
+           de casa. Visível apenas em body.mode-teacher[data-rota="gestor"]
+           (ver estilo.css). ==== -->
+      <section class="panel exportar-panel" id="exportarPanel">
+        <div class="panel-title"><b><span class="icone-mono">📥</span> Exportar</b></div>
+        <div class="export-menu-niveis">
+          <span class="export-niveis-titulo">Exportar por Nível</span>
+          <div class="export-niveis-botoes">
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelAulaBtn" data-nivel="aula" title="Exportar uma aula já salva"><span class="icone-mono">📄</span> Aula</button>
+            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelExercicioBtn" data-nivel="exercicio" title="Exportar um exercício já salvo"><span class="icone-mono">🎯</span> Exercício</button>
+          </div>
+        </div>
+        <div class="export-menu">
+          <div class="export-opcao">
+            <span class="export-opcao-titulo"><span class="icone-mono">🎯</span> Exportar Apenas este Exercício</span>
+            <span class="export-opcao-sub">pauta + tab, cabeçalho compacto e a dica deste exercício</span>
+            <div class="seg export-opcao-botoes">
+              <button id="exportExercicioPngBtn" title="Baixar só o exercício atual como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
+              <button id="exportExercicioPdfBtn" title="Abre a impressão do exercício atual — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
+            </div>
+          </div>
+          <div class="export-opcao">
+            <span class="export-opcao-titulo"><span class="icone-mono">📚</span> Exportar Aula Completa</span>
+            <span class="export-opcao-sub">todos os exercícios da aula em construção, empilhados com dicas gerais e individuais</span>
+            <div class="seg export-opcao-botoes">
+              <button id="exportAulaPngBtn" title="Baixar a aula completa como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
+              <button id="exportAulaPdfBtn" title="Abre a impressão da aula completa — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div class="assistente-section">
         <div class="tutor-wrap">
           <div class="tutor-balao" id="tutorBalao" role="status" aria-live="polite">
@@ -194,47 +228,13 @@
         </span>
       </div>
 
-      <!-- ==== Esqueleto da Aula (vista Gestor): a aula selecionada como
-           sequência ordenada de blocos, com CRUD e slots de exercício
-           pendentes — conteúdo 100% montado por esqueletoAula.js
-           (renderEsqueletoAula). Visível só em body.mode-teacher
-           [data-rota="gestor"] com aula selecionada (.tem-aula). ==== -->
-      <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
-
-      <!-- ==== Exportar (vista Gestor): entrada realocada do antigo
-           acordeão da sidebar pra área central — MESMOS ids e wiring
-           (controles.js), só mudou de casa. Visível apenas em
+      <!-- ==== Mural do Curso (vista Gestor): o curso ativo inteiro —
+           card do Curso + módulos com suas aulas aninhadas, cada um com
+           seus blocos (CRUD, slots de exercício pendentes, drag-and-drop
+           de módulo/aula, cards recolhíveis) — conteúdo 100% montado por
+           esqueletoAula.js (renderEsqueletoAula). Visível em
            body.mode-teacher[data-rota="gestor"] (ver estilo.css). ==== -->
-      <section class="panel exportar-panel" id="exportarPanel">
-        <div class="panel-title"><b><span class="icone-mono">📥</span> Exportar</b></div>
-        <div class="export-menu-niveis">
-          <span class="export-niveis-titulo">Exportar por Nível</span>
-          <div class="export-niveis-botoes">
-            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
-            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
-            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelAulaBtn" data-nivel="aula" title="Exportar uma aula já salva"><span class="icone-mono">📄</span> Aula</button>
-            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelExercicioBtn" data-nivel="exercicio" title="Exportar um exercício já salvo"><span class="icone-mono">🎯</span> Exercício</button>
-          </div>
-        </div>
-        <div class="export-menu">
-          <div class="export-opcao">
-            <span class="export-opcao-titulo"><span class="icone-mono">🎯</span> Exportar Apenas este Exercício</span>
-            <span class="export-opcao-sub">pauta + tab, cabeçalho compacto e a dica deste exercício</span>
-            <div class="seg export-opcao-botoes">
-              <button id="exportExercicioPngBtn" title="Baixar só o exercício atual como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
-              <button id="exportExercicioPdfBtn" title="Abre a impressão do exercício atual — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
-            </div>
-          </div>
-          <div class="export-opcao">
-            <span class="export-opcao-titulo"><span class="icone-mono">📚</span> Exportar Aula Completa</span>
-            <span class="export-opcao-sub">todos os exercícios da aula em construção, empilhados com dicas gerais e individuais</span>
-            <div class="seg export-opcao-botoes">
-              <button id="exportAulaPngBtn" title="Baixar a aula completa como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
-              <button id="exportAulaPdfBtn" title="Abre a impressão da aula completa — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
-            </div>
-          </div>
-        </div>
-      </section>
+      <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
 
       <!-- ---- "➕" do Esqueleto/seletores: popover de escolha do tipo de
            bloco a criar dentro da aula (ver abrirPopoverTipoBloco). ---- -->

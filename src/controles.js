@@ -25,7 +25,7 @@ import {
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
   blocosExercicioDaAula
 } from './biblioteca.js';
-import { BTP_SLOT_ORIGEM } from './esqueletoAula.js';
+import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
 import {
   exportarExercicioPNG, exportarExercicioPDF, exportarAulaPNG, exportarAulaPDF,
   exportarExercicioSalvoPDF, exportarExercicioSalvoJSON,
@@ -473,22 +473,25 @@ export function inicializarControles() {
     estado.scalePattern = $('scalePattern').value;
     atualizarPreviewEscala();
   });
-  /* --- Gavetas de criação (Curso/Módulo/Aula), agora na sidebar: quem
-     as ABRE são as opções "➕ Novo…"/✏️ dos seletores em cascata (ver
-     seletoresGestor.js); ✖ fecha sem salvar. Os antigos cartões da
-     Barra de Fluxograma (#fluxoCursoBtn etc.) foram removidos junto
-     com a barra. --- */
-  $('fecharGavetaCursoBtn').addEventListener('click', () => fecharGaveta('curso'));
-  $('fecharGavetaModuloBtn').addEventListener('click', () => fecharGaveta('modulo'));
-  $('fecharGavetaAulaBtn').addEventListener('click', () => fecharGaveta('aula'));
+  /* --- Gavetas de criação (Curso/Módulo/Aula): quem as ABRE é o
+     mecanismo de expansão única do mural (expandir(), ver
+     esqueletoAula.js) — clicar no card do Curso/Módulo/Aula ou nos
+     botões "➕ Novo…"; ✖ fecha sem salvar (fecharCardExpandido
+     sincroniza o mural). Salvar/Publicar chama sincronizarExpansaoMural
+     logo depois pra detectar o "de brinde" de auto-avanço de
+     biblioteca.js (curso salvo abre a gaveta de módulo em branco;
+     módulo salvo abre a de aula) e relocar pro card certo. --- */
+  $('fecharGavetaCursoBtn').addEventListener('click', () => { fecharGaveta('curso'); fecharCardExpandido(); });
+  $('fecharGavetaModuloBtn').addEventListener('click', () => { fecharGaveta('modulo'); fecharCardExpandido(); });
+  $('fecharGavetaAulaBtn').addEventListener('click', () => { fecharGaveta('aula'); fecharCardExpandido(); });
 
-  $('salvarRascunhoCursoBtn').addEventListener('click', salvarRascunhoCurso);
-  $('publicarCursoBtn').addEventListener('click', publicarCurso);
+  $('salvarRascunhoCursoBtn').addEventListener('click', () => { salvarRascunhoCurso(); sincronizarExpansaoMural(); });
+  $('publicarCursoBtn').addEventListener('click', () => { publicarCurso(); sincronizarExpansaoMural(); });
 
   $('wizModuloExistente').addEventListener('change', () => carregarModuloNaGaveta($('wizModuloExistente').value));
-  $('wizSalvarModuloBtn').addEventListener('click', salvarModulo);
+  $('wizSalvarModuloBtn').addEventListener('click', () => { salvarModulo(); sincronizarExpansaoMural(); });
 
-  $('wizSalvarAulaBtn').addEventListener('click', salvarAula);
+  $('wizSalvarAulaBtn').addEventListener('click', () => { salvarAula(); sincronizarExpansaoMural(); });
 
   /* --- "➕" da árvore: popover de escolha do tipo de bloco a criar
      dentro da aula (ver abrirPopoverTipoBloco em biblioteca.js, chamado

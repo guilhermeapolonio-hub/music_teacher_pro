@@ -2116,13 +2116,49 @@ body.mode-teacher[data-rota="gestor"] .tl-panel,
 body.mode-teacher[data-rota="gestor"] .digitacao-panel,
 body.mode-teacher[data-rota="gestor"] .editor-rodape{display:none;}
 
-/* ---- Esqueleto da Aula (só no Gestor, só com aula selecionada — a
-   classe .tem-aula é togglada por renderEsqueletoAula). Placa de rack
-   padrão (.panel); cores por tipo de bloco reaproveitam as variáveis
-   --bloco-*-cor da sidebar; "Pendente" em âmbar (cursor de edição —
-   nunca o neon). ---- */
+/* ---- Mural do Curso (só no Gestor). Placa de rack padrão (.panel);
+   cores por tipo de bloco reaproveitam as variáveis --bloco-*-cor da
+   sidebar; "Pendente" em âmbar (cursor de edição — nunca o neon). ---- */
 .esqueleto-aula-panel{display:none;}
-body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel.tem-aula{display:block;}
+body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
+.mural-vazio{display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
+
+/* Card do Curso: topo do mural, sem handle de drag. */
+.mural-curso-card{margin-bottom:14px; padding-bottom:2px; border-bottom:1px solid var(--border);}
+.mural-card-cab{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px;
+  cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  transition:border-color .15s;}
+.mural-card-cab:hover{border-color:var(--accent-2);}
+.mural-card-cab-curso{background:linear-gradient(180deg,#201c28,#17141c); border-color:rgba(124,58,237,.35);}
+.mural-drag-handle{flex:0 0 auto; cursor:grab; opacity:.5; font-size:14px; padding:0 2px;}
+.mural-drag-handle:active{cursor:grabbing;}
+.mural-card-nome{flex:1 1 auto; min-width:0; font-size:14px; font-weight:600; color:var(--text);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mural-card-badge{flex:0 0 auto; font-size:10.5px; font-weight:600; color:var(--muted);
+  padding:2px 8px; border-radius:6px; background:rgba(255,255,255,.05); border:1px solid var(--border);
+  white-space:nowrap;}
+.mural-card-excluir{flex:0 0 auto;}
+.mural-card-cab.arrastando{opacity:.4;}
+.mural-card-cab.drag-over{border-color:var(--accent-2); box-shadow:0 0 0 2px rgba(124,58,237,.3) inset;}
+
+/* Módulos do curso ativo, cada um com suas Aulas aninhadas embaixo. */
+.mural-modulos{display:flex; flex-direction:column; gap:12px; margin:10px 0;}
+.mural-modulo-card{padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.02);
+  border:1px solid var(--border);}
+.mural-intro{margin:8px 0 4px 34px;}
+.mural-aulas{display:flex; flex-direction:column; gap:8px; margin:10px 0 0 34px;}
+.mural-aula-card{padding:8px 10px; border-radius:8px; background:rgba(255,255,255,.03);
+  border:1px solid var(--border);}
+.mural-blocos{margin:8px 0 0 30px;}
+
+/* Região expandida de um card (gaveta relocada ou mini-form/CTAs).
+   flex-basis:100% dentro de .esq-bloco (flex-wrap) força a própria
+   linha, abaixo do cabeçalho+ações. */
+.mural-expandido{flex-basis:100%; margin-top:8px;}
+.mural-bloco-cab{display:flex; align-items:center; gap:10px; flex:1 1 auto; min-width:0; cursor:pointer;}
+
+.mural-add-modulo{margin-top:4px;}
+.mural-add-aula{font-size:12px;}
 .esq-progresso{font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.3px;
   padding:3px 10px; border-radius:7px; background:rgba(255,255,255,.05);
   border:1px solid var(--border); white-space:nowrap; text-transform:none;}
@@ -2163,9 +2199,10 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel.tem-aula{display:blo
 .esq-intro-campo:focus{outline:none; border-color:var(--accent-2);}
 .esq-bloco{flex-wrap:wrap;}
 
-/* ---- Exportar (vista Gestor): entrada realocada do antigo acordeão da
-   sidebar pra área central — visível SÓ no #gestor (mesma régua do
-   Esqueleto acima). ---- */
+/* ---- Exportar (vista Gestor): de volta pra sidebar — visível SÓ no
+   #gestor, no Modo Professor (a regra já filtra por mode-teacher, então
+   soma sozinha à trava de body.mode-student que esconde o resto da
+   sidebar de criação). ---- */
 .exportar-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .exportar-panel{display:block;}
 

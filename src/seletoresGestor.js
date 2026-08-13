@@ -1,16 +1,16 @@
-/* ================= Seletores em cascata do Gestor =================
-   Substitui a antiga árvore acordeão da sidebar: 3 caixas seletoras
-   estilo "seletor de fonte" (Curso → Módulo → Aula, cada uma filtrada
-   pelo nível anterior) + a Biblioteca de exercícios (todos os blocos
-   exercicio PREENCHIDOS de todas as aulas). A 1ª opção de cada nível é
-   "➕ Novo…" (visualmente distinta, com separador), que abre a gaveta
-   de criação correspondente — as MESMAS gavetas/formulários de sempre
-   (biblioteca.js), agora na sidebar. Caixas custom (não <select>
+/* ================= Seletores do Gestor (sidebar) =================
+   Sidebar enxuta: só o seletor de Curso (troca o curso ATIVO, que o
+   mural da área central mostra inteiro — ver esqueletoAula.js) + a
+   Biblioteca de exercícios (todos os blocos exercicio PREENCHIDOS de
+   todas as aulas). A navegação Módulo/Aula em cascata saiu daqui — o
+   mural mostra módulos e aulas simultaneamente, com expand/colapso por
+   card (ver expandir() em esqueletoAula.js). Caixa custom (não <select>
    nativo) de propósito: option nativo não aceita ícone/separador/
    destaque na opção "➕ Novo…".
-   Seleção escreve os mesmos campos de estado que a árvore escrevia
-   (cursoAtivoId/moduloAtivoId/aulaSelecionadaBibId); a cascata reseta
-   os níveis abaixo ao trocar um nível acima.
+   A caixa Curso delega criação/edição pro mecanismo de expansão único
+   do mural (expandir('curso')) — nunca abre a gaveta direto, senão dois
+   cards poderiam ficar "abertos" ao mesmo tempo (um na sidebar, um no
+   mural).
    A Biblioteca de exercícios tem 2 modos: normal (clique abre o
    exercício no Estúdio) e SELEÇÃO (armado pelo botão "Usar existente"
    de um slot pendente — ver esqueletoAula.js): o clique copia o
@@ -19,15 +19,13 @@
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { carregarCursos, carregarModulos, carregarAulas, salvarAulas } from './storage.js';
+import { carregarCursos, carregarAulas, salvarAulas } from './storage.js';
 import {
   registrarRenderNavegacao, renderAlunoAulas,
-  abrirGaveta, carregarCursoNaGaveta, carregarModuloNaGaveta,
-  iniciarNovaAulaNoModuloAtivo, editarAula,
-  excluirCurso, excluirModulo, excluirAula,
+  excluirCurso,
   selecionarBlocoProfessor, blocosExercicioDaAula, atualizarCartoesFluxo
 } from './biblioteca.js';
-import { renderEsqueletoAula } from './esqueletoAula.js';
+import { renderEsqueletoAula, expandir } from './esqueletoAula.js';
 
 /* ---- Modo seleção da Biblioteca de exercícios (slot "Usar existente") ---- */
 let slotAlvo = null;   /* { aulaId, blocoId } do slot pendente aguardando cópia, ou null */
@@ -157,16 +155,12 @@ function montarCaixa(slotSel, cfg) {
 export function renderSeletoresGestor() {
   if (!document.querySelector('.gestor-seletores')) return;
   const cursos = carregarCursos();
-  const modulos = carregarModulos();
-  const aulas = carregarAulas();
   const curso = cursos.find(c => c.id === estado.cursoAtivoId) || null;
-  const modulo = modulos.find(m => m.id === estado.moduloAtivoId) || null;
-  const aula = aulas.find(a => a.id === estado.aulaSelecionadaBibId) || null;
 
   montarCaixa('curso', {
     rotulo: 'Curso', valorAtual: nomeDe(curso), placeholder: 'Selecionar curso…',
     novoRotulo: '➕ Novo curso', textoVazio: 'Nenhum curso ainda.',
-    aoNovo: () => { estado.cursoAtivoId = null; atualizarCartoesFluxo(); carregarCursoNaGaveta(); abrirGaveta('curso'); },
+    aoNovo: () => { estado.cursoAtivoId = null; atualizarCartoesFluxo(); expandir('curso'); },
     opcoes: cursos.map(c => ({ id: c.id, rotulo: c.nome + (c.status === 'publicado' ? '' : ' (rascunho)'), selecionada: c.id === estado.cursoAtivoId })),
     aoEscolher: id => {
       estado.cursoAtivoId = id;
@@ -175,60 +169,8 @@ export function renderSeletoresGestor() {
       atualizarCartoesFluxo();
       renderSeletoresGestor();
     },
-    aoEditar: () => { carregarCursoNaGaveta(); abrirGaveta('curso'); },
+    aoEditar: () => expandir('curso'),
     aoExcluir: () => excluirCurso(curso.id)
-  });
-
-  const modulosDoCurso = curso ? modulos.filter(m => m.cursoId === curso.id) : modulos;
-  montarCaixa('modulo', {
-    rotulo: 'Módulo', valorAtual: nomeDe(modulo),
-    placeholder: curso ? 'Selecionar módulo…' : 'Selecione um curso antes',
-    novoRotulo: '➕ Novo módulo', textoVazio: 'Nenhum módulo neste curso.',
-    aoNovo: () => {
-      const sel = $('wizModuloExistente'); if (sel) sel.value = '';
-      carregarModuloNaGaveta('');
-      const cursoSel = $('moduloCursoSelect'); if (cursoSel) cursoSel.value = estado.cursoAtivoId ? String(estado.cursoAtivoId) : '';
-      abrirGaveta('modulo');
-    },
-    opcoes: modulosDoCurso.map(m => ({ id: m.id, rotulo: m.nome, selecionada: m.id === estado.moduloAtivoId })),
-    aoEscolher: id => {
-      const m = modulos.find(x => x.id === id);
-      estado.moduloAtivoId = id;
-      estado.cursoAtivoId = m ? (m.cursoId || null) : estado.cursoAtivoId;
-      estado.aulaSelecionadaBibId = null;
-      atualizarCartoesFluxo();
-      renderSeletoresGestor();
-    },
-    aoEditar: () => {
-      const sel = $('wizModuloExistente'); if (sel) sel.value = String(modulo.id);
-      carregarModuloNaGaveta(String(modulo.id));
-      abrirGaveta('modulo');
-    },
-    aoExcluir: () => excluirModulo(modulo.id)
-  });
-
-  const aulasDoModulo = modulo ? aulas.filter(a => a.moduloId === modulo.id) : (curso ? [] : aulas);
-  montarCaixa('aula', {
-    rotulo: 'Aula', valorAtual: nomeDe(aula),
-    placeholder: modulo ? 'Selecionar aula…' : 'Selecione um módulo antes',
-    novoRotulo: '➕ Nova aula', textoVazio: 'Nenhuma aula neste módulo.',
-    aoNovo: () => {
-      iniciarNovaAulaNoModuloAtivo();
-      const sel = $('aulaModuloSelect'); if (sel) sel.value = estado.moduloAtivoId ? String(estado.moduloAtivoId) : '';
-      abrirGaveta('aula');
-    },
-    opcoes: aulasDoModulo.map(a => ({ id: a.id, rotulo: a.nome, selecionada: a.id === estado.aulaSelecionadaBibId })),
-    aoEscolher: id => {
-      const a = aulas.find(x => x.id === id);
-      estado.aulaSelecionadaBibId = id;
-      estado.moduloAtivoId = a ? (a.moduloId || null) : estado.moduloAtivoId;
-      const m = a && a.moduloId ? modulos.find(x => x.id === a.moduloId) : null;
-      if (m) estado.cursoAtivoId = m.cursoId || null;
-      atualizarCartoesFluxo();
-      renderSeletoresGestor();
-    },
-    aoEditar: () => editarAula(aula.id),
-    aoExcluir: () => excluirAula(aula.id)
   });
 
   const exercicios = listaExerciciosPreenchidos();
