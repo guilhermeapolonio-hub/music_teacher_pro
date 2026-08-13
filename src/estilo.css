@@ -925,25 +925,20 @@ input[type=range]{padding:0; height:6px;}
   color:var(--accent-2); background:rgba(10,10,14,.75);
   border:1px solid var(--accent-dim); border-radius:5px;
   letter-spacing:.3px; pointer-events:none; z-index:5;}
-/* ---- Exportar por Nível: Curso/Módulo/Aula/Exercício JÁ SALVOS (não
-   confundir com .export-menu abaixo, que exporta o que está aberto no
-   editor AGORA) — 4 botões que abrem o popover de formato
-   (#exportarFormatoPopover) ou, sem item ativo naquele nível, o
-   seletor rápido (#exportarSeletorModal). Ver iniciarExportacaoPorNivel
-   em controles.js. */
+/* ---- Exportar por Nível: Curso/Módulo JÁ SALVOS — botões que abrem o
+   popover de formato (#exportarFormatoPopover) ou, sem item ativo
+   naquele nível, o seletor rápido (#exportarSeletorModal). Aula/
+   Exercício têm seu próprio seletor autocontido (.export-picker-btn
+   logo abaixo) — ver controles.js. */
 .export-menu-niveis{margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--border);}
 .export-niveis-titulo{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:8px;}
 .export-niveis-botoes{display:flex; flex-wrap:wrap; gap:6px;}
 .export-nivel-btn{flex:1; min-width:80px;}
 
-/* ---- Menu de exportação: duas opções lado a lado (Exercício Atual /
-   Aula Completa), cada uma com seus botões PNG/PDF — ver exportar.js. */
-.export-menu{display:flex; flex-direction:column; gap:12px;}
-.export-opcao{display:flex; flex-direction:column; gap:4px; padding:10px 12px;
-  background:var(--panel2); border:1px solid var(--border); border-radius:10px;}
-.export-opcao-titulo{font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:6px;}
-.export-opcao-sub{font-size:10.5px; color:var(--muted); line-height:1.4;}
-.export-opcao-botoes{margin-top:4px; align-self:flex-start;}
+/* ---- Exportar Aula / Exportar Exercício: cada botão abre seu próprio
+   seletor (mini-mural agrupado por Curso — ver #exportarPickerModal
+   mais abaixo e renderExportarPicker em controles.js). */
+.export-menu{display:flex; flex-direction:column; gap:8px;}
 .seg{display:flex; align-items:center; background:linear-gradient(180deg,#1c1c20,#171719);
   border:1px solid var(--border); border-radius:10px; padding:3px; gap:2px; box-shadow:var(--hairline);}
 .seg .seg-lbl{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; padding:0 8px;}
@@ -1666,6 +1661,22 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
    monoespaçada/altura do textarea genérico do modal */
 #anotacaoInput{font-family:'Inter','Segoe UI',system-ui,sans-serif; font-size:13px;
   line-height:1.4; min-height:120px; white-space:pre-wrap;}
+
+/* Seletor autocontido de "Exportar Aula"/"Exportar Exercício": mini-mural
+   agrupado por Curso (e, no caso de Exercício, por Aula dentro do Curso
+   + seção "Avulsos") — ver renderExportarPicker em controles.js. */
+.exportar-picker-box{max-width:520px;}
+.exportar-picker-lista{max-height:52vh; overflow-y:auto; display:flex; flex-direction:column; gap:2px; padding-right:4px;}
+.exportar-picker-grupo-titulo{font-size:12px; font-weight:700; color:var(--accent-2); text-transform:uppercase;
+  letter-spacing:.4px; padding:10px 4px 4px; }
+.exportar-picker-grupo-titulo:first-child{padding-top:2px;}
+.exportar-picker-subgrupo-titulo{font-size:11px; font-weight:600; color:var(--muted); padding:6px 4px 2px 14px;}
+.exportar-picker-item{display:block; width:100%; text-align:left; font-size:12.5px; color:var(--text);
+  background:transparent; border:1px solid transparent; border-radius:7px; padding:6px 10px; cursor:pointer;
+  transition:background .12s, border-color .12s;}
+.exportar-picker-item:hover{background:var(--accent-dim); border-color:rgba(124,58,237,.4);}
+.exportar-picker-item.indent{margin-left:22px; width:calc(100% - 22px);}
+.exportar-picker-vazio{font-size:12px; color:var(--muted); font-style:italic; padding:8px 4px;}
 
 /* Manual do Usuário (Assistente Virtual): abas dentro do modal, reaproveitando
    o mesmo .seg dos outros seletores segmentados do app. */

@@ -27,9 +27,8 @@ import {
 } from './biblioteca.js';
 import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
 import {
-  exportarExercicioPNG, exportarExercicioPDF, exportarAulaPNG, exportarAulaPDF,
-  exportarExercicioSalvoPDF, exportarExercicioSalvoJSON,
-  exportarAulaSalvaPDF, exportarAulaSalvaJSON,
+  exportarExercicioSalvoPDF, exportarExercicioSalvoPNG, exportarExercicioSalvoJSON,
+  exportarAulaSalvaPDF, exportarAulaSalvaPNG, exportarAulaSalvaJSON,
   exportarModuloPDF, exportarModuloJSON,
   exportarCursoPDF, exportarCursoJSON
 } from './exportar.js';
@@ -48,8 +47,8 @@ import { ajustarVolumeGeral } from './audio.js';
    árvore, exercício carregado no editor a partir de uma aula salva —
    e, sem item ativo naquele nível, abre um seletor rápido antes de
    perguntar o formato (PDF ou JSON). */
-let exportarNivelPendente = null;   /* { nivel, id, aulaId? } aguardando escolha de formato no popover */
-const NIVEL_ROTULO = { curso: 'Curso', modulo: 'Módulo', aula: 'Aula', exercicio: 'Exercício' };
+let exportarNivelPendente = null;   /* { nivel, id } aguardando escolha de formato no popover (Curso/Módulo) */
+const NIVEL_ROTULO = { curso: 'Curso', modulo: 'Módulo' };
 
 function itemAtivoDoNivelExportacao(nivel) {
   if (nivel === 'curso') {
@@ -60,32 +59,135 @@ function itemAtivoDoNivelExportacao(nivel) {
     if (!estado.moduloAtivoId) return null;
     return carregarModulos().some(m => m.id === estado.moduloAtivoId) ? { id: estado.moduloAtivoId } : null;
   }
-  if (nivel === 'aula') {
-    const id = estado.aulaEmEdicaoId || estado.aulaSelecionadaBibId;
-    if (id == null) return null;
-    return carregarAulas().some(a => a.id === id) ? { id } : null;
-  }
-  if (nivel === 'exercicio') {
-    if (estado.exercicioAtivoId == null) return null;
-    const aula = carregarAulas().find(a => blocosExercicioDaAula(a).some(ex => ex.id === estado.exercicioAtivoId));
-    if (aula) return { id: estado.exercicioAtivoId, aulaId: aula.id };
-    const avulso = carregarExerciciosAvulsos().find(ex => ex.id === estado.exercicioAtivoId);
-    return avulso ? { id: estado.exercicioAtivoId, aulaId: undefined } : null;
-  }
   return null;
 }
 
 function listaParaSeletorExportacao(nivel) {
   if (nivel === 'curso') return carregarCursos().map(c => ({ id: c.id, rotulo: c.nome }));
   if (nivel === 'modulo') return carregarModulos().map(m => ({ id: m.id, rotulo: m.nome }));
-  if (nivel === 'aula') return carregarAulas().map(a => ({ id: a.id, rotulo: a.nome }));
-  if (nivel === 'exercicio') {
-    const out = [];
-    carregarAulas().forEach(aula => blocosExercicioDaAula(aula).forEach(ex => out.push({ id: ex.id, aulaId: aula.id, rotulo: `${aula.nome} — ${ex.name}` })));
-    carregarExerciciosAvulsos().forEach(ex => out.push({ id: ex.id, aulaId: undefined, rotulo: `🎯 Avulso — ${ex.name}` }));
-    return out;
-  }
   return [];
+}
+
+/* ---------------- Exportar Aula / Exportar Exercício: seletor
+   autocontido (ver .export-picker-btn em index.html) ----------------
+   Diferente do menu "por Nível" acima (Curso/Módulo — usa o item ATIVO
+   no contexto), estes 2 botões abrem seu PRÓPRIO mini-mural agrupado
+   por Curso, nunca dependendo de nada selecionado em outro lugar da
+   tela (Curso caixa da sidebar, mural, Biblioteca de Exercícios). */
+let exportarPickerPendente = null;   /* { tipo:'aula'|'exercicio', id, aulaId? } aguardando escolha de formato */
+
+function cursoDaAula(aula, modulos, cursos) {
+  const modulo = modulos.find(m => m.id === aula.moduloId);
+  return modulo ? cursos.find(c => c.id === modulo.cursoId) || null : null;
+}
+
+function pickerGrupoTitulo(texto) {
+  const el = document.createElement('div');
+  el.className = 'exportar-picker-grupo-titulo';
+  el.textContent = texto;
+  return el;
+}
+function pickerSubgrupoTitulo(texto) {
+  const el = document.createElement('div');
+  el.className = 'exportar-picker-subgrupo-titulo';
+  el.textContent = texto;
+  return el;
+}
+function pickerVazio(texto) {
+  const el = document.createElement('div');
+  el.className = 'exportar-picker-vazio';
+  el.textContent = texto;
+  return el;
+}
+function pickerItem(texto, onClick, indentado) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'exportar-picker-item' + (indentado ? ' indent' : '');
+  btn.textContent = texto;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+function escolherPicker(tipo, id, aulaId) {
+  exportarPickerPendente = { tipo, id, aulaId };
+  $('exportarPickerModal').style.display = 'none';
+  $('formatoPngBtn').style.display = '';
+  posicionarExportarFormatoPopover($(tipo === 'aula' ? 'exportarAulaBtn' : 'exportarExercicioBtn'));
+}
+
+/* Curso → Aulas achatado (sem sub-nível de Módulo — mini-mural
+   simplificado, só pra escolher rápido o que exportar). */
+function renderExportarPickerAula(lista) {
+  const cursos = carregarCursos(), modulos = carregarModulos(), aulas = carregarAulas();
+  const grupos = new Map();   /* chave: cursoId ou 'sem-curso' */
+  aulas.forEach(aula => {
+    const curso = cursoDaAula(aula, modulos, cursos);
+    const chave = curso ? curso.id : 'sem-curso';
+    if (!grupos.has(chave)) grupos.set(chave, { nome: curso ? curso.nome : 'Sem curso', aulas: [] });
+    grupos.get(chave).aulas.push(aula);
+  });
+  if (!grupos.size) { lista.appendChild(pickerVazio('Nenhuma aula salva ainda.')); return; }
+  grupos.forEach(g => {
+    lista.appendChild(pickerGrupoTitulo('🎓 ' + g.nome));
+    g.aulas.forEach(aula => lista.appendChild(pickerItem('📄 ' + aula.nome, () => escolherPicker('aula', aula.id))));
+  });
+}
+
+/* Curso → Aula → Exercícios (só aulas com exercício) + seção "Avulsos"
+   separada (exercícios sem curso/aula — ver salvarExercicioAvulso em
+   biblioteca.js). */
+function renderExportarPickerExercicio(lista) {
+  const cursos = carregarCursos(), modulos = carregarModulos(), aulas = carregarAulas();
+  const grupos = new Map();
+  let algumItem = false;
+  aulas.forEach(aula => {
+    const exs = blocosExercicioDaAula(aula);
+    if (!exs.length) return;
+    const curso = cursoDaAula(aula, modulos, cursos);
+    const chave = curso ? curso.id : 'sem-curso';
+    if (!grupos.has(chave)) grupos.set(chave, { nome: curso ? curso.nome : 'Sem curso', aulasComExs: [] });
+    grupos.get(chave).aulasComExs.push({ aula, exs });
+  });
+  grupos.forEach(g => {
+    algumItem = true;
+    lista.appendChild(pickerGrupoTitulo('🎓 ' + g.nome));
+    g.aulasComExs.forEach(({ aula, exs }) => {
+      lista.appendChild(pickerSubgrupoTitulo('📄 ' + aula.nome));
+      exs.forEach(ex => lista.appendChild(pickerItem('🎯 ' + ex.name, () => escolherPicker('exercicio', ex.id, aula.id), true)));
+    });
+  });
+  const avulsos = carregarExerciciosAvulsos();
+  if (avulsos.length) {
+    algumItem = true;
+    lista.appendChild(pickerGrupoTitulo('🎯 Avulsos'));
+    avulsos.forEach(ex => lista.appendChild(pickerItem('🎯 ' + ex.name, () => escolherPicker('exercicio', ex.id, undefined), true)));
+  }
+  if (!algumItem) lista.appendChild(pickerVazio('Nenhum exercício salvo ainda.'));
+}
+
+function renderExportarPicker(tipo) {
+  const lista = $('exportarPickerLista');
+  lista.innerHTML = '';
+  if (tipo === 'aula') renderExportarPickerAula(lista);
+  else renderExportarPickerExercicio(lista);
+}
+
+async function executarExportacaoPicker(tipo, formato, id, aulaId) {
+  try {
+    if (tipo === 'aula') {
+      if (formato === 'pdf') await exportarAulaSalvaPDF(id);
+      else if (formato === 'png') await exportarAulaSalvaPNG(id);
+      else exportarAulaSalvaJSON(id);
+      return;
+    }
+    if (tipo === 'exercicio') {
+      if (formato === 'pdf') await exportarExercicioSalvoPDF(aulaId, id);
+      else if (formato === 'png') await exportarExercicioSalvoPNG(aulaId, id);
+      else exportarExercicioSalvoJSON(aulaId, id);
+    }
+  } catch (e) {
+    console.error('Falha ao exportar', tipo, formato, e);
+  }
 }
 
 function posicionarExportarFormatoPopover(anchorEl) {
@@ -96,12 +198,10 @@ function posicionarExportarFormatoPopover(anchorEl) {
   pop.style.display = 'flex';
 }
 
-async function executarExportacaoPorNivel(nivel, formato, id, aulaId) {
+async function executarExportacaoPorNivel(nivel, formato, id) {
   try {
     if (nivel === 'curso') { if (formato === 'pdf') await exportarCursoPDF(id); else exportarCursoJSON(id); return; }
     if (nivel === 'modulo') { if (formato === 'pdf') await exportarModuloPDF(id); else exportarModuloJSON(id); return; }
-    if (nivel === 'aula') { if (formato === 'pdf') await exportarAulaSalvaPDF(id); else exportarAulaSalvaJSON(id); return; }
-    if (nivel === 'exercicio') { if (formato === 'pdf') await exportarExercicioSalvoPDF(aulaId, id); else exportarExercicioSalvoJSON(aulaId, id); return; }
   } catch (e) {
     console.error('Falha ao exportar por nível', nivel, formato, e);
   }
@@ -282,28 +382,27 @@ export function inicializarControles() {
     atualizarZoomBraco();
   });
 
-  /* --- Exportação: Exercício Atual / Aula Completa, em PNG ou PDF (via
-     impressão — ver exportar.js). innerHTML (não textContent) pra não
-     perder o <span class="icone-mono"> do botão ao restaurar. */
-  const exportarCom = (btn, fn, rotulo) => {
-    if (btn.disabled) return;
-    const original = btn.innerHTML;
-    btn.disabled = true; btn.textContent = 'Gerando…';
-    Promise.resolve(fn()).catch(e => console.error('Falha ao exportar', rotulo, e))
-      .finally(() => { btn.disabled = false; btn.innerHTML = original; });
-  };
-  $('exportExercicioPngBtn').addEventListener('click', () => exportarCom($('exportExercicioPngBtn'), exportarExercicioPNG, 'Exercício PNG'));
-  $('exportExercicioPdfBtn').addEventListener('click', () => exportarCom($('exportExercicioPdfBtn'), exportarExercicioPDF, 'Exercício PDF'));
-  $('exportAulaPngBtn').addEventListener('click', () => exportarCom($('exportAulaPngBtn'), exportarAulaPNG, 'Aula PNG'));
-  $('exportAulaPdfBtn').addEventListener('click', () => exportarCom($('exportAulaPdfBtn'), exportarAulaPDF, 'Aula PDF'));
+  /* --- Exportar Aula / Exportar Exercício: seletor autocontido (mini-
+     mural agrupado por Curso — ver renderExportarPicker acima). --- */
+  document.querySelectorAll('.export-picker-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tipo = btn.dataset.tipo;
+      renderExportarPicker(tipo);
+      $('exportarPickerTitulo').textContent = tipo === 'aula' ? 'Selecione a Aula' : 'Selecione o Exercício';
+      $('exportarPickerModal').style.display = 'flex';
+    });
+  });
+  $('exportarPickerCancelarBtn').addEventListener('click', () => { $('exportarPickerModal').style.display = 'none'; });
 
-  /* --- Exportar por Nível: 4 botões (Curso/Módulo/Aula/Exercício) →
-     popover de formato (ou seletor rápido antes, sem item ativo). --- */
+  /* --- Exportar por Nível: Curso/Módulo → popover de formato (ou
+     seletor rápido antes, sem item ativo). PNG não se aplica aqui
+     (só Aula/Exercício têm PNG — ver #formatoPngBtn abaixo). --- */
   document.querySelectorAll('.export-nivel-btn').forEach(btn => {
     btn.addEventListener('click', ev => {
       ev.stopPropagation();
       const nivel = btn.dataset.nivel;
       const ativo = itemAtivoDoNivelExportacao(nivel);
+      $('formatoPngBtn').style.display = 'none';
       if (ativo) {
         exportarNivelPendente = { nivel, ...ativo };
         posicionarExportarFormatoPopover(btn);
@@ -338,18 +437,27 @@ export function inicializarControles() {
     const opt = $('exportarSeletorSelect').selectedOptions[0];
     modal.style.display = 'none';
     if (!opt || !opt.value) return;
-    exportarNivelPendente = { nivel, id: parseInt(opt.value, 10), aulaId: opt.dataset.aulaId ? parseInt(opt.dataset.aulaId, 10) : undefined };
+    exportarNivelPendente = { nivel, id: parseInt(opt.value, 10) };
     const anchorBtn = $(modal.dataset.anchorBtn);
+    $('formatoPngBtn').style.display = 'none';
     if (anchorBtn) posicionarExportarFormatoPopover(anchorBtn);
   });
   $('exportarFormatoPopover').addEventListener('click', ev => {
     const btn = ev.target.closest('[data-formato]');
-    if (!btn || !exportarNivelPendente) return;
-    const { nivel, id, aulaId } = exportarNivelPendente;
+    if (!btn) return;
     const formato = btn.dataset.formato;
     $('exportarFormatoPopover').style.display = 'none';
-    exportarNivelPendente = null;
-    executarExportacaoPorNivel(nivel, formato, id, aulaId);
+    if (exportarPickerPendente) {
+      const { tipo, id, aulaId } = exportarPickerPendente;
+      exportarPickerPendente = null;
+      executarExportacaoPicker(tipo, formato, id, aulaId);
+      return;
+    }
+    if (exportarNivelPendente) {
+      const { nivel, id } = exportarNivelPendente;
+      exportarNivelPendente = null;
+      executarExportacaoPorNivel(nivel, formato, id);
+    }
   });
 
   /* --- BPM / compasso (mestre no Modo Professor, espelhado na barra
@@ -506,7 +614,8 @@ export function inicializarControles() {
   document.addEventListener('click', ev => {
     const pop = $('tipoBlocoPopover'), ePop = $('exportarFormatoPopover');
     if (pop.style.display !== 'none' && !pop.contains(ev.target) && !ev.target.closest('.checklist-hover-btn')) fecharPopoverTipoBloco();
-    if (ePop.style.display !== 'none' && !ePop.contains(ev.target) && !ev.target.closest('.export-nivel-btn') && ev.target.id !== 'exportarSeletorConfirmarBtn') ePop.style.display = 'none';
+    if (ePop.style.display !== 'none' && !ePop.contains(ev.target) && !ev.target.closest('.export-nivel-btn')
+      && !ev.target.closest('.exportar-picker-item') && ev.target.id !== 'exportarSeletorConfirmarBtn') ePop.style.display = 'none';
   });
 
   /* --- Barra de ações flutuante da Linha do Tempo (seleção múltipla,
@@ -664,6 +773,7 @@ export function inicializarControles() {
       else if ($('focoVideoModal').style.display === 'flex') fecharModalVideo();
       else if ($('finalizarCursoModal').style.display === 'flex') $('finalizarCursoModal').style.display = 'none';
       else if ($('exportarSeletorModal').style.display === 'flex') $('exportarSeletorModal').style.display = 'none';
+      else if ($('exportarPickerModal').style.display === 'flex') $('exportarPickerModal').style.display = 'none';
       else if ($('tipoBlocoPopover').style.display !== 'none') fecharPopoverTipoBloco();
       else if ($('exportarFormatoPopover').style.display !== 'none') $('exportarFormatoPopover').style.display = 'none';
       else if (estado.playing) stopPlayback();   /* Esc força Parar + reseta a agulha ao início — só quando não há modal/popover pra fechar antes */

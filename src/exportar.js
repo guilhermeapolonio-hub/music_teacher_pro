@@ -21,12 +21,11 @@
 
 import QRCode from 'qrcode';
 import avatarUrl from './assets/avatar.png';
-import { $ } from './dom.js';
-import { estado, tabStringOrder } from './estado.js';
+import { tabStringOrder } from './estado.js';
 import { getMedidasDoExercicio, totalTicksDoExercicio } from './linhaDoTempo.js';
 import { rotuloCompasso } from './tablatura.js';
 import { construirSvgPartitura } from './partitura.js';
-import { criarExercicioDoEditor, blocosExercicioDaAula, blocoVideoDaAula, blocoTextoDaAula } from './biblioteca.js';
+import { blocosExercicioDaAula, blocoVideoDaAula, blocoTextoDaAula } from './biblioteca.js';
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -274,25 +273,6 @@ async function documentoCurso(curso, modulosComAulas) {
     ${blocoRodapeHtml(qr)}`;
 }
 
-/* ---- Fontes de dados: exercício ativo / aula ativa (o que está
-   SELECIONADO — Biblioteca de Exercícios, mural — nunca o buffer do
-   editor: exportar não deve exigir o item aberto no Estúdio). Mesma
-   precedência de itemAtivoDoNivelExportacao em controles.js, pros dois
-   mecanismos de exportação (menu simples e "por nível") ficarem
-   consistentes. */
-function exercicioAtivoResolvido() {
-  if (estado.exercicioAtivoId == null) return null;
-  const aula = carregarAulas().find(a => blocosExercicioDaAula(a).some(ex => ex.id === estado.exercicioAtivoId));
-  if (aula) return { ex: blocosExercicioDaAula(aula).find(ex => ex.id === estado.exercicioAtivoId), aulaNome: aula.nome };
-  const avulso = carregarExerciciosAvulsos().find(ex => ex.id === estado.exercicioAtivoId);
-  return avulso ? { ex: avulso, aulaNome: null } : null;
-}
-
-function aulaAtivaResolvida() {
-  const id = estado.aulaEmEdicaoId || estado.aulaSelecionadaBibId;
-  return id == null ? null : (carregarAulas().find(a => a.id === id) || null);
-}
-
 /* Exercício salvo por id — aula normal (aulaId != null) ou avulso
    (aulaId null/undefined, ver salvarExercicioAvulso em biblioteca.js).
    Compartilhado pelas exportações "por nível" (ver controles.js). */
@@ -538,58 +518,24 @@ function baixarJson(dados, nomeBase) {
   baixarBlob(blob, nomeArquivo(nomeBase, 'json'));
 }
 
-/* ================= API pública (ver controles.js) ================= */
-
-export async function exportarExercicioPDF() {
-  const r = exercicioAtivoResolvido();
-  if (!r) { alert('Selecione um exercício (Biblioteca de Exercícios da sidebar) antes de exportar.'); return; }
-  await imprimir(await documentoExercicio(r.ex, r.aulaNome), r.ex.name);
-}
-
-export async function exportarExercicioPNG() {
-  const r = exercicioAtivoResolvido();
-  if (!r) { alert('Selecione um exercício (Biblioteca de Exercícios da sidebar) antes de exportar.'); return; }
-  const { svg, width, height } = await svgDocExercicio(r.ex, r.aulaNome);
-  const canvas = await svgParaCanvas(svg, width, height);
-  await baixarCanvasPng(canvas, nomeArquivo(r.ex.name, 'png'));
-}
-
-export function exportarExercicioJSON() {
-  if (!estado.events.length) { alert('Monte um exercício no editor antes de exportar.'); return; }
-  const ex = criarExercicioDoEditor(null);
-  baixarJson(ex, ex.name);
-}
-
-export async function exportarAulaPDF() {
-  const aula = aulaAtivaResolvida();
-  if (!aula) { alert('Selecione uma aula (Curso → Módulo → Aula) antes de exportar.'); return; }
-  await imprimir(await documentoAula(aula), aula.nome);
-}
-
-export async function exportarAulaPNG() {
-  const aula = aulaAtivaResolvida();
-  if (!aula) { alert('Selecione uma aula (Curso → Módulo → Aula) antes de exportar.'); return; }
-  const { svg, width, height } = await svgDocAula(aula);
-  const canvas = await svgParaCanvas(svg, width, height);
-  await baixarCanvasPng(canvas, nomeArquivo(aula.nome, 'png'));
-}
-
-export function exportarAulaJSON() {
-  const aula = aulaEmConstrucao();
-  if (!aula) { alert('Monte ou carregue uma aula (painel "Nova Aula") antes de exportar a aula completa.'); return; }
-  baixarJson(aula, aula.nome);
-}
-
-/* ---- Exportação por nível a partir do STORAGE (menu "📥 Exportar" —
-   ver biblioteca.js/controles.js) — diferente das funções acima
-   (ligadas ao editor/buffer em construção), estas leem qualquer
-   Aula/Exercício/Módulo/Curso já salvo, pelo id, independente do que
-   o professor tem aberto na tela agora. ---- */
+/* ================= API pública (ver controles.js) =================
+   Todas as funções abaixo leem Aula/Exercício/Módulo/Curso já SALVOS,
+   pelo id — nunca dependem de nada aberto no Estúdio ou selecionado em
+   outro lugar da tela (ver controles.js: cada botão de exportação abre
+   seu próprio seletor autocontido, mini-mural agrupado por Curso). ---- */
 
 export async function exportarExercicioSalvoPDF(aulaId, exId) {
   const r = resolverExercicioSalvo(aulaId, exId);
   if (!r) { alert('Exercício não encontrado.'); return; }
   await imprimir(await documentoExercicio(r.ex, r.aulaNome), r.ex.name);
+}
+
+export async function exportarExercicioSalvoPNG(aulaId, exId) {
+  const r = resolverExercicioSalvo(aulaId, exId);
+  if (!r) { alert('Exercício não encontrado.'); return; }
+  const { svg, width, height } = await svgDocExercicio(r.ex, r.aulaNome);
+  const canvas = await svgParaCanvas(svg, width, height);
+  await baixarCanvasPng(canvas, nomeArquivo(r.ex.name, 'png'));
 }
 
 export function exportarExercicioSalvoJSON(aulaId, exId) {
@@ -602,6 +548,14 @@ export async function exportarAulaSalvaPDF(aulaId) {
   const aula = carregarAulas().find(a => a.id === aulaId);
   if (!aula) { alert('Aula não encontrada.'); return; }
   await imprimir(await documentoAula(aula), aula.nome);
+}
+
+export async function exportarAulaSalvaPNG(aulaId) {
+  const aula = carregarAulas().find(a => a.id === aulaId);
+  if (!aula) { alert('Aula não encontrada.'); return; }
+  const { svg, width, height } = await svgDocAula(aula);
+  const canvas = await svgParaCanvas(svg, width, height);
+  await baixarCanvasPng(canvas, nomeArquivo(aula.nome, 'png'));
 }
 
 export function exportarAulaSalvaJSON(aulaId) {

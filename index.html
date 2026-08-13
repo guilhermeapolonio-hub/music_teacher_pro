@@ -172,27 +172,11 @@
           <div class="export-niveis-botoes">
             <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
             <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
-            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelAulaBtn" data-nivel="aula" title="Exportar uma aula já salva"><span class="icone-mono">📄</span> Aula</button>
-            <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelExercicioBtn" data-nivel="exercicio" title="Exportar um exercício já salvo"><span class="icone-mono">🎯</span> Exercício</button>
           </div>
         </div>
         <div class="export-menu">
-          <div class="export-opcao">
-            <span class="export-opcao-titulo"><span class="icone-mono">🎯</span> Exportar Apenas este Exercício</span>
-            <span class="export-opcao-sub">pauta + tab, cabeçalho compacto e a dica deste exercício</span>
-            <div class="seg export-opcao-botoes">
-              <button id="exportExercicioPngBtn" title="Baixar só o exercício atual como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
-              <button id="exportExercicioPdfBtn" title="Abre a impressão do exercício atual — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
-            </div>
-          </div>
-          <div class="export-opcao">
-            <span class="export-opcao-titulo"><span class="icone-mono">📚</span> Exportar Aula Completa</span>
-            <span class="export-opcao-sub">todos os exercícios da aula selecionada, empilhados com dicas gerais e individuais</span>
-            <div class="seg export-opcao-botoes">
-              <button id="exportAulaPngBtn" title="Baixar a aula completa como imagem PNG"><span class="icone-mono">⤓</span> PNG</button>
-              <button id="exportAulaPdfBtn" title="Abre a impressão da aula completa — escolha &quot;Salvar como PDF&quot;"><span class="icone-mono">⤓</span> PDF</button>
-            </div>
-          </div>
+          <button type="button" class="btn ghost export-picker-btn" id="exportarAulaBtn" data-tipo="aula" title="Escolher uma aula salva pra exportar (PDF/PNG)"><span class="icone-mono">📚</span> Exportar Aula</button>
+          <button type="button" class="btn ghost export-picker-btn" id="exportarExercicioBtn" data-tipo="exercicio" title="Escolher um exercício salvo pra exportar (PDF/PNG)"><span class="icone-mono">🎯</span> Exportar Exercício</button>
         </div>
       </section>
 
@@ -819,11 +803,13 @@
          iniciarExportacaoPorNivel em controles.js) ==== -->
     <div class="var-popover" id="exportarFormatoPopover" style="display:none;">
       <button type="button" data-formato="pdf">📄 Gerar PDF / Apostila<small>pauta+tab, guia de digitação e QR do vídeo</small></button>
+      <button type="button" id="formatoPngBtn" data-formato="png">🖼️ Baixar Imagem (.png)<small>mesmo conteúdo, em uma imagem única</small></button>
       <button type="button" data-formato="json">💾 Arquivo de Dados (.json)<small>backup/importação — sem formatação</small></button>
     </div>
 
     <!-- ==== Seletor rápido: aparece quando o nível escolhido no menu
-         "Exportar por Nível" não tem item ativo no momento. ==== -->
+         "Exportar por Nível" (Curso/Módulo) não tem item ativo no
+         momento. ==== -->
     <div class="modal" id="exportarSeletorModal">
       <div class="modal-box">
         <div class="panel-title" style="margin-bottom:10px;"><b id="exportarSeletorTitulo">Selecione o item</b></div>
@@ -833,6 +819,22 @@
         <div class="modal-actions">
           <button class="btn ghost" id="exportarSeletorCancelarBtn">Cancelar</button>
           <button class="btn play" id="exportarSeletorConfirmarBtn">Continuar ➔</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==== Seletor autocontido dos botões "Exportar Aula"/"Exportar
+         Exercício": mini-mural agrupado por Curso (e, no caso de
+         Exercício, por Aula dentro do Curso + seção "Avulsos"), montado
+         em controles.js (renderExportarPicker). Nunca depende de nada
+         selecionado fora deste modal (Curso caixa da sidebar, mural,
+         Biblioteca de Exercícios). ==== -->
+    <div class="modal" id="exportarPickerModal">
+      <div class="modal-box exportar-picker-box">
+        <div class="panel-title" style="margin-bottom:6px;"><b id="exportarPickerTitulo">Selecione</b></div>
+        <div class="exportar-picker-lista" id="exportarPickerLista"></div>
+        <div class="modal-actions">
+          <button class="btn ghost" id="exportarPickerCancelarBtn">Cancelar</button>
         </div>
       </div>
     </div>
