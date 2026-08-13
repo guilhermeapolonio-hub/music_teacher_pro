@@ -37,7 +37,12 @@ let slotAlvo = null;   /* { aulaId, blocoId } do slot pendente aguardando cópia
 export function armarSelecaoExercicio(aulaId, blocoId) {
   slotAlvo = { aulaId, blocoId };
   renderSeletoresGestor();
-  const slot = document.querySelector('.seletor-caixa-slot[data-seletor="exercicios"]');
+  /* Escopado à sidebar do Gestor de propósito: o mesmo slot "exercicios"
+     também existe na .estudio-sidebar (ver montarCaixa abaixo), mas essa
+     cópia fica escondida (CSS) fora do modo seleção — scrollIntoView nela
+     não faria sentido (nem estaria visível) enquanto o professor está
+     armando o "Usar existente" a partir de um slot pendente no Gestor. */
+  const slot = document.querySelector('.gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]');
   if (slot) slot.scrollIntoView({ block: 'nearest' });
 }
 
@@ -98,12 +103,18 @@ function opcaoEl(classe, rotulo, onClick) {
   return el;
 }
 
-/* Monta uma caixa no slot indicado. cfg:
-   { rotulo, valorAtual, placeholder, novoRotulo?, aoNovo?, opcoes:[{id,rotulo}],
-     aoEscolher(id), aoEditar?, aoExcluir?, extraClasse? } */
+/* Monta uma caixa em CADA slot casado (pode haver mais de um — ex.:
+   "exercicios" existe tanto na sidebar do Gestor, escondida fora do modo
+   seleção, quanto na .estudio-sidebar, sempre visível — mesmo cfg, uma
+   instância própria de DOM em cada lugar, sempre reconstruída junto).
+   cfg: { rotulo, valorAtual, placeholder, novoRotulo?, aoNovo?,
+     opcoes:[{id,rotulo}], aoEscolher(id), aoEditar?, aoExcluir?, extraClasse? } */
 function montarCaixa(slotSel, cfg) {
-  const slot = document.querySelector(`.seletor-caixa-slot[data-seletor="${slotSel}"]`);
-  if (!slot) return;
+  const slots = document.querySelectorAll(`.seletor-caixa-slot[data-seletor="${slotSel}"]`);
+  slots.forEach(slot => montarCaixaEm(slot, cfg));
+}
+
+function montarCaixaEm(slot, cfg) {
   slot.innerHTML = '';
   const caixa = document.createElement('div');
   caixa.className = 'seletor-caixa' + (cfg.extraClasse ? ' ' + cfg.extraClasse : '');

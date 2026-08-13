@@ -86,14 +86,19 @@
 
       <!-- ==== Navegação do Gestor: só o seletor de Curso (troca o curso
            ATIVO — o mural da área central mostra ele inteiro, ver
-           esqueletoAula.js) + a Biblioteca de exercícios — caixas
-           seletoras custom montadas por seletoresGestor.js. A cascata
-           Módulo/Aula saiu daqui: agora é visual no mural central, com
-           cards recolhíveis/arrastáveis. ==== -->
+           esqueletoAula.js) — caixa seletora custom montada por
+           seletoresGestor.js. A cascata Módulo/Aula saiu daqui: agora é
+           visual no mural central, com cards recolhíveis/arrastáveis. ==== -->
       <div class="gestor-seletores" id="gestorSeletores">
         <span class="sidebar-secao-titulo">Biblioteca de Estudos</span>
         <div class="seletor-caixa-slot" data-seletor="curso"></div>
-        <span class="sidebar-secao-titulo seletor-titulo-bib">Biblioteca de exercícios</span>
+        <!-- Exercícios: a Biblioteca "de navegação normal" mora no Estúdio
+             agora (ver .estudio-sidebar) — este slot só aparece aqui
+             quando armado em MODO SELEÇÃO pelo "Usar existente" de um
+             slot pendente no mural (armarSelecaoExercicio em
+             esqueletoAula.js; ver estilo.css — escondido por padrão,
+             revela por :has(.em-selecao)). Mesmo componente reaproveitado
+             nos dois lugares, ver montarCaixa em seletoresGestor.js. -->
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
 
@@ -224,6 +229,17 @@
       <div class="avatar-falando-wrap" id="avatarFalandoWrap" aria-hidden="true">
         <img src="./src/assets/avatar_falando.png" alt="" class="avatar-falando-img">
       </div>
+    </aside>
+
+    <!-- ==== Sidebar enxuta do Estúdio (#estudio): só a Biblioteca de
+         Exercícios (reabre um exercício salvo — de aula ou avulso —
+         ver selecionarBlocoProfessor/abrirExercicioAvulso em
+         biblioteca.js). MESMO slot/componente da caixa "exercicios" do
+         Gestor (montarCaixa em seletoresGestor.js popula os dois),
+         só numa casa própria — visível só nessa rota (ver estilo.css). ==== -->
+    <aside class="estudio-sidebar" id="estudioSidebar">
+      <span class="sidebar-secao-titulo">Biblioteca de Exercícios</span>
+      <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
     </aside>
 
     <div class="main-content">

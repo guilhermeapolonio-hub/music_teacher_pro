@@ -462,6 +462,13 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
 /* Biblioteca de exercícios armada pelo "Usar existente" de um slot */
 .seletor-caixa.em-selecao .seletor-valor{border-color:var(--amber);
   box-shadow:0 0 10px rgba(240,168,50,.3);}
+/* O slot "exercicios" da sidebar do GESTOR (mesmo componente também
+   montado na .estudio-sidebar, ver montarCaixa em seletoresGestor.js)
+   só serve pro modo seleção do "Usar existente" — a navegação normal
+   da Biblioteca mora no Estúdio agora. Fica invisível até o
+   .seletor-caixa filho ganhar .em-selecao (armarSelecaoExercicio). */
+.gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]{display:none;}
+.gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]:has(.em-selecao){display:block;}
 
 /* Ícones/emojis da Sidebar em P&B — isola só o glifo (nunca o botão/
    texto inteiro), pra não desbotar os acentos roxos que ficam ao redor. */
@@ -2300,14 +2307,32 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .exportar-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .exportar-panel{display:block;}
 
-/* ---- Vista Estúdio: só o editor — sidebar/logo fora.
-   Mesmo padrão visual do sidebar-colapsada (translate + margin 0),
-   mas SEM setar a classe: a preferência do toggle do usuário no
-   #gestor/#aluno nunca é clobberada pela rota. ---- */
+/* ---- Vista Estúdio: sidebar/logo do Gestor fora (mesmo padrão visual
+   do sidebar-colapsada — translate + opacity — mas SEM setar a classe:
+   a preferência do toggle do usuário no #gestor/#aluno nunca é
+   clobberada pela rota), no lugar entra a .estudio-sidebar enxuta
+   (só Biblioteca de Exercícios, ver index.html). ---- */
 body[data-rota="estudio"] .sidebar,
 body[data-rota="estudio"] .logo-bar{transform:translateX(-100%); opacity:0; pointer-events:none;}
-body[data-rota="estudio"] .main-content{margin-left:0;}
+body[data-rota="estudio"] .main-content{margin-left:260px;}
 body[data-rota="estudio"] .sidebar-toggle{display:none;}
+
+/* Sidebar enxuta do Estúdio — mesma linguagem visual da .sidebar do
+   Gestor (placa escura, mesmo gradiente/borda), só mais estreita
+   ("enxuta") e sem o recuo de 88px do logo (o Estúdio não traz o logo
+   de volta) nem toggle de recolher (não precisa — é só uma lista). */
+.estudio-sidebar{display:none;}
+body[data-rota="estudio"] .estudio-sidebar{
+  display:flex; flex-direction:column; gap:10px;
+  position:absolute; top:0; left:0; bottom:0; width:260px;
+  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
+  border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-left:none;
+  box-shadow:0 0 0 1px #000,
+    inset 0 1px 0 rgba(255,255,255,.15),
+    inset -2px 0 10px rgba(0,0,0,.9),
+    4px 0 24px rgba(0,0,0,.6);
+  overflow-y:auto; overflow-x:hidden; padding:24px 18px 32px; z-index:20;
+}
 /* Breadcrumb do Estúdio: trilha compacta somente-leitura no topo (nomes
    preenchidos pelo router a cada entrada na rota). display:none fora do
    #estudio. Mesma linguagem de placa de rack dos painéis, em versão
