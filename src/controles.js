@@ -647,30 +647,56 @@ export function inicializarControles() {
     atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
   });
 
-  /* --- Card Exercício recolhível (#blocoMetaCab/.bloco-meta-panel):
-     fechado por padrão (ver index.html), mesmo padrão do mural do
-     Gestor. Clique no #exName não alterna (deixa focar/digitar);
-     clique fora fecha se estiver aberto. --- */
-  const blocoMetaPanel = document.querySelector('.bloco-meta-panel');
-  $('blocoMetaCab').addEventListener('click', ev => {
-    if (ev.target.id === 'exName') return;
-    blocoMetaPanel.classList.toggle('aberto');
-  });
-  document.addEventListener('click', ev => {
-    if (!blocoMetaPanel.classList.contains('aberto')) return;
-    if (ev.target.closest('.bloco-meta-panel')) return;
-    blocoMetaPanel.classList.remove('aberto');
+  /* --- Coluna direita do Estúdio (.estudio-config): acordeão de 3 itens
+     (Exercício/Harmonia/Ritmo) — um aberto por vez, clique no item
+     aberto fecha; o conteúdo (.estudio-config-secao) expande abaixo da
+     Linha do Tempo (ver index.html/estilo.css). --- */
+  document.querySelectorAll('.estudio-config-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const jaAberto = item.classList.contains('on');
+      document.querySelectorAll('.estudio-config-item').forEach(i => i.classList.remove('on'));
+      document.querySelectorAll('.estudio-config-secao').forEach(s => s.classList.remove('ativa'));
+      if (jaAberto) return;
+      item.classList.add('on');
+      const secao = document.querySelector(`.estudio-config-secao[data-secao="${item.dataset.secao}"]`);
+      if (secao) secao.classList.add('ativa');
+    });
   });
 
-  /* --- Rodapé fixo do editor contextual (#editorRodape): "💾 Salvar
-     Alterações" grava o bloco selecionado na hora (ver
-     salvarAlteracoesBloco em biblioteca.js — mesma função chamada
-     automaticamente ao trocar de bloco na árvore). --- */
-  /* 💾 Salvar: se o bloco aberto veio do CTA "Criar exercício" de um
-     slot pendente do Esqueleto da Aula (marca em sessionStorage — ver
-     esqueletoAula.js), salvar vincula o exercício ao slot e DEVOLVE o
-     professor pro Gestor. Salvamento normal (bloco aberto por qualquer
-     outro caminho) continua no Estúdio, como sempre. */
+  /* --- "➕ Novo Exercício" (sidebar do Estúdio): preserva o trabalho
+     aberto (salvarAlteracoesBloco — só se houver algo a salvar, senão
+     criaria um avulso vazio) e zera o editor pro estado autônomo em
+     branco: sem ids de bloco/aula, sem data-bloco-tipo, 4/4, BPM 80,
+     campos limpos. clearAll (edicao.js) cuida de events/cursor/seleção/
+     anotação; o resto é reset manual dos mesmos campos que
+     aplicarExercicioNoEditor preenche. --- */
+  $('novoExercicioBtn').addEventListener('click', () => {
+    if (estado.blocoEmEdicaoId != null || estado.events.length) salvarAlteracoesBloco();
+    clearAll();
+    estado.blocoEmEdicaoId = null;
+    estado.aulaEmEdicaoId = null;
+    estado.exercicioAtivoId = null;
+    delete document.body.dataset.blocoTipo;
+    estado.compassos = [{ atCompasso: 0, num: 4, den: 4 }];
+    estado.anacrusia = 0;
+    $('timeSig').value = '4/4';
+    const anEl = $('anacruseSelect'); if (anEl) anEl.value = '0';
+    $('bpm').value = 80;
+    $('bpm').dispatchEvent(new Event('input'));
+    $('exName').value = '';
+    $('exTonalidade').value = '';
+    $('exVideoUrlInput').value = '';
+    renderTimeline();
+    atualizarPainelEstudos();
+  });
+
+  /* --- "💾 Salvar Alterações" (seção Exercício da coluna direita):
+     grava o bloco selecionado na hora (ver salvarAlteracoesBloco em
+     biblioteca.js — mesma função chamada automaticamente ao trocar de
+     bloco na árvore). Se o bloco aberto veio do CTA "Criar exercício"
+     de um slot pendente do Esqueleto da Aula (marca em sessionStorage —
+     ver esqueletoAula.js), salvar vincula o exercício ao slot e DEVOLVE
+     o professor pro Gestor. --- */
   $('salvarAlteracoesBlocoBtn').addEventListener('click', () => {
     const blocoSalvo = estado.blocoEmEdicaoId;
     salvarAlteracoesBloco();
@@ -679,6 +705,11 @@ export function inicializarControles() {
       location.hash = '#gestor';
     }
   });
+  /* Blocos Texto/Vídeo: a seção Exercício (dona do botão acima) fica
+     escondida nesses tipos — cada painel tem um proxy que dispara o
+     MESMO fluxo, sem duplicar id. */
+  $('salvarBlocoTextoBtn').addEventListener('click', () => $('salvarAlteracoesBlocoBtn').click());
+  $('salvarBlocoVideoBtn').addEventListener('click', () => $('salvarAlteracoesBlocoBtn').click());
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);
@@ -715,8 +746,16 @@ export function inicializarControles() {
      real de saída (instrumento + clique), ver ajustarVolumeGeral em
      audio.js. --- */
   const volumeGeralAluno = $('volumeGeralAluno');
+  const volumeGeralProf = $('volumeGeralProf');
   if (volumeGeralAluno) volumeGeralAluno.addEventListener('input', () => {
     ajustarVolumeGeral(parseInt(volumeGeralAluno.value) / 100);
+    if (volumeGeralProf) volumeGeralProf.value = volumeGeralAluno.value;   /* espelho do rodapé do Estúdio */
+  });
+  /* Mesmo ganho mestre no rodapé do Estúdio (Professor) — espelhado com
+     o slider do Aluno, igual ao padrão do BPM. */
+  if (volumeGeralProf) volumeGeralProf.addEventListener('input', () => {
+    ajustarVolumeGeral(parseInt(volumeGeralProf.value) / 100);
+    if (volumeGeralAluno) volumeGeralAluno.value = volumeGeralProf.value;
   });
 
   /* --- Fluxo guiado (Modo Aluno): "Concluir Exercício & Próximo" /

@@ -994,103 +994,114 @@ input[type=range]{padding:0; height:6px;}
 body.mode-student .gestor-seletores,
 body.mode-student .gestor-gavetas{display:none;}
 
-/* ---- Rodapé fixo do Modo Editor: buffer da aula + ações de
-   salvar/adicionar outro/concluir sempre à vista enquanto o professor
-   monta o exercício no Braço/Timeline (ver #editorRodape em
-   index.html), sem precisar reabrir a gaveta Exercício. Sticky ao fundo
-   do .main-content — acompanha o scroll da página, nunca fica atrás do
-   conteúdo. Some por completo no Modo Aluno (só o Professor edita — ver
-   CLAUDE.md). ---- */
-.editor-rodape{position:sticky; bottom:0; z-index:30; margin-top:16px;
-  display:flex; flex-direction:column; gap:8px; padding:10px 14px;
-  border-radius:10px 10px 0 0; background:linear-gradient(180deg,#181b22,#101216);
-  border:1px solid rgba(255,255,255,.08); border-bottom:none;
-  box-shadow:0 -10px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05);}
-.editor-rodape-buffer{margin-top:0; max-height:110px; overflow-y:auto;}
-.editor-rodape-buffer:empty{display:none;}
-.editor-rodape-acoes{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-.editor-rodape-acoes .btn{width:auto; margin-top:0;}   /* sobrepõe .gerar-aula-btn (largura 100%) — aqui os botões ficam lado a lado */
-.editor-rodape-spacer{flex:1 1 auto;}
-body.mode-student .editor-rodape{display:none;}   /* só o Professor edita — ver CLAUDE.md */
-/* Fora do Estúdio: nada pra salvar ali, rodapé some. */
-body.mode-teacher:not([data-rota="estudio"]) .editor-rodape{display:none;}
+/* ---- Rodapé fixo do Estúdio: transporte sempre à vista enquanto o
+   professor monta o exercício — MESMO chassi visual da mediabar da
+   Prática (borda/glow roxo, ver .aluno-mediabar-container), com
+   conteúdo reduzido: BPM+metrônomo · Tocar/Parar · Volume geral.
+   Sticky ao fundo do .main-content. Só existe no Estúdio, escondido
+   quando o bloco aberto é Texto/Vídeo (transporte não se aplica). ---- */
+.estudio-rodape{display:none;}
+body.mode-teacher[data-rota="estudio"] .estudio-rodape{
+  position:sticky; bottom:0; z-index:30; margin-top:auto; flex:0 0 auto;
+  display:flex; align-items:center; gap:14px; justify-content:space-between;
+  padding:12px 18px; border-radius:10px;
+  background:linear-gradient(180deg,#1c1424 0%,#120c18 100%);
+  border:1px solid var(--accent);
+  box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28), inset 0 1px 0 rgba(255,255,255,.06);}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-rodape,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape{display:none;}
+.estudio-rodape-metro{display:flex; align-items:center; gap:8px;}
+.estudio-rodape-transporte{display:flex; align-items:center; gap:10px; margin:0 auto;}
+.estudio-rodape-vol{display:flex; align-items:center; gap:6px;}
+.estudio-rodape-vol input[type="range"]{width:110px;}
+/* Salvar dos blocos Texto/Vídeo: proxy do #salvarAlteracoesBlocoBtn
+   (que mora na seção Exercício, escondida nesses tipos) — ver
+   controles.js. Alinhado à direita do próprio formulário. */
+.bloco-salvar-proxy{display:block; width:auto; margin-left:auto; margin-top:10px;}
 
-/* ---- Editor do Professor: o grupo Exercício (Quadro do Exercício →
-   Cabeçote, ver .bib-panel — escala/metrônomo → Duração da Nota →
-   Braço → Linha do Tempo → Digitação, ordem já é a do próprio DOM em
-   index.html, esta regra só liga/desliga) fica SEMPRE visível dentro
-   do Estúdio (data-rota="estudio") — editor autônomo, funciona em
-   branco (nenhum bloco carregado ainda) ou com um exercício aberto
-   (de uma aula ou avulso, ver abrirExercicioAvulso em biblioteca.js).
-   Bloco Texto/Vídeo continuam exclusivos de aula: só aparecem com
+/* ---- Editor do Professor: Braço + Linha do Tempo ficam SEMPRE
+   visíveis dentro do Estúdio (data-rota="estudio") — editor autônomo,
+   funciona em branco (nenhum bloco carregado ainda) ou com um exercício
+   aberto (de uma aula ou avulso, ver abrirExercicioAvulso em
+   biblioteca.js). Os antigos painéis de configuração (card Exercício,
+   Cabeçote, Duração da Nota) viraram as seções da coluna direita
+   (.estudio-config-secao — gating próprio mais abaixo). Bloco
+   Texto/Vídeo continuam exclusivos de aula: só aparecem com
    body[data-bloco-tipo] igual ao seu próprio tipo (selecionarBlocoProfessor/
    limparEditorContextual em biblioteca.js), e OCULTAM o grupo Exercício
    enquanto ativos — "um professor faria isso numa aula ao vivo?" não
    se aplica a montar ritmo/braço pra ler um texto (ver CLAUDE.md). ---- */
-body.mode-teacher .bloco-meta-panel,
 body.mode-teacher .bloco-texto-panel,
 body.mode-teacher .bloco-video-panel-prof,
-body.mode-teacher .bib-panel,
-body.mode-teacher .fig-panel,
 body.mode-teacher .braco-panel,
 body.mode-teacher .tl-panel,
 body.mode-teacher .digitacao-panel{display:none;}
 
-body.mode-teacher[data-rota="estudio"] .bloco-meta-panel,
-body.mode-teacher[data-rota="estudio"] .bib-panel,
-body.mode-teacher[data-rota="estudio"] .fig-panel,
 body.mode-teacher[data-rota="estudio"] .braco-panel,
 body.mode-teacher[data-rota="estudio"] .tl-panel,
 body.mode-teacher[data-rota="estudio"] .digitacao-panel{display:block;}
 body.mode-teacher[data-bloco-tipo="texto"] .bloco-texto-panel{display:block;}
 body.mode-teacher[data-bloco-tipo="video"] .bloco-video-panel-prof{display:block;}
-body.mode-teacher[data-bloco-tipo="texto"] .bloco-meta-panel,
-body.mode-teacher[data-bloco-tipo="texto"] .bib-panel,
-body.mode-teacher[data-bloco-tipo="texto"] .fig-panel,
 body.mode-teacher[data-bloco-tipo="texto"] .braco-panel,
 body.mode-teacher[data-bloco-tipo="texto"] .tl-panel,
 body.mode-teacher[data-bloco-tipo="texto"] .digitacao-panel,
-body.mode-teacher[data-bloco-tipo="video"] .bloco-meta-panel,
-body.mode-teacher[data-bloco-tipo="video"] .bib-panel,
-body.mode-teacher[data-bloco-tipo="video"] .fig-panel,
 body.mode-teacher[data-bloco-tipo="video"] .braco-panel,
 body.mode-teacher[data-bloco-tipo="video"] .tl-panel,
 body.mode-teacher[data-bloco-tipo="video"] .digitacao-panel{display:none;}
 
-/* BUG (Correção Urgente): os 3 formulários de edição do bloco acima só
+/* Digitação "abre sozinha": no Estúdio o painel só aparece com uma nota
+   selecionada na Timeline — updateFingerUI (digitacao.js) já toggla
+   .dis em #perNote a cada renderTimeline; sem seleção o .dis está lá e
+   este :has() esconde o painel inteiro (CSS puro, digitacao.js/
+   linhaDoTempo.js intactos — ver CLAUDE.md). */
+body.mode-teacher[data-rota="estudio"] .digitacao-panel:has(#perNote.dis){display:none;}
+
+/* BUG (Correção Urgente): os formulários de edição do bloco acima só
    tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
-   então os <input>/<textarea> do Professor ("Nome do exercício", "URL
-   do Vídeo", "Título do bloco"...) ficavam empilhados por cima do
-   conteúdo do Aluno (e, como .aluno-col-esquerda é display:flex em
-   mode-student, essas caixas ainda disputavam altura no flex e
-   espremiam o player de vídeo/braço a quase 0px). Sempre ocultos no
-   Aluno, que só lê, nunca edita (ver CLAUDE.md). */
-body.mode-student .bloco-meta-panel,
+   então os <input>/<textarea> do Professor ficavam empilhados por cima
+   do conteúdo do Aluno. Sempre ocultos no Aluno, que só lê, nunca
+   edita (ver CLAUDE.md). */
 body.mode-student .bloco-texto-panel,
 body.mode-student .bloco-video-panel-prof{display:none;}
 
-/* ---- Card Exercício recolhível (Estúdio) — mesmo padrão dos cards do
-   mural do Gestor (.mural-card-cab: cabeçalho clicável, fechado por
-   padrão, só um resumo à vista). Aqui o "resumo" é o próprio #exName
-   AO VIVO (não um espelho) — cursor:text sobrepõe o cursor:pointer
-   herdado do cabeçalho, e ganha aparência de campo normal só no hover/
-   foco, pra não parecer inerte. Toggle via classe .aberto no
-   .bloco-meta-panel, ver controles.js. ---- */
-.bloco-meta-cab{display:flex; align-items:center; gap:8px; padding:8px 10px; margin:-2px -2px 0;
+/* ---- Coluna direita do Estúdio (.estudio-config): 3 itens clicáveis
+   no padrão do mural do Gestor (.mural-card-cab), um aberto por vez —
+   o conteúdo (seções abaixo) expande embaixo da Linha do Tempo, não na
+   própria coluna. Placa igual à .sidebar; padding-top abre respiro pro
+   .app-nav (z-index 35 > 20) que flutua no topo direito. ---- */
+.estudio-config{display:none;}
+body.mode-teacher[data-rota="estudio"] .estudio-config{
+  display:flex; flex-direction:column; gap:8px;
+  position:absolute; top:0; right:0; bottom:0; width:220px;
+  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
+  border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-right:none;
+  box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
+  overflow-y:auto; overflow-x:hidden; padding:56px 14px 20px; z-index:20;}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-config,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
+body[data-rota="estudio"] .main-content{margin-right:220px;}
+.estudio-config-item{display:flex; align-items:center; gap:8px; padding:10px 12px;
   border-radius:8px; cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719);
-  border:1px solid var(--border); transition:border-color .15s;}
-.bloco-meta-cab:hover{border-color:var(--accent-2);}
-.bloco-meta-seta{flex:0 0 auto; font-size:11px; color:var(--muted); display:inline-block;
-  transition:transform .15s;}
-.bloco-meta-panel.aberto .bloco-meta-seta{transform:rotate(90deg);}
-.bloco-meta-nome-input{flex:1 1 auto; min-width:0; cursor:text; background:transparent;
-  border:1px solid transparent; border-radius:6px; color:var(--text); font-family:inherit;
-  font-size:14.5px; font-weight:700; padding:4px 8px; transition:background .15s, border-color .15s;}
-.bloco-meta-nome-input::placeholder{color:var(--muted); font-weight:400;}
-.bloco-meta-nome-input:hover{background:rgba(255,255,255,.04);}
-.bloco-meta-nome-input:focus{outline:none; background:var(--panel2); border-color:var(--accent-2);}
-.bloco-meta-corpo{display:none; padding-top:14px;}
-.bloco-meta-panel.aberto .bloco-meta-corpo{display:block;}
+  border:1px solid var(--border); color:var(--text); font-family:inherit;
+  font-size:13px; font-weight:600; text-align:left; transition:border-color .15s, background .15s;}
+.estudio-config-item:hover{border-color:var(--accent-2);}
+.estudio-config-item.on{border-color:var(--accent-2); background:var(--accent-dim); color:var(--accent-2);}
+
+/* Seções de conteúdo dos itens (abaixo da Linha do Tempo): uma por vez,
+   via .ativa (acordeão em controles.js). display:contents no container
+   pra seção ativa se comportar como filha direta da coluna flex do
+   .main-content (mesmo truque do .aluno-notacao-wrap). */
+.estudio-config-conteudo{display:none;}
+body.mode-teacher[data-rota="estudio"] .estudio-config-conteudo{display:contents;}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-conteudo,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-config-conteudo{display:none;}
+.estudio-config-secao{display:none;}
+body.mode-teacher[data-rota="estudio"] .estudio-config-secao.ativa{display:block;}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-secao,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-config-secao{display:none;}
+.estudio-secao-acoes{display:flex; justify-content:flex-end; margin-top:12px;}
+.estudio-secao-acoes .btn{width:auto; margin-top:0;}   /* sobrepõe .gerar-aula-btn (largura 100%) */
+.estudio-novo-btn{width:100%;}
 
 /* ---- Popover "➕ Adicionar Bloco" (ver #tipoBlocoPopover em index.html,
    aberto pelo ➕ de cada Aula na árvore — abrirPopoverTipoBloco em
@@ -1150,14 +1161,11 @@ body.mode-student .bloco-video-panel-prof{display:none;}
   font-family:inherit; font-size:12px; padding:6px 12px; border-radius:8px; cursor:pointer;
   transition:all .12s;}
 .seg #exportPngBtn:hover, .seg #exportPdfBtn:hover{color:var(--accent-2); background:var(--accent-dim);}
-/* ---------- Cabeçote: toolbar slim (~48px, 1 linha, SEM sub-quadro —
-   os controles ocupam a largura cheia do .bib-panel, sem fundo/borda/
-   sombra própria, só o padding lateral do painel por baixo) — Bloco 1
-   Tom&Padrão (Tonalidade/Escala/Padrão de Exibição) · Bloco 2 Ações
-   Rápidas (Inserir no Braço/Tocar Escala) · Bloco 3 Métrica (Compasso/
-   Anacruse) · Bloco 4 Metrônomo (BPM/Clique/Só Metrônomo) · Bloco 5
-   Transporte (Parar/Tocar). Sem popover "⋯ Mais" — tudo direto na barra
-   (ver histórico de CLAUDE.md pras versões anteriores). ---------- */
+/* ---------- Toolbar slim (1 linha, SEM sub-quadro — os controles
+   ocupam a largura cheia do painel que a contém): hoje usada dentro das
+   seções Harmonia (Tom/Escala/Padrão + Inserir/Tocar) e Ritmo
+   (Compasso/Anacruse) da coluna direita do Estúdio — o antigo Cabeçote
+   foi dissolvido nessas seções + rodapé (ver histórico do CLAUDE.md). ---------- */
 /* nowrap + overflow-x:auto (não flex-wrap) — a barra tem que continuar
    1 linha só (~48px) sempre; num painel bem estreito ela ganha rolagem
    horizontal em vez de quebrar pra uma 2ª linha, que anularia o "slim". */
@@ -1686,10 +1694,10 @@ footer{color:#55555c; font-size:11px; text-align:center; padding:4px;}
    do exercício, deixando só o que serve para acompanhar e tocar junto —
    cabeçalho, transporte, braço/timeline (leitura), gestor de estudos e as
    fotos das mãos com os marcadores (viram guia visual passivo). ---------- */
-body.mode-student .fig-panel,        /* figura rítmica/métrica: duração, pausas e tupletos — montagem do exercício, tarefa do professor */
 body.mode-student #undoBtn,          /* desfazer edição */
 body.mode-student #clearBtn,         /* limpar exercício */
-body.mode-student .bib-panel,        /* Cabeçote: gerador de escalas e transporte — montagem, tarefa do professor */
+body.mode-student .estudio-config-conteudo,  /* seções de configuração do Estúdio (Exercício/Harmonia/Ritmo) — montagem, tarefa do professor */
+body.mode-student .estudio-rodape,   /* transporte do Estúdio — a Prática tem a própria mediabar */
 body.mode-student .gerador-panel,    /* Gerador de Estudos: monta a aula — tarefa do professor */
 body.mode-student .aulas-criadas-panel{ /* Aulas Criadas: gestão de aulas — tarefa do professor */
   display:none;
@@ -2140,15 +2148,13 @@ a.home-cta{text-decoration:none; font-size:15px; padding:14px 22px;
    Salvar mesmo que um bloco ainda esteja carregado (data-bloco-tipo
    gravado); voltar pro #estudio os revela de novo sem reconstruir
    nada. ---- */
-body.mode-teacher[data-rota="gestor"] .bloco-meta-panel,
 body.mode-teacher[data-rota="gestor"] .bloco-texto-panel,
 body.mode-teacher[data-rota="gestor"] .bloco-video-panel-prof,
-body.mode-teacher[data-rota="gestor"] .bib-panel,
-body.mode-teacher[data-rota="gestor"] .fig-panel,
 body.mode-teacher[data-rota="gestor"] .braco-panel,
 body.mode-teacher[data-rota="gestor"] .tl-panel,
 body.mode-teacher[data-rota="gestor"] .digitacao-panel,
-body.mode-teacher[data-rota="gestor"] .editor-rodape{display:none;}
+body.mode-teacher[data-rota="gestor"] .estudio-config-conteudo,
+body.mode-teacher[data-rota="gestor"] .estudio-rodape{display:none;}
 
 /* ---- Mural do Curso (só no Gestor). Placa de rack padrão (.panel).
    Hierarquia visual em 2 eixos, independentes:
