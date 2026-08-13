@@ -72,7 +72,7 @@ body{
    amplificador" — chassi com borda de 14px, raio 18px e 4 parafusos
    cromados nos cantos via ::before — foi removida a pedido: o app não
    flutua mais numa caixa menor que a tela). Continua sendo o pai de
-   posicionamento: .logo-bar/.sidebar/.estudio-sidebar são absolute
+   posicionamento: .logo-bar/.sidebar são absolute
    relativos a ele, e .main-content tem o scroll do app (ver abaixo). */
 .app-container{position:relative; overflow:hidden; width:100%; height:100vh;}
 
@@ -155,10 +155,6 @@ body.sidebar-colapsada .sidebar-toggle-icone{transform:rotate(180deg);}
    abrindo o mesmo Manual do Usuário. */
 .assistente-section{position:sticky; bottom:0; flex-shrink:0; margin-top:auto;
   display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 12px; width:100%;}
-/* Modo Aluno: avatar um pouco mais elevado (não colado na borda inferior
-   da sidebar), aproveitando o vazio abaixo da lista de Exercícios — só
-   nesse modo, pra não deslocar o Assistente do Modo Professor. */
-body.mode-student .assistente-section{bottom:36px;}
 .avatar-wrapper{position:relative; width:110px; height:110px; border-radius:50%; padding:3px;
   background:linear-gradient(135deg,var(--accent-2),var(--accent)); box-shadow:0 0 20px rgba(124,58,237,.35);
   transition:transform .3s ease, box-shadow .3s ease; cursor:pointer;}
@@ -444,10 +440,11 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
 .seletor-caixa.em-selecao .seletor-valor{border-color:var(--amber);
   box-shadow:0 0 10px rgba(240,168,50,.3);}
 /* O slot "exercicios" da sidebar do GESTOR (mesmo componente também
-   montado na .estudio-sidebar, ver montarCaixa em seletoresGestor.js)
-   só serve pro modo seleção do "Usar existente" — a navegação normal
-   da Biblioteca mora no Estúdio agora. Fica invisível até o
-   .seletor-caixa filho ganhar .em-selecao (armarSelecaoExercicio). */
+   montado na .estudio-biblioteca da rota Estúdio, ver montarCaixa em
+   seletoresGestor.js) só serve pro modo seleção do "Usar existente" —
+   a navegação normal da Biblioteca mora no Estúdio agora. Fica
+   invisível até o .seletor-caixa filho ganhar .em-selecao
+   (armarSelecaoExercicio). */
 .gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]{display:none;}
 .gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]:has(.em-selecao){display:block;}
 
@@ -1886,14 +1883,6 @@ body.mode-student.aluno-foco-exercicio .aluno-video-panel{display:none;}
 body.mode-student.aluno-foco-exercicio .aluno-col-esquerda{flex:2.4;}
 body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .braco-panel{flex:0 0 auto;}
 body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .fretboard{min-height:360px;}
-/* Despoluição do Avatar (Correção Urgente): o círculo grande do Beiss
-   Teacher some no Modo Prática inteiro — não só no Foco Exercício, como
-   antes — o espaço que ele ocupava na sidebar fica livre pro botão de
-   ajuda (que continua visível, só o avatar circular some) e pros
-   controles de mídia do rodapé, sem competir por atenção com o
-   braço/vídeo/leitura em destaque, qualquer que seja o tipo de bloco. */
-body.mode-student .assistente-section .avatar-wrapper{display:none;}
-
 /* Botão flutuante "🎬 Assistir Vídeo": só existe (visualmente) no Foco
    Exercício — nos outros contextos (Modo Professor, Foco Vídeo) fica
    sempre oculto. Modal reaproveita .modal/.modal-box já existentes. */
@@ -2298,32 +2287,16 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .exportar-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .exportar-panel{display:block;}
 
-/* ---- Vista Estúdio: sidebar/logo do Gestor fora (mesmo padrão visual
-   do sidebar-colapsada — translate + opacity — mas SEM setar a classe:
-   a preferência do toggle do usuário no #gestor/#aluno nunca é
-   clobberada pela rota), no lugar entra a .estudio-sidebar enxuta
-   (só Biblioteca de Exercícios, ver index.html). ---- */
-body[data-rota="estudio"] .sidebar,
-body[data-rota="estudio"] .logo-bar{transform:translateX(-100%); opacity:0; pointer-events:none;}
-body[data-rota="estudio"] .main-content{margin-left:260px;}
-body[data-rota="estudio"] .sidebar-toggle{display:none;}
-
-/* Sidebar enxuta do Estúdio — mesma linguagem visual da .sidebar do
-   Gestor (placa escura, mesmo gradiente/borda), só mais estreita
-   ("enxuta") e sem o recuo de 88px do logo (o Estúdio não traz o logo
-   de volta) nem toggle de recolher (não precisa — é só uma lista). */
-.estudio-sidebar{display:none;}
-body[data-rota="estudio"] .estudio-sidebar{
-  display:flex; flex-direction:column; gap:10px;
-  position:absolute; top:0; left:0; bottom:0; width:260px;
-  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
-  border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-left:none;
-  box-shadow:0 0 0 1px #000,
-    inset 0 1px 0 rgba(255,255,255,.15),
-    inset -2px 0 10px rgba(0,0,0,.9),
-    4px 0 24px rgba(0,0,0,.6);
-  overflow-y:auto; overflow-x:hidden; padding:24px 18px 32px; z-index:20;
-}
+/* ---- Vista Estúdio: MESMA sidebar de sempre (chassi único nas 3 abas
+   — largura 340px, logo no topo, avatar do assistente no rodapé), só o
+   CONTEÚDO troca por rota: os seletores/gavetas do Gestor somem e entra
+   a seção "Biblioteca de Exercícios" (.estudio-biblioteca, dentro da
+   própria .sidebar — ver index.html). .main-content herda o
+   margin-left:340px base, sem override. ---- */
+body[data-rota="estudio"] .gestor-seletores,
+body[data-rota="estudio"] .gestor-gavetas{display:none;}
+.estudio-biblioteca{display:none;}
+body[data-rota="estudio"] .estudio-biblioteca{display:flex; flex-direction:column; gap:10px;}
 /* Breadcrumb do Estúdio: trilha compacta somente-leitura no topo (nomes
    preenchidos pelo router a cada entrada na rota). display:none fora do
    #estudio. Mesma linguagem de placa de rack dos painéis, em versão

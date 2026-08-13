@@ -37,10 +37,10 @@ let slotAlvo = null;   /* { aulaId, blocoId } do slot pendente aguardando cópia
 export function armarSelecaoExercicio(aulaId, blocoId) {
   slotAlvo = { aulaId, blocoId };
   renderSeletoresGestor();
-  /* Escopado à sidebar do Gestor de propósito: o mesmo slot "exercicios"
-     também existe na .estudio-sidebar (ver montarCaixa abaixo), mas essa
-     cópia fica escondida (CSS) fora do modo seleção — scrollIntoView nela
-     não faria sentido (nem estaria visível) enquanto o professor está
+  /* Escopado à .gestor-seletores de propósito: o mesmo slot "exercicios"
+     também existe na .estudio-biblioteca (ver montarCaixa abaixo), mas
+     essa cópia só aparece na rota Estúdio — scrollIntoView nela não
+     faria sentido (nem estaria visível) enquanto o professor está
      armando o "Usar existente" a partir de um slot pendente no Gestor. */
   const slot = document.querySelector('.gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]');
   if (slot) slot.scrollIntoView({ block: 'nearest' });
@@ -104,9 +104,10 @@ function opcaoEl(classe, rotulo, onClick) {
 }
 
 /* Monta uma caixa em CADA slot casado (pode haver mais de um — ex.:
-   "exercicios" existe tanto na sidebar do Gestor, escondida fora do modo
-   seleção, quanto na .estudio-sidebar, sempre visível — mesmo cfg, uma
-   instância própria de DOM em cada lugar, sempre reconstruída junto).
+   "exercicios" existe tanto na .gestor-seletores, escondida fora do modo
+   seleção, quanto na .estudio-biblioteca, visível na rota Estúdio —
+   mesmo cfg, uma instância própria de DOM em cada lugar, sempre
+   reconstruída junto).
    cfg: { rotulo, valorAtual, placeholder, novoRotulo?, aoNovo?,
      opcoes:[{id,rotulo}], aoEscolher(id), aoEditar?, aoExcluir?, extraClasse? } */
 function montarCaixa(slotSel, cfg) {

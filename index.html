@@ -180,6 +180,19 @@
         </div>
       </section>
 
+      <!-- ==== Biblioteca de Exercícios (vista Estúdio): reabre um
+           exercício salvo — de aula ou avulso — ver
+           selecionarBlocoProfessor/abrirExercicioAvulso em biblioteca.js.
+           MESMO slot/componente da caixa "exercicios" do Gestor
+           (montarCaixa em seletoresGestor.js popula os dois). Vive na
+           MESMA sidebar de sempre (chassi único: largura/logo/avatar
+           iguais nas 3 abas) — visível só em data-rota="estudio"
+           (ver estilo.css). ==== -->
+      <div class="estudio-biblioteca" id="estudioBiblioteca">
+        <span class="sidebar-secao-titulo">Biblioteca de Exercícios</span>
+        <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
+      </div>
+
       <div class="assistente-section">
         <div class="tutor-wrap">
           <div class="tutor-balao" id="tutorBalao" role="status" aria-live="polite">
@@ -204,17 +217,6 @@
       <div class="avatar-falando-wrap" id="avatarFalandoWrap" aria-hidden="true">
         <img src="./src/assets/avatar_falando.png" alt="" class="avatar-falando-img">
       </div>
-    </aside>
-
-    <!-- ==== Sidebar enxuta do Estúdio (#estudio): só a Biblioteca de
-         Exercícios (reabre um exercício salvo — de aula ou avulso —
-         ver selecionarBlocoProfessor/abrirExercicioAvulso em
-         biblioteca.js). MESMO slot/componente da caixa "exercicios" do
-         Gestor (montarCaixa em seletoresGestor.js popula os dois),
-         só numa casa própria — visível só nessa rota (ver estilo.css). ==== -->
-    <aside class="estudio-sidebar" id="estudioSidebar">
-      <span class="sidebar-secao-titulo">Biblioteca de Exercícios</span>
-      <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
     </aside>
 
     <div class="main-content">
