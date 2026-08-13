@@ -110,11 +110,6 @@ function entrarModoAluno() {
 function aplicarModo() {
   document.body.classList.toggle('mode-student', estado.currentMode === 'student');
   document.body.classList.toggle('mode-teacher', estado.currentMode === 'teacher');
-  document.querySelectorAll('#modeSwitch [data-modo]').forEach(b => {
-    b.classList.toggle('on', b.dataset.modo === estado.currentMode);
-  });
-  const seletor = $('modeSwitch');   /* pino da chave desliza pro lado do modo ativo — ver .mode-switch-pino::after */
-  if (seletor) seletor.classList.toggle('modo-aluno', estado.currentMode === 'student');
   atualizarPainelEstudos();   /* a legenda de consistência muda de conteúdo conforme o modo */
 }
 
@@ -162,16 +157,5 @@ export function inicializarModo() {
   if (estado.currentMode === 'student') {
     if (estado.aulaAtivaId != null && estado.blocoAtivoAlunoId != null) selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId);
     else ativarBoasVindas();
-  }
-  const seletor = $('modeSwitch');
-  if (seletor) {
-    seletor.addEventListener('click', ev => {
-      const btn = ev.target.closest('[data-modo]');
-      /* Escreve só o hash — o router (router.js) é quem chama setModo,
-         mantendo location.hash como única fonte de verdade de
-         navegação (o botão 🎓 leva ao Gestor, porta de entrada do lado
-         Professor; de lá um clique num bloco cai no Estúdio). */
-      if (btn) location.hash = btn.dataset.modo === 'student' ? '#aluno' : '#gestor';
-    });
   }
 }

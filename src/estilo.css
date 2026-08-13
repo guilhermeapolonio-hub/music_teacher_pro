@@ -163,8 +163,6 @@ body.sidebar-colapsada .sidebar-toggle-icone{transform:rotate(180deg);}
 .sidebar .gerador-acoes{flex-direction:column;}
 .sidebar .gerador-acoes .btn{width:100%;}
 
-.sidebar-modo{flex-shrink:0;}
-
 /* Assistente Virtual: seção fixa no rodapé da sidebar, abaixo de Exportar —
    sempre visível (fora de .sidebar-aluno/#sidebarAccordion), tanto no Modo
    Professor quanto no Modo Aluno. margin-top:auto encosta no rodapé quando
@@ -953,37 +951,6 @@ input[type=range]{padding:0; height:6px;}
   padding:6px 12px; border-radius:8px; cursor:pointer; transition:all .12s;}
 .seg button:hover{color:var(--text);}
 .seg button.on{background:var(--accent-dim); color:var(--accent-2); font-weight:600;}
-/* Chave seletora física (Editor x Prática): monocromática — sem verde —
-   com um "pino" metálico/cromado decorativo entre os dois rótulos. O
-   lado ativo ganha um acabamento escuro em relevo (preto/cinza
-   metalizado), não mais o fundo neon-dim genérico do .seg. */
-.mode-switch{justify-content:space-between; gap:2px; padding:4px 6px; width:100%; box-sizing:border-box;}
-/* flex:1 + min-width:0: sem isso os dois botões ficam no tamanho
-   "auto" do próprio texto (mínimo padrão de um item flex) e, somados
-   ao pino de 30px, estouram a largura fixa da sidebar — o excesso só
-   não aparecia como scroll horizontal visível por causa do
-   .sidebar{overflow-x:hidden}, mas cortava o rótulo sem aviso (ver
-   ticket "Container da Biblioteca sem Rolagem Interna"). Com flex:1 os
-   dois dividem o espaço igualmente e, se ainda faltar, o texto trunca
-   em reticências em vez de cortar cru. */
-.mode-switch button{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;
-  font-size:12.5px; font-weight:600; padding:7px 12px; white-space:nowrap;
-  transition:all .3s ease;}
-.sidebar .mode-switch button.on{background:linear-gradient(180deg,#3a3f4c,#1c1e24); color:var(--text);
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.08), inset 0 -2px 4px rgba(0,0,0,.6), 0 1px 3px rgba(0,0,0,.4);
-  text-shadow:0 0 8px rgba(124,58,237,.85);}   /* rótulo do modo ativo ganha retroiluminação roxa */
-/* Chave física: trilho oval + pino cromado que desliza de verdade pro
-   lado do modo ativo (classe .modo-aluno no #modeSwitch, ver modo.js) —
-   antes o pino ficava travado à esquerda sempre; agora aponta pro modo
-   selecionado com transição suave e um anel de glow roxo em volta. */
-.mode-switch-pino{width:30px; height:16px; flex-shrink:0; border-radius:9px; position:relative;
-  background:linear-gradient(180deg,#2a2d35,#141519); border:1px solid #3a3f4c;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.6); transition:box-shadow .3s ease;}
-.mode-switch-pino::after{content:''; position:absolute; top:1px; left:1px; width:12px; height:12px; border-radius:50%;
-  background:linear-gradient(145deg,#eef0f4,#9aa0ab 55%,#6b7178 100%);   /* alumínio escovado/cromado */
-  box-shadow:0 1px 2px rgba(0,0,0,.6), 0 0 0 3px rgba(124,58,237,.4), 0 0 10px 2px rgba(124,58,237,.7);   /* anel de LED roxo em volta do pino */
-  transition:transform .3s ease, box-shadow .3s ease;}
-#modeSwitch.modo-aluno .mode-switch-pino::after{transform:translateX(14px);}
 /* Aulas e Exercícios (sidebar): painel exclusivo do Modo Aluno — ver
    regras de .mode-student mais abaixo. */
 .aulas-panel,.acompanhamento-panel{display:none; flex-direction:column;}
@@ -2141,6 +2108,37 @@ body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
 body[data-rota="home"] .main-content,
 body[data-rota="home"] .app-nav{display:none;}
+
+/* Fundos discretos das abas de trabalho — mesmo princípio de cobertura
+   completa via url() relativo gateado por body[data-rota], mas MUITO
+   mais sutil que a Home: aqui sidebar/painéis (opacos, ver .panel/
+   .sidebar) cobrem quase toda a tela sempre, então a foto só apareceria
+   nos vãos entre eles (margem do chassi, gutters) — um overlay radial
+   quase opaco por cima garante que reste só um traço de textura/
+   atmosfera bem no canto, nunca competindo com card/painel/texto.
+   Substitui (por especificidade de atributo) o background-image de
+   couro do body base só nessas 3 rotas; troca de rota troca a foto sem
+   pré-carregar a errada, igual ao #view-home acima. Gestor e Estúdio
+   compartilham fundo_gestor.png (mesma área de trabalho do professor). */
+body[data-rota="gestor"],
+body[data-rota="estudio"]{
+  background-image:
+    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
+    url('./assets/fundo_gestor.png');
+  background-repeat:no-repeat, no-repeat;
+  background-size:cover, cover;
+  background-position:center, center;
+  background-attachment:fixed, fixed;
+}
+body[data-rota="aluno"]{
+  background-image:
+    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
+    url('./assets/fundo_aluno.png');
+  background-repeat:no-repeat, no-repeat;
+  background-size:cover, cover;
+  background-position:center, center;
+  background-attachment:fixed, fixed;
+}
 .home-logo{width:min(440px, 72vw);}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 .home-acoes{display:flex; gap:16px; flex-wrap:wrap; justify-content:center;}
