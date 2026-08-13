@@ -183,7 +183,11 @@ export function criarBlocoEscolhido(tipo) {
 
 const NOME_PADRAO_BLOCO = { video: 'Novo Vídeo', texto: 'Novo Texto', exercicio: 'Novo Exercício' };
 
-function criarBloco(aulaId, tipo) {
+/* abrirEditor=false (painel Esqueleto da Aula): cria o bloco como SLOT
+   pendente e fica no Gestor — quem abre o editor depois é o CTA "Criar
+   exercício"/"Editar" do painel. O caminho da árvore (➕ do popover)
+   continua abrindo o editor na hora, como sempre. */
+export function criarBloco(aulaId, tipo, abrirEditor = true) {
   if (emModoAluno()) return;
   const aulas = carregarAulas();
   const aula = aulas.find(a => a.id === aulaId);
@@ -201,13 +205,17 @@ function criarBloco(aulaId, tipo) {
   aulaExpandidaBibId = aulaId;
   renderAulasCriadas();
   renderAlunoAulas();
-  selecionarBlocoProfessor(aulaId, id);
+  if (abrirEditor) selecionarBlocoProfessor(aulaId, id);
+  return id;
 }
 
 /* "✏️ Renomear": troca rápida do nome/título do bloco, sem abrir o
    editor completo — prompt() nativo, mesma classe de diálogo simples já
-   usada pelas confirmações de exclusão (confirm()) neste arquivo. */
-function renomearBloco(aulaId, blocoId) {
+   usada pelas confirmações de exclusão (confirm()) neste arquivo.
+   Exportada (junto de excluirBloco/moverBloco/criarBloco) pro painel
+   Esqueleto da Aula (esqueletoAula.js) reutilizar o MESMO CRUD da
+   árvore — nunca duplicar essa lógica lá. */
+export function renomearBloco(aulaId, blocoId) {
   if (emModoAluno()) return;
   const aulas = carregarAulas();
   const aula = aulas.find(a => a.id === aulaId);
@@ -228,7 +236,7 @@ function renomearBloco(aulaId, blocoId) {
   }
 }
 
-function excluirBloco(aulaId, blocoId) {
+export function excluirBloco(aulaId, blocoId) {
   if (emModoAluno()) return;
   const aulas = carregarAulas();
   const aula = aulas.find(a => a.id === aulaId);
@@ -243,7 +251,7 @@ function excluirBloco(aulaId, blocoId) {
   renderAlunoAulas();
 }
 
-function moverBloco(aulaId, blocoId, direcao) {
+export function moverBloco(aulaId, blocoId, direcao) {
   if (emModoAluno()) return;
   const aulas = carregarAulas();
   const aula = aulas.find(a => a.id === aulaId);
@@ -1114,6 +1122,15 @@ export function selecionarBlocoAluno(aulaId, blocoId) {
   }
   atualizarPainelEstudos();
   if (!bloco) { ativarBoasVindas(); atualizarBotaoConcluirExercicio(); return; }
+  /* Acordeões da árvore acompanham a seleção: quando o avanço guiado
+     cruza fronteira de aula (Concluir & Próximo), a aula nova abre
+     sozinha — antes a árvore ficava presa na aula anterior. */
+  if (aula.moduloId) {
+    const moduloDaAula = carregarModulos().find(m => m.id === aula.moduloId);
+    if (moduloDaAula) cursoExpandidoAlunoId = moduloDaAula.cursoId || cursoExpandidoAlunoId;
+    moduloExpandidoAlunoId = aula.moduloId;
+  }
+  aulaExpandidaAlunoId = aula.id;
   renderAlunoAulas();
   if (bloco.tipo === 'exercicio') {
     aplicarExercicioNoEditor(bloco);
@@ -1224,7 +1241,14 @@ function atualizarBotaoConcluirExercicio() {
   if (blocoId == null) { btn.style.display = 'none'; return; }
   btn.style.display = '';
   const ehUltimo = !proximoBlocoDoCurso(estado.aulaAtivaId, blocoId);
-  btn.textContent = ehUltimo ? '🏆 Concluir Curso!' : '🟢 Concluir Exercício e Próximo ➔';
+  /* Rótulo pelo TIPO do bloco ativo — a marca de conclusão é a mesma
+     (btp_concluidos, tipo-agnóstica), só o verbo muda: vídeo se marca
+     como Visto, texto como Lido, exercício como Praticado. */
+  const aulaAtiva = carregarAulas().find(a => a.id === estado.aulaAtivaId);
+  const blocoAtivo = aulaAtiva && (aulaAtiva.blocos || []).find(b => b.id === blocoId);
+  const VERBO_POR_TIPO = { video: 'Visto', texto: 'Lido', exercicio: 'Praticado' };
+  const verbo = VERBO_POR_TIPO[blocoAtivo && blocoAtivo.tipo] || 'Concluído';
+  btn.textContent = ehUltimo ? '🏆 Concluir Curso!' : `🟢 ${verbo} — Próximo ➔`;
   btn.classList.toggle('btn-finalizar-curso', ehUltimo);
 }
 

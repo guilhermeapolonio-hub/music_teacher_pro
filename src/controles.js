@@ -25,6 +25,7 @@ import {
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
   blocosExercicioDaAula
 } from './biblioteca.js';
+import { BTP_SLOT_ORIGEM } from './esqueletoAula.js';
 import {
   exportarExercicioPNG, exportarExercicioPDF, exportarAulaPNG, exportarAulaPDF,
   exportarExercicioSalvoPDF, exportarExercicioSalvoJSON,
@@ -538,7 +539,19 @@ export function inicializarControles() {
      Alterações" grava o bloco selecionado na hora (ver
      salvarAlteracoesBloco em biblioteca.js — mesma função chamada
      automaticamente ao trocar de bloco na árvore). --- */
-  $('salvarAlteracoesBlocoBtn').addEventListener('click', salvarAlteracoesBloco);
+  /* 💾 Salvar: se o bloco aberto veio do CTA "Criar exercício" de um
+     slot pendente do Esqueleto da Aula (marca em sessionStorage — ver
+     esqueletoAula.js), salvar vincula o exercício ao slot e DEVOLVE o
+     professor pro Gestor. Salvamento normal (bloco aberto por qualquer
+     outro caminho) continua no Estúdio, como sempre. */
+  $('salvarAlteracoesBlocoBtn').addEventListener('click', () => {
+    const blocoSalvo = estado.blocoEmEdicaoId;
+    salvarAlteracoesBloco();
+    if (blocoSalvo != null && sessionStorage.getItem(BTP_SLOT_ORIGEM) === String(blocoSalvo)) {
+      sessionStorage.removeItem(BTP_SLOT_ORIGEM);
+      location.hash = '#gestor';
+    }
+  });
 
   /* --- Digitação --- */
   $('altIM').addEventListener('click', alternateIM);

@@ -2128,6 +2128,44 @@ body.mode-teacher[data-rota="gestor"] .tl-panel,
 body.mode-teacher[data-rota="gestor"] .digitacao-panel,
 body.mode-teacher[data-rota="gestor"] .editor-rodape{display:none;}
 
+/* ---- Esqueleto da Aula (só no Gestor, só com aula selecionada — a
+   classe .tem-aula é togglada por renderEsqueletoAula). Placa de rack
+   padrão (.panel); cores por tipo de bloco reaproveitam as variáveis
+   --bloco-*-cor da sidebar; "Pendente" em âmbar (cursor de edição —
+   nunca o neon). ---- */
+.esqueleto-aula-panel{display:none;}
+body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel.tem-aula{display:block;}
+.esq-progresso{font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.3px;
+  padding:3px 10px; border-radius:7px; background:rgba(255,255,255,.05);
+  border:1px solid var(--border); white-space:nowrap; text-transform:none;}
+.esq-lista{display:flex; flex-direction:column; gap:6px;}
+.esq-bloco{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px;
+  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  border-left-width:3px;}
+.esq-bloco-texto{border-left-color:var(--bloco-texto-cor);}
+.esq-bloco-video{border-left-color:var(--bloco-video-cor);}
+.esq-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);}
+.esq-bloco-icone{flex:0 0 auto; font-size:14px;}
+.esq-bloco-nome{flex:1 1 auto; min-width:0; font-size:13.5px; color:var(--text);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.esq-badge-pendente{flex:0 0 auto; font-size:10.5px; font-weight:700; letter-spacing:.4px;
+  color:var(--amber); border:1px solid rgba(240,168,50,.45); background:rgba(240,168,50,.1);
+  padding:2px 8px; border-radius:6px; text-transform:uppercase;}
+.esq-bloco-acoes{flex:0 0 auto; display:flex; align-items:center; gap:4px;}
+.esq-mini{background:none; border:none; cursor:pointer; font-size:13px; padding:3px 5px;
+  border-radius:6px; opacity:.55; transition:opacity .15s, background .15s;}
+.esq-mini:hover{opacity:1; background:rgba(255,255,255,.07);}
+.esq-cta{cursor:pointer; font-size:12px; font-weight:600; white-space:nowrap;
+  padding:5px 12px; border-radius:7px; margin-left:6px;
+  color:var(--accent-2); background:var(--accent-dim); border:1px solid rgba(124,58,237,.35);
+  transition:background .15s;}
+.esq-cta:hover{background:rgba(124,58,237,.26);}
+.esq-cta-criar{color:var(--amber); background:rgba(240,168,50,.1); border-color:rgba(240,168,50,.45);}
+.esq-cta-criar:hover{background:rgba(240,168,50,.2);}
+.esq-vazio{color:var(--muted); font-size:13px; margin:4px 0;}
+.esq-rodape{display:flex; gap:8px; margin-top:12px;}
+.esq-add{font-size:12.5px;}
+
 /* ---- Vista Estúdio: só o editor — sidebar/logo/fluxo-bar fora.
    Mesmo padrão visual do sidebar-colapsada (translate + margin 0),
    mas SEM setar a classe: a preferência do toggle do usuário no

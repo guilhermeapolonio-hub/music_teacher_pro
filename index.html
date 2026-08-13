@@ -284,6 +284,13 @@
         </span>
       </div>
 
+      <!-- ==== Esqueleto da Aula (vista Gestor): a aula selecionada como
+           sequência ordenada de blocos, com CRUD e slots de exercício
+           pendentes — conteúdo 100% montado por esqueletoAula.js
+           (renderEsqueletoAula). Visível só em body.mode-teacher
+           [data-rota="gestor"] com aula selecionada (.tem-aula). ==== -->
+      <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
+
       <!-- ---- "➕" da árvore (ver renderAulaItemBib em biblioteca.js):
            popover de escolha do tipo de bloco a criar dentro da aula. ---- -->
       <div class="var-popover" id="tipoBlocoPopover" style="display:none;">
