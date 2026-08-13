@@ -3,6 +3,16 @@
 Ferramenta de ensino para professores de baixo criarem exercícios visuais
 que o aluno assiste "como numa aula ao vivo".
 
+## Regras de trabalho
+1. Commit antes de qualquer mudança (o trabalho pendente da sessão
+   anterior nunca se mistura com a tarefa nova).
+2. NUNCA alterar braco.js, audio.js, player.js, linhaDoTempo.js,
+   biblioteca.js, digitacao.js e storage.js sem autorização explícita
+   no prompt da tarefa.
+3. Em tarefas que tocam 3+ arquivos, apresentar o plano completo antes
+   de escrever qualquer código.
+4. Após implementar, listar os arquivos alterados em uma linha.
+
 ## Filosofia do produto (inegociável)
 - Fidelidade à aula presencial, NÃO estética de videogame. Nada de notas
   caindo estilo Guitar Hero, pontos, combos.
