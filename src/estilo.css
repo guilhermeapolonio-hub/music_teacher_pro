@@ -2179,8 +2179,14 @@ body.mode-student.foco-video-ativo .aluno-video-panel{
   background:transparent; border:none; box-shadow:none;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;}
 body.mode-student.foco-video-ativo .aluno-video-panel > .panel-title{display:none;}
+/* Largura quase total da área central, limitada TAMBÉM pela altura
+   disponível (96% da coluna OU o que couber verticalmente — 150px
+   reservados pro respiro do topo + botão de avançar embaixo — vezes o
+   ratio 1.5 da moldura), senão em telas largas/baixas o quadro
+   estouraria o viewport e o botão sumiria da dobra. */
 body.mode-student.foco-video-ativo .video-quadrante{
-  flex:0 0 auto; width:min(700px, 62vw); aspect-ratio:1264/842; height:auto; min-height:0;
+  flex:0 0 auto; width:min(96%, calc((100vh - 150px) * 1.5));
+  aspect-ratio:1264/842; height:auto; min-height:0;
   background:transparent; border:none; border-radius:0;}
 body.mode-student.foco-video-ativo .video-quadrante::after{
   content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
@@ -2195,7 +2201,8 @@ body.mode-student.foco-video-ativo .video-quadrante .video-fallback{
   width:58.9%; height:58.3%; background:#05070a;}
 /* Texto/dica da cascata abaixo do quadro: mesma largura do vídeo
    emoldurado (caixa própria opaca — legível sobre o fundo claro). */
-body.mode-student.foco-video-ativo .video-orientacoes{width:min(700px, 62vw); margin-top:0;}
+body.mode-student.foco-video-ativo .video-orientacoes{
+  width:min(96%, calc((100vh - 150px) * 1.5)); margin-top:0;}
 
 /* "🎸 Avançar para o Exercício 1": único botão visível nesse modo,
    ancorado no canto inferior direito do próprio painel de vídeo (ver
