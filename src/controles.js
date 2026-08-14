@@ -706,6 +706,11 @@ export function inicializarControles() {
     $('bpm').value = 80;
     $('bpm').dispatchEvent(new Event('input'));
     $('exName').value = '';
+    /* Harmonia volta pra tônica padrão C (exercício em branco não herda
+       a tonalidade do anterior — 'change' re-renderiza o preview no
+       braço; o tipo de escala fica como está). */
+    $('scaleRoot').value = '0';
+    $('scaleRoot').dispatchEvent(new Event('change'));
     renderTimeline();
     atualizarPainelEstudos();
     /* Feedback visível SEMPRE (mesmo com o editor já em branco): abre o

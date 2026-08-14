@@ -19,7 +19,7 @@ export const getIntervalos = tipo => SCALES[tipo] || ARPEGGIOS[tipo] || null;
 export function populateLibSelects() {
   const r = $('scaleRoot');
   NOTE_NAMES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; r.appendChild(o); });
-  r.value = 7; /* G */
+  r.value = 0; /* C — tônica padrão do Harmonia (boot e exercício em branco, ver novoExercicioBtn em controles.js) */
 
   const t = $('scaleType');
   SCALE_CATEGORIES.forEach(cat => {
