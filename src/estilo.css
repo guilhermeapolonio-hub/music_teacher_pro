@@ -1043,14 +1043,21 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape{display:none;}
 .rodape-toggle-btn:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
 .rodape-toggle-icone{display:inline-block; font-size:11px; transition:transform .3s ease;}
 
-/* Estúdio: tab acima do rodapé, sobe até bottom:0 quando ele some.
-   bottom:108px = altura do rodapé (86px) + padding-bottom do
-   .main-content (22px) — o botão é position:absolute relativo ao
-   .app-container (.main-content é position:static, não é o
-   containing block), então precisa somar esse padding, não só a
-   altura do rodapé. */
+/* Estúdio: item de flex NORMAL (não position:absolute) — a versão
+   anterior usava absolute com um "bottom" em px chumbado contra
+   .main-content, que também é o container com scroll (overflow-y:
+   auto); como o rodapé é sticky (acompanha o VIEWPORT ao rolar) e o
+   botão era absolute (acompanhava o CONTEÚDO ao rolar), os dois se
+   desgrudavam visualmente sempre que a página rolava — bug real,
+   confirmado ao vivo (rolar 257px movia o botão 257px, o rodapé ficava
+   parado). Corrigido com position:sticky no PRÓPRIO botão, mesmo
+   mecanismo do rodapé (mesmo scrollport, mesma referência de "colado
+   no viewport") — os dois colam juntos em qualquer posição de scroll.
+   align-self:flex-end (canto direito, longe da faixa central onde
+   ficam os botões de Ritmo) + margin-right (respiro da borda). */
 body.mode-teacher[data-rota="estudio"] .estudio-rodape-toggle{
-  display:flex; position:absolute; bottom:108px; left:50%; transform:translateX(-50%);}
+  display:flex; align-self:flex-end; margin-right:24px;
+  position:sticky; bottom:86px;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-rodape-toggle,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape-toggle{display:none;}
 /* max-height:0 (não transform) — precisa REALMENTE sair do fluxo do
