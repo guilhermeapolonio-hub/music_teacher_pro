@@ -2398,6 +2398,18 @@ body[data-rota="estudio"]{
   background-position:center, center;
   background-attachment:fixed, fixed;
 }
+/* Gestor: overlay bem mais leve que o padrão acima (que continua valendo
+   pro Estúdio, intocado) — o mural agora fica com teto de largura
+   (.esqueleto-aula-panel) deixando o fundo visível nas laterais em
+   telas largas, então ele precisa aparecer de verdade. Cards do mural
+   já têm fundo colorido próprio (--curso-cor/--modulo-cor/--bloco-*-cor,
+   ver .mural-*-card) — contraste do TEXTO continua garantido mesmo com
+   o overlay geral mais claro. */
+body[data-rota="gestor"]{
+  background-image:
+    radial-gradient(ellipse at center, rgba(11,11,15,.72) 40%, rgba(11,11,15,.55) 100%),
+    url('./assets/fundo_gestor.png');
+}
 body[data-rota="aluno"]{
   background-image:
     radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
@@ -2459,6 +2471,14 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
    position/display/gating (a lógica de esqueletoAula.js não muda). */
 .esqueleto-aula-panel{background:none; border:none; border-radius:0; padding:0; box-shadow:none;}
 .esqueleto-aula-panel::before, .esqueleto-aula-panel::after{content:none;}
+/* Teto de largura + centralização: em telas largas o mural (Curso→
+   Módulos→Aulas→Blocos, tudo dentro deste painel — ver renderEsqueletoAula
+   em esqueletoAula.js) esticava até a borda do .main-content, ficando
+   incômodo de ler. width:100% mantém o encolhimento normal em telas
+   estreitas; a indentação relativa entre níveis não muda (nenhuma regra
+   de .mural-modulo-card/.mural-aula-card/.esq-bloco é tocada aqui — só
+   o teto do container mais externo). */
+.esqueleto-aula-panel{max-width:1080px; width:100%; margin-left:auto; margin-right:auto;}
 .mural-vazio{display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
 
 /* Card do Curso: topo do mural, sem handle de drag. Reaproveita
