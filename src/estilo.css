@@ -2483,9 +2483,19 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .mural-card-badge{flex:0 0 auto; font-size:10.5px; font-weight:600; color:var(--muted);
   padding:2px 8px; border-radius:6px; background:rgba(255,255,255,.05); border:1px solid var(--border);
   white-space:nowrap;}
-.mural-card-excluir{flex:0 0 auto;}
+.mural-card-editar, .mural-card-excluir{flex:0 0 auto;}
 .mural-card-cab.arrastando{opacity:.4;}
 .mural-card-cab.drag-over{border-color:var(--accent-2); box-shadow:0 0 0 2px rgba(124,58,237,.3) inset;}
+/* ---- Recolher/expandir Curso/Módulo/Aula (por card, independente —
+   ver cardsRecolhidos em esqueletoAula.js): seta gira 90° quando
+   expandido (padrão igual ao já usado em .estudio-exercicio-seta/
+   .sidebar-secao-seta), conteúdo aninhado (blocos de intro, sub-
+   módulos/aulas/blocos) só entra no DOM quando NÃO recolhido — editar
+   (✏️) continua funcionando com o card recolhido, pois a gaveta de
+   edição não depende dessa classe. ---- */
+.mural-card-seta{flex:0 0 auto; font-size:11px; color:var(--muted);
+  transform:rotate(90deg); transition:transform .15s;}
+.mural-recolhido > .mural-card-cab .mural-card-seta{transform:rotate(0deg);}
 
 /* Módulos do curso ativo, cada um com suas Aulas aninhadas embaixo.
    Reaproveita --modulo-cor (#22d3ee, azul-ciano). */
