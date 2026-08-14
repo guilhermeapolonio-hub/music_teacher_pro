@@ -23,7 +23,7 @@ import {
   carregarModuloNaGaveta, salvarModulo,
   salvarAula, concluirExercicioEAvancar,
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
-  blocosExercicioDaAula
+  blocosExercicioDaAula, selecionarBlocoAluno
 } from './biblioteca.js';
 import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
 import {
@@ -661,6 +661,16 @@ export function inicializarControles() {
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
   const gestorStopBtn = $('gestorStopBtn');
   if (gestorStopBtn) gestorStopBtn.addEventListener('click', () => $('stopBtn').click());
+  /* "✕ Limpar seleção" (sidebar esquerda da Prática): desmarca o bloco
+     ativo e volta pra tela de Boas-Vindas — selecionarBlocoAluno(null,
+     null) limpa estado + progresso persistido e cai no caminho sem
+     bloco (ativarBoasVindas); o re-render tira o destaque da árvore.
+     stopPlayback antes: o caminho sem bloco não para o áudio sozinho. */
+  $('alunoLimparSelecaoBtn').addEventListener('click', () => {
+    if (estado.playing) stopPlayback();
+    selecionarBlocoAluno(null, null);
+    renderAlunoAulas();
+  });
 
   /* --- Coluna direita do Estúdio (.estudio-config): só o card Exercício
      é recolhível (Harmonia/Ritmo/Digitação ficam sempre visíveis, sem
