@@ -1023,6 +1023,11 @@ input[type=range]{padding:0; height:6px;}
   border:1px solid var(--border); background:var(--panel2); color:var(--muted);
   font-family:inherit; font-size:12px; cursor:pointer; display:flex; align-items:center; justify-content:center;}
 .fluxo-gaveta-fechar:hover{color:var(--text); border-color:var(--muted);}
+/* Gaveta de Curso: mesma identidade âmbar do botão que a abre e do card
+   do mural (--curso-cor) — só a moldura herda a cor; "Concluir &
+   Publicar" mantém --accent (ação primária, ver .btn.play, INTOCADO). */
+#gavetaCurso{border-color:rgba(234,179,8,.5);
+  box-shadow:0 8px 22px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.4), 0 0 14px rgba(234,179,8,.12);}
 
 /* só o Professor cria/edita — ver CLAUDE.md */
 body.mode-student .gestor-seletores,
@@ -2482,6 +2487,25 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
    o teto do container mais externo). */
 .esqueleto-aula-panel{max-width:1080px; width:100%; margin-left:auto; margin-right:auto;}
 .mural-vazio{display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
+/* Texto de instrução do estado vazio: fica direto sobre a foto de fundo
+   da rota (clara, sem overlay desde a troca pra fundo_aluno.png) — cor
+   clara de .esq-vazio ficava ilegível ali. Placa própria clara + texto
+   escuro fixo, legível independente da foto. .mural-vazio .esq-vazio
+   (0,2,0) vence .esq-vazio (0,1,0) por especificidade. */
+.mural-vazio .esq-vazio{color:#1a1a1a; background:#e9e7e0; padding:10px 14px;
+  border-radius:8px; border:1px solid rgba(0,0,0,.25);}
+/* "➕ Novo Curso" do estado vazio: mesmo formato visual do card do Curso
+   preenchido (.mural-card-cab-curso + tipografia do .mural-card-nome de
+   curso) — não a pill roxa .btn.play. ".btn.mural-novo-curso" (0,2,0)
+   ganha de ".btn" e empata-e-vence (vem depois) qualquer .btn.x. */
+.btn.mural-novo-curso{align-self:stretch; justify-content:flex-start;
+  padding:9px 10px; border-radius:8px;
+  background:linear-gradient(180deg,rgba(234,179,8,.16),rgba(234,179,8,.05)),
+    linear-gradient(180deg,#1c1c20,#171719);
+  border:1px solid rgba(234,179,8,.4); box-shadow:none;
+  font-size:16.5px; font-weight:700; color:var(--curso-cor);}
+.btn.mural-novo-curso:hover{border-color:rgba(234,179,8,.6);
+  box-shadow:0 0 8px rgba(234,179,8,.25);}
 
 /* Card do Curso: topo do mural, sem handle de drag. Reaproveita
    --curso-cor (#eab308, âmbar/dourado — mesma identidade já usada pela

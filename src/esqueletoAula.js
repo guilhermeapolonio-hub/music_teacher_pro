@@ -633,12 +633,26 @@ export function renderEsqueletoAula() {
     msg.textContent = 'Nenhum curso selecionado — escolha um na barra lateral ou crie um novo.';
     vazio.appendChild(msg);
     if (ehExpandido('curso')) {
+      /* Mesma estrutura de construirCardCurso em modo edição: cabeçalho
+         âmbar no topo + gaveta logo abaixo, os dois dentro do MESMO
+         .mural-curso-card (moldura âmbar única) — em vez da gaveta
+         flutuando solta sobre o fundo. */
+      const card = document.createElement('div');
+      card.className = 'mural-curso-card';
+      const cab = document.createElement('div');
+      cab.className = 'mural-card-cab mural-card-cab-curso';
+      const nome = document.createElement('span');
+      nome.className = 'mural-card-nome';
+      nome.textContent = '➕ Novo Curso';
+      cab.appendChild(nome);
+      card.appendChild(cab);
       const exp = document.createElement('div');
       exp.className = 'mural-expandido';
       const g = slotGaveta('curso'); if (g) exp.appendChild(g);
-      vazio.appendChild(exp);
+      card.appendChild(exp);
+      vazio.appendChild(card);
     } else {
-      vazio.appendChild(botao('btn play esq-add', '➕ Novo Curso', 'Criar um novo curso',
+      vazio.appendChild(botao('btn mural-novo-curso', '➕ Novo Curso', 'Criar um novo curso',
         () => { estado.cursoAtivoId = null; expandir('curso'); }));
     }
     painel.appendChild(vazio);
