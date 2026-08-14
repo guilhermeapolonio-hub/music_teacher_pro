@@ -1117,17 +1117,18 @@ body.mode-teacher[data-rota="estudio"] .panel.braco-panel{
   flex-grow:1; flex-shrink:0; display:flex; flex-direction:column; justify-content:center;}
 body.mode-teacher[data-rota="estudio"] .panel.tl-panel{flex-shrink:0; flex-grow:0;}
 
-/* Prática: mesma tab, acima da mediabar (fluxo normal, não sticky —
-   por isso display:none direto, sem precisar de translateY).
-   bottom:155px = altura medida da mediabar (.aluno-col-esquerda agora
-   é o containing block — ver position:relative nela — sem padding
-   próprio, então o valor é só a altura da mediabar, sem somar nada
-   extra). Como a mediabar pode quebrar linha em larguras muito
-   estreitas, esse valor é uma aproximação do caso comum (sem medição
-   dinâmica via JS). */
+/* Prática: MESMO padrão corrigido no Estúdio (.estudio-rodape-toggle
+   acima) — item de flex normal no canto direito, nunca centralizado
+   nem absolute com bottom chumbado (a versão anterior usava
+   bottom:155px "medido", que desancorava sempre que a mediabar mudava
+   de altura ao quebrar linha). Aqui nem o sticky do Estúdio é preciso:
+   a coluna (.aluno-col-esquerda) não rola — quem rola é o
+   .aluno-notacao-wrap interno — então o fluxo já cola o botão na borda
+   superior da mediabar (irmão imediato no DOM) nos DOIS estados: barra
+   visível = grudado nela; oculta (display:none tira ela do fluxo) =
+   grudado onde ela "seria", no rodapé da coluna. */
 body.mode-student .aluno-mediabar-toggle{
-  display:flex; position:absolute; bottom:155px; left:50%; transform:translateX(-50%);}
-body.mode-student.aluno-mediabar-oculto .aluno-mediabar-toggle{bottom:0;}
+  display:flex; flex:0 0 auto; align-self:flex-end; margin-right:24px;}
 /* mode-student explícito pra bater a especificidade da regra base
    "display:flex" (mesmo seletor base, mesmo cuidado de sempre). */
 body.mode-student.aluno-mediabar-oculto .aluno-mediabar-container{display:none;}
@@ -1981,7 +1982,10 @@ body.mode-student .aluno-col-esquerda{display:flex; flex-direction:column; gap:1
    junto com braço/timeline. Empilha as 2 barras internas (Finalizar em
    cima, Metrônomo/Transporte/Áudio embaixo) — ver .aluno-mediabar-*
    mais abaixo pro detalhe de cada bloco. */
-body.mode-student .aluno-mediabar-container{display:flex; flex-direction:column; flex:0 0 auto;}
+/* margin-top:-14px anula o gap:14px da coluna entre o toggle e a barra
+   — o botão fica RENTE à borda superior dela (mesmo visual do rodapé do
+   Estúdio); sem efeito quando a barra está oculta (display:none). */
+body.mode-student .aluno-mediabar-container{display:flex; flex-direction:column; flex:0 0 auto; margin-top:-14px;}
 body.mode-student .aluno-mediabar{display:flex; align-items:center; gap:14px; flex:0 0 auto; flex-wrap:wrap;}
 /* .aluno-col-direita deixou de ser coluna proporcional do flex: virou
    sidebar direita fixa de 360px, mesmo componente/CSS da .estudio-config
@@ -2054,13 +2058,16 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;} 
    Sem o atributo (preview de Curso/Módulo, fora de um bloco),
    comporta-se como vídeo — avatar escondido por padrão. ---- */
 .aluno-leitura-avatar-wrap{display:none; position:absolute; left:18px; bottom:14px; z-index:2;}
-.aluno-leitura-avatar{width:150px; height:150px; object-fit:cover; display:block;
+/* 280px (quase 2x o tamanho original de apoio): presença visual forte
+   sem virar protagonista — o padding-left do painel (abaixo) cresce
+   junto, mantendo a coluna do avatar 100% reservada. */
+.aluno-leitura-avatar{width:280px; height:280px; object-fit:cover; display:block;
   filter:drop-shadow(0 8px 18px rgba(0,0,0,.5));}
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante{display:none;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap{display:flex;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel{
   position:relative; background:transparent; border:none; box-shadow:none;
-  padding:20px 28px 20px 196px;}
+  padding:20px 28px 20px 326px;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title{display:none;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes{
   flex:1 1 auto; max-height:none; width:100%; max-width:760px; margin:0 auto;
