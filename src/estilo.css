@@ -2146,12 +2146,52 @@ body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
    esconder mais. Sai sozinho ao selecionar um Exercício Prático ou
    voltar pro Modo Editor (ver ativarFocoExercicio/setModo). ---- */
 body.mode-student.foco-video-ativo .aluno-col-direita,
-body.mode-student.foco-video-ativo .aluno-notacao-wrap,
-body.mode-student.foco-video-ativo .aluno-mediabar-container{display:none;}
+body.mode-student.foco-video-ativo .aluno-notacao-wrap{display:none;}
+/* Barra de transporte/metrônomo não faz sentido sem exercício — mas o
+   CONTAINER fica: a barra 1 dele é o botão padronizado de avançar
+   ("Visto/Lido — Próximo") — único controle da tela de Vídeo/Texto.
+   display:flex aqui vence o display:none de aluno-mediabar-oculto
+   (mesma especificidade, esta regra vem depois na cascata) — o avanço
+   nunca some só porque o aluno recolheu a barra na tela de exercício.
+   O toggle da mediabar some junto (não haveria barra pra recolher). */
+body.mode-student.foco-video-ativo .aluno-mediabar,
+body.mode-student.foco-video-ativo .aluno-mediabar-toggle{display:none;}
+body.mode-student.foco-video-ativo .aluno-mediabar-container{display:flex; margin-top:0;}
+body.mode-student.foco-video-ativo .btn-concluir-exercicio{
+  width:auto; min-width:320px; margin:0 auto 10px; align-self:center;}
 body.mode-student.foco-video-ativo .aluno-col-esquerda{flex:1 1 auto;}
 body.mode-student.foco-video-ativo .aluno-video-panel{
   flex:1 1 auto; height:100%; min-height:0; position:relative;}
-body.mode-student.foco-video-ativo .video-quadrante{flex:1 1 auto; height:auto; min-height:0;}
+/* Tela de Vídeo reformulada: player emoldurado (moldura_vídeo.png,
+   1264×842 medidos por inspeção de pixel — mesma filosofia da
+   calibração do braço) CENTRALIZADO e bem menor que a tela, com o
+   fundo da rota visível ao redor — a chapa .panel e o título somem
+   (mesmo padrão da tela de Texto). O quadrante tem o aspect-ratio
+   NATIVO da moldura (nunca distorce a arte); o iframe/fallback é
+   posicionado por INSETS percentuais calibrados na abertura interna
+   real da moldura (~20-21% por lado, ratio 3:2) — vídeo 16:9 ganha
+   letterbox do próprio player dentro da abertura, nunca distorção. */
+body.mode-student.foco-video-ativo .aluno-video-panel{
+  background:transparent; border:none; box-shadow:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;}
+body.mode-student.foco-video-ativo .aluno-video-panel > .panel-title{display:none;}
+body.mode-student.foco-video-ativo .video-quadrante{
+  flex:0 0 auto; width:min(560px, 50vw); aspect-ratio:1264/842; height:auto; min-height:0;
+  background:transparent; border:none; border-radius:0;}
+body.mode-student.foco-video-ativo .video-quadrante::after{
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
+  background:url('./assets/moldura_vídeo.png') center / 100% 100% no-repeat;}
+/* width/height EXPLÍCITOS (não right/bottom + auto): iframe é elemento
+   replaced — width:auto com insets usa o tamanho INTRÍNSECO (300×150)
+   em vez de esticar até as bordas; percentuais explícitos preenchem a
+   abertura de verdade. 58.9% = 100 − 20.8 − 20.3 · 58.3% = 100 − 21.1 − 20.6. */
+body.mode-student.foco-video-ativo .video-quadrante iframe,
+body.mode-student.foco-video-ativo .video-quadrante .video-fallback{
+  position:absolute; inset:auto; left:20.8%; top:21.1%;
+  width:58.9%; height:58.3%; background:#05070a;}
+/* Texto/dica da cascata abaixo do quadro: mesma largura do vídeo
+   emoldurado (caixa própria opaca — legível sobre o fundo claro). */
+body.mode-student.foco-video-ativo .video-orientacoes{width:min(560px, 50vw); margin-top:0;}
 
 /* "🎸 Avançar para o Exercício 1": único botão visível nesse modo,
    ancorado no canto inferior direito do próprio painel de vídeo (ver
@@ -2407,6 +2447,16 @@ body[data-rota="aluno"]{
   background-size:cover, cover;
   background-position:center, center;
   background-attachment:fixed, fixed;
+}
+/* Tela de Vídeo (foco-video): SEM overlay de escurecimento — só a
+   foto, mesmo padrão "sem tratamento" já usado no Gestor acima. As
+   demais telas do Aluno mantêm o radial da regra base. */
+body[data-rota="aluno"].foco-video-ativo{
+  background-image:url('./assets/fundo_aluno.png');
+  background-repeat:no-repeat;
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
 }
 .home-logo{width:min(440px, 72vw);}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
