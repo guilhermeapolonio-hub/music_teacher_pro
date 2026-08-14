@@ -2386,29 +2386,31 @@ body[data-rota="home"] .app-nav{display:none;}
    atmosfera bem no canto, nunca competindo com card/painel/texto.
    Substitui (por especificidade de atributo) o background-image de
    couro do body base só nessas 3 rotas; troca de rota troca a foto sem
-   pré-carregar a errada, igual ao #view-home acima. Gestor e Estúdio
-   compartilham fundo_gestor.png (mesma área de trabalho do professor). */
-body[data-rota="gestor"],
+   pré-carregar a errada, igual ao #view-home acima. Esse tratamento
+   (overlay + fundo_gestor.png) continua valendo só pro Estúdio — o
+   Gestor tem sua própria regra logo abaixo, sem overlay nenhum. */
 body[data-rota="estudio"]{
   background-image:
     radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
     url('./assets/fundo_gestor.png');
-  background-repeat:no-repeat, no-repeat;
-  background-size:cover, cover;
-  background-position:center, center;
-  background-attachment:fixed, fixed;
+  background-repeat:no-repeat;
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
 }
-/* Gestor: overlay bem mais leve que o padrão acima (que continua valendo
-   pro Estúdio, intocado) — o mural agora fica com teto de largura
-   (.esqueleto-aula-panel) deixando o fundo visível nas laterais em
-   telas largas, então ele precisa aparecer de verdade. Cards do mural
-   já têm fundo colorido próprio (--curso-cor/--modulo-cor/--bloco-*-cor,
-   ver .mural-*-card) — contraste do TEXTO continua garantido mesmo com
-   o overlay geral mais claro. */
+/* Gestor: fundo_aluno.png, SEM overlay de escurecimento — pedido
+   explícito (aplicar um overlay de novo só se uma tarefa futura pedir).
+   Mesmo mecanismo de sempre (cover + centralizado + sem repeat); só
+   uma camada agora (sem o radial-gradient por cima), já que não há
+   segunda camada pra combinar. Cabeçalho dos cards do mural continua
+   com fundo 100% opaco (ver .mural-card-cab) — legibilidade do texto
+   não depende do fundo da página de qualquer forma. */
 body[data-rota="gestor"]{
-  background-image:
-    radial-gradient(ellipse at center, rgba(11,11,15,.72) 40%, rgba(11,11,15,.55) 100%),
-    url('./assets/fundo_gestor.png');
+  background-image:url('./assets/fundo_aluno.png');
+  background-repeat:no-repeat;
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
 }
 body[data-rota="aluno"]{
   background-image:
