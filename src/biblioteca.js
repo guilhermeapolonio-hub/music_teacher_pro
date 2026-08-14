@@ -432,7 +432,11 @@ export function salvarAula() {
     if (!existente.blocos) existente.blocos = [];
   } else {
     id = Date.now();
-    aulas.unshift({ id, nome, nivel, metaDiariaMin, metaDiasSemana, moduloId, blocos: [] });
+    /* push (não unshift): nova aula entra no FIM da lista do módulo —
+       preserva a ordem de criação, que é a mesma ordem que o aluno
+       percorre no Modo Prática (sem campo ordem/posicao no modelo, a
+       ordem do array É a fonte de verdade — ver storage.js). */
+    aulas.push({ id, nome, nivel, metaDiariaMin, metaDiasSemana, moduloId, blocos: [] });
   }
   salvarAulas(aulas);
   estado.aulaEmEdicaoId = id;
