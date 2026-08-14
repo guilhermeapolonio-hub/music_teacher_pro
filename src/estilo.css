@@ -1851,10 +1851,6 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
   color:var(--text); font-family:'Cascadia Code','Consolas','Courier New',monospace; font-size:12px;
   line-height:1.5; padding:12px; min-height:230px; white-space:pre; overflow:auto; resize:vertical;}
 .modal-actions{display:flex; gap:8px; justify-content:flex-end;}
-/* dica do professor: prosa comum, não tablatura — sobrescreve a fonte
-   monoespaçada/altura do textarea genérico do modal */
-#anotacaoInput{font-family:'Inter','Segoe UI',system-ui,sans-serif; font-size:13px;
-  line-height:1.4; min-height:120px; white-space:pre-wrap;}
 
 /* Seletor autocontido de "Exportar Aula"/"Exportar Exercício": mini-mural
    agrupado por Curso (e, no caso de Exercício, por Aula dentro do Curso

@@ -661,12 +661,6 @@ export function inicializarControles() {
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
   const gestorStopBtn = $('gestorStopBtn');
   if (gestorStopBtn) gestorStopBtn.addEventListener('click', () => $('stopBtn').click());
-  /* Dicas/Orientações: campo agora inline na gaveta Exercício (não mais
-     modal) — mantém estado.anotacao sincronizado a cada tecla. */
-  $('anotacaoInput').addEventListener('input', () => {
-    estado.anotacao = $('anotacaoInput').value;
-    atualizarPainelEstudos();   /* card central de Digitação reflete a dica na hora, sem esperar trocar de exercício */
-  });
 
   /* --- Coluna direita do Estúdio (.estudio-config): só o card Exercício
      é recolhível (Harmonia/Ritmo/Digitação ficam sempre visíveis, sem
@@ -712,8 +706,6 @@ export function inicializarControles() {
     $('bpm').value = 80;
     $('bpm').dispatchEvent(new Event('input'));
     $('exName').value = '';
-    $('exTonalidade').value = '';
-    $('exVideoUrlInput').value = '';
     renderTimeline();
     atualizarPainelEstudos();
     /* Feedback visível SEMPRE (mesmo com o editor já em branco): abre o

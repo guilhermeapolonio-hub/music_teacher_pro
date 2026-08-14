@@ -36,7 +36,6 @@ export const estado = {
   lastNoteStart: null,  /* âncora para Shift+clique (acorde) */
   currentMode: 'teacher', /* 'teacher' = editor (professor monta) · 'student' = prática (aluno executa) */
   exercicioAtivoId: null, /* id do exercício carregado (dentro de uma aula) — exibido no Gestor de Estudos */
-  anotacao: '',           /* dica/orientação técnica do professor para o exercício ativo */
 
   /* --- Aula/Bloco em edição (Modo Professor: Barra de Fluxograma) ---
      Modelo: Curso > Módulo > Aula > Bloco (tipo 'video'|'texto'|

@@ -8,7 +8,12 @@
      blocos: [ { id, tipo:'video', nome, videoUrl } |
                { id, tipo:'texto', nome, conteudo } |
                { id, tipo:'exercicio', name, bpm, sig, tpb, events,
-                 anotacao, tonalidade, videoUrl } ] }
+                 tonalidade } ] }
+   Exercício não carrega mais videoUrl/anotacao próprios (vídeo e dicas
+   são blocos independentes da aula — migração em biblioteca.js, ver
+   migrarMetadadosDosExercicios; avulsos legados podem ainda tê-los,
+   dormentes). tonalidade é auto-derivada do painel Harmonia no
+   salvamento, não editada à mão.
    Cada bloco é um dos 3 tipos (vídeo/texto/exercício), na ordem em que
    aparecem no array — sem campo "ordem" próprio, é só a ordem do
    array (mesma régua de reordenação por índice de sempre). moduloId

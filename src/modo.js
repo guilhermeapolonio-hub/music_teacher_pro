@@ -33,7 +33,6 @@ function salvarSnapshotProfessor() {
     compassos: JSON.parse(JSON.stringify(estado.compassos)),
     anacrusia: estado.anacrusia,
     exercicioAtivoId: estado.exercicioAtivoId,
-    anotacao: estado.anotacao,
     bpm: $('bpm').value,
     sig: $('timeSig').value,
     view: estado.view,
@@ -60,12 +59,10 @@ function restaurarSnapshotProfessor() {
   estado.compassos = snapshotProfessor.compassos;
   estado.anacrusia = snapshotProfessor.anacrusia;
   estado.exercicioAtivoId = snapshotProfessor.exercicioAtivoId;
-  estado.anotacao = snapshotProfessor.anotacao;
   $('bpm').value = snapshotProfessor.bpm;
   $('bpm').dispatchEvent(new Event('input'));
   $('timeSig').value = snapshotProfessor.sig;
   const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
-  const ta = $('anotacaoInput'); if (ta) ta.value = estado.anotacao;
   definirVisaoBraco(snapshotProfessor.view);
   estado.modoTablatura = snapshotProfessor.modoTablatura;
   aplicarModoTablaturaUI();
@@ -97,8 +94,7 @@ function entrarModoAluno() {
     return;
   }
   estado.labelMode = 'vazio';
-  estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null; estado.anotacao = '';
-  const ta = $('anotacaoInput'); if (ta) ta.value = '';
+  estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null;
   renderTimeline();
   ativarBoasVindas();
 }

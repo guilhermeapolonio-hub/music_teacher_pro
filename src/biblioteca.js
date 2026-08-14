@@ -8,7 +8,7 @@
    persistência passa pelo storage.js (nunca localStorage direto aqui). */
 
 import { $ } from './dom.js';
-import { TPB } from './modelo.js';
+import { TPB, NOTE_NAMES } from './modelo.js';
 import { estado, emModoAluno } from './estado.js';
 import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCursos, salvarCursos, carregarExerciciosAvulsos, salvarExerciciosAvulsos, gravarValor, lerValor } from './storage.js';
 import { snapshot } from './edicao.js';
@@ -40,6 +40,38 @@ export function migrateLegacyData() {
   }
   migrarBlocosDasAulas();
   migrarBlocosCursosModulos();
+  migrarMetadadosDosExercicios();
+}
+
+/* Migração da separação Exercício × Blocos de apresentação: exercício
+   deixou de carregar vídeo demonstrativo e dicas próprios (viraram
+   responsabilidade da Aula). Todo bloco-exercício de aula com
+   videoUrl/anotacao preenchidos ganha, logo após ele na sequência da
+   aula, um bloco 'video' e/ou um bloco 'texto' independentes com esse
+   conteúdo — nada se perde — e os campos são removidos do exercício.
+   Idempotente pelo próprio dado (campo ausente = já migrado; roda
+   depois de migrarBlocosDasAulas, que garante aula.blocos existir).
+   AVULSOS não passam por aqui: não têm aula pra receber os blocos —
+   os campos legados ficam dormentes no storage, preservados também no
+   re-save (ver salvarExercicioAvulso). */
+function migrarMetadadosDosExercicios() {
+  const aulas = carregarAulas();
+  let mudou = false;
+  let seq = 0;   /* garante ids únicos dentro do mesmo milissegundo */
+  aulas.forEach(aula => {
+    const blocos = aula.blocos || [];
+    for (let i = 0; i < blocos.length; i++) {
+      const b = blocos[i];
+      if (b.tipo !== 'exercicio') continue;
+      const nomeEx = b.name || b.nome || 'Exercício';
+      const novos = [];
+      if (b.videoUrl) novos.push({ id: Date.now() + (seq++), tipo: 'video', nome: 'Vídeo — ' + nomeEx, videoUrl: b.videoUrl });
+      if (b.anotacao) novos.push({ id: Date.now() + (seq++), tipo: 'texto', nome: 'Dicas — ' + nomeEx, conteudo: b.anotacao });
+      if ('videoUrl' in b || 'anotacao' in b) { delete b.videoUrl; delete b.anotacao; mudou = true; }
+      if (novos.length) { blocos.splice(i + 1, 0, ...novos); i += novos.length; }
+    }
+  });
+  if (mudou) salvarAulas(aulas);
 }
 
 /* Cursos e Módulos também têm blocos (de INTRODUÇÃO — só vídeo/texto,
@@ -130,10 +162,6 @@ function aplicarExercicioNoEditor(bloco) {
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
   estado.exercicioAtivoId = bloco.id;
-  estado.anotacao = bloco.anotacao || '';
-  const ta = $('anotacaoInput'); if (ta) ta.value = estado.anotacao;
-  const tonEl = $('exTonalidade'); if (tonEl) tonEl.value = bloco.tonalidade || '';
-  const exVideoEl = $('exVideoUrlInput'); if (exVideoEl) exVideoEl.value = bloco.videoUrl || '';
   const nomeEl = $('exName'); if (nomeEl) nomeEl.value = bloco.name || bloco.nome || '';
   renderTimeline();
   atualizarPainelEstudos();
@@ -154,9 +182,10 @@ export function criarExercicioDoEditor(idExistente) {
     sig: estado.compassos[0].num,   /* espelho do formato antigo, pra quem ainda ler só esse campo */
     tpb: TPB,
     events: JSON.parse(JSON.stringify(estado.events)),
-    anotacao: estado.anotacao || '',
-    tonalidade: ($('exTonalidade').value || '').trim(),   /* só exibida no cabeçalho da exportação — ver exportar.js */
-    videoUrl: ($('exVideoUrlInput').value || '').trim()   /* vídeo demonstrativo do exercício — ver video.js */
+    /* Tonalidade AUTO-DERIVADA do painel Harmonia (Tom+Escala ativos no
+       momento do salvamento) — sem campo manual; só exibida no cabeçalho
+       da exportação (ver exportar.js), que continua lendo `tonalidade`. */
+    tonalidade: (NOTE_NAMES[parseInt($('scaleRoot').value) || 0] || '') + ' — ' + ($('scaleType').value || '')
   };
 }
 
@@ -214,7 +243,7 @@ export function criarBloco(aulaId, tipo, abrirEditor = true) {
   let bloco;
   if (tipo === 'video') bloco = { id, tipo, nome, videoUrl: '' };
   else if (tipo === 'texto') bloco = { id, tipo, nome, conteudo: '' };
-  else bloco = { id, tipo: 'exercicio', name: nome, bpm: 80, compassos: [{ atCompasso: 0, num: 4, den: 4 }], anacrusia: 0, sig: 4, tpb: TPB, events: [], anotacao: '', tonalidade: '', videoUrl: '' };
+  else bloco = { id, tipo: 'exercicio', name: nome, bpm: 80, compassos: [{ atCompasso: 0, num: 4, den: 4 }], anacrusia: 0, sig: 4, tpb: TPB, events: [], tonalidade: '' };
   aula.blocos.push(bloco);
   salvarAulas(aulas);
   estado.aulaEmEdicaoId = aulaId;
@@ -340,7 +369,7 @@ function limparEditorContextual() {
   estado.blocoEmEdicaoId = null;
   delete document.body.dataset.blocoTipo;
   estado.labelMode = 'vazio';
-  estado.events = []; estado.cursor = 0; estado.selectedEv = null; estado.anotacao = '';
+  estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   renderTimeline();
   atualizarPainelEstudos();
 }
@@ -389,6 +418,14 @@ function salvarExercicioAvulso() {
   const idExistente = estado.blocoEmEdicaoId;
   const exercicio = criarExercicioDoEditor(idExistente);
   const idx = idExistente != null ? avulsos.findIndex(b => b.id === idExistente) : -1;
+  /* Avulso legado pode ter videoUrl/anotacao de antes da separação
+     Exercício × Blocos (sem aula pra migrar, ficam dormentes — ver
+     migrarMetadadosDosExercicios): preserva no re-save em vez de
+     apagar silenciosamente (ainda saem na exportação do avulso). */
+  if (idx !== -1) {
+    if (avulsos[idx].videoUrl) exercicio.videoUrl = avulsos[idx].videoUrl;
+    if (avulsos[idx].anotacao) exercicio.anotacao = avulsos[idx].anotacao;
+  }
   if (idx === -1) avulsos.push(exercicio); else avulsos[idx] = exercicio;
   salvarExerciciosAvulsos(avulsos);
   estado.blocoEmEdicaoId = exercicio.id;

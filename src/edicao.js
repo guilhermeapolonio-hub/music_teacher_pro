@@ -207,8 +207,6 @@ export function clearAll() {
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   estado.selectedRange = null;
   estado.exercicioAtivoId = null;
-  estado.anotacao = '';
-  const ta = $('anotacaoInput'); if (ta) ta.value = '';
   renderTimeline();
   atualizarPainelEstudos();
 }

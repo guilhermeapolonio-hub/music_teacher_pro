@@ -199,11 +199,11 @@
            acima da lista — assume a função do antigo botão "+ Novo
            Exercício": o botão ➕ Novo no cabeçalho do card salva o que
            estiver aberto e começa um exercício em branco; o resto do
-           card edita nome/tonalidade/vídeo/dicas do exercício atual. ==== -->
+           card edita o nome do exercício atual. ==== -->
       <div class="estudio-biblioteca" id="estudioBiblioteca">
         <div class="estudio-card-exercicio" id="estudioCardExercicio">
           <div class="estudio-exercicio-cab">
-            <button type="button" class="estudio-exercicio-toggle" id="estudioItemExercicio" title="Nome, tonalidade, vídeo e dicas deste exercício">
+            <button type="button" class="estudio-exercicio-toggle" id="estudioItemExercicio" title="Nome do exercício">
               <span class="estudio-exercicio-seta icone-mono">▸</span>
               Exercício
             </button>
@@ -211,17 +211,11 @@
               title="Salva o que estiver aberto e começa um exercício em branco">➕ Novo</button>
           </div>
           <div class="estudio-exercicio-corpo">
+            <!-- Só o nome: vídeo/dicas viraram blocos independentes da Aula
+                 (Gestor) e a tonalidade é auto-derivada do painel Harmonia
+                 no salvamento — ver criarExercicioDoEditor em biblioteca.js. -->
             <label class="gerador-campo gerador-campo-full"><span>Nome do Exercício</span>
               <input id="exName" type="text" placeholder="ex.: Pentatônica G — aluno João" maxlength="60">
-            </label>
-            <label class="gerador-campo gerador-campo-full"><span>Tonalidade</span>
-              <input id="exTonalidade" type="text" placeholder="ex.: G maior" maxlength="30" title="Aparece no cabeçalho da exportação em PDF/PNG — opcional">
-            </label>
-            <label class="gerador-campo gerador-campo-full"><span>URL do Vídeo Demonstrativo <small>(opcional)</small></span>
-              <input id="exVideoUrlInput" type="url" placeholder="ex.: https://www.youtube.com/watch?v=..." maxlength="300">
-            </label>
-            <label class="gerador-campo gerador-campo-full"><span>Dicas / Orientações do Professor <small>(opcional)</small></span>
-              <textarea id="anotacaoInput" rows="3" placeholder="Escreva aqui uma dica ou orientação técnica sobre este exercício para o aluno…"></textarea>
             </label>
             <div class="estudio-secao-acoes">
               <button type="button" class="btn play gerar-aula-btn" id="salvarAlteracoesBlocoBtn" title="Grava as alterações deste bloco"><span class="icone-mono">💾</span> Salvar Alterações</button>
