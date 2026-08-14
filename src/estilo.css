@@ -2290,6 +2290,24 @@ body[data-rota="aluno"]{
   background-position:center, center;
   background-attachment:fixed, fixed;
 }
+/* Painel de vidro escuro atrás de logo+tagline+botões — fundo_aluno.png
+   é uma foto clara, sem ele o texto/logo perde contraste. Cobre só o
+   miolo (não o #view-home inteiro), então os cantos da foto (caderno,
+   palhetas etc.) continuam visíveis. blur alto o bastante pra suavizar
+   os detalhes da foto atrás sem virar um bloco 100% opaco. */
+.home-vidro{display:flex; flex-direction:column; align-items:center; gap:18px;
+  max-width:calc(100vw - 32px); box-sizing:border-box;
+  padding:44px 52px; border-radius:24px;
+  background:rgba(10,10,15,.55);
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 12px 40px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);}
+/* Telas estreitas (celular): padding menor pra sobrar mais miolo pros
+   3 botões (que empilham, ver .home-acoes flex-wrap) sem o painel
+   preciser encostar nas bordas — cantos da foto continuam visíveis. */
+@media (max-width:480px){
+  .home-vidro{padding:28px 20px; border-radius:18px;}
+}
 .home-logo{width:min(440px, 72vw);}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 .home-acoes{display:flex; gap:16px; flex-wrap:wrap; justify-content:center;}
