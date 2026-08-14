@@ -1204,7 +1204,14 @@ body.mode-student .bloco-video-panel-prof{display:none;}
    pro .app-nav (z-index 35 > 20) que flutua no topo direito. 360px pra
    Digitação em 2 colunas não espremer. ---- */
 .estudio-config{display:none;}
-body.mode-teacher[data-rota="estudio"] .estudio-config{
+/* A sidebar direita da PRÁTICA (.aluno-col-direita, Desempenho +
+   Digitação — aside irmão desta no index.html) reaproveita esta mesma
+   chapa/posição por extensão de seletor — mesmo componente visual nas
+   duas telas, valores definidos uma vez só. Os estados que a escondem
+   (aluno-sem-selecao/foco-video-ativo) já batem por especificidade
+   maior, ver regras próprias do Aluno mais abaixo. */
+body.mode-teacher[data-rota="estudio"] .estudio-config,
+body.mode-student .aluno-col-direita{
   display:flex; flex-direction:column; gap:16px;
   position:absolute; top:0; right:0; bottom:0; width:360px;
   background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
@@ -1219,7 +1226,8 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
    contra .app-container inteiro, cujo centro NÃO bate com o de
    .main-content (as duas sidebars têm larguras diferentes, 340 vs
    360, então os centros ficam ~10px desalinhados). */
-body[data-rota="estudio"] .main-content{margin-right:360px; position:relative;}
+body[data-rota="estudio"] .main-content,
+body.mode-student .main-content{margin-right:360px; position:relative;}
 
 /* Botão de recolher/expandir a sidebar direita — espelho exato do
    #sidebarToggleBtn (esquerda): mesma "tab" de 28x48 encostada na
@@ -1230,8 +1238,12 @@ body[data-rota="estudio"] .main-content{margin-right:360px; position:relative;}
    em que a aside desliza ao recolher) em vez de ◀, e rotaciona ao
    contrário quando recolhida. Classe própria (estudio-config-colapsada)
    — independente de sidebar-colapsada (esquerda). */
-.estudio-config-toggle{display:none;}
-body.mode-teacher[data-rota="estudio"] .estudio-config-toggle{
+.estudio-config-toggle, .aluno-config-toggle{display:none;}
+/* .aluno-config-toggle: mesmo botão da Prática (classe própria — não
+   compartilha .estudio-config-toggle no HTML de propósito, senão o gate
+   do Estúdio logo abaixo mostraria os DOIS toggles na rota estudio). */
+body.mode-teacher[data-rota="estudio"] .estudio-config-toggle,
+body.mode-student .aluno-config-toggle{
   display:flex; align-items:center; justify-content:center;
   position:absolute; top:96px; right:346px; width:28px; height:48px;
   border-radius:10px 0 0 10px; z-index:25; cursor:pointer;
@@ -1240,7 +1252,7 @@ body.mode-teacher[data-rota="estudio"] .estudio-config-toggle{
   transition:right .3s ease, background .15s ease, color .15s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-toggle,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-config-toggle{display:none;}
-.estudio-config-toggle:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
+.estudio-config-toggle:hover, .aluno-config-toggle:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
 .estudio-config-toggle-icone{display:inline-block; font-size:11px; transition:transform .3s ease;}
 body.estudio-config-colapsada .estudio-config{transform:translateX(100%); opacity:0; pointer-events:none;}
 /* especificidade precisa bater a da regra base do botão (linha 1119,
@@ -1248,8 +1260,18 @@ body.estudio-config-colapsada .estudio-config{transform:translateX(100%); opacit
    cuidado já aplicado outras vezes neste arquivo (ver .digitacao-panel
    flex-grow). */
 body.mode-teacher[data-rota="estudio"].estudio-config-colapsada .estudio-config-toggle{right:0;}
-body.estudio-config-colapsada .estudio-config-toggle-icone{transform:rotate(180deg);}
+body.estudio-config-colapsada .estudio-config-toggle .estudio-config-toggle-icone{transform:rotate(180deg);}
 body.estudio-config-colapsada[data-rota="estudio"] .main-content{margin-right:0;}
+/* Recolher da sidebar direita da PRÁTICA: espelho exato do mecanismo
+   acima, sob classe própria (aluno-config-colapsada) — independente da
+   do Estúdio, mesmo padrão translateX + margin-right + rotação de
+   ícone. O ícone compartilha .estudio-config-toggle-icone (só visual);
+   a rotação é escopada por botão pra um estado nunca girar o ícone da
+   outra tela. (A regra do Estúdio acima ganhou o mesmo escopo.) */
+body.aluno-config-colapsada .aluno-col-direita{transform:translateX(100%); opacity:0; pointer-events:none;}
+body.mode-student.aluno-config-colapsada .aluno-config-toggle{right:0;}
+body.aluno-config-colapsada .aluno-config-toggle .estudio-config-toggle-icone{transform:rotate(180deg);}
+body.mode-student.aluno-config-colapsada .main-content{margin-right:0;}
 
 /* Card Exercício — agora no topo da sidebar ESQUERDA (.estudio-biblioteca,
    acima da Biblioteca de Exercícios), único item recolhível ali. Verde
@@ -1957,11 +1979,11 @@ body.mode-student .aluno-col-esquerda{display:flex; flex-direction:column; gap:1
    mais abaixo pro detalhe de cada bloco. */
 body.mode-student .aluno-mediabar-container{display:flex; flex-direction:column; flex:0 0 auto;}
 body.mode-student .aluno-mediabar{display:flex; align-items:center; gap:14px; flex:0 0 auto; flex-wrap:wrap;}
-/* overflow-y:auto: Desempenho e Controles têm altura de conteúdo fixa
-   (flex:0 0 auto) — em viewports baixos, sobra pouco pra Digitação no
-   meio; ela tem um piso mínimo (ver .digitacao-panel abaixo) e, se ainda
-   assim não couber tudo, é esta coluna que rola, nunca a página. */
-body.mode-student .aluno-col-direita{display:flex; flex-direction:column; gap:14px; flex:1; min-width:0; min-height:0; overflow-y:auto;}
+/* .aluno-col-direita deixou de ser coluna proporcional do flex: virou
+   sidebar direita fixa de 360px, mesmo componente/CSS da .estudio-config
+   — ver a extensão de seletor na regra da chapa (linha ~1210) e o
+   espelho do recolhimento (aluno-config-colapsada) logo depois dela.
+   O overflow-y:auto de lá cumpre o mesmo papel de rolagem interna. */
 
 body.mode-student .aluno-video-panel{display:flex; flex-direction:column; flex:0 0 auto;}
 /* overflow-y:auto (não hidden): braço em altura natural + timeline com
@@ -2069,6 +2091,13 @@ body.mode-student.aluno-foco-exercicio .foco-video-flutuante{
 body.mode-student.aluno-sem-selecao .aluno-col-esquerda,
 body.mode-student.aluno-sem-selecao .aluno-col-direita,
 body.mode-student.aluno-sem-selecao .aluno-mediabar-container{display:none;}
+/* Sem a sidebar direita na tela (boas-vindas/foco-vídeo), o toggle dela
+   some junto e o main-content recupera a largura total — mesmo padrão
+   do gate por bloco Texto/Vídeo do Estúdio. */
+body.mode-student.aluno-sem-selecao .aluno-config-toggle,
+body.mode-student.foco-video-ativo .aluno-config-toggle{display:none;}
+body.mode-student.aluno-sem-selecao .main-content,
+body.mode-student.foco-video-ativo .main-content{margin-right:0;}
 body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   gap:22px; flex:1 1 auto; text-align:center; padding:0 40px;}

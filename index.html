@@ -275,6 +275,179 @@
       <!-- .digitacao-panel entra aqui via reposicionarDigitacao (controles.js) -->
     </aside>
 
+    <button type="button" class="aluno-config-toggle" id="alunoConfigToggleBtn" title="Ocultar/expandir sidebar direita">
+      <span class="estudio-config-toggle-icone">▶</span>
+    </button>
+
+    <!-- ==== Modo Aluno: sidebar direita (Desempenho + Digitação) — mesmo
+         padrão/CSS da .estudio-config acima (aside absoluto de 360px,
+         main-content com margin-right; ver extensões de seletor em
+         estilo.css). Recolhível pelo mesmo mecanismo do Estúdio
+         (body.aluno-config-colapsada, ver controles.js). A Digitação
+         continua migrando pra cá fora da rota estudio — ver
+         reposicionarDigitacao em controles.js. ==== -->
+      <aside class="aluno-col-direita" id="alunoConfig">
+      <section class="panel aluno-desempenho-panel">
+        <div class="panel-title-centro"><b>Acompanhamento de Desempenho</b></div>
+        <div class="desemp-topo">
+          <div class="desemp-pratica" title="Meta diária — minutos praticados hoje nos exercícios da aula">
+            <span class="desemp-rotulo">Prática</span>
+            <div class="anel-progresso-wrap anel-progresso-wrap--grande">
+              <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
+                <circle class="anel-fill" id="anelProgressoFill" cx="60" cy="60" r="52"></circle>
+              </svg>
+              <div class="anel-progresso-texto"><b id="anelProgressoPct">0%</b></div>
+            </div>
+          </div>
+          <div class="desemp-semana" title="Meta semanal — dias desta semana em que a meta diária foi 100% cumprida">
+            <span class="desemp-rotulo">Semana</span>
+            <div class="bateria-semana" id="bateriaSemana"></div>
+            <b class="bateria-semana-txt" id="anelSemanaTxt">0/5</b>
+          </div>
+        </div>
+        <div class="desemp-baixo">
+          <div class="cronometro-wrap cronometro-wrap--grande">
+            <div class="cronometro-visor" id="cronometroVisor" title="Tempo de prática acumulado hoje — acompanha o player do exercício">00:00</div>
+            <span class="cronometro-rotulo">tempo de prática</span>
+          </div>
+          <div class="dias-grafico" id="graficoDias" title="Minutos praticados por dia — hoje e os 4 dias anteriores"></div>
+        </div>
+      </section>
+
+      <section class="panel digitacao-panel">
+        <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
+        <!-- #fingerHint continua no DOM (digitacao.js escreve o texto por
+             id, protegido — não pode sumir) mas é sempre escondido no
+             Estúdio via CSS (ver .estudio-config .digitacao-panel
+             #fingerHint em estilo.css). -->
+        <div class="fingering">
+          <div class="hand-box hand-box-esquerda">
+            <div class="hand-foto foto-esquerda">
+              <img class="hand-img" src="./src/assets/esquerda_nova.png" alt="Mão esquerda" draggable="false">
+              <div class="marcador" id="lh4" style="--x:18px;--lh:161px"><span class="mk-circ">4</span><span class="mk-line"></span></div>
+              <div class="marcador" id="lh3" style="--x:85px;--lh:99px"><span class="mk-circ">3</span><span class="mk-line"></span></div>
+              <div class="marcador" id="lh2" style="--x:137px;--lh:75px"><span class="mk-circ">2</span><span class="mk-line"></span></div>
+              <div class="marcador" id="lh1" style="--x:207px;--lh:99px"><span class="mk-circ">1</span><span class="mk-line"></span></div>
+            </div>
+            <div class="hand-name">Mão esquerda</div>
+          </div>
+          <div class="digitacao-centro">
+          <div class="finger-controls">
+            <div id="perNote" class="dis">
+              <div class="fc-row tecnicas tecnicas-me"><label>Técnicas de M.E.</label>
+                <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="6" cy="8" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M11,8 L27,8"/>
+                    <path class="tecnica-icon-stroke" d="M15,4 L20,8 L15,12"/>
+                    <path class="tecnica-icon-stroke" d="M21,4 L26,8 L21,12"/>
+                  </svg>
+                  <span class="fbtn-label">/</span>
+                  <span class="fbtn-nome">Slide</span>
+                </button>
+                <button class="fbtn art tecnica-ligado" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="6" cy="12" r="3"/>
+                    <circle cx="26" cy="12" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M6,12 Q16,1 26,12"/>
+                  </svg>
+                  <span class="fbtn-label">L</span>
+                  <span class="fbtn-nome">Ligado</span>
+                </button>
+                <button class="fbtn art tecnica-vibrato" data-art="vibrato" title="Vibrato (~)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="16" cy="8" r="3.4"/>
+                    <path class="tecnica-icon-stroke" d="M8,4 Q5,8 8,12"/>
+                    <path class="tecnica-icon-stroke" d="M4,4 Q1,8 4,12"/>
+                    <path class="tecnica-icon-stroke" d="M24,4 Q27,8 24,12"/>
+                    <path class="tecnica-icon-stroke" d="M28,4 Q31,8 28,12"/>
+                  </svg>
+                  <span class="fbtn-label">~</span>
+                  <span class="fbtn-nome">Vibrato</span>
+                </button>
+                <button class="fbtn ghostbtn tecnica-ghost" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.2" opacity=".5"/>
+                    <path class="tecnica-icon-stroke" d="M6,6 L14,14 M14,6 L6,14"/>
+                  </svg>
+                  <span class="fbtn-label">X</span>
+                  <span class="fbtn-nome">Abafado/Ghost</span>
+                </button>
+              </div>
+              <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
+                <button class="fbtn tecnica-slap" data-tec="S" title="Slap (S) — combine com um dedo da Mão Direita, se quiser">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <g class="tecnica-icon-stroke">
+                      <path d="M10,10 L10,2"/><path d="M10,10 L16,4"/><path d="M10,10 L18,10"/><path d="M10,10 L16,16"/>
+                      <path d="M10,10 L10,18"/><path d="M10,10 L4,16"/><path d="M10,10 L2,10"/><path d="M10,10 L4,4"/>
+                    </g>
+                    <circle cx="10" cy="10" r="2"/>
+                  </svg>
+                  <span class="fbtn-label">S</span>
+                  <span class="fbtn-nome">Slap</span>
+                </button>
+                <button class="fbtn tecnica-pop" data-tec="Pop" title="Pop / Pluck (P) — combine com um dedo da Mão Direita, se quiser">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="2"/>
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="5.5"/>
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.3" opacity=".55"/>
+                  </svg>
+                  <span class="fbtn-label">P</span>
+                  <span class="fbtn-nome">Pop</span>
+                </button>
+                <button class="fbtn wide tecnica-palmmute" data-tec="PM" title="Palm Mute (PM)">
+                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="7" opacity=".55"/>
+                    <circle cx="10" cy="10" r="2.6"/>
+                  </svg>
+                  <span class="fbtn-label">PM</span>
+                  <span class="fbtn-nome">Palm Mute</span>
+                </button>
+              </div>
+              <div class="fc-maos">
+                <div class="fc-row fc-row-me"><label>Mão esquerda</label>
+                  <button class="fbtn" data-lh="0" title="Corda solta">0</button>
+                  <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
+                  <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
+                  <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
+                  <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
+                </div>
+                <div class="fc-row fc-row-md"><label>Mão direita</label>
+                  <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
+                  <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
+                  <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
+                  <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
+                </div>
+                <!-- "I-M": mesmo formato/tamanho dos botões de Mão Direita
+                     acima (.fbtn), verde de destaque (não o --neon do
+                     estado .on dos outros .fbtn) — logo abaixo do PIMA. -->
+                <div class="fc-row fc-row-altim">
+                  <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
+                </div>
+              </div>
+            </div>
+            <div class="fc-row fc-acoes">
+              <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
+            </div>
+          </div>
+          </div>
+          <div class="hand-box hand-box-direita">
+            <div class="hand-foto foto-direita">
+              <img class="hand-img" src="./src/assets/direita_nova.png" alt="Mão direita" draggable="false">
+              <div class="marcador" id="rhP" style="--x:17px;--lh:222px"><span class="mk-circ">P</span><span class="mk-line"></span></div>
+              <div class="marcador" id="rhI" style="--x:103px;--lh:100px"><span class="mk-circ">I</span><span class="mk-line"></span></div>
+              <div class="marcador" id="rhM" style="--x:176px;--lh:77px"><span class="mk-circ">M</span><span class="mk-line"></span></div>
+              <div class="marcador" id="rhA" style="--x:235px;--lh:104px"><span class="mk-circ">A</span><span class="mk-line"></span></div>
+            </div>
+            <div class="hand-name">Mão direita</div>
+          </div>
+        </div>
+      </section>
+
+      </aside>
+
+
     <div class="main-content">
       <!-- ==== Mural do Curso (vista Gestor): o curso ativo inteiro —
            card do Curso + módulos com suas aulas aninhadas, cada um com
@@ -577,167 +750,6 @@
       </div>
       </div>
 
-      <!-- ==== Modo Aluno: All-in-One — Coluna direita (desempenho + digitação + controles) ==== -->
-      <div class="aluno-col-direita">
-      <section class="panel aluno-desempenho-panel">
-        <div class="panel-title-centro"><b>Acompanhamento de Desempenho</b></div>
-        <div class="desemp-topo">
-          <div class="desemp-pratica" title="Meta diária — minutos praticados hoje nos exercícios da aula">
-            <span class="desemp-rotulo">Prática</span>
-            <div class="anel-progresso-wrap anel-progresso-wrap--grande">
-              <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
-                <circle class="anel-fill" id="anelProgressoFill" cx="60" cy="60" r="52"></circle>
-              </svg>
-              <div class="anel-progresso-texto"><b id="anelProgressoPct">0%</b></div>
-            </div>
-          </div>
-          <div class="desemp-semana" title="Meta semanal — dias desta semana em que a meta diária foi 100% cumprida">
-            <span class="desemp-rotulo">Semana</span>
-            <div class="bateria-semana" id="bateriaSemana"></div>
-            <b class="bateria-semana-txt" id="anelSemanaTxt">0/5</b>
-          </div>
-        </div>
-        <div class="desemp-baixo">
-          <div class="cronometro-wrap cronometro-wrap--grande">
-            <div class="cronometro-visor" id="cronometroVisor" title="Tempo de prática acumulado hoje — acompanha o player do exercício">00:00</div>
-            <span class="cronometro-rotulo">tempo de prática</span>
-          </div>
-          <div class="dias-grafico" id="graficoDias" title="Minutos praticados por dia — hoje e os 4 dias anteriores"></div>
-        </div>
-      </section>
-
-      <section class="panel digitacao-panel">
-        <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
-        <!-- #fingerHint continua no DOM (digitacao.js escreve o texto por
-             id, protegido — não pode sumir) mas é sempre escondido no
-             Estúdio via CSS (ver .estudio-config .digitacao-panel
-             #fingerHint em estilo.css). -->
-        <div class="fingering">
-          <div class="hand-box hand-box-esquerda">
-            <div class="hand-foto foto-esquerda">
-              <img class="hand-img" src="./src/assets/esquerda_nova.png" alt="Mão esquerda" draggable="false">
-              <div class="marcador" id="lh4" style="--x:18px;--lh:161px"><span class="mk-circ">4</span><span class="mk-line"></span></div>
-              <div class="marcador" id="lh3" style="--x:85px;--lh:99px"><span class="mk-circ">3</span><span class="mk-line"></span></div>
-              <div class="marcador" id="lh2" style="--x:137px;--lh:75px"><span class="mk-circ">2</span><span class="mk-line"></span></div>
-              <div class="marcador" id="lh1" style="--x:207px;--lh:99px"><span class="mk-circ">1</span><span class="mk-line"></span></div>
-            </div>
-            <div class="hand-name">Mão esquerda</div>
-          </div>
-          <div class="digitacao-centro">
-          <div class="finger-controls">
-            <div id="perNote" class="dis">
-              <div class="fc-row tecnicas tecnicas-me"><label>Técnicas de M.E.</label>
-                <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
-                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
-                    <circle cx="6" cy="8" r="3"/>
-                    <path class="tecnica-icon-stroke" d="M11,8 L27,8"/>
-                    <path class="tecnica-icon-stroke" d="M15,4 L20,8 L15,12"/>
-                    <path class="tecnica-icon-stroke" d="M21,4 L26,8 L21,12"/>
-                  </svg>
-                  <span class="fbtn-label">/</span>
-                  <span class="fbtn-nome">Slide</span>
-                </button>
-                <button class="fbtn art tecnica-ligado" data-art="ligado" title="Ligado — hammer-on / pull-off (L)">
-                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
-                    <circle cx="6" cy="12" r="3"/>
-                    <circle cx="26" cy="12" r="3"/>
-                    <path class="tecnica-icon-stroke" d="M6,12 Q16,1 26,12"/>
-                  </svg>
-                  <span class="fbtn-label">L</span>
-                  <span class="fbtn-nome">Ligado</span>
-                </button>
-                <button class="fbtn art tecnica-vibrato" data-art="vibrato" title="Vibrato (~)">
-                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
-                    <circle cx="16" cy="8" r="3.4"/>
-                    <path class="tecnica-icon-stroke" d="M8,4 Q5,8 8,12"/>
-                    <path class="tecnica-icon-stroke" d="M4,4 Q1,8 4,12"/>
-                    <path class="tecnica-icon-stroke" d="M24,4 Q27,8 24,12"/>
-                    <path class="tecnica-icon-stroke" d="M28,4 Q31,8 28,12"/>
-                  </svg>
-                  <span class="fbtn-label">~</span>
-                  <span class="fbtn-nome">Vibrato</span>
-                </button>
-                <button class="fbtn ghostbtn tecnica-ghost" id="ghostBtn" title="Ghost Note — nota abafada percussiva (X)">
-                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.2" opacity=".5"/>
-                    <path class="tecnica-icon-stroke" d="M6,6 L14,14 M14,6 L6,14"/>
-                  </svg>
-                  <span class="fbtn-label">X</span>
-                  <span class="fbtn-nome">Abafado/Ghost</span>
-                </button>
-              </div>
-              <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
-                <button class="fbtn tecnica-slap" data-tec="S" title="Slap (S) — combine com um dedo da Mão Direita, se quiser">
-                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                    <g class="tecnica-icon-stroke">
-                      <path d="M10,10 L10,2"/><path d="M10,10 L16,4"/><path d="M10,10 L18,10"/><path d="M10,10 L16,16"/>
-                      <path d="M10,10 L10,18"/><path d="M10,10 L4,16"/><path d="M10,10 L2,10"/><path d="M10,10 L4,4"/>
-                    </g>
-                    <circle cx="10" cy="10" r="2"/>
-                  </svg>
-                  <span class="fbtn-label">S</span>
-                  <span class="fbtn-nome">Slap</span>
-                </button>
-                <button class="fbtn tecnica-pop" data-tec="Pop" title="Pop / Pluck (P) — combine com um dedo da Mão Direita, se quiser">
-                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="10" cy="10" r="2"/>
-                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="5.5"/>
-                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="8.3" opacity=".55"/>
-                  </svg>
-                  <span class="fbtn-label">P</span>
-                  <span class="fbtn-nome">Pop</span>
-                </button>
-                <button class="fbtn wide tecnica-palmmute" data-tec="PM" title="Palm Mute (PM)">
-                  <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle class="tecnica-icon-stroke" cx="10" cy="10" r="7" opacity=".55"/>
-                    <circle cx="10" cy="10" r="2.6"/>
-                  </svg>
-                  <span class="fbtn-label">PM</span>
-                  <span class="fbtn-nome">Palm Mute</span>
-                </button>
-              </div>
-              <div class="fc-maos">
-                <div class="fc-row fc-row-me"><label>Mão esquerda</label>
-                  <button class="fbtn" data-lh="0" title="Corda solta">0</button>
-                  <button class="fbtn" data-lh="1" title="Dedo 1 — indicador">1</button>
-                  <button class="fbtn" data-lh="2" title="Dedo 2 — médio">2</button>
-                  <button class="fbtn" data-lh="3" title="Dedo 3 — anelar">3</button>
-                  <button class="fbtn" data-lh="4" title="Dedo 4 — mínimo">4</button>
-                </div>
-                <div class="fc-row fc-row-md"><label>Mão direita</label>
-                  <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
-                  <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
-                  <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
-                  <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
-                </div>
-                <!-- "I-M": mesmo formato/tamanho dos botões de Mão Direita
-                     acima (.fbtn), verde de destaque (não o --neon do
-                     estado .on dos outros .fbtn) — logo abaixo do PIMA. -->
-                <div class="fc-row fc-row-altim">
-                  <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
-                </div>
-              </div>
-            </div>
-            <div class="fc-row fc-acoes">
-              <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
-            </div>
-          </div>
-          </div>
-          <div class="hand-box hand-box-direita">
-            <div class="hand-foto foto-direita">
-              <img class="hand-img" src="./src/assets/direita_nova.png" alt="Mão direita" draggable="false">
-              <div class="marcador" id="rhP" style="--x:17px;--lh:222px"><span class="mk-circ">P</span><span class="mk-line"></span></div>
-              <div class="marcador" id="rhI" style="--x:103px;--lh:100px"><span class="mk-circ">I</span><span class="mk-line"></span></div>
-              <div class="marcador" id="rhM" style="--x:176px;--lh:77px"><span class="mk-circ">M</span><span class="mk-line"></span></div>
-              <div class="marcador" id="rhA" style="--x:235px;--lh:104px"><span class="mk-circ">A</span><span class="mk-line"></span></div>
-            </div>
-            <div class="hand-name">Mão direita</div>
-          </div>
-        </div>
-      </section>
-
-      </div>
 
       <!-- ==== Rodapé fixo do Modo Editor (Modo Professor) — sempre à
            vista enquanto o professor edita um bloco (Braço/Timeline ou

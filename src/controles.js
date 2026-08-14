@@ -230,6 +230,12 @@ export function inicializarControles() {
      recolher/expandir da sidebar esquerda, classe própria e
      independente (não interfere em sidebar-colapsada) — não há avatar/
      balão do Tutor aqui, então não precisa reposicionar nada depois. --- */
+  /* Sidebar direita da Prática (Desempenho + Digitação): mesmo
+     mecanismo, classe própria — ver .aluno-config-* em estilo.css. */
+  $('alunoConfigToggleBtn').addEventListener('click', () => {
+    document.body.classList.toggle('aluno-config-colapsada');
+  });
+
   $('estudioConfigToggleBtn').addEventListener('click', () => {
     document.body.classList.toggle('estudio-config-colapsada');
   });
