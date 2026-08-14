@@ -13,7 +13,7 @@ import { lerValor, gravarValor } from './storage.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { stopPlayback } from './player.js';
-import { selecionarBlocoAluno, ativarBoasVindas, restaurarProgressoAluno } from './biblioteca.js';
+import { selecionarBlocoAluno, ativarBoasVindas } from './biblioteca.js';
 import { definirVisaoBraco } from './controles.js';
 
 const CHAVE_MODO = 'btp_modo';
@@ -84,10 +84,10 @@ function entrarModoAluno() {
   estado.selectedEv = null;
   estado.modoTablatura = true;   /* Modo Aluno é sempre leitura tradicional (pauta+tab impressa) — nunca a visão em blocos de edição */
   aplicarModoTablaturaUI();
-  /* estado.aulaAtivaId/blocoAtivoAlunoId sobrevivem à troca de modo (e a
-     um recarregamento — ver inicializarModo/restaurarProgressoAluno em
-     biblioteca.js), então reaplicar o bloco ativo aqui é só reencaixar a
-     UI (o dado em si já está certo). Sem bloco ativo: Boas-Vindas. */
+  /* estado.aulaAtivaId/blocoAtivoAlunoId sobrevivem à troca de modo
+     DENTRO da sessão (só memória — um recarregamento sempre volta pra
+     Boas-Vindas, ver inicializarModo), então reaplicar o bloco ativo
+     aqui é só reencaixar a UI. Sem bloco ativo: Boas-Vindas. */
   if (estado.aulaAtivaId != null && estado.blocoAtivoAlunoId != null) {
     selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId);
     return;
@@ -142,14 +142,14 @@ export function setModo(modo) {
    listener por listener. */
 export function inicializarModo() {
   estado.currentMode = lerValor(CHAVE_MODO, 'teacher');
-  /* Retoma de onde o aluno parou (persistido via storage.js, ver
-     CHAVE_PROGRESSO_ALUNO em biblioteca.js) — sobrevive a um
-     recarregamento da página, diferente do resto do estado em memória. */
-  const progresso = restaurarProgressoAluno();
-  if (progresso) { estado.aulaAtivaId = progresso.aulaAtivaId; estado.blocoAtivoAlunoId = progresso.blocoAtivoAlunoId; }
+  /* A Prática SEMPRE abre na tela de Boas-Vindas num carregamento novo:
+     o progresso persistido (btp_progresso_aluno) NÃO é mais restaurado
+     aqui — nenhuma outra tela aparece antes de o aluno selecionar
+     explicitamente um curso nesta sessão. A troca Professor↔Aluno
+     DENTRO da sessão continua preservando a seleção (estado em memória
+     — ver entrarModoAluno), porque aí a seleção explícita já aconteceu.
+     restaurarProgressoAluno segue exportada em biblioteca.js (protegido)
+     sem consumidor — remoção fica pra um ticket autorizado. */
   aplicarModo();
-  if (estado.currentMode === 'student') {
-    if (estado.aulaAtivaId != null && estado.blocoAtivoAlunoId != null) selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId);
-    else ativarBoasVindas();
-  }
+  if (estado.currentMode === 'student') ativarBoasVindas();
 }

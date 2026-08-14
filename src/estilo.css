@@ -2678,3 +2678,11 @@ body[data-rota="aluno"] .main-content{padding-top:42px;}
    quando sobra, e colapsa a 0 quando não sobra (1366×768), sem precisar
    de gap manual antes dele. */
 body.mode-teacher[data-rota="estudio"] .main-content{padding-top:10px; gap:0;}
+/* Prática: mesma compactação do Estúdio acima (padding-top 42→10px,
+   gap 0) — com a sidebar direita de 360px, o .app-nav também fica
+   inteiramente à direita da coluna central aqui, mesma garantia de não
+   sobrepor. O gap Braço↔Timeline do Aluno vive em .aluno-notacao-wrap
+   (não no main-content), zerado junto — mesmo seletor da regra base
+   (~linha 1990), vence por vir depois. */
+body.mode-student .main-content{padding-top:10px; gap:0;}
+body.mode-student .aluno-notacao-wrap{gap:0;}
