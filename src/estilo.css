@@ -2427,6 +2427,15 @@ body.mode-teacher[data-rota="gestor"] .estudio-rodape{display:none;}
       sem mudar essa cor mesmo dentro de um bloco Exercício (verde). ---- */
 .esqueleto-aula-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
+/* Sem chapa própria — o mural (Curso→Módulos→Aulas→Blocos, montado por
+   esqueletoAula.js) fica direto sobre o fundo da página; cada card
+   interno já tem sua própria borda/cor/espaçamento (ver .esq-bloco-*
+   mais abaixo). Mesmo padrão de neutralização já usado em ".sidebar
+   .panel" — zera fundo/borda/padding/sombra e os dois "parafusos"
+   decorativos do canto (::before/::after), sem tocar
+   position/display/gating (a lógica de esqueletoAula.js não muda). */
+.esqueleto-aula-panel{background:none; border:none; border-radius:0; padding:0; box-shadow:none;}
+.esqueleto-aula-panel::before, .esqueleto-aula-panel::after{content:none;}
 .mural-vazio{display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
 
 /* Card do Curso: topo do mural, sem handle de drag. Reaproveita
