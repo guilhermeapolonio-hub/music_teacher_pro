@@ -11,7 +11,7 @@ import {
   aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
-import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarNumCasas, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
+import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
@@ -365,11 +365,9 @@ export function inicializarControles() {
     setLabelMode(b.dataset.label);   /* reativo, sem resetar o estado da música */
   }));
 
-  /* --- Opções de visualização do braço: N° das Casas / Mapa Completo --- */
-  $('numCasasBtn').addEventListener('change', e => {
-    estado.mostrarNumCasas = e.target.checked;
-    atualizarNumCasas();
-  });
+  /* --- Opções de visualização do braço: Mapa Completo. N° das Casas
+     saiu da UI (fica sempre ativo — estado.mostrarNumCasas nasce true
+     em estado.js e nada mais o altera, ver braco.js:atualizarNumCasas). --- */
   $('mapaCompletoBtn').addEventListener('change', e => {
     estado.mostrarMapaCompleto = e.target.checked;
     atualizarMapaCompleto();

@@ -197,7 +197,7 @@
           <div class="estudio-exercicio-cab">
             <button type="button" class="estudio-exercicio-toggle" id="estudioItemExercicio" title="Nome, tonalidade, vídeo e dicas deste exercício">
               <span class="estudio-exercicio-seta icone-mono">▸</span>
-              <span class="icone-mono">🎸</span> Exercício
+              Exercício
             </button>
             <button type="button" class="estudio-novo-btn" id="novoExercicioBtn"
               title="Salva o que estiver aberto e começa um exercício em branco">➕ Novo</button>
@@ -274,7 +274,7 @@
             </select>
           </div>
         </div>
-        <button type="button" id="insertScale" class="harmonia-inserir-btn" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">🎯 Inserir no Braço</button>
+        <button type="button" id="insertScale" class="harmonia-inserir-btn" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">Inserir no Braço</button>
       </section>
       <!-- .digitacao-panel entra aqui via reposicionarDigitacao (controles.js) -->
     </aside>
@@ -372,13 +372,6 @@
               <button data-label="intervalos" title="Intervalos em relação à tônica selecionada">Intervalos</button>
               <button data-label="vazio" class="on" title="Sem rótulo — só a bolinha estilizada, sem texto">Vazio</button>
             </div>
-            <div class="braco-toggle" title="Régua com a numeração das casas acima do braço">
-              <label class="cab-switch">
-                <input type="checkbox" id="numCasasBtn" checked>
-                <span class="cab-switch-trilho"></span>
-              </label>
-              <span class="braco-toggle-label">N° das Casas</span>
-            </div>
             <div class="braco-toggle" title="Marca todas as posições de nota ao longo do braço">
               <label class="cab-switch">
                 <input type="checkbox" id="mapaCompletoBtn">
@@ -456,7 +449,7 @@
            Texto/Vídeo. ==== -->
       <section class="panel estudio-ritmo-panel" id="estudioRitmoPanel">
         <div class="panel-title"><b><span class="icone-mono">🥁</span> Ritmo</b></div>
-        <div class="toolbar-slim">
+        <div class="figuras-wrap">
           <div class="tb-bloco tb-metrica">
             <select id="timeSig" class="tb-select" title="Compasso">
               <optgroup label="Simples">
@@ -488,8 +481,7 @@
               <option value="960">Semínima</option>
             </select>
           </div>
-        </div>
-        <div class="figuras-wrap">
+          <div class="rack-divider"></div>
           <div class="figures" id="figures">
             <div class="fig" data-dur="3840" title="Semibreve · 1 (5)"><span class="sym">𝅝</span></div>
             <div class="fig" data-dur="1920" title="Mínima · 1/2 (4)"><span class="sym">𝅗𝅥</span></div>
@@ -719,10 +711,6 @@
                      estado .on dos outros .fbtn) — logo abaixo do PIMA. -->
                 <div class="fc-row fc-row-altim">
                   <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
-                </div>
-                <div class="fc-row fc-row-palheta"><label>Palheta</label>
-                  <button class="fbtn" data-rh="↓" title="Palhetada para baixo (↓)">↓</button>
-                  <button class="fbtn" data-rh="↑" title="Palhetada para cima (↑)">↑</button>
                 </div>
               </div>
             </div>

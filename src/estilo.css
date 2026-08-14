@@ -761,7 +761,13 @@ input[type=range]{padding:0; height:6px;}
 /* ---------- Duração da Nota (linha única: durações, modificadores/
    pausas e tupletos lado a lado, sem subtítulos — só o símbolo em cada
    botão quadrado, texto explicativo só no title=""/tooltip nativo) ---------- */
-.figuras-wrap{display:flex; align-items:center;}
+.figuras-wrap{display:flex; align-items:center; flex-wrap:wrap; gap:10px 14px;}
+/* #figures é ele mesmo um flex-container com wrap interno — sem
+   flex:1/min-width:0 ele mede a largura "natural" (todos os ícones
+   numa linha só) pra decidir encolher, e o .figuras-wrap inteiro quebra
+   pra 2 linhas em vez de deixar #figures encolher e quebrar SEUS
+   ícones internamente ao lado do Compasso/Anacruse na mesma linha. */
+.figuras-wrap .figures{flex:1 1 0; min-width:0;}
 /* Divisor de sessão do rack — reutilizado no Cabeçote e aqui, mesma
    linguagem visual em todos os racks do app. */
 .rack-divider{width:1px; height:36px; flex-shrink:0; align-self:center;
@@ -2103,11 +2109,11 @@ body.mode-teacher .digitacao-panel .fc-row.tecnicas-md{border-bottom:none; paddi
 /* Coluna Mão Esquerda: técnicas ME + dedos 0-4 */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me,
 body.mode-teacher .digitacao-panel .fc-row-me{grid-column:1;}
-/* Coluna Mão Direita: técnicas MD + dedos P/I/M/A + "I-M" + palheta */
+/* Coluna Mão Direita: técnicas MD + dedos P/I/M/A + "I-M" (Palheta
+   removida — não se aplica ao ensino de baixo por ora) */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md,
 body.mode-teacher .digitacao-panel .fc-row-md,
-body.mode-teacher .digitacao-panel .fc-row-altim,
-body.mode-teacher .digitacao-panel .fc-row-palheta{grid-column:2;}
+body.mode-teacher .digitacao-panel .fc-row-altim{grid-column:2;}
 /* Botões de técnica em pílula compacta (ícone ao lado do símbolo). */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
