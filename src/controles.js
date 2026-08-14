@@ -410,6 +410,12 @@ export function inicializarControles() {
   });
   $('exportarPickerCancelarBtn').addEventListener('click', () => { $('exportarPickerModal').style.display = 'none'; });
 
+  /* --- Exportar: seção recolhível da sidebar (fechada por padrão),
+     mesmo padrão de clique-abre-fecha do card Exercício do Estúdio. --- */
+  $('exportarToggleBtn').addEventListener('click', () => {
+    $('exportarPanel').classList.toggle('aberto');
+  });
+
   /* --- Exportar por Nível: Curso/Módulo → popover de formato (ou
      seletor rápido antes, sem item ativo). PNG não se aplica aqui
      (só Aula/Exercício têm PNG — ver #formatoPngBtn abaixo). --- */

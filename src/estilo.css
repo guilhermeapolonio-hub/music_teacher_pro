@@ -448,6 +448,29 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
 .gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]{display:none;}
 .gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]:has(.em-selecao){display:block;}
 
+/* ---- Card Curso da sidebar: mesma identidade âmbar do card de Curso
+   do mural (.mural-curso-card/.mural-card-cab-curso, ver esqueletoAula.js
+   — INTOCADO) — sempre presente e único (o mesmo .seletor-caixa de
+   sempre, só a pele visual muda; clique/popover/criar/trocar/editar/
+   excluir continuam 100% de seletoresGestor.js, ver extraClasse
+   'seletor-caixa-curso' no cfg). Não mexe em .seletor-caixa/
+   .seletor-valor genéricos — o seletor de Exercícios continua cinza. ---- */
+.seletor-caixa-curso{background:rgba(234,179,8,.055);
+  border-bottom:1px solid rgba(234,179,8,.16); border-radius:10px;
+  padding:8px 10px 6px;}
+.seletor-caixa-curso .seletor-valor{
+  background:linear-gradient(180deg,rgba(234,179,8,.16),rgba(234,179,8,.05)),
+    linear-gradient(180deg,#1c1c20,#171719);
+  border-color:rgba(234,179,8,.4); border-radius:8px;}
+.seletor-caixa-curso .seletor-valor:hover,
+.seletor-caixa-curso.aberta .seletor-valor{border-color:rgba(234,179,8,.6);
+  box-shadow:0 0 8px rgba(234,179,8,.25);}
+.seletor-caixa-curso .seletor-rotulo{display:none;}   /* mural não usa label — a cor já identifica */
+.seletor-caixa-curso .seletor-nome{font-size:16.5px; font-weight:700; color:var(--curso-cor);}
+/* "+ Novo Curso": convite sutil, mesma família de cor, mais discreto que o nome preenchido */
+.seletor-caixa-curso .seletor-valor.vazio .seletor-nome{
+  font-size:12.5px; font-weight:500; color:rgba(234,179,8,.55);}
+
 /* Ícones/emojis da Sidebar em P&B — isola só o glifo (nunca o botão/
    texto inteiro), pra não desbotar os acentos roxos que ficam ao redor. */
 .icone-mono{display:inline-block; filter:grayscale(100%) opacity(.85);}
@@ -2555,6 +2578,21 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
    sidebar de criação). ---- */
 .exportar-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .exportar-panel{display:block;}
+/* ---- Seção recolhível genérica da sidebar (hoje só o Exportar) —
+   MESMO padrão visual/comportamental do card Exercício do Estúdio
+   (.estudio-card-exercicio, ver src/estilo.css ~1232), sob classes
+   próprias pra não acoplar Gestor↔Estúdio nem arriscar regressão no
+   card já testado. Fechado por padrão (sem .aberto no HTML). ---- */
+.sidebar-secao-recolhivel{border:1px solid var(--border); border-radius:8px;
+  background:linear-gradient(180deg,#1c1c20,#171719);}
+.sidebar-secao-cab{display:flex; align-items:center; gap:8px; width:100%;
+  padding:10px 12px; border:none; background:transparent; cursor:pointer;
+  color:var(--text); font-family:inherit; font-size:13px; font-weight:600; text-align:left;}
+.sidebar-secao-cab:hover{filter:brightness(1.2);}
+.sidebar-secao-seta{flex:0 0 auto; font-size:11px; color:var(--muted); transition:transform .15s;}
+.sidebar-secao-recolhivel.aberto .sidebar-secao-seta{transform:rotate(90deg);}
+.sidebar-secao-corpo{display:none; padding:0 12px 12px;}
+.sidebar-secao-recolhivel.aberto .sidebar-secao-corpo{display:block;}
 
 /* ---- Vista Estúdio: MESMA sidebar de sempre (chassi único nas 3 abas
    — largura 340px, logo no topo, avatar do assistente no rodapé), só o

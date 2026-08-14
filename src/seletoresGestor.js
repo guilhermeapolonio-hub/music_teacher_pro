@@ -177,8 +177,9 @@ export function renderSeletoresGestor() {
   const curso = cursos.find(c => c.id === estado.cursoAtivoId) || null;
 
   montarCaixa('curso', {
-    rotulo: 'Curso', valorAtual: nomeDe(curso), placeholder: 'Selecionar curso…',
+    rotulo: 'Curso', valorAtual: nomeDe(curso), placeholder: '+ Novo Curso',
     novoRotulo: '➕ Novo curso', textoVazio: 'Nenhum curso ainda.',
+    extraClasse: 'seletor-caixa-curso',
     aoNovo: () => { estado.cursoAtivoId = null; atualizarCartoesFluxo(); expandir('curso'); },
     opcoes: cursos.map(c => ({ id: c.id, rotulo: c.nome + (c.status === 'publicado' ? '' : ' (rascunho)'), selecionada: c.id === estado.cursoAtivoId })),
     aoEscolher: id => {
