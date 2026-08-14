@@ -15,7 +15,6 @@ import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
 import { atualizarPainelEstudos, atualizarStatusAulas } from './gestorEstudos.js';
-import { mostrarTutor } from './tutor.js';
 import { atualizarVideoPlayer, atualizarTextoOrientacoes } from './video.js';
 
 /* Migração automática de dados salvos antes da hierarquia de Cursos
@@ -989,7 +988,6 @@ export function selecionarBlocoAluno(aulaId, blocoId) {
   renderAlunoAulas();
   if (bloco.tipo === 'exercicio') {
     aplicarExercicioNoEditor(bloco);
-    mostrarTutor(bloco);   /* Beiss Teacher: balão com a dica do bloco, zoom só na primeira vez na sessão */
     ativarFocoExercicio();
   } else if (bloco.tipo === 'video') {
     aplicarModoConteudoAluno('video');

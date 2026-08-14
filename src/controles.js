@@ -35,7 +35,6 @@ import {
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
-import { reposicionarTutorAberto } from './tutor.js';
 import { abrirModalVideo, fecharModalVideo } from './video.js';
 import { ajustarVolumeGeral } from './audio.js';
 
@@ -222,14 +221,9 @@ export function definirVisaoBraco(view) {
 
 export function inicializarControles() {
   /* --- Sidebar ocultar/expandir: recolhe pra dar 100% da largura à área
-     central (Cabeçote/Pedaleira/Braço/Linha do Tempo). Se o balão do
-     Tutor estiver aberto, reposiciona ele (e o avatar) depois que a
-     transição CSS termina (.3s, ver estilo.css), pra acompanhar a nova
-     borda esquerda da área central em vez de ficar "grudado" no lugar
-     antigo. --- */
+     central (Cabeçote/Pedaleira/Braço/Linha do Tempo). --- */
   $('sidebarToggleBtn').addEventListener('click', () => {
     document.body.classList.toggle('sidebar-colapsada');
-    setTimeout(reposicionarTutorAberto, 320);
   });
 
   /* --- Sidebar direita do Estúdio (Harmonia/Digitação): mesmo
