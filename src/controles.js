@@ -35,7 +35,7 @@ import {
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
-import { abrirModalVideo, fecharModalVideo } from './video.js';
+import { fecharModalVideo } from './video.js';
 import { ajustarVolumeGeral } from './audio.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
@@ -768,16 +768,6 @@ export function inicializarControles() {
     document.querySelectorAll('.manual-aba').forEach(a => a.classList.toggle('on', a.dataset.manualAba === b.dataset.manualTab));
   }));
 
-  /* --- Foco Exercício (Modo Aluno): botão flutuante 🎬 abre o vídeo em
-     modal sem achatar o braço/tablatura — ver ativarFocoExercicio em
-     biblioteca.js e abrirModalVideo/fecharModalVideo em video.js.
-     Guardas de nulidade: um erro aqui interromperia o resto de
-     inicializarControles() (todo listener declarado depois nunca seria
-     ligado), causando um "sumiço" de elementos que nada tem a ver com
-     este bloco em si — sintoma exatamente do tipo de bug que já
-     aconteceu uma vez nesta tela. --- */
-  const focoVideoFlutuanteBtn = $('focoVideoFlutuanteBtn');
-  if (focoVideoFlutuanteBtn) focoVideoFlutuanteBtn.addEventListener('click', abrirModalVideo);
   const fecharFocoVideoModalBtn = $('fecharFocoVideoModalBtn');
   if (fecharFocoVideoModalBtn) fecharFocoVideoModalBtn.addEventListener('click', fecharModalVideo);
 

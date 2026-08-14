@@ -925,7 +925,13 @@ function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
     lista.appendChild(item2);
     if (!expandidaAula) return;
 
-    const blocos = aula.blocos || [];
+    /* Bloco Texto some da LISTAGEM da sidebar (continua existindo/
+       editável no Gestor, e continua disparando pelo fluxo normal de
+       navegação — só o item deixa de ser listado aqui, sem tocar
+       selecionarBlocoAluno nem nenhuma outra lógica de navegação):
+       filtra ANTES do "vazio nesta aula", senão uma aula só com Texto
+       mostraria uma sub-lista em branco sem nenhuma explicação. */
+    const blocos = (aula.blocos || []).filter(b => b.tipo !== 'texto');
     if (!blocos.length) {
       const vazio = document.createElement('div');
       vazio.className = 'ex-empty ex-empty-sub'; vazio.textContent = 'Nenhum bloco nesta aula ainda.';
