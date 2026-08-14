@@ -2038,19 +2038,30 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;} 
 
 /* ---- Conteúdo do bloco dentro do painel (body[data-bloco-tipo-aluno],
    ver aplicarModoConteudoAluno em biblioteca.js): Bloco Vídeo mostra o
-   player (.video-quadrante); Bloco Texto esconde o player e mostra o
-   avatar de apoio + a leitura em destaque (mesmo #videoOrientacoesTexto
-   do texto/dica de sempre, só maior e sem o teto de altura da legenda
-   — ver CLAUDE.md: nunca duplicar o avatar como elemento solto). Sem o
-   atributo (preview de Curso/Módulo, fora de um bloco), comporta-se
-   como vídeo — avatar escondido por padrão. ---- */
-.aluno-leitura-avatar-wrap{display:none; justify-content:center; padding:6px 0 2px;}
-.aluno-leitura-avatar{width:92px; height:92px; border-radius:50%; object-fit:cover; display:block;
-  border:3px solid var(--accent-2); box-shadow:0 0 20px rgba(99,102,241,.4);}
+   player (.video-quadrante); Bloco Texto vira tela de LEITURA LIMPA,
+   mesmo estilo da tela de Boas-Vindas — sem chapa .panel, sem título de
+   painel, sem a caixa fundo+borda do .video-orientacoes: texto direto
+   sobre o fundo da página. O avatar (avatar_caneta.png — anel neon
+   próprio na imagem, sem borda/glow por CSS) ancora no canto inferior
+   ESQUERDO olhando pra cima/direita, em direção ao texto — apoio
+   visual, não protagonista (o texto tende a ser longo). O padding-left
+   do painel reserva a coluna do avatar INTEIRA, então o texto nunca
+   passa por trás dele, por mais longo que seja (rola na própria caixa).
+   Sem o atributo (preview de Curso/Módulo, fora de um bloco),
+   comporta-se como vídeo — avatar escondido por padrão. ---- */
+.aluno-leitura-avatar-wrap{display:none; position:absolute; left:18px; bottom:14px; z-index:2;}
+.aluno-leitura-avatar{width:150px; height:150px; object-fit:cover; display:block;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.5));}
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante{display:none;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap{display:flex;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel{
+  position:relative; background:transparent; border:none; box-shadow:none;
+  padding:20px 28px 20px 196px;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title{display:none;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes{
-  flex:1 1 auto; max-height:none; margin-top:12px; font-size:14px; line-height:1.7;}
+  flex:1 1 auto; max-height:none; width:100%; max-width:760px; margin:0 auto;
+  background:transparent; border:none; padding:8px 0;
+  font-size:15.5px; line-height:1.75;}
 
 /* 🎯 Foco Exercício: o vídeo vira o botão flutuante (ver
    .foco-video-flutuante); braço/tablatura ganham praticamente toda a
