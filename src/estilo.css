@@ -1068,6 +1068,17 @@ body.mode-teacher[data-bloco-tipo="video"] .digitacao-panel{display:none;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel{display:block;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-ritmo-panel,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-ritmo-panel{display:none;}
+/* Compactação da coluna central do Estúdio (caber em 1366×768 sem
+   rolar, priorizando o Braço intocado — ver CLAUDE.md): reduz só o
+   ESPAÇAMENTO ao redor dos controles de Timeline/Ritmo, nunca o
+   conteúdo em si (#tl continua com sua altura fixa de linhaDoTempo.js;
+   os botões .fig do Ritmo continuam 40×40 — ver .figuras-wrap abaixo,
+   só o gap entre eles encolhe). */
+body.mode-teacher[data-rota="estudio"] #tlPanel{padding:10px 16px;}
+body.mode-teacher[data-rota="estudio"] #tlPanel .panel-title{margin-bottom:8px; row-gap:4px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel{padding:10px 16px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel .panel-title{margin-bottom:8px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel .figuras-wrap{gap:6px 10px;}
 
 /* BUG (Correção Urgente): os formulários de edição do bloco acima só
    tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
@@ -2441,3 +2452,15 @@ body[data-rota="aluno"]   .app-nav a[href="#aluno"]{color:var(--accent-2); backg
 body[data-rota="gestor"] .main-content,
 body[data-rota="estudio"] .main-content,
 body[data-rota="aluno"] .main-content{padding-top:42px;}
+/* Estúdio: coluna central sem rolagem em telas de notebook (1366×768) —
+   Braço/Timeline/Ritmo comprimidos ao máximo, priorizando o Braço
+   intocado (ver CLAUDE.md). O .app-nav (pílula, top:8px, termina em
+   y≈41) fica inteiramente à DIREITA da coluna central nesta rota
+   (medido: navLeft > bracoRight sempre) — zerar o respiro aqui não
+   arrisca sobrepor nada, ao contrário do Gestor (mural pode ocupar a
+   largura toda) onde os 42px continuam. gap:0 tira o respiro ENTRE os
+   3 painéis (braço/timeline/ritmo); o rodapé fixo já usa
+   margin-top:auto (ticket anterior) — absorve sozinho o espaço livre
+   quando sobra, e colapsa a 0 quando não sobra (1366×768), sem precisar
+   de gap manual antes dele. */
+body.mode-teacher[data-rota="estudio"] .main-content{padding-top:10px; gap:0;}
