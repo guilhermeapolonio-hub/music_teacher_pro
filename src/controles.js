@@ -232,6 +232,14 @@ export function inicializarControles() {
     setTimeout(reposicionarTutorAberto, 320);
   });
 
+  /* --- Sidebar direita do Estúdio (Harmonia/Digitação): mesmo
+     recolher/expandir da sidebar esquerda, classe própria e
+     independente (não interfere em sidebar-colapsada) — não há avatar/
+     balão do Tutor aqui, então não precisa reposicionar nada depois. --- */
+  $('estudioConfigToggleBtn').addEventListener('click', () => {
+    document.body.classList.toggle('estudio-config-colapsada');
+  });
+
   /* --- Sidebar em sanfona: clique no cabeçalho abre/fecha aquele
      tópico e recolhe os outros (só um aberto por vez). --- */
   document.querySelectorAll('.acc-item .acc-cabecalho').forEach(cab => {

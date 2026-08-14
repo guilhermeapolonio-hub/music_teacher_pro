@@ -1100,10 +1100,41 @@ body.mode-teacher[data-rota="estudio"] .estudio-config{
   background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
   border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-right:none;
   box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
-  overflow-y:auto; overflow-x:hidden; padding:56px 14px 20px; z-index:20;}
+  overflow-y:auto; overflow-x:hidden; padding:56px 14px 20px; z-index:20;
+  transition:transform .3s ease, opacity .3s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-config,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
 body[data-rota="estudio"] .main-content{margin-right:360px;}
+
+/* Botão de recolher/expandir a sidebar direita — espelho exato do
+   #sidebarToggleBtn (esquerda): mesma "tab" de 28x48 encostada na
+   borda da aside (14px pra dentro + 14px pra fora, botão centrado na
+   borda — 360-346=14, mesma matemática do left:326 num sidebar de
+   340px), mesmo gradiente/hover, mesma transição de recolher
+   (translateX). right: em vez de left:, ícone ▶ (aponta pro sentido
+   em que a aside desliza ao recolher) em vez de ◀, e rotaciona ao
+   contrário quando recolhida. Classe própria (estudio-config-colapsada)
+   — independente de sidebar-colapsada (esquerda). */
+.estudio-config-toggle{display:none;}
+body.mode-teacher[data-rota="estudio"] .estudio-config-toggle{
+  display:flex; align-items:center; justify-content:center;
+  position:absolute; top:96px; right:346px; width:28px; height:48px;
+  border-radius:10px 0 0 10px; z-index:25; cursor:pointer;
+  background:linear-gradient(180deg,#232733,#181b22); border:1px solid #363c4c; border-right:none;
+  box-shadow:-2px 0 8px rgba(0,0,0,.4); color:var(--muted); font-family:inherit;
+  transition:right .3s ease, background .15s ease, color .15s ease;}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-toggle,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-config-toggle{display:none;}
+.estudio-config-toggle:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
+.estudio-config-toggle-icone{display:inline-block; font-size:11px; transition:transform .3s ease;}
+body.estudio-config-colapsada .estudio-config{transform:translateX(100%); opacity:0; pointer-events:none;}
+/* especificidade precisa bater a da regra base do botão (linha 1119,
+   que já declara right:346px) pra sobrescrever sem !important — mesmo
+   cuidado já aplicado outras vezes neste arquivo (ver .digitacao-panel
+   flex-grow). */
+body.mode-teacher[data-rota="estudio"].estudio-config-colapsada .estudio-config-toggle{right:0;}
+body.estudio-config-colapsada .estudio-config-toggle-icone{transform:rotate(180deg);}
+body.estudio-config-colapsada[data-rota="estudio"] .main-content{margin-right:0;}
 
 /* Card Exercício — agora no topo da sidebar ESQUERDA (.estudio-biblioteca,
    acima da Biblioteca de Exercícios), único item recolhível ali. Verde
