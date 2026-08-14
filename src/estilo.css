@@ -547,7 +547,12 @@ input[type=range]{padding:0; height:6px;}
   background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4);
   box-shadow:0 0 1px rgba(0,0,0,.6);
   font-weight:700; color:#ffffff; line-height:1; white-space:nowrap;}
-.fretboard{position:relative; width:100%; min-height:220px; border-radius:6px; overflow:hidden;}
+/* SEM min-height aqui: a altura real é sempre derivada de
+   fb.style.aspectRatio (braco.js, calibrado por pixel a cada foto) +
+   largura disponível — qualquer piso/teto fixo de altura vence o
+   aspect-ratio no CSS e estica a foto fora de proporção (bug real,
+   corrigido — ver histórico do braço no CLAUDE.md). */
+.fretboard{position:relative; width:100%; border-radius:6px; overflow:hidden;}
 /* Camada da Foto: a foto real do braço (calibrada por pixel — ver
    CALIBRACAO em braco.js) é o elemento VISÍVEL de verdade, sem nenhuma
    camada vetorial por cima (ver CLAUDE.md, braço voltou de "vetorial"
@@ -1813,14 +1818,14 @@ body.mode-student .panel{padding:14px 18px;}
    podem rolar internamente quando o conteúdo deles (ex.: uma aula longa
    na Linha do Tempo) excede o espaço do quadrante; é a rolagem da
    PÁGINA que fica eliminada. ---------- */
-/* Braço no Modo Editor (Professor): sem teto artificial nem o piso
-   estreito de 220px da regra base — o card ocupa a largura inteira do
-   .main-content (ao contrário do quadrante estreito do Aluno) e ganha
-   ainda mais espaço vertical com a botoeira de Digitação condensada
-   (ver ".digitação no Modo Editor" acima). Ampliado e legível, sem
-   comprometer a proporção real da foto (background-size:100% 100% já
-   sustenta qualquer altura — ver CLAUDE.md). */
-body.mode-teacher .braco-panel .fretboard{min-height:460px;}
+/* Braço no Modo Editor (Professor): sem regra própria de tamanho —
+   o card já ocupa a largura inteira do .main-content (ao contrário do
+   quadrante estreito do Aluno), então a altura derivada do
+   aspect-ratio (largura/proporção real da foto) já fica generosa
+   sozinha. Um min-height:460px chegou a existir aqui (removido — vencia
+   o aspect-ratio e esticava a foto fora de proporção, o comentário
+   anterior estava errado ao achar que background-size:100% 100%
+   "sustentava" qualquer altura sem distorcer). */
 
 /* display:contents (não display:none) nos wrappers de coluna: o
    .digitacao-panel é COMPARTILHADO entre os dois modos (mora dentro de
@@ -1904,10 +1909,16 @@ body.mode-student .digitacao-panel{flex:1 1 150px; min-height:150px; overflow-y:
    recolhem-se numa faixa baixa (ainda visível, só não protagonista). */
 body.mode-student.aluno-foco-video .aluno-video-panel{flex:1 1 auto;}
 body.mode-student.aluno-foco-video .video-quadrante{height:auto; flex:1; min-height:260px;}
-body.mode-student.aluno-foco-video .aluno-notacao-wrap{flex:0 0 auto; max-height:120px;}
-body.mode-student.aluno-foco-video .aluno-notacao-wrap .braco-panel{max-height:120px;}
-body.mode-student.aluno-foco-video .aluno-notacao-wrap .fret-wrap{max-height:70px;}
-body.mode-student.aluno-foco-video .aluno-notacao-wrap .fretboard{min-height:0; max-height:70px;}
+body.mode-student.aluno-foco-video .aluno-notacao-wrap{flex:0 0 auto; max-height:150px;}
+body.mode-student.aluno-foco-video .aluno-notacao-wrap .braco-panel{max-height:150px;}
+body.mode-student.aluno-foco-video .aluno-notacao-wrap .fret-wrap{max-height:100px;}
+/* max-height direto no #fretboard vencia o aspect-ratio (mesmo bug do
+   Estúdio) — troca por max-width: como altura = largura/proporção,
+   limitar a largura encolhe a foto mantendo a proporção real (~66px de
+   altura na visão Instrumentista 5.15:1, ~92px na Professor de frente
+   3.71:1 — as duas cabem folgadas no teto de 100px do .fret-wrap
+   acima, sem cortar). */
+body.mode-student.aluno-foco-video .aluno-notacao-wrap .fretboard{max-width:340px;}
 body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;}   /* timeline não faz sentido sem o exercício ativo */
 
 /* ---- Conteúdo do bloco dentro do painel (body[data-bloco-tipo-aluno],
@@ -1928,12 +1939,13 @@ body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes{
 
 /* 🎯 Foco Exercício: o vídeo vira o botão flutuante (ver
    .foco-video-flutuante); braço/tablatura ganham praticamente toda a
-   coluna esquerda, em tamanho "gigante" — .fretboard base já tem um
-   piso de 220px (ver mais abaixo), aqui ele sobe bem mais. */
+   coluna esquerda, em tamanho "gigante" — sem min-height próprio (vencia
+   o aspect-ratio, esticava a foto): a coluna larga (flex:2.4) já dá
+   largura de sobra pro aspect-ratio derivar uma altura grande sozinho,
+   sempre proporcional. */
 body.mode-student.aluno-foco-exercicio .aluno-video-panel{display:none;}
 body.mode-student.aluno-foco-exercicio .aluno-col-esquerda{flex:2.4;}
 body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .braco-panel{flex:0 0 auto;}
-body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .fretboard{min-height:360px;}
 /* Botão flutuante "🎬 Assistir Vídeo": só existe (visualmente) no Foco
    Exercício — nos outros contextos (Modo Professor, Foco Vídeo) fica
    sempre oculto. Modal reaproveita .modal/.modal-box já existentes. */
