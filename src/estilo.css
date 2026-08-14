@@ -1015,16 +1015,91 @@ body.mode-student .gestor-gavetas{display:none;}
 body.mode-teacher[data-rota="estudio"] .estudio-rodape{
   position:sticky; bottom:0; z-index:30; margin-top:auto; flex:0 0 auto;
   display:flex; align-items:center; gap:14px; justify-content:space-between;
-  padding:12px 18px; border-radius:10px;
+  padding:12px 18px; border-radius:10px; max-height:100px; overflow:hidden;
   background:linear-gradient(180deg,#1c1424 0%,#120c18 100%);
   border:1px solid var(--accent);
-  box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28), inset 0 1px 0 rgba(255,255,255,.06);}
+  box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28), inset 0 1px 0 rgba(255,255,255,.06);
+  transition:max-height .3s ease, opacity .3s ease, padding .3s ease, border-width .3s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-rodape,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape{display:none;}
 .estudio-rodape-metro{display:flex; align-items:center; gap:8px;}
 .estudio-rodape-transporte{display:flex; align-items:center; gap:10px; margin:0 auto;}
 .estudio-rodape-vol{display:flex; align-items:center; gap:6px;}
 .estudio-rodape-vol input[type="range"]{width:110px;}
+
+/* ---- Toggle de ocultar/mostrar rodapé/mediabar: mesmo "grip" visual
+   dos toggles de sidebar (.sidebar-toggle/.estudio-config-toggle),
+   girado 90° — tab encostada na borda SUPERIOR de uma barra horizontal
+   (em vez da borda lateral de uma sidebar vertical), deslizando em
+   bottom/translateY em vez de left|right/translateX. Classe base
+   compartilhada entre Estúdio e Prática; cada rota só define posição/
+   gating (mesmo padrão de reaproveitamento já usado no botão em si). ---- */
+.rodape-toggle-btn{display:none; align-items:center; justify-content:center;
+  width:48px; height:22px; z-index:25; cursor:pointer;
+  border-radius:10px 10px 0 0;
+  background:linear-gradient(180deg,#232733,#181b22); border:1px solid #363c4c; border-bottom:none;
+  box-shadow:0 -2px 8px rgba(0,0,0,.4); color:var(--muted); font-family:inherit;
+  transition:bottom .3s ease, background .15s ease, color .15s ease;}
+.rodape-toggle-btn:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
+.rodape-toggle-icone{display:inline-block; font-size:11px; transition:transform .3s ease;}
+
+/* Estúdio: tab acima do rodapé, sobe até bottom:0 quando ele some.
+   bottom:108px = altura do rodapé (86px) + padding-bottom do
+   .main-content (22px) — o botão é position:absolute relativo ao
+   .app-container (.main-content é position:static, não é o
+   containing block), então precisa somar esse padding, não só a
+   altura do rodapé. */
+body.mode-teacher[data-rota="estudio"] .estudio-rodape-toggle{
+  display:flex; position:absolute; bottom:108px; left:50%; transform:translateX(-50%);}
+body.mode-teacher[data-bloco-tipo="texto"] .estudio-rodape-toggle,
+body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape-toggle{display:none;}
+/* max-height:0 (não transform) — precisa REALMENTE sair do fluxo do
+   flex pra liberar o espaço pro Braço, não só sumir visualmente
+   (transform/translateY continuaria ocupando o flex-basis original).
+   Especificidade precisa bater a da regra base acima (mesmo cuidado
+   já aplicado nos toggles de sidebar e no fix da Digitação). */
+body.mode-teacher[data-rota="estudio"].estudio-rodape-oculto .estudio-rodape{
+  max-height:0; opacity:0; padding-top:0; padding-bottom:0; border-width:0;
+  margin-top:0; pointer-events:none;}
+/* especificidade precisa bater a da regra de bottom:86px acima (mesmo
+   cuidado já aplicado no toggle da sidebar direita). */
+body.mode-teacher[data-rota="estudio"].estudio-rodape-oculto .estudio-rodape-toggle{bottom:0;}
+body.estudio-rodape-oculto .estudio-rodape-toggle .rodape-toggle-icone{transform:rotate(180deg);}
+/* Braço recebe todo espaço vertical liberado (card cresce; o conteúdo
+   real — foto calibrada por aspect-ratio — não pode esticar além da
+   largura disponível, então centraliza dentro do card maior em vez de
+   deixar vão só embaixo). Linha do Tempo TRAVADA — nunca cresce
+   verticalmente, só rola horizontalmente (grade fixa em
+   linhaDoTempo.js, intocado). ".panel" extra no seletor só pra bater a
+   especificidade da regra "display:block" mais abaixo no arquivo (que
+   tem o mesmo seletor base e viria depois na cascata, vencendo por
+   ordem — mesmo cuidado já aplicado nos toggles). */
+body.mode-teacher[data-rota="estudio"] .panel.braco-panel{
+  flex-grow:1; flex-shrink:0; display:flex; flex-direction:column; justify-content:center;}
+body.mode-teacher[data-rota="estudio"] .panel.tl-panel{flex-shrink:0; flex-grow:0;}
+
+/* Prática: mesma tab, acima da mediabar (fluxo normal, não sticky —
+   por isso display:none direto, sem precisar de translateY).
+   bottom:155px = altura medida da mediabar (.aluno-col-esquerda agora
+   é o containing block — ver position:relative nela — sem padding
+   próprio, então o valor é só a altura da mediabar, sem somar nada
+   extra). Como a mediabar pode quebrar linha em larguras muito
+   estreitas, esse valor é uma aproximação do caso comum (sem medição
+   dinâmica via JS). */
+body.mode-student .aluno-mediabar-toggle{
+  display:flex; position:absolute; bottom:155px; left:50%; transform:translateX(-50%);}
+body.mode-student.aluno-mediabar-oculto .aluno-mediabar-toggle{bottom:0;}
+/* mode-student explícito pra bater a especificidade da regra base
+   "display:flex" (mesmo seletor base, mesmo cuidado de sempre). */
+body.mode-student.aluno-mediabar-oculto .aluno-mediabar-container{display:none;}
+body.aluno-mediabar-oculto .aluno-mediabar-toggle .rodape-toggle-icone{transform:rotate(180deg);}
+/* Só cresce quando a mediabar está oculta (ao contrário do Estúdio,
+   aqui hoje não sobra espaço nenhum com a mediabar visível — ligar o
+   grow sempre mudaria o visual normal sem necessidade). Especificidade
+   com mode-student explícito pra bater a regra base "flex:0 0 auto"
+   (mesmo seletor base, mesmo cuidado dos outros toggles). */
+body.mode-student.aluno-mediabar-oculto .aluno-notacao-wrap .braco-panel{
+  flex-grow:1; display:flex; flex-direction:column; justify-content:center;}
 /* Salvar dos blocos Texto/Vídeo: proxy do #salvarAlteracoesBlocoBtn
    (que mora na seção Exercício, escondida nesses tipos) — ver
    controles.js. Alinhado à direita do próprio formulário. */
@@ -1104,7 +1179,12 @@ body.mode-teacher[data-rota="estudio"] .estudio-config{
   transition:transform .3s ease, opacity .3s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-config,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
-body[data-rota="estudio"] .main-content{margin-right:360px;}
+/* position:relative aqui (era static): containing block correto pro
+   .estudio-rodape-toggle (position:absolute) — sem isso ele resolve
+   contra .app-container inteiro, cujo centro NÃO bate com o de
+   .main-content (as duas sidebars têm larguras diferentes, 340 vs
+   360, então os centros ficam ~10px desalinhados). */
+body[data-rota="estudio"] .main-content{margin-right:360px; position:relative;}
 
 /* Botão de recolher/expandir a sidebar direita — espelho exato do
    #sidebarToggleBtn (esquerda): mesma "tab" de 28x48 encostada na
@@ -1898,7 +1978,12 @@ body.mode-teacher #concluirExercicioBtn{display:none !important;}
 body.mode-student .main-content{
   display:flex; flex-direction:row; gap:14px;
   overflow:hidden; padding-bottom:14px;}
-body.mode-student .aluno-col-esquerda{display:flex; flex-direction:column; gap:14px; flex:1.3; min-width:0; min-height:0;}
+/* position:relative aqui (era static): containing block correto pro
+   .aluno-mediabar-toggle (position:absolute) — a largura desta coluna
+   é proporcional (flex:1.3 de 2.3 no total), então centralizar contra
+   .app-container inteiro desalinharia em qualquer largura de tela;
+   contra a própria coluna, o centro sempre bate certo. */
+body.mode-student .aluno-col-esquerda{display:flex; flex-direction:column; gap:14px; flex:1.3; min-width:0; min-height:0; position:relative;}
 /* Container do rodapé: fixo abaixo da coluna de notação (irmão de
    .aluno-notacao-wrap, não faz parte dela) — sempre visível, nunca rola
    junto com braço/timeline. Empilha as 2 barras internas (Finalizar em

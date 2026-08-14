@@ -522,6 +522,15 @@
         </div>
       </section>
 
+      <!-- ==== Botão de ocultar/mostrar a mediabar: mesmo componente
+           visual/comportamento do toggle do rodapé do Estúdio (ver
+           .rodape-toggle-btn em estilo.css) — oculta o container
+           inteiro (Concluir Exercício, Metrônomo, Transporte,
+           Plugged/Mic, Rever Vídeo) e libera o espaço pro Braço. ==== -->
+      <button type="button" class="rodape-toggle-btn aluno-mediabar-toggle" id="alunoMediabarToggleBtn" title="Ocultar/mostrar a barra de transporte">
+        <span class="rodape-toggle-icone">▼</span>
+      </button>
+
       <!-- ==== Rodapé (Modo Aluno) — container único roxo/magenta sob a
            Linha do Tempo, sempre visível, irmão de .aluno-notacao-wrap
            (não rola junto com braço/timeline). Barra superior: ação
@@ -756,6 +765,16 @@
            formulário de Texto/Vídeo), sem precisar procurar um botão de
            salvar no meio da tela. Some por completo no Modo Aluno e
            quando nenhum bloco está selecionado. ==== -->
+      <!-- ==== Botão de ocultar/mostrar o rodapé de transporte: mesmo
+           padrão visual dos toggles de sidebar (.sidebar-toggle/
+           .estudio-config-toggle), girado 90° pra uma borda horizontal
+           — ver .rodape-toggle-btn em estilo.css. Ocultar libera o
+           espaço vertical pro painel do Braço (flex-grow), nunca pra
+           Linha do Tempo (grade fixa). ==== -->
+      <button type="button" class="rodape-toggle-btn estudio-rodape-toggle" id="estudioRodapeToggleBtn" title="Ocultar/mostrar o rodapé de transporte">
+        <span class="rodape-toggle-icone">▼</span>
+      </button>
+
       <!-- ==== Rodapé fixo do Estúdio: mesma linguagem de chassi da
            mediabar da Prática (borda/glow roxo — ver .estudio-rodape em
            estilo.css), mas só com o que o professor usa aqui: BPM +

@@ -240,6 +240,16 @@ export function inicializarControles() {
     document.body.classList.toggle('estudio-config-colapsada');
   });
 
+  /* --- Rodapé de transporte (Estúdio) e mediabar (Prática): mesmo
+     padrão de toggle, classes próprias e independentes uma da outra —
+     libera espaço vertical pro Braço (ver estilo.css). --- */
+  $('estudioRodapeToggleBtn').addEventListener('click', () => {
+    document.body.classList.toggle('estudio-rodape-oculto');
+  });
+  $('alunoMediabarToggleBtn').addEventListener('click', () => {
+    document.body.classList.toggle('aluno-mediabar-oculto');
+  });
+
   /* --- Sidebar em sanfona: clique no cabeçalho abre/fecha aquele
      tópico e recolhe os outros (só um aberto por vez). --- */
   document.querySelectorAll('.acc-item .acc-cabecalho').forEach(cab => {
