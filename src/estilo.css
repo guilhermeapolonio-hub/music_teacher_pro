@@ -2487,8 +2487,17 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
    --curso-cor (#eab308, âmbar/dourado — mesma identidade já usada pela
    árvore antiga) — wash no card inteiro (inclui os blocos de
    introdução) + cabeçalho um degrau mais saturado, mesma família. */
+/* Fundo dos wraps externos (Curso/Módulo/Aula): antes um wash rgba de
+   1 camada só (deixava a foto de fundo da página vazar através, legível
+   só enquanto havia um overlay escurecendo tudo — removido numa ticket
+   anterior). Agora 2 camadas, mesmo padrão já usado no cabeçalho destes
+   cards e nos elementos da sidebar (.seletor-caixa-curso etc.): o wash
+   de cor por cima de uma base 100% opaca (#1c1c20→#171719) — legível
+   independente do fundo da página, cor de identidade preservada. */
 .mural-curso-card{margin-bottom:14px; padding:8px 10px 6px; border-radius:10px;
-  background:rgba(234,179,8,.055); border-bottom:1px solid rgba(234,179,8,.16);}
+  background:linear-gradient(180deg,rgba(234,179,8,.09),rgba(234,179,8,.02)),
+    linear-gradient(180deg,#1c1c20,#171719);
+  border-bottom:1px solid rgba(234,179,8,.16);}
 .mural-card-cab{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px;
   cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
   transition:border-color .15s;}
@@ -2522,7 +2531,9 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 /* Módulos do curso ativo, cada um com suas Aulas aninhadas embaixo.
    Reaproveita --modulo-cor (#22d3ee, azul-ciano). */
 .mural-modulos{display:flex; flex-direction:column; gap:12px; margin:10px 0;}
-.mural-modulo-card{padding:10px 12px; border-radius:10px; background:rgba(34,211,238,.05);
+.mural-modulo-card{padding:10px 12px; border-radius:10px;
+  background:linear-gradient(180deg,rgba(34,211,238,.08),rgba(34,211,238,.02)),
+    linear-gradient(180deg,#1c1c20,#171719);
   border:1px solid rgba(34,211,238,.18);}
 .mural-modulo-card > .mural-card-cab{background:linear-gradient(180deg,rgba(34,211,238,.13),rgba(34,211,238,.04)),
   linear-gradient(180deg,#1c1c20,#171719); border-color:rgba(34,211,238,.32);}
@@ -2533,8 +2544,12 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .mural-aulas{display:flex; flex-direction:column; gap:8px; margin:10px 0 0 34px;}
 /* Aula: cinza neutro (--aula-cor, igual --text) — é CONTAINER (agrupa
    blocos), não conteúdo em si, por isso sem tingir de fundo; só um tom
-   levemente destacado do fundo do card pai pra ainda se distinguir. */
-.mural-aula-card{padding:8px 10px; border-radius:8px; background:rgba(255,255,255,.035);
+   levemente destacado do fundo do card pai (Módulo, agora opaco) pra
+   ainda se distinguir. Opaco (não rgba de 1 camada) pelo mesmo motivo
+   dos outros dois níveis acima — legibilidade independente da foto de
+   fundo da página. */
+.mural-aula-card{padding:8px 10px; border-radius:8px;
+  background:linear-gradient(180deg,#232328,#1d1d21);
   border:1px solid var(--border);}
 /* Degrau 3: nome da Aula — menor que Módulo, peso médio, cor neutra
    (sem família própria — reforça "é container"). */
@@ -2593,7 +2608,16 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .esq-cta-criar:hover{background:rgba(240,168,50,.2);}
 .esq-vazio{color:var(--muted); font-size:13px; margin:4px 0;}
 .esq-rodape{display:flex; gap:8px; margin-top:12px;}
+/* .esq-add herda .btn.ghost (background:transparent, classe genérica
+   usada em botões "fantasma" no app inteiro — não é tocada aqui) — os
+   botões "+ Texto/Vídeo/Exercício/Nova Aula/Novo Módulo" do mural
+   ganham fundo próprio sólido, neutro (sem cor de identidade, são ações
+   genéricas de adicionar), mesma base opaca dos cards ao redor.
+   .btn.ghost (2 classes) venceria .esq-add sozinho (1 classe) por
+   especificidade mesmo vindo depois — ".btn.esq-add" iguala. */
 .esq-add{font-size:12.5px;}
+.btn.esq-add{background:linear-gradient(180deg,#1c1c20,#171719);}
+.btn.esq-add:hover{background:linear-gradient(180deg,#22222a,#1a1a1e);}
 /* Mini-form inline dos blocos de introdução de Curso/Módulo (conteúdo/
    URL editados aqui mesmo — o editor contextual do Estúdio é exclusivo
    de aula.blocos). Ocupa a linha toda abaixo do cabeçalho do card. */
