@@ -2069,10 +2069,14 @@ body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel{
   position:relative; background:transparent; border:none; box-shadow:none;
   padding:20px 28px 20px 326px;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title{display:none;}
+/* Cor escura fixa + semibold: o fundo desta tela é a foto CLARA sem
+   overlay (foco-video-ativo, mesma regra da tela de Vídeo) — o branco
+   padrão do app ficava ilegível aqui. Inter (fonte do app) a 600 já é
+   robusta; 16px pra leitura confortável. */
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes{
   flex:1 1 auto; max-height:none; width:100%; max-width:760px; margin:0 auto;
   background:transparent; border:none; padding:8px 0;
-  font-size:15.5px; line-height:1.75;}
+  color:#1a1a1a; font-weight:600; font-size:16px; line-height:1.75;}
 
 /* 🎯 Foco Exercício: o vídeo vira o botão flutuante (ver
    .foco-video-flutuante); braço/tablatura ganham praticamente toda a
@@ -2176,7 +2180,7 @@ body.mode-student.foco-video-ativo .aluno-video-panel{
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;}
 body.mode-student.foco-video-ativo .aluno-video-panel > .panel-title{display:none;}
 body.mode-student.foco-video-ativo .video-quadrante{
-  flex:0 0 auto; width:min(560px, 50vw); aspect-ratio:1264/842; height:auto; min-height:0;
+  flex:0 0 auto; width:min(700px, 62vw); aspect-ratio:1264/842; height:auto; min-height:0;
   background:transparent; border:none; border-radius:0;}
 body.mode-student.foco-video-ativo .video-quadrante::after{
   content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
@@ -2191,7 +2195,7 @@ body.mode-student.foco-video-ativo .video-quadrante .video-fallback{
   width:58.9%; height:58.3%; background:#05070a;}
 /* Texto/dica da cascata abaixo do quadro: mesma largura do vídeo
    emoldurado (caixa própria opaca — legível sobre o fundo claro). */
-body.mode-student.foco-video-ativo .video-orientacoes{width:min(560px, 50vw); margin-top:0;}
+body.mode-student.foco-video-ativo .video-orientacoes{width:min(700px, 62vw); margin-top:0;}
 
 /* "🎸 Avançar para o Exercício 1": único botão visível nesse modo,
    ancorado no canto inferior direito do próprio painel de vídeo (ver
