@@ -23,7 +23,7 @@ import {
   carregarModuloNaGaveta, salvarModulo,
   salvarAula, concluirExercicioEAvancar,
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
-  blocosExercicioDaAula, selecionarBlocoAluno
+  blocosExercicioDaAula, selecionarBlocoAluno, avancarDaPreparacao
 } from './biblioteca.js';
 import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
 import {
@@ -802,6 +802,11 @@ export function inicializarControles() {
      biblioteca.js, que já decide qual dos dois está acontecendo. --- */
   const concluirExercicioBtn = $('concluirExercicioBtn');
   if (concluirExercicioBtn) concluirExercicioBtn.addEventListener('click', concluirExercicioEAvancar);
+  /* "🎸 Vamos praticar!" (Tela de Preparação, fixa antes de todo
+     Exercício — ver selecionarBlocoAluno/avancarDaPreparacao em
+     biblioteca.js). */
+  const avancarPreparoBtn = $('avancarPreparoBtn');
+  if (avancarPreparoBtn) avancarPreparoBtn.addEventListener('click', avancarDaPreparacao);
   const fecharFinalizarCursoBtn = $('fecharFinalizarCursoBtn');
   if (fecharFinalizarCursoBtn) fecharFinalizarCursoBtn.addEventListener('click', () => { $('finalizarCursoModal').style.display = 'none'; });
 

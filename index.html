@@ -489,12 +489,14 @@
         <div class="video-quadrante" id="videoQuadrante">
           <div class="video-fallback"><span class="video-fallback-icone">🎬</span>Esta aula/exercício não possui vídeo em destaque</div>
         </div>
-        <!-- Bloco Texto: tela de leitura limpa (mesmo estilo da tela de
-             Boas-Vindas — ver body[data-bloco-tipo-aluno="texto"] em
-             estilo.css); avatar_caneta.png de apoio no canto inferior
-             esquerdo, voltado pro texto. -->
+        <!-- Bloco Texto / Tela de Preparação: mesma tela de leitura limpa
+             (ver body[data-bloco-tipo-aluno="texto"|"preparo"] em
+             estilo.css) — só o avatar muda por tipo (av-texto/av-preparo,
+             a caneta escrevendo vs. o baixista pronto pra tocar). -->
         <div class="aluno-leitura-avatar-wrap">
-          <img class="aluno-leitura-avatar" src="./src/assets/avatar_caneta.png" alt="Beiss Teacher"
+          <img class="aluno-leitura-avatar av-texto" src="./src/assets/avatar_caneta.png" alt="Beiss Teacher"
+            onerror="this.style.display='none';">
+          <img class="aluno-leitura-avatar av-preparo" src="./src/assets/avatar_baixo.png" alt="Beiss Teacher"
             onerror="this.style.display='none';">
         </div>
         <div class="video-orientacoes" id="videoOrientacoesTexto" style="display:none;"></div>
@@ -703,6 +705,14 @@
       <div class="aluno-mediabar-container">
         <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="concluirExercicioBtn" style="display:none;" title="Marca este bloco como concluído e avança pro próximo item do curso">
           🟢 Concluir Exercício e Próximo ➔
+        </button>
+        <!-- Tela de Preparação: único botão visível ali — mesmas classes
+             do botão acima (visual 100% idêntico, ver .btn-concluir-exercicio),
+             gate próprio em estilo.css (data-bloco-tipo-aluno="preparo"),
+             sem style inline (a visibilidade é 100% função do atributo,
+             diferente do botão acima que também é ligado/desligado via JS). -->
+        <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="avancarPreparoBtn" title="Entrar no exercício">
+          🎸 Vamos praticar!
         </button>
 
         <div class="aluno-mediabar">

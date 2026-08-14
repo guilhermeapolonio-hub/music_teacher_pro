@@ -20,6 +20,7 @@ import { inicializarControles } from './controles.js';
 import { inicializarGestorEstudos } from './gestorEstudos.js';
 import { prepararFotosMaos } from './maos.js';
 import { inicializarModo } from './modo.js';
+import { montarBalaoLeitura } from './balaoLeitura.js';
 import { inicializarMic } from './mic.js';
 import { inicializarRouter } from './router.js';
 import { inicializarEsqueletoAula } from './esqueletoAula.js';
@@ -39,6 +40,7 @@ inicializarControles();
 inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
 prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */
 inicializarModo();            /* restaura o modo (professor/aluno) e liga o seletor */
+montarBalaoLeitura();          /* envolve o texto da tela de leitura no balão glass (ver balaoLeitura.js) */
 inicializarMic();              /* botão Plugged/Mic do Painel do Aluno */
 inicializarRouter();           /* por último: as rotas pressupõem modo/estado/UI já inicializados */
 inicializarEsqueletoAula();    /* depois do router: o 1º render já lê body[data-rota] correto */

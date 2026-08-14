@@ -1966,6 +1966,12 @@ body.mode-student .panel{padding:14px 18px;}
    esconder conforme exercício selecionado (Modo Aluno); !important aqui
    garante que o Professor nunca vê o botão, mesmo com esse inline style. */
 body.mode-teacher #concluirExercicioBtn{display:none !important;}
+/* Tela de Preparação: só o botão "Vamos praticar!" aparece na barra —
+   sem inline style/JS controlando visibilidade (diferente do botão
+   acima), é 100% função do atributo data-bloco-tipo-aluno. */
+#avancarPreparoBtn{display:none;}
+body.mode-student[data-bloco-tipo-aluno="preparo"] #avancarPreparoBtn{display:flex;}
+body.mode-student[data-bloco-tipo-aluno="preparo"] #concluirExercicioBtn{display:none;}
 .aluno-notacao-wrap{display:contents;}   /* invisível ao layout no Modo Professor — .braco-panel/.fig-panel/.tl-panel seguem como irmãos soltos do .main-content */
 
 body.mode-student .main-content{
@@ -2061,22 +2067,76 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;} 
 /* 280px (quase 2x o tamanho original de apoio): presença visual forte
    sem virar protagonista — o padding-left do painel (abaixo) cresce
    junto, mantendo a coluna do avatar 100% reservada. */
-.aluno-leitura-avatar{width:280px; height:280px; object-fit:cover; display:block;
+.aluno-leitura-avatar{width:280px; height:280px; object-fit:cover; display:none;
   filter:drop-shadow(0 8px 18px rgba(0,0,0,.5));}
-body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante{display:none;}
-body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap{display:flex;}
-body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel{
+/* Tela de Preparação (fixa, sempre antes de todo Exercício — ver
+   selecionarBlocoAluno em biblioteca.js): reaproveita INTEGRALMENTE
+   esta mesma estrutura de leitura limpa (todas as regras abaixo
+   estendidas pra também casar com "preparo") — só o avatar muda, pelo
+   par de classes av-texto/av-preparo em cada <img> do wrap (nunca os
+   dois ao mesmo tempo). */
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar.av-texto,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-leitura-avatar.av-preparo{display:block;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .video-quadrante{display:none;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-leitura-avatar-wrap{display:flex;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel{
   position:relative; background:transparent; border:none; box-shadow:none;
   padding:20px 28px 20px 326px;}
-body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title{display:none;}
-/* Cor escura fixa + semibold: o fundo desta tela é a foto CLARA sem
-   overlay (foco-video-ativo, mesma regra da tela de Vídeo) — o branco
-   padrão do app ficava ilegível aqui. Inter (fonte do app) a 600 já é
-   robusta; 16px pra leitura confortável. */
-body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes{
-  flex:1 1 auto; max-height:none; width:100%; max-width:760px; margin:0 auto;
-  background:transparent; border:none; padding:8px 0;
-  color:#1a1a1a; font-weight:600; font-size:16px; line-height:1.75;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel > .panel-title{display:none;}
+/* ---- Balão de leitura (wrapper .balao-leitura, montado uma vez no
+   boot por balaoLeitura.js): painel glass escuro translúcido + blur
+   sobre a foto clara da tela, glow ROXO/indigo (--accent/--accent-2 —
+   NUNCA o verde --neon, reservado à nota ativa do braço, ver CLAUDE.md)
+   e rabicho de dois triângulos empilhados apontando pro avatar_caneta
+   no canto inferior esquerdo (mesmo truque do antigo balão do tutor:
+   ::before maior na cor da borda + ::after menor na cor do fundo, já
+   que border não acompanha triângulo de pseudo-elemento). O texto rola
+   DENTRO do balão; o rabicho vive no wrapper (sem overflow), então
+   nunca é clipado. Sempre visível na tela de Texto — sem fechar/timer. */
+.balao-leitura{display:contents;}   /* fora da tela de Texto/Preparação: invisível ao layout (na tela de Vídeo o texto interno segue como legenda comum) */
+body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura{
+  display:flex; position:relative; flex:0 1 auto; min-height:0;
+  width:100%; max-width:860px; margin:0 auto;
+  background:rgba(13,13,20,.72);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(99,102,241,.55); border-radius:18px;
+  box-shadow:0 0 24px rgba(124,58,237,.35), 0 14px 36px rgba(0,0,0,.45),
+    inset 0 1px 0 rgba(255,255,255,.08);
+  padding:22px 26px;
+  animation:balaoLeituraEntrada .28s ease-out;}
+/* nunca um vidro vazio: se o texto interno está oculto (conteúdo em
+   branco — ver atualizarTextoOrientacoes em video.js), o balão some.
+   Na Tela de Preparação a mensagem é sempre fixa/não-vazia — na
+   prática esta guarda só entra em ação na tela de Texto de verdade. */
+body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura:has(> .video-orientacoes[style*="none"]),
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura:has(> .video-orientacoes[style*="none"]){display:none;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura::before,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::before{
+  content:''; position:absolute; right:100%; bottom:44px;
+  border-top:14px solid transparent; border-bottom:14px solid transparent;
+  border-right:20px solid rgba(99,102,241,.55);}
+body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura::after,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::after{
+  content:''; position:absolute; right:calc(100% - 1px); bottom:46px;
+  border-top:12px solid transparent; border-bottom:12px solid transparent;
+  border-right:17px solid rgba(13,13,20,.9);}
+@keyframes balaoLeituraEntrada{
+  from{opacity:0; transform:translateY(10px) scale(.98);}
+  to{opacity:1; transform:none;}}
+/* Texto claro de volta (o fundo agora é o próprio balão escuro — o
+   tratamento escuro/semibold anterior era pro texto solto na foto
+   clara, substituído por este balão). Rola dentro do balão. */
+body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes{
+  flex:1 1 auto; min-height:0; max-height:none; overflow-y:auto;
+  width:auto; max-width:none; margin:0;
+  background:transparent; border:none; padding:0;
+  color:var(--text); font-weight:500; font-size:15.5px; line-height:1.75;}
 
 /* 🎯 Foco Exercício: o vídeo vira o botão flutuante (ver
    .foco-video-flutuante); braço/tablatura ganham praticamente toda a
