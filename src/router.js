@@ -1,7 +1,9 @@
 /* ================= Router (hash routing) =================
-   4 vistas navegáveis: #home (landing) · #gestor (biblioteca/cursos) ·
+   5 vistas navegáveis: #home (landing) · #gestor (biblioteca/cursos) ·
    #estudio (editor autônomo — abre em branco direto ou com o bloco
-   selecionado numa aula) · #aluno (Modo Prática).
+   selecionado numa aula) · #aluno (Modo Prática) · #progresso (painel
+   de acompanhamento, somente leitura — ver progresso.js; como a Home,
+   não força modo).
    location.hash é a ÚNICA fonte de verdade de navegação — a nav bar,
    os botões da Home e a seleção de bloco no mural apenas ESCREVEM o
    hash; só este módulo reage a hashchange e aplica os efeitos
@@ -17,7 +19,7 @@
 
 import { setModo } from './modo.js';
 
-const ROTAS = ['home', 'gestor', 'estudio', 'aluno'];
+const ROTAS = ['home', 'gestor', 'estudio', 'aluno', 'progresso'];
 
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');

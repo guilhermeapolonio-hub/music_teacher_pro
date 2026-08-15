@@ -2487,6 +2487,52 @@ body[data-rota="home"] .sidebar-toggle,
 body[data-rota="home"] .main-content,
 body[data-rota="home"] .app-nav{display:none;}
 
+/* ---- Vista Progresso (#progresso): painel somente-leitura do registro
+   de prática (ver progresso.js). Seção física como a Home, mas z-index
+   30 — ABAIXO da .app-nav (35), que fica visível pra sair da tela.
+   Chassi/sidebars escondidos; fundo couro do body base aparece. ---- */
+#view-progresso{display:none;}
+body[data-rota="progresso"] #view-progresso{display:block; position:absolute; inset:0; z-index:30;
+  overflow-y:auto; background:rgba(11,11,15,.6);}
+body[data-rota="progresso"] .sidebar,
+body[data-rota="progresso"] .sidebar-toggle,
+body[data-rota="progresso"] .main-content{display:none;}
+.progresso-conteudo{max-width:960px; margin:0 auto; padding:56px 20px 40px;
+  display:flex; flex-direction:column; gap:14px;}
+.progresso-cab{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+.progresso-cab h1{font-size:20px; font-weight:800; color:var(--text); margin:0;}
+/* Escopo do dado sempre à vista: perfil local, um por navegador —
+   requisito de honestidade da tela (sem contas de aluno ainda). */
+.progresso-chip-dispositivo{font-size:11.5px; font-weight:600; color:#f0a832;
+  padding:5px 12px; border-radius:16px; background:rgba(240,168,50,.1);
+  border:1px solid rgba(240,168,50,.4); white-space:nowrap;}
+.progresso-cartoes{display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px;}
+.progresso-cartao{display:flex; flex-direction:column; gap:6px; padding:14px 16px;}
+.progresso-cartao-titulo{font-size:11px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.5px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.progresso-cartao-valor{font-size:24px; font-weight:800; color:var(--text); line-height:1.1;}
+.progresso-cartao-detalhe{font-size:11.5px; color:var(--muted);}
+.progresso-cartao-barra{margin-top:2px;}
+.progresso-grafico-panel{display:flex; flex-direction:column; gap:12px;}
+.progresso-grafico-cab{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+.progresso-grafico-cab b{font-size:13.5px; color:var(--text);}
+.progresso-grafico svg{display:block; width:100%; height:180px;}
+.progresso-barra{fill:var(--accent-2); opacity:.75;}
+.progresso-barra.hoje{fill:var(--accent); opacity:1;}
+.progresso-barra-rotulo{fill:var(--muted); font-size:10px; text-anchor:middle; font-family:inherit;}
+.progresso-barra-rotulo.hoje{fill:var(--accent-2); font-weight:700;}
+.progresso-eixo{stroke:rgba(255,255,255,.14); stroke-width:1;}
+.progresso-vazio{font-size:13px; color:var(--muted); margin:6px 0; line-height:1.6;}
+.progresso-aulas-panel{display:flex; flex-direction:column; gap:10px;}
+.progresso-aulas-titulo{font-size:13.5px; color:var(--text);}
+.progresso-aulas-titulo small{font-weight:400; color:var(--muted);}
+.progresso-aula-linha{display:flex; align-items:center; gap:12px;}
+.progresso-aula-nome{flex:0 0 220px; font-size:12.5px; color:var(--text);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.progresso-aula-barra{flex:1 1 auto; margin-top:0;}
+.progresso-aula-pct{flex:0 0 auto; font-size:11.5px; font-weight:600; color:var(--muted); white-space:nowrap;}
+
 /* Fundos discretos das abas de trabalho — mesmo princípio de cobertura
    completa via url() relativo gateado por body[data-rota], mas MUITO
    mais sutil que a Home: aqui sidebar/painéis (opacos, ver .panel/
@@ -2828,7 +2874,8 @@ body[data-rota="estudio"] .estudio-biblioteca{display:flex; flex-direction:colum
 .app-nav a:hover{color:var(--text); background:rgba(255,255,255,.04);}
 body[data-rota="gestor"]  .app-nav a[href="#gestor"],
 body[data-rota="estudio"] .app-nav a[href="#estudio"],
-body[data-rota="aluno"]   .app-nav a[href="#aluno"]{color:var(--accent-2); background:var(--accent-dim);}
+body[data-rota="aluno"]   .app-nav a[href="#aluno"],
+body[data-rota="progresso"] .app-nav a[href="#progresso"]{color:var(--accent-2); background:var(--accent-dim);}
 /* A nav flutua sobre o topo do main-content → respiro pra não cobrir
    o primeiro painel (único efeito visual novo no #aluno). */
 body[data-rota="gestor"] .main-content,

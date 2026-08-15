@@ -24,6 +24,7 @@ import { montarBalaoLeitura } from './balaoLeitura.js';
 import { inicializarTreinoExercicio } from './treinoExercicio.js';
 import { inicializarMic } from './mic.js';
 import { inicializarRouter } from './router.js';
+import { inicializarProgresso } from './progresso.js';
 import { inicializarEsqueletoAula } from './esqueletoAula.js';
 import { inicializarSeletoresGestor } from './seletoresGestor.js';
 
@@ -45,5 +46,6 @@ montarBalaoLeitura();          /* envolve o texto da tela de leitura no balão g
 inicializarTreinoExercicio();  /* registra o observador de conclusão automática por tempo no player */
 inicializarMic();              /* botão Plugged/Mic do Painel do Aluno */
 inicializarRouter();           /* por último: as rotas pressupõem modo/estado/UI já inicializados */
+inicializarProgresso();        /* depois do router: cobre o boot já em #progresso (o observer pega as trocas) */
 inicializarEsqueletoAula();    /* depois do router: o 1º render já lê body[data-rota] correto */
 inicializarSeletoresGestor();  /* registra o callback de navegação e faz o 1º render das caixas */

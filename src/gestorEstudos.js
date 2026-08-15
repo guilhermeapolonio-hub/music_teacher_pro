@@ -108,6 +108,77 @@ function formatarCronometro(totalSeg) {
 
 const DIAS_ABREV = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
 
+/* ---- Leitores do registro pra rota #progresso (ver progresso.js) ----
+   Somente leitura — este módulo continua o único escritor do documento. */
+
+export function ultimaPraticaMsRegistro() {
+  return reg().ultimaPraticaMs;
+}
+
+/* Soma os segundos de reg().dias a partir de uma data (inclusive) —
+   hoje entra com o trecho ao vivo, mesma fonte do cronômetro. */
+function somaDesde(inicio) {
+  let total = 0;
+  const chaveHoje = hoje();
+  Object.entries(reg().dias).forEach(([k, v]) => {
+    if (k === chaveHoje) return;   /* hoje entra à parte, ao vivo */
+    const [y, m, d] = k.split('_').map(Number);
+    if (new Date(y, m - 1, d) >= inicio) total += v.total || 0;
+  });
+  return total + tempoHojeSegAoVivo();
+}
+
+export function tempoSemanaCorrenteSeg() {
+  return somaDesde(inicioSemanaAtual());
+}
+
+export function tempoMesCorrenteSeg() {
+  const d = new Date();
+  return somaDesde(new Date(d.getFullYear(), d.getMonth(), 1));
+}
+
+/* Curso com prática registrada mais recente (maior tempo no dia mais
+   recente que tem porCurso) — fallback do "curso ativo" do Progresso
+   quando não há aula ativa na Prática. null sem registro por curso. */
+export function cursoMaisRecentePraticado() {
+  const dias = reg().dias;
+  const chaves = Object.keys(dias).sort().reverse();
+  for (const k of chaves) {
+    const entradas = Object.entries(dias[k].porCurso || {});
+    if (entradas.length) {
+      entradas.sort((a, b) => b[1] - a[1]);
+      return Number(entradas[0][0]);
+    }
+  }
+  return null;
+}
+
+/* Série diária pro gráfico do Progresso: janela = nº de dias (7/30…)
+   ou 'inicio' (do primeiro dia registrado até hoje; sem registro, cai
+   nos últimos 7). Cada item: { chave, label, seg } — hoje ao vivo,
+   demais persistidos, dias sem prática = 0 (a régua diária nunca pula
+   dia, senão o gráfico mentiria a constância). */
+export function serieDiaria(janela) {
+  let n = janela;
+  if (janela === 'inicio') {
+    const chaves = Object.keys(reg().dias).sort();
+    if (!chaves.length) n = 7;
+    else {
+      const [y, m, d] = chaves[0].split('_').map(Number);
+      n = Math.max(1, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(y, m - 1, d).getTime()) / 86400000) + 1);
+    }
+  }
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const chave = chaveDia(d);
+    const seg = i === 0 ? tempoHojeSegAoVivo() : ((reg().dias[chave] || {}).total || 0);
+    out.push({ chave, label: i === 0 ? 'HOJE' : DIAS_ABREV[d.getDay()], seg });
+  }
+  return out;
+}
+
 /* Últimos `n` dias (hoje incluso), do mais antigo pro mais recente —
    cada um com o rótulo (HOJE / abreviação do dia da semana) e os
    segundos acumulados naquele dia. Hoje soma o trecho em andamento (ao
@@ -115,14 +186,7 @@ const DIAS_ABREV = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
    persistido em registro.dias (ver storage.js) — não há como haver
    sessão "ao vivo" num dia passado. */
 function historicoUltimosDias(n) {
-  const out = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const seg = i === 0 ? tempoHojeSegAoVivo() : ((reg().dias[chaveDia(d)] || {}).total || 0);
-    out.push({ label: i === 0 ? 'HOJE' : DIAS_ABREV[d.getDay()], seg });
-  }
-  return out;
+  return serieDiaria(n);   /* mesma régua do gráfico do Progresso — nunca duas contagens */
 }
 
 /* Tempo de hoje num exercício específico, somando o trecho em andamento
