@@ -2493,7 +2493,21 @@ body[data-rota="home"] .app-nav{display:none;}
    Chassi/sidebars escondidos; fundo couro do body base aparece. ---- */
 #view-progresso{display:none;}
 body[data-rota="progresso"] #view-progresso{display:block; position:absolute; inset:0; z-index:30;
-  overflow-y:auto; background:rgba(11,11,15,.6);}
+  overflow-y:auto;}   /* sem fundo próprio: o fundo da rota vive no body (regra abaixo, padrão das demais abas) */
+/* Fundo da rota (fundo_progresso.png): mesmo padrão das outras abas de
+   trabalho — cover/centralizado/fixed com o overlay radial de
+   escurecimento padrão (mesmos valores do Estúdio/Prática; ajustar
+   depois se pedido, como nas outras rotas). background-attachment:fixed
+   mantém a foto parada enquanto o conteúdo da vista rola por cima. */
+body[data-rota="progresso"]{
+  background-image:
+    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
+    url('./assets/fundo_progresso.png');
+  background-repeat:no-repeat, no-repeat;
+  background-size:cover, cover;
+  background-position:center, center;
+  background-attachment:fixed, fixed;
+}
 body[data-rota="progresso"] .sidebar,
 body[data-rota="progresso"] .sidebar-toggle,
 body[data-rota="progresso"] .main-content{display:none;}

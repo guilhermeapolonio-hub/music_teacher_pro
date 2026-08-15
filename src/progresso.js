@@ -126,7 +126,7 @@ export function renderProgresso() {
 
   alvo.innerHTML = `
     <header class="progresso-cab">
-      <h1>📈 Progresso de Prática</h1>
+      <h1>📈 Dashboard</h1>
       <span class="progresso-chip-dispositivo" title="O registro de prática vive neste navegador — ainda não há contas de aluno, então esta tela mostra apenas o perfil local deste dispositivo.">📍 Dados deste dispositivo (perfil local)</span>
     </header>
 
