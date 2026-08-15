@@ -8,7 +8,11 @@
      blocos: [ { id, tipo:'video', nome, videoUrl } |
                { id, tipo:'texto', nome, conteudo } |
                { id, tipo:'exercicio', name, bpm, sig, tpb, events,
-                 tonalidade } ] }
+                 tonalidade, pct } ] }
+   pct (só bloco exercicio): percentual INTEIRO do tempo de prática da
+   aula reservado ao exercício — a soma dos exercícios de uma aula fecha
+   sempre em 100 (ver redistribuirPctIgual/definirPctExercicio em
+   biblioteca.js).
    Exercício não carrega mais videoUrl/anotacao próprios (vídeo e dicas
    são blocos independentes da aula — migração em biblioteca.js, ver
    migrarMetadadosDosExercicios; avulsos legados podem ainda tê-los,
@@ -123,6 +127,66 @@ export function salvarCursos(cursos) {
   try {
     localStorage.setItem(CHAVE_CURSOS, JSON.stringify(cursos));
   } catch (e) { /* silencioso: mantém apenas em memória */ }
+}
+
+/* ---- Registro de prática (documento único por aluno) ----
+   Fonte única do tempo praticado — alimenta o painel de Desempenho do
+   Aluno hoje e o futuro painel do professor (atividade recente, ritmo
+   semanal, avanço por aula, histórico diário multi-período, tempo
+   real × extra, filtro por curso). Um documento JSON por aluno (hoje
+   só o perfil local implícito; com contas/backend vira um doc por
+   aluno — o swap acontece inteiro aqui). Forma:
+   { versao, ultimaPraticaMs, ultimoDiaMeta, diasConsecutivos,
+     diasMetaCumprida: ['YYYY_MM_DD'],
+     dias: { 'YYYY_MM_DD': { total: seg, porCurso: { cursoId: seg } } },
+     exercicios: { blocoId: { total, extra, hoje, diaHoje, aulaId, cursoId } } }
+   Granularidade diária preservada (dias) sem explosão: por-exercício só
+   guarda acumulados + o contador do dia corrente (hoje/diaHoje,
+   auto-resetável) — nunca exercício×dia. `extra` = tempo além da meta
+   diária do exercício NO MOMENTO da gravação (compara com `hoje`, que
+   reseta por dia — nunca com total). Único escritor: acumular() em
+   gestorEstudos.js, só com playback ativo (honestidade do dado). */
+const CHAVE_REGISTRO_PRATICA = 'btp_registro_pratica';
+let memRegistroPratica = null;
+
+function registroPadrao() {
+  return { versao: 1, ultimaPraticaMs: null, ultimoDiaMeta: '', diasConsecutivos: 0,
+    diasMetaCumprida: [], dias: {}, exercicios: {} };
+}
+
+export function carregarRegistroPratica() {
+  try {
+    const v = localStorage.getItem(CHAVE_REGISTRO_PRATICA);
+    if (v !== null) return JSON.parse(v);
+  } catch (e) { if (memRegistroPratica) return memRegistroPratica; }
+  return memRegistroPratica || registroPadrao();
+}
+
+export function salvarRegistroPratica(registro) {
+  memRegistroPratica = registro;
+  try { localStorage.setItem(CHAVE_REGISTRO_PRATICA, JSON.stringify(registro)); } catch (e) {}
+}
+
+/* Remove um valor persistido — usado pela migração das chaves legadas
+   de prática (ver migrarRegistroPratica em gestorEstudos.js). */
+export function removerValor(chave) {
+  delete memValores[chave];
+  try { localStorage.removeItem(chave); } catch (e) {}
+}
+
+/* Como lerValoresComPrefixo, mas devolvendo TAMBÉM as chaves — a
+   migração do registro de prática precisa da data/id embutidos nelas. */
+export function lerEntradasComPrefixo(prefixo) {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i);
+      if (chave && chave.indexOf(prefixo) === 0) {
+        try { out.push({ chave, valor: JSON.parse(localStorage.getItem(chave)) }); } catch (e) { /* ignora entrada corrompida */ }
+      }
+    }
+  } catch (e) { /* localStorage indisponível */ }
+  return out;
 }
 
 /* ---- Valores avulsos (gestor de estudos etc.) ----

@@ -7,35 +7,47 @@
    já usada nos exercícios (Iniciante/Intermediário/Avançado), não XP de
    jogo. Toda a persistência passa pelo storage.js.
 
-   Chaves: bass_teacher_tempo_YYYY_MM_DD (segundos do dia inteiro),
-   bass_teacher_ex_tempo_<id>_YYYY_MM_DD (segundos do dia no exercício
-   ativo), bass_teacher_dias_consecutivos, bass_teacher_ultimo_dia,
-   bass_teacher_dias_praticados (histórico p/ a meta semanal), e
-   btp_meta_diaria / btp_meta_semana (metas — ver estado.js). */
+   Persistência: documento único btp_registro_pratica (ver storage.js —
+   dias com granularidade diária + acumulados por exercício + real/extra
+   + agrupamento por curso, a fonte que o futuro painel do professor vai
+   consumir), mais btp_meta_diaria / btp_meta_semana (metas — ver
+   estado.js). As chaves legadas bass_teacher_* são migradas pro
+   documento uma única vez no boot (ver migrarRegistroPratica). */
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { lerValor, gravarValor, carregarAulas } from './storage.js';
+import {
+  lerValor, gravarValor, removerValor, lerEntradasComPrefixo,
+  carregarAulas, carregarModulos,
+  carregarRegistroPratica, salvarRegistroPratica
+} from './storage.js';
 
 const CHAVE_META_DIARIA = 'btp_meta_diaria';
 const CHAVE_META_SEMANA = 'btp_meta_semana';
-const CHAVE_DIAS_PRATICADOS = 'bass_teacher_dias_praticados';
-const PREFIXO_TEMPO_DIA = 'bass_teacher_tempo_';   /* + YYYY_MM_DD = segundos do dia inteiro */
 const INTERVALO_ACUMULO_MS = 5000; /* persiste a cada 5s de prática (a UI atualiza a cada frame — ver player.js) */
 
 let inicioSessao = null;   /* timestamp do trecho de prática em andamento, ou null */
 let timerAcumulo = null;
 let timerVisor = null;     /* tick de 1s do cronômetro/barras enquanto a prática está ativa */
 
+/* Cache do documento de prática: este módulo é o ÚNICO leitor/escritor
+   (ver storage.js), então uma cópia em memória evita reparsear o JSON a
+   cada frame do painel. */
+let registroCache = null;
+const reg = () => (registroCache = registroCache || carregarRegistroPratica());
+const salvarReg = () => salvarRegistroPratica(reg());
+
 const pad = n => String(n).padStart(2, '0');
 const chaveDia = d => `${d.getFullYear()}_${pad(d.getMonth() + 1)}_${pad(d.getDate())}`;
 const hoje = () => chaveDia(new Date());
 const ontem = () => { const d = new Date(); d.setDate(d.getDate() - 1); return chaveDia(d); };
-const chaveTempo = () => PREFIXO_TEMPO_DIA + hoje();
-const chaveTempoExercicio = exId => `bass_teacher_ex_tempo_${exId}_${hoje()}`;
 
-const tempoHojeSeg = () => lerValor(chaveTempo(), 0);
-const tempoExercicioHojeSeg = exId => exId == null ? 0 : lerValor(chaveTempoExercicio(exId), 0);
+const tempoHojeSeg = () => (reg().dias[hoje()] || {}).total || 0;
+const tempoExercicioHojeSeg = exId => {
+  if (exId == null) return 0;
+  const ex = reg().exercicios[exId];
+  return ex && ex.diaHoje === hoje() ? ex.hoje : 0;   /* diaHoje ≠ hoje = contador diário já "resetado" (só na leitura; a gravação zera de verdade) */
+};
 
 /* Segundos decorridos na sessão de prática em andamento, ainda não
    persistidos (persiste a cada 5s — ver acumular()). Isso é o que
@@ -57,8 +69,7 @@ function inicioSemanaAtual() {
 /* Quantos dias distintos do histórico caem na semana corrente. */
 function diasEstaSemana() {
   const inicio = inicioSemanaAtual();
-  const historico = lerValor(CHAVE_DIAS_PRATICADOS, []);
-  return historico.filter(k => {
+  return reg().diasMetaCumprida.filter(k => {
     const [y, m, d] = k.split('_').map(Number);
     return new Date(y, m - 1, d) >= inicio;
   }).length;
@@ -72,17 +83,13 @@ function diasEstaSemana() {
    normalmente, mas a Meta Semanal e o streak só avançam quando o tempo
    acumulado hoje atinge/ultrapassa a meta diária configurada. */
 function registrarMetaDiariaCumprida() {
-  const ultimo = lerValor('bass_teacher_ultimo_dia', '');
-  if (ultimo === hoje()) return;                                   /* dia já contabilizado */
+  const r = reg();
+  if (r.ultimoDiaMeta === hoje()) return;                          /* dia já contabilizado */
   if (tempoHojeSegAoVivo() < estado.metaDiariaMin * 60) return;    /* meta do dia ainda não batida */
-  const dias = ultimo === ontem() ? lerValor('bass_teacher_dias_consecutivos', 0) + 1 : 1;
-  gravarValor('bass_teacher_dias_consecutivos', dias);
-  gravarValor('bass_teacher_ultimo_dia', hoje());
-  const historico = lerValor(CHAVE_DIAS_PRATICADOS, []);
-  if (!historico.includes(hoje())) {
-    historico.push(hoje());
-    gravarValor(CHAVE_DIAS_PRATICADOS, historico);
-  }
+  r.diasConsecutivos = r.ultimoDiaMeta === ontem() ? (r.diasConsecutivos || 0) + 1 : 1;
+  r.ultimoDiaMeta = hoje();
+  if (!r.diasMetaCumprida.includes(hoje())) r.diasMetaCumprida.push(hoje());
+  salvarReg();
 }
 
 /* % da meta do dia: tempo ativo (ao vivo) / meta diária. */
@@ -105,14 +112,14 @@ const DIAS_ABREV = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
    cada um com o rótulo (HOJE / abreviação do dia da semana) e os
    segundos acumulados naquele dia. Hoje soma o trecho em andamento (ao
    vivo, mesma fonte do cronômetro); os anteriores são só o valor já
-   persistido em bass_teacher_tempo_YYYY_MM_DD (ver cabeçalho do
-   arquivo) — não há como haver sessão "ao vivo" num dia passado. */
+   persistido em registro.dias (ver storage.js) — não há como haver
+   sessão "ao vivo" num dia passado. */
 function historicoUltimosDias(n) {
   const out = [];
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date();
     d.setDate(d.getDate() - i);
-    const seg = i === 0 ? tempoHojeSegAoVivo() : lerValor(PREFIXO_TEMPO_DIA + chaveDia(d), 0);
+    const seg = i === 0 ? tempoHojeSegAoVivo() : ((reg().dias[chaveDia(d)] || {}).total || 0);
     out.push({ label: i === 0 ? 'HOJE' : DIAS_ABREV[d.getDay()], seg });
   }
   return out;
@@ -134,16 +141,18 @@ function blocosExercicioDaAula(aula) {
   return (aula && aula.blocos || []).filter(b => b.tipo === 'exercicio');
 }
 
-/* Meta de cada bloco-exercício = meta diária da aula dividida pela
-   quantidade de blocos-exercício dela. Assim a soma deles é exatamente
-   a meta do dia — o "progresso total da aula" e o anel "Hoje" contam a
-   mesma história, sem inventar um segundo alvo por bloco no modelo de
-   dados (que hoje não tem esse campo). Usa a meta da PRÓPRIA aula (não
-   estado.metaDiariaMin) pra também valer nas aulas não selecionadas,
-   que aparecem no checklist da sidebar. */
-function metaExercicioSeg(aula) {
+/* Meta de cada bloco-exercício = meta diária da aula × pct do bloco
+   (percentual editável no Gestor — soma da aula fecha sempre em 100,
+   ver biblioteca.js). A soma das metas continua sendo exatamente a
+   meta do dia. Fallback pra divisão igual só se o pct ainda não existir
+   (dado em memória anterior à migração). Usa a meta da PRÓPRIA aula
+   (não estado.metaDiariaMin) pra também valer nas aulas não
+   selecionadas, que aparecem no checklist da sidebar. */
+function metaExercicioSeg(aula, bloco) {
+  const metaAulaSeg = (aula.metaDiariaMin || estado.metaDiariaMin) * 60;
+  if (bloco && typeof bloco.pct === 'number') return metaAulaSeg * bloco.pct / 100;
   const n = Math.max(1, blocosExercicioDaAula(aula).length);
-  return ((aula.metaDiariaMin || estado.metaDiariaMin) * 60) / n;
+  return metaAulaSeg / n;
 }
 
 /* Status de conclusão de uma aula, pela mesma régua das barras de
@@ -152,12 +161,11 @@ function metaExercicioSeg(aula) {
 export function statusAula(aula) {
   const exs = blocosExercicioDaAula(aula);
   if (!exs.length) return { concluidos: 0, total: 0, estado: 'nao-iniciado' };
-  const meta = metaExercicioSeg(aula);
   let concluidos = 0, algumIniciado = false;
   exs.forEach(ex => {
     const seg = tempoExercicioAoVivo(ex.id);
     if (seg > 0) algumIniciado = true;
-    if (seg >= meta) concluidos++;
+    if (seg >= metaExercicioSeg(aula, ex)) concluidos++;
   });
   return {
     concluidos, total: exs.length,
@@ -270,18 +278,55 @@ export function atualizarPainelEstudos() {
   atualizarStatusAulas();
 }
 
-/* Soma o trecho decorrido ao tempo do dia (total e do exercício ativo,
-   se houver), contabiliza o dia se a meta foi batida e atualiza o painel. */
+/* Aula/bloco/curso ativos da PRÁTICA (estado.aulaAtivaId — nunca a
+   seleção do professor) — desnormalizados no registro pra o painel do
+   professor filtrar por curso sem join na leitura. Sem aula ativa
+   (professor tocando no Estúdio, por exemplo): tudo null, o tempo conta
+   só no total do dia. */
+function contextoPraticaAtiva() {
+  const aula = estado.aulaAtivaId != null ? carregarAulas().find(a => a.id === estado.aulaAtivaId) : null;
+  const bloco = aula && estado.exercicioAtivoId != null
+    ? (aula.blocos || []).find(b => b.id === estado.exercicioAtivoId) : null;
+  const modulo = aula && aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
+  return { aula, bloco, cursoId: modulo ? modulo.cursoId : null };
+}
+
+/* Soma o trecho decorrido ao registro de prática — tempo do dia (total
+   e por curso), timestamp da última prática e acumulados do exercício
+   ativo. A divisão real/extra compara SEMPRE com o contador diário
+   `hoje` (que reseta a cada dia), nunca com o total: a fração do delta
+   além da meta diária do exercício vai pra `extra` — cobre exatamente o
+   "continuar praticando" pós-parabéns, e no dia seguinte a contagem de
+   extra recomeça do zero junto com `hoje`. Depois contabiliza o dia se
+   a meta foi batida e atualiza o painel. */
 function acumular() {
   if (inicioSessao === null) return;
   const agora = Date.now();
   const deltaSeg = (agora - inicioSessao) / 1000;
   inicioSessao = agora;
   if (deltaSeg <= 0) return;
-  gravarValor(chaveTempo(), tempoHojeSeg() + deltaSeg);
-  if (estado.exercicioAtivoId != null) {
-    gravarValor(chaveTempoExercicio(estado.exercicioAtivoId), tempoExercicioHojeSeg(estado.exercicioAtivoId) + deltaSeg);
+  const r = reg();
+  r.ultimaPraticaMs = agora;
+  const dia = (r.dias[hoje()] = r.dias[hoje()] || { total: 0, porCurso: {} });
+  dia.total += deltaSeg;
+  const ctx = contextoPraticaAtiva();
+  if (ctx.cursoId != null) {
+    dia.porCurso = dia.porCurso || {};
+    dia.porCurso[ctx.cursoId] = (dia.porCurso[ctx.cursoId] || 0) + deltaSeg;
   }
+  if (estado.exercicioAtivoId != null) {
+    const ex = (r.exercicios[estado.exercicioAtivoId] =
+      r.exercicios[estado.exercicioAtivoId] || { total: 0, extra: 0, hoje: 0, diaHoje: '' });
+    if (ex.diaHoje !== hoje()) { ex.diaHoje = hoje(); ex.hoje = 0; }   /* virada de dia: contador diário zera de verdade */
+    const meta = ctx.bloco ? metaExercicioSeg(ctx.aula, ctx.bloco) : Infinity;
+    const excedenteAntes = Math.max(0, ex.hoje - meta);
+    ex.hoje += deltaSeg;
+    ex.total += deltaSeg;
+    ex.extra += Math.max(0, ex.hoje - meta) - excedenteAntes;
+    if (ctx.aula) ex.aulaId = ctx.aula.id;
+    if (ctx.cursoId != null) ex.cursoId = ctx.cursoId;
+  }
+  salvarReg();
   registrarMetaDiariaCumprida();
   atualizarPainelEstudos();
 }
@@ -351,9 +396,70 @@ function inicializarControlesMeta() {
   }
 }
 
+/* Migração única das chaves legadas bass_teacher_* pro documento
+   btp_registro_pratica (idempotente por consumo: as chaves são
+   REMOVIDAS após migrar, então a próxima carga não encontra nada).
+   - tempo_<dia> → dias[dia].total (sem porCurso — o dado não existia;
+     leituras tratam ausência normalmente)
+   - ex_tempo_<id>_<dia> → exercicios[id].total (+ hoje/diaHoje se o
+     dia for hoje); aulaId/cursoId desnormalizados quando o bloco ainda
+     existe em alguma aula
+   - dias_praticados/ultimo_dia/dias_consecutivos → campos do documento */
+function migrarRegistroPratica() {
+  const diasLegados = lerEntradasComPrefixo('bass_teacher_tempo_');
+  const exLegados = lerEntradasComPrefixo('bass_teacher_ex_tempo_');
+  const diasPraticados = lerValor('bass_teacher_dias_praticados', null);
+  if (!diasLegados.length && !exLegados.length && diasPraticados === null) return;
+  const r = reg();
+  diasLegados.forEach(({ chave, valor }) => {
+    const dia = chave.slice('bass_teacher_tempo_'.length);
+    if (typeof valor === 'number' && !r.dias[dia]) r.dias[dia] = { total: valor, porCurso: {} };
+    removerValor(chave);
+  });
+  const aulas = carregarAulas();
+  const modulos = carregarModulos();
+  exLegados.forEach(({ chave, valor }) => {
+    /* chave = bass_teacher_ex_tempo_<id>_<Y>_<M>_<D> — id numérico, as
+       3 últimas partes são a data */
+    const partes = chave.slice('bass_teacher_ex_tempo_'.length).split('_');
+    const dia = partes.slice(-3).join('_');
+    const exId = Number(partes.slice(0, -3).join('_'));
+    if (typeof valor === 'number' && !Number.isNaN(exId)) {
+      const ex = (r.exercicios[exId] = r.exercicios[exId] || { total: 0, extra: 0, hoje: 0, diaHoje: '' });
+      ex.total += valor;
+      if (dia === hoje()) { ex.diaHoje = dia; ex.hoje += valor; }
+      const aula = aulas.find(a => (a.blocos || []).some(b => b.id === exId));
+      if (aula) {
+        ex.aulaId = aula.id;
+        const m = aula.moduloId ? modulos.find(x => x.id === aula.moduloId) : null;
+        if (m && m.cursoId != null) ex.cursoId = m.cursoId;
+      }
+    }
+    removerValor(chave);
+  });
+  if (Array.isArray(diasPraticados)) {
+    diasPraticados.forEach(d => { if (!r.diasMetaCumprida.includes(d)) r.diasMetaCumprida.push(d); });
+  }
+  const ultimoDia = lerValor('bass_teacher_ultimo_dia', '');
+  if (ultimoDia && !r.ultimoDiaMeta) r.ultimoDiaMeta = ultimoDia;
+  const consecutivos = lerValor('bass_teacher_dias_consecutivos', 0);
+  if (consecutivos && !r.diasConsecutivos) r.diasConsecutivos = consecutivos;
+  /* última prática aproximada a partir do dia legado mais recente (o
+     timestamp exato não existia — daqui pra frente acumular() grava o real) */
+  if (r.ultimaPraticaMs === null && Object.keys(r.dias).length) {
+    const maisRecente = Object.keys(r.dias).sort().pop();
+    const [y, m, d] = maisRecente.split('_').map(Number);
+    r.ultimaPraticaMs = new Date(y, m - 1, d, 12).getTime();
+  }
+  ['bass_teacher_dias_praticados', 'bass_teacher_ultimo_dia', 'bass_teacher_dias_consecutivos']
+    .forEach(removerValor);
+  salvarReg();
+}
+
 /* Restaura o painel ao abrir o app; ao fechar a aba, salva o trecho em
    andamento (perda máxima de ~5s pelo intervalo de acúmulo). */
 export function inicializarGestorEstudos() {
+  migrarRegistroPratica();
   window.addEventListener('beforeunload', pausarSessaoPratica);
   inicializarControlesMeta();
   atualizarPainelEstudos();
