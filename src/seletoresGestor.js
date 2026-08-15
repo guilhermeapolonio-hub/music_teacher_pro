@@ -27,7 +27,8 @@ import { carregarCursos, carregarAulas, salvarAulas, carregarExerciciosAvulsos }
 import {
   registrarRenderNavegacao, renderAlunoAulas,
   excluirCurso,
-  selecionarBlocoProfessor, abrirExercicioAvulso, blocosExercicioDaAula, atualizarCartoesFluxo
+  selecionarBlocoProfessor, abrirExercicioAvulso, blocosExercicioDaAula, atualizarCartoesFluxo,
+  redistribuirPctIgual
 } from './biblioteca.js';
 import { renderEsqueletoAula, expandir } from './esqueletoAula.js';
 
@@ -66,7 +67,12 @@ function copiarExercicioProSlot(origem) {
   const copia = JSON.parse(JSON.stringify(origem.bloco));
   copia.id = slotAlvo.blocoId;
   copia.name = (nomeSlot && nomeSlot !== 'Novo Exercício') ? nomeSlot : origem.bloco.name;
+  /* pct pertence à AULA (slot), nunca vem da origem — o mesmo exercício
+     pode viver em várias aulas com percentuais diferentes. Slot sem pct
+     (legado): redistribui a aula inteira pra soma fechar 100. */
+  copia.pct = aula.blocos[idx].pct;
   aula.blocos[idx] = copia;
+  if (typeof copia.pct !== 'number') redistribuirPctIgual(aula);
   salvarAulas(aulas);
   slotAlvo = null;
   renderAlunoAulas();

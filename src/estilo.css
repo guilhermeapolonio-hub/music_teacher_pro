@@ -2676,6 +2676,19 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 .esq-progresso{font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.3px;
   padding:3px 10px; border-radius:7px; background:rgba(255,255,255,.05);
   border:1px solid var(--border); white-space:nowrap; text-transform:none;}
+/* Chip de percentual de tempo do bloco-exercício (mural): mesmo chapa
+   dos badges (.esq-progresso), com input numérico embutido. */
+.esq-pct{display:inline-flex; align-items:center; gap:2px; flex:0 0 auto;
+  font-size:11px; color:var(--muted); font-weight:600;
+  padding:2px 8px; border-radius:7px; background:rgba(255,255,255,.05);
+  border:1px solid var(--border); white-space:nowrap; cursor:default;}
+.esq-pct input{width:34px; background:transparent; border:none; color:var(--text);
+  font-family:inherit; font-size:11px; font-weight:600; text-align:right; padding:0;
+  -moz-appearance:textfield; appearance:textfield;}
+.esq-pct input::-webkit-outer-spin-button, .esq-pct input::-webkit-inner-spin-button{
+  -webkit-appearance:none; margin:0;}
+.esq-pct input:focus{outline:1px solid var(--accent-2); border-radius:3px;}
+.esq-pct input:disabled{color:var(--muted);}
 .esq-lista{display:flex; flex-direction:column; gap:6px;}
 .esq-bloco{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px;
   background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);

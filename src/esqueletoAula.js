@@ -48,7 +48,7 @@ import {
   selecionarBlocoProfessor, criarBloco, renomearBloco, excluirBloco, moverBloco,
   blocosExercicioDaAula, abrirGaveta, fecharTodasGavetas,
   carregarCursoNaGaveta, carregarModuloNaGaveta, editarAula, iniciarNovaAulaNoModuloAtivo,
-  excluirModulo, excluirAula
+  excluirModulo, excluirAula, definirPctExercicio
 } from './biblioteca.js';
 import { armarSelecaoExercicio } from './seletoresGestor.js';
 
@@ -299,6 +299,27 @@ function montarLinhaBloco(tipoContainer, containerId, bloco, index, total) {
     badge.textContent = 'Pendente';
     badge.title = 'Slot reservado — o exercício ainda não foi criado/anexado';
     cab.appendChild(badge);
+  }
+  /* Chip de percentual do tempo (só bloco-exercício de AULA — a soma da
+     aula fecha sempre em 100, ver definirPctExercicio em biblioteca.js;
+     slots pendentes também entram: já reservam a fatia deles). Com 1
+     exercício só, 100% fixo (sem edição). */
+  if (tipoContainer === 'aula' && bloco.tipo === 'exercicio') {
+    const totalExs = blocosExercicioDaAula(carregarAulas().find(a => a.id === containerId)).length;
+    const wrap = document.createElement('label');
+    wrap.className = 'esq-pct';
+    wrap.title = 'Percentual do tempo de prática da Aula reservado a este exercício — a soma dos exercícios da aula fecha sempre em 100%';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.max = totalExs === 1 ? '100' : String(100 - (totalExs - 1));
+    input.value = typeof bloco.pct === 'number' ? bloco.pct : '';
+    if (totalExs === 1) { input.value = '100'; input.disabled = true; }
+    input.addEventListener('change', () => definirPctExercicio(containerId, bloco.id, parseInt(input.value)));
+    wrap.addEventListener('click', ev => ev.stopPropagation());   /* não expande/recolhe a linha ao editar */
+    wrap.appendChild(input);
+    wrap.appendChild(document.createTextNode('%'));
+    cab.appendChild(wrap);
   }
   cab.addEventListener('click', () => expandir(chave));
   linha.appendChild(cab);

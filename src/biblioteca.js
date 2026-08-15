@@ -40,6 +40,74 @@ export function migrateLegacyData() {
   migrarBlocosDasAulas();
   migrarBlocosCursosModulos();
   migrarMetadadosDosExercicios();
+  migrarPctExercicios();
+}
+
+/* ---- Percentual de tempo por exercício (bloco.pct) ----
+   Cada bloco-exercício de uma Aula tem um percentual INTEIRO (1-100) do
+   tempo de prática da aula; a soma dos exercícios de uma aula fecha
+   SEMPRE em 100. Inteiros de propósito: soma exata sem drift de float.
+   Divisão igual = padrão (criação/remoção/migração); ajuste manual via
+   definirPctExercicio (Gestor), que compensa os demais pra soma nunca
+   sair de 100. */
+export function redistribuirPctIgual(aula) {
+  const exs = (aula.blocos || []).filter(b => b.tipo === 'exercicio');
+  if (!exs.length) return;
+  const base = Math.floor(100 / exs.length);
+  let resto = 100 - base * exs.length;
+  exs.forEach(b => { b.pct = base + (resto-- > 0 ? 1 : 0); });
+}
+
+/* Migração idempotente: aula cujos exercícios não têm pct (ou cuja soma
+   não fecha 100 — dado corrompido) volta pra divisão igual; soma
+   exata = já migrada/ajustada, não toca. */
+function migrarPctExercicios() {
+  const aulas = carregarAulas();
+  let mudou = false;
+  aulas.forEach(aula => {
+    const exs = (aula.blocos || []).filter(b => b.tipo === 'exercicio');
+    if (!exs.length) return;
+    const soma = exs.reduce((s, b) => s + (typeof b.pct === 'number' ? b.pct : NaN), 0);
+    if (soma !== 100) { redistribuirPctIgual(aula); mudou = true; }
+  });
+  if (mudou) salvarAulas(aulas);
+}
+
+/* Ajuste manual de um percentual (chip no mural do Gestor — ver
+   montarLinhaBloco em esqueletoAula.js): o delta é compensado
+   PROPORCIONALMENTE nos demais exercícios da aula, com piso de 1% cada
+   — a soma nunca sai de 100 (validação por construção, sem estado
+   inválido possível). Com 1 exercício só, o pct é 100 fixo (o chip nem
+   habilita edição). */
+export function definirPctExercicio(aulaId, blocoId, pctNovo) {
+  if (emModoAluno()) return;
+  const aulas = carregarAulas();
+  const aula = aulas.find(a => a.id === aulaId);
+  if (!aula) return;
+  const exs = (aula.blocos || []).filter(b => b.tipo === 'exercicio');
+  const alvo = exs.find(b => b.id === blocoId);
+  if (!alvo || exs.length < 2) return;
+  const outros = exs.filter(b => b.id !== blocoId);
+  const v = Math.min(100 - outros.length, Math.max(1, Math.round(pctNovo) || 1));
+  const somaOutrosAntes = outros.reduce((s, b) => s + (b.pct || 0), 0) || outros.length;
+  const restante = 100 - v;
+  let acum = 0;
+  outros.forEach((b, i) => {
+    let novo;
+    if (i === outros.length - 1) {
+      novo = restante - acum;   /* último absorve o resto do arredondamento — soma exata */
+    } else {
+      novo = Math.round((b.pct || somaOutrosAntes / outros.length) * restante / somaOutrosAntes);
+      const faltam = outros.length - 1 - i;   /* reserva piso de 1% pra cada um que ainda falta */
+      novo = Math.max(1, Math.min(novo, restante - acum - faltam));
+    }
+    b.pct = novo;
+    acum += novo;
+  });
+  alvo.pct = v;
+  salvarAulas(aulas);
+  renderAulasCriadas();
+  renderAlunoAulas();
 }
 
 /* Migração da separação Exercício × Blocos de apresentação: exercício
@@ -244,6 +312,7 @@ export function criarBloco(aulaId, tipo, abrirEditor = true) {
   else if (tipo === 'texto') bloco = { id, tipo, nome, conteudo: '' };
   else bloco = { id, tipo: 'exercicio', name: nome, bpm: 80, compassos: [{ atCompasso: 0, num: 4, den: 4 }], anacrusia: 0, sig: 4, tpb: TPB, events: [], tonalidade: '' };
   aula.blocos.push(bloco);
+  if (bloco.tipo === 'exercicio') redistribuirPctIgual(aula);   /* exercício novo entra na divisão igual do tempo da aula */
   salvarAulas(aulas);
   estado.aulaEmEdicaoId = aulaId;
   renderAulasCriadas();
@@ -287,7 +356,9 @@ export function excluirBloco(aulaId, blocoId) {
   const bloco = aula.blocos.find(b => b.id === blocoId);
   const nome = bloco ? (bloco.tipo === 'exercicio' ? bloco.name : bloco.nome) : '';
   if (!confirm(`Excluir o bloco "${nome}"? Essa ação não pode ser desfeita.`)) return;
+  const eraExercicio = bloco && bloco.tipo === 'exercicio';
   aula.blocos = aula.blocos.filter(b => b.id !== blocoId);
+  if (eraExercicio) redistribuirPctIgual(aula);   /* remanescentes voltam pra divisão igual (padrão do modelo) */
   salvarAulas(aulas);
   if (estado.blocoEmEdicaoId === blocoId) limparEditorContextual();
   renderAulasCriadas();
@@ -391,7 +462,13 @@ export function salvarAlteracoesBloco() {
   const idx = aula.blocos.findIndex(b => b.id === blocoId);
   if (idx === -1) return;
   if (tipo === 'exercicio') {
+    /* criarExercicioDoEditor regrava o bloco INTEIRO — preserva o pct
+       da aula (pertence à aula, não ao conteúdo musical; sem isso o
+       re-save apagaria o campo silenciosamente — mesmo padrão de
+       preservação do nome do slot e dos campos legados do avulso). */
+    const pctAtual = aula.blocos[idx].pct;
     aula.blocos[idx] = criarExercicioDoEditor(blocoId);
+    if (typeof pctAtual === 'number') aula.blocos[idx].pct = pctAtual;
   } else if (tipo === 'texto') {
     aula.blocos[idx] = { id: blocoId, tipo: 'texto', nome: ($('blocoTextoNome').value || '').trim() || 'Texto', conteudo: $('blocoTextoConteudo').value || '' };
   } else if (tipo === 'video') {
