@@ -513,6 +513,13 @@
             onerror="this.style.display='none';">
         </div>
         <div class="video-orientacoes" id="videoOrientacoesTexto" style="display:none;"></div>
+        <!-- Tela de Preparação: "Vamos praticar!" DENTRO do balão de fala
+             (balaoLeitura.js move este botão pro wrapper junto do texto)
+             — mesmas classes/visual do botão padronizado; visível só com
+             data-bloco-tipo-aluno="preparo" (ver estilo.css). -->
+        <button type="button" class="btn-concluir-exercicio" id="avancarPreparoBtn" title="Entrar no exercício">
+          🎸 Vamos praticar!
+        </button>
       </section>
 
       <!-- ==== Modo Professor: editor contextual do bloco selecionado na
@@ -718,14 +725,6 @@
       <div class="aluno-mediabar-container">
         <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="concluirExercicioBtn" style="display:none;" title="Marca este bloco como concluído e avança pro próximo item do curso">
           🟢 Concluir Exercício e Próximo ➔
-        </button>
-        <!-- Tela de Preparação: único botão visível ali — mesmas classes
-             do botão acima (visual 100% idêntico, ver .btn-concluir-exercicio),
-             gate próprio em estilo.css (data-bloco-tipo-aluno="preparo"),
-             sem style inline (a visibilidade é 100% função do atributo,
-             diferente do botão acima que também é ligado/desligado via JS). -->
-        <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="avancarPreparoBtn" title="Entrar no exercício">
-          🎸 Vamos praticar!
         </button>
         <!-- Tela de Parabéns (conclusão automática por tempo — ver
              treinoExercicio.js/concluirExercicioAutomatico): as duas

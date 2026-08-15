@@ -263,6 +263,11 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
    estas classes .checklist-* são exclusivas da árvore da Prática (ver
    renderGrupoCursoAluno/renderGrupoModuloAluno em biblioteca.js). ---- */
 .checklist-curso{font-size:14px;}
+/* Respiro EXTRA entre cursos diferentes: cada card de Curso (menos o
+   primeiro) abre um grupo novo na lista flat — a margem acima dele
+   separa visualmente onde um curso termina e o próximo começa.
+   Módulo/Aula/Blocos seguem com o gap padrão de 4px da lista. */
+.checklist-curso:not(:first-child){margin-top:16px;}
 .checklist-curso .checklist-nome{font-weight:800;}
 .checklist-modulo{font-size:13px;}
 .checklist-modulo .checklist-nome{font-weight:700;}
@@ -1932,7 +1937,13 @@ body.mode-teacher #concluirExercicioBtn{display:none !important;}
    sem inline style/JS controlando visibilidade (diferente do botão
    acima), é 100% função do atributo data-bloco-tipo-aluno. */
 #avancarPreparoBtn{display:none;}
-body.mode-student[data-bloco-tipo-aluno="preparo"] #avancarPreparoBtn{display:flex;}
+/* "Vamos praticar!" vive DENTRO do balão de fala (balaoLeitura.js),
+   logo abaixo da mensagem — largura de botão (não 100% do balão),
+   centrado. ID vence as regras de contexto por classe
+   (.btn-concluir-exercicio e a variante do foco-video). */
+body.mode-student[data-bloco-tipo-aluno="preparo"] #avancarPreparoBtn{
+  display:flex; align-items:center; justify-content:center;
+  width:auto; min-width:260px; margin:18px auto 0; align-self:center; flex:0 0 auto;}
 body.mode-student[data-bloco-tipo-aluno="preparo"] #concluirExercicioBtn{display:none;}
 /* Tela de Parabéns: só as duas ações dela na barra (lado a lado, mesmo
    visual padronizado dos botões de avanço); o botão Visto/Lido some
@@ -2092,7 +2103,7 @@ body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel > .panel-
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura,
 body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura{
-  display:flex; position:relative; flex:0 1 auto; min-height:0;
+  display:flex; flex-direction:column; position:relative; flex:0 1 auto; min-height:0;
   width:100%; max-width:860px; margin:0 auto;
   background:rgba(13,13,20,.72);
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
@@ -2204,6 +2215,12 @@ body.mode-student.foco-video-ativo .aluno-notacao-wrap{display:none;}
 body.mode-student.foco-video-ativo .aluno-mediabar,
 body.mode-student.foco-video-ativo .aluno-mediabar-toggle{display:none;}
 body.mode-student.foco-video-ativo .aluno-mediabar-container{display:flex; margin-top:0;}
+/* Na Preparação a mediabar-container fica VAZIA (o "Vamos praticar!"
+   mora no balão de fala — ver balaoLeitura.js; transporte/concluir já
+   eram ocultos) — some inteira, senão a chapa roxa apareceria como um
+   box vazio sob o balão. DEPOIS da regra display:flex acima de
+   propósito (mesma especificidade, a ordem decide o empate). */
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-mediabar-container{display:none;}
 body.mode-student.foco-video-ativo .btn-concluir-exercicio{
   width:auto; min-width:320px; margin:0 auto 10px; align-self:center;}
 body.mode-student.foco-video-ativo .aluno-col-esquerda{flex:1 1 auto;}

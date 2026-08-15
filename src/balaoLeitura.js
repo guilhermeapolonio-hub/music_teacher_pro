@@ -22,4 +22,10 @@ export function montarBalaoLeitura() {
   balao.className = 'balao-leitura';
   texto.parentElement.insertBefore(balao, texto);
   balao.appendChild(texto);
+  /* "🎸 Vamos praticar!" mora DENTRO do balão, logo abaixo do texto —
+     só aparece na tela de Preparação (gate por data-bloco-tipo-aluno
+     em estilo.css), então nas telas de Texto/Parabéns o balão segue
+     idêntico. */
+  const btnPreparo = $('avancarPreparoBtn');
+  if (btnPreparo) balao.appendChild(btnPreparo);
 }
