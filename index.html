@@ -497,8 +497,16 @@
       <div class="aluno-col-esquerda">
       <section class="panel aluno-video-panel">
         <div class="panel-title"><b id="alunoVideoPanelTitulo">🎬 Vídeo &amp; Orientações</b></div>
-        <div class="video-quadrante" id="videoQuadrante">
-          <div class="video-fallback"><span class="video-fallback-icone">🎬</span>Esta aula/exercício não possui vídeo em destaque</div>
+        <!-- Moldura glass do vídeo (mesma linguagem do balão de leitura,
+             ver .moldura-video em estilo.css): wrapper ESTÁTICO em volta
+             do quadrante — o botão "Visto — Próximo" é relocado pra cá
+             na tela de vídeo (ver balaoLeitura.js) e NUNCA pra dentro do
+             #videoQuadrante, cujo innerHTML é limpo a cada troca de
+             vídeo (atualizarVideoPlayer em video.js). -->
+        <div class="moldura-video" id="molduraVideo">
+          <div class="video-quadrante" id="videoQuadrante">
+            <div class="video-fallback"><span class="video-fallback-icone">🎬</span>Esta aula/exercício não possui vídeo em destaque</div>
+          </div>
         </div>
         <!-- Bloco Texto / Tela de Preparação: mesma tela de leitura limpa
              (ver body[data-bloco-tipo-aluno="texto"|"preparo"] em

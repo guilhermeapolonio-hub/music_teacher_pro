@@ -2230,7 +2230,8 @@ body.mode-student.foco-video-ativo .aluno-mediabar-container{display:flex; margi
    regra display:flex acima de propósito (mesma especificidade, a ordem
    decide o empate). */
 body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-mediabar-container,
-body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-mediabar-container{display:none;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-mediabar-container,
+body.mode-student[data-bloco-tipo-aluno="video"] .aluno-mediabar-container{display:none;}
 /* "Lido — Próximo" dentro do balão (tela de texto): mesma pegada do
    "Vamos praticar!" do preparo — largura de botão, centrado sob o
    texto. ID vence as regras de contexto por classe. */
@@ -2241,43 +2242,50 @@ body.mode-student.foco-video-ativo .btn-concluir-exercicio{
 body.mode-student.foco-video-ativo .aluno-col-esquerda{flex:1 1 auto;}
 body.mode-student.foco-video-ativo .aluno-video-panel{
   flex:1 1 auto; height:100%; min-height:0; position:relative;}
-/* Tela de Vídeo reformulada: player emoldurado (moldura_vídeo.png,
-   1264×842 medidos por inspeção de pixel — mesma filosofia da
-   calibração do braço) CENTRALIZADO e bem menor que a tela, com o
-   fundo da rota visível ao redor — a chapa .panel e o título somem
-   (mesmo padrão da tela de Texto). O quadrante tem o aspect-ratio
-   NATIVO da moldura (nunca distorce a arte); o iframe/fallback é
-   posicionado por INSETS percentuais calibrados na abertura interna
-   real da moldura (~20-21% por lado, ratio 3:2) — vídeo 16:9 ganha
-   letterbox do próprio player dentro da abertura, nunca distorção. */
+/* Tela de Vídeo: player na moldura GLASS (.moldura-video acima — a
+   antiga moldura de imagem calibrada foi substituída) CENTRALIZADO com
+   o fundo da rota visível ao redor — a chapa .panel e o título somem
+   (mesmo padrão da tela de Texto). */
 body.mode-student.foco-video-ativo .aluno-video-panel{
   background:transparent; border:none; box-shadow:none;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;}
 body.mode-student.foco-video-ativo .aluno-video-panel > .panel-title{display:none;}
-/* Largura quase total da área central, limitada TAMBÉM pela altura
-   disponível (96% da coluna OU o que couber verticalmente — 150px
-   reservados pro respiro do topo + botão de avançar embaixo — vezes o
-   ratio 1.5 da moldura), senão em telas largas/baixas o quadro
-   estouraria o viewport e o botão sumiria da dobra. */
+/* ---- Moldura GLASS do vídeo (substitui a moldura de imagem
+   moldura_vídeo.png, aposentada — o asset fica sem referência): mesma
+   linguagem do balão de leitura (fundo escuro translúcido + blur +
+   borda indigo com glow + cantos 18px), como wrapper estático em volta
+   do #videoQuadrante (ver index.html). O "Visto — Próximo" é relocado
+   pra cá na tela de vídeo (balaoLeitura.js). Largura quase total,
+   limitada TAMBÉM pela altura (240px reservados pra nav/paddings/botão
+   × o ratio 16:9 do player — sem a trava de proporção da arte antiga),
+   senão em telas largas/baixas o quadro estoura o viewport. ---- */
+.moldura-video{display:contents;}   /* neutro fora da tela de vídeo em foco */
+body.mode-student.foco-video-ativo .moldura-video{
+  display:flex; flex-direction:column; gap:12px;
+  flex:0 0 auto; width:min(96%, calc((100vh - 240px) * 1.7778));
+  background:rgba(13,13,20,.72);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(99,102,241,.55); border-radius:18px;
+  box-shadow:0 0 24px rgba(124,58,237,.35), 0 14px 36px rgba(0,0,0,.45),
+    inset 0 1px 0 rgba(255,255,255,.08);
+  padding:16px;}
+/* some junto com o quadrante nas telas de leitura (mesmos gates) */
+body.mode-student[data-bloco-tipo-aluno="texto"] .moldura-video,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .moldura-video,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .moldura-video{display:none;}
+/* Player 16:9 preenchendo a moldura — o iframe base (absolute inset 0)
+   já cobre o quadrante; sem borda própria (a moldura é o contorno). */
 body.mode-student.foco-video-ativo .video-quadrante{
-  flex:0 0 auto; width:min(96%, calc((100vh - 150px) * 1.5));
-  aspect-ratio:1264/842; height:auto; min-height:0;
-  background:transparent; border:none; border-radius:0;}
-body.mode-student.foco-video-ativo .video-quadrante::after{
-  content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
-  background:url('./assets/moldura_vídeo.png') center / 100% 100% no-repeat;}
-/* width/height EXPLÍCITOS (não right/bottom + auto): iframe é elemento
-   replaced — width:auto com insets usa o tamanho INTRÍNSECO (300×150)
-   em vez de esticar até as bordas; percentuais explícitos preenchem a
-   abertura de verdade. 58.9% = 100 − 20.8 − 20.3 · 58.3% = 100 − 21.1 − 20.6. */
-body.mode-student.foco-video-ativo .video-quadrante iframe,
-body.mode-student.foco-video-ativo .video-quadrante .video-fallback{
-  position:absolute; inset:auto; left:20.8%; top:21.1%;
-  width:58.9%; height:58.3%; background:#05070a;}
-/* Texto/dica da cascata abaixo do quadro: mesma largura do vídeo
-   emoldurado (caixa própria opaca — legível sobre o fundo claro). */
+  flex:0 0 auto; width:100%; aspect-ratio:16/9; height:auto; min-height:0;
+  border:none; border-radius:12px;}
+/* "Visto — Próximo" dentro da moldura, logo abaixo do vídeo — mesma
+   pegada dos botões no balão (Texto/Preparação). */
+body.mode-student[data-bloco-tipo-aluno="video"] #concluirExercicioBtn{
+  width:auto; min-width:260px; margin:2px auto; align-self:center; flex:0 0 auto;}
+/* Texto/dica da cascata abaixo do quadro: mesma largura da moldura
+   (caixa própria opaca — legível sobre o fundo claro). */
 body.mode-student.foco-video-ativo .video-orientacoes{
-  width:min(96%, calc((100vh - 150px) * 1.5)); margin-top:0;}
+  width:min(96%, calc((100vh - 240px) * 1.7778)); margin-top:0;}
 
 /* "🎸 Avançar para o Exercício 1": único botão visível nesse modo,
    ancorado no canto inferior direito do próprio painel de vídeo (ver

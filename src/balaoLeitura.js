@@ -31,23 +31,27 @@ export function montarBalaoLeitura() {
   observarBotaoConcluir(balao);
 }
 
-/* O "🟢 Lido — Próximo" da tela de TEXTO também vive dentro do balão —
-   mas o botão (#concluirExercicioBtn) é COMPARTILHADO com a tela de
-   Vídeo ("Visto") e o fluxo guiado, então não pode mudar de casa
-   estaticamente: o MESMO nó é relocado conforme a tela (padrão já
-   usado pelo #videoQuadrante no modal e pela Digitação entre rotas —
-   listeners sobrevivem ao appendChild). Tela de texto → dentro do
-   balão; qualquer outra → de volta à posição original na mediabar
-   (antes de .parabens-acoes). */
+/* O "🟢 Lido/Visto — Próximo" das telas de TEXTO e VÍDEO também vive
+   dentro da moldura da própria tela — mas o botão (#concluirExercicioBtn)
+   é COMPARTILHADO entre as telas e o fluxo guiado, então não pode mudar
+   de casa estaticamente: o MESMO nó é relocado conforme a tela (padrão
+   já usado pela Digitação entre rotas — listeners sobrevivem ao
+   appendChild). Texto → dentro do balão de leitura; Vídeo → dentro da
+   moldura glass (#molduraVideo — NUNCA dentro do #videoQuadrante, que
+   tem o innerHTML limpo a cada troca de vídeo); qualquer outra tela →
+   de volta à posição original na mediabar (antes de .parabens-acoes). */
 function observarBotaoConcluir(balao) {
   const btn = $('concluirExercicioBtn');
   const container = document.querySelector('.aluno-mediabar-container');
+  const moldura = $('molduraVideo');
   if (!btn || !container) return;
   const reposicionar = () => {
-    const ehTexto = document.body.dataset.blocoTipoAluno === 'texto'
-      && document.body.classList.contains('mode-student');
-    if (ehTexto) {
+    const aluno = document.body.classList.contains('mode-student');
+    const tipo = document.body.dataset.blocoTipoAluno;
+    if (aluno && tipo === 'texto') {
       if (btn.parentElement !== balao) balao.appendChild(btn);
+    } else if (aluno && tipo === 'video' && moldura) {
+      if (btn.parentElement !== moldura) moldura.appendChild(btn);
     } else if (btn.parentElement !== container) {
       container.insertBefore(btn, $('parabensAcoes'));
     }
