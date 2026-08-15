@@ -253,75 +253,42 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
 .checklist-sub-sub-item{margin-left:18px; width:calc(100% - 18px);}
 /* Nível 3 (bloco Vídeo/Texto/Exercício), mais um recuo. */
 .checklist-sub-sub-sub-item{margin-left:27px; width:calc(100% - 27px);}
-/* Nível 0 (Curso, dourado): destaque master em negrito — cor própria
-   mesmo fora do estado .on, pra ler de relance qual nível da árvore é
-   qual (ver --curso-cor no :root). */
-.checklist-curso{border-color:rgba(234,179,8,.35); font-size:14px;}
-.checklist-curso .checklist-nome{color:var(--curso-cor); font-weight:800;}
-.checklist-curso.on{border-color:var(--curso-cor); background:rgba(234,179,8,.1);
-  box-shadow:0 0 10px rgba(234,179,8,.25);}
-/* Mesma especificidade de .checklist-item.on .checklist-nome (cor
-   roxa padrão de "selecionado") — precisa ser repetida aqui, depois
-   dela no arquivo, pra a identidade dourada vencer o empate mesmo
-   com o nó expandido/ativo. */
-.checklist-curso.on .checklist-nome{color:var(--curso-cor);}
-/* Nível 1 (Módulo, azul cyan): card de grupo com borda sutil na mesma
-   cor (ver --modulo-cor no :root). */
-.checklist-modulo{border-color:rgba(34,211,238,.3); font-size:13px;}
-.checklist-modulo .checklist-nome{color:var(--modulo-cor); font-weight:700;}
-.checklist-modulo.on{border-color:var(--modulo-cor); background:rgba(34,211,238,.08);
-  box-shadow:0 0 10px rgba(34,211,238,.2);}
-.checklist-modulo.on .checklist-nome{color:var(--modulo-cor);}
-/* Nível 2 (Aula, branco/cinza claro — ver .checklist-item.checklist-aula
-   em renderAulaItemBib/renderGrupoModuloAluno): mesmo tom de texto
-   padrão do app (--aula-cor = --text), só com peso maior, pra se
-   diferenciar de relance do bloco (roxo/verde) um nível abaixo, sem
-   inventar uma cor nova fora da paleta documentada. */
+/* ---- Paleta NEUTRA na árvore da Prática (pedido explícito): todos os
+   níveis (Curso/Módulo/Aula/Blocos) usam o mesmo cinza/placa padrão em
+   estado normal — a hierarquia se lê pelo recuo + tamanho/peso da
+   fonte, nunca mais por cor. O ROXO de ação primária (--accent, regras
+   base .checklist-item.on/.aluno-ex-item.on acima) fica RESERVADO ao
+   card selecionado/ativo. A paleta por tipo (âmbar/cyan/roxo/verde)
+   continua intacta no MURAL do Gestor (.mural-*, arquivo adiante) —
+   estas classes .checklist-* são exclusivas da árvore da Prática (ver
+   renderGrupoCursoAluno/renderGrupoModuloAluno em biblioteca.js). ---- */
+.checklist-curso{font-size:14px;}
+.checklist-curso .checklist-nome{font-weight:800;}
+.checklist-modulo{font-size:13px;}
+.checklist-modulo .checklist-nome{font-weight:700;}
+/* Curso/Módulo: .on aqui significa acordeão EXPANDIDO (ver
+   renderGrupoCursoAluno), não seleção — realce NEUTRO (placa um tom
+   acima), pra o roxo ficar mesmo exclusivo do card selecionado/ativo
+   (Aula/Bloco). Mesma especificidade das regras base .checklist-item.on,
+   depois delas no arquivo — vence o empate. */
+.checklist-curso.on, .checklist-modulo.on{background:rgba(255,255,255,.05); border-color:var(--border);}
+.checklist-curso.on .checklist-nome, .checklist-modulo.on .checklist-nome{color:var(--text); font-weight:800;}
+.checklist-modulo.on .checklist-nome{font-weight:700;}
 .checklist-aula{font-size:13px;}
-.checklist-aula .checklist-nome{color:var(--aula-cor); font-weight:700;}
-.checklist-aula.on .checklist-nome{color:var(--aula-cor);}
-/* "➕ Novo Curso": único ponto de criação a partir da árvore — borda
-   tracejada (mesma linguagem de affordance do ❓ Dúvidas), pra não se
-   confundir com um curso de verdade. */
+.checklist-aula .checklist-nome{font-weight:700;}
 .ex-empty-sub{margin-left:9px; width:calc(100% - 9px); font-size:12.5px;}
-/* Nível 3 (bloco Vídeo/Texto/Exercício, Professor e Aluno — mesma
-   classe checklist-bloco-<tipo> nas duas árvores, ver renderAulaItemBib/
-   renderGrupoModuloAluno em biblioteca.js): faixa lateral colorida +
-   nome tingido na cor do tipo, mantida mesmo selecionado (.on), pra
-   identidade nunca sumir. */
+/* Blocos: a faixa lateral de 3px permanece como affordance de "menor
+   nível da árvore", só que neutra (cor da borda padrão); selecionado,
+   acompanha o roxo da borda inteira (regra .on base). */
 .checklist-bloco{border-left-width:3px; font-size:12px;}
-.checklist-bloco-video{border-left-color:var(--bloco-video-cor);}
-.checklist-bloco-video .checklist-nome{color:var(--bloco-video-cor);}
-.checklist-bloco-texto{border-left-color:var(--bloco-texto-cor);}
-.checklist-bloco-texto .checklist-nome{color:var(--bloco-texto-cor);}
-.checklist-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);}
-.checklist-bloco-exercicio .checklist-nome{color:var(--bloco-exercicio-cor);}
 .checklist-bloco.on{background:var(--accent-dim);}
-/* .checklist-item.on{border-color:var(--accent);} (acima) muda TODAS as
-   bordas, inclusive a esquerda — e teria a mesma especificidade de
-   .checklist-bloco-<tipo> sozinho, então empataria e o resultado viraria
-   ordem-no-arquivo (frágil). Repetir com .on encadeado garante que a cor
-   de identidade do tipo sempre vença, selecionado ou não. */
-.checklist-bloco-video.on{border-left-color:var(--bloco-video-cor);}
-.checklist-bloco-video.on .checklist-nome{color:var(--bloco-video-cor);}
-.checklist-bloco-texto.on{border-left-color:var(--bloco-texto-cor);}
-.checklist-bloco-texto.on .checklist-nome{color:var(--bloco-texto-cor);}
-.checklist-bloco-exercicio.on{border-left-color:var(--bloco-exercicio-cor);}
-.checklist-bloco-exercicio.on .checklist-nome{color:var(--bloco-exercicio-cor);}
-/* Mesma identidade de cor no card do Modo Aluno (.aluno-ex-item, que
-   também recebe checklist-bloco-<tipo> — ver renderGrupoModuloAluno). */
-.aluno-ex-item.checklist-bloco-video{border-left-width:3px; border-left-color:var(--bloco-video-cor);}
-.aluno-ex-item.checklist-bloco-video b, .aluno-ex-item.checklist-bloco-video .checklist-nome{color:var(--bloco-video-cor);}
-.aluno-ex-item.checklist-bloco-texto{border-left-width:3px; border-left-color:var(--bloco-texto-cor);}
-.aluno-ex-item.checklist-bloco-texto b, .aluno-ex-item.checklist-bloco-texto .checklist-nome{color:var(--bloco-texto-cor);}
-.aluno-ex-item.checklist-bloco-exercicio{border-left-width:3px; border-left-color:var(--bloco-exercicio-cor);}
-.aluno-ex-item.checklist-bloco-exercicio b, .aluno-ex-item.checklist-bloco-exercicio .checklist-nome{color:var(--bloco-exercicio-cor);}
-.aluno-ex-item.on.checklist-bloco-video{border-left-color:var(--bloco-video-cor);}
-.aluno-ex-item.on.checklist-bloco-video b, .aluno-ex-item.on.checklist-bloco-video .checklist-nome{color:var(--bloco-video-cor);}
-.aluno-ex-item.on.checklist-bloco-texto{border-left-color:var(--bloco-texto-cor);}
-.aluno-ex-item.on.checklist-bloco-texto b, .aluno-ex-item.on.checklist-bloco-texto .checklist-nome{color:var(--bloco-texto-cor);}
-.aluno-ex-item.on.checklist-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);}
-.aluno-ex-item.on.checklist-bloco-exercicio b, .aluno-ex-item.on.checklist-bloco-exercicio .checklist-nome{color:var(--bloco-exercicio-cor);}
+.aluno-ex-item.checklist-bloco{border-left-width:3px;}
+/* Nome do bloco: neutro claro no estado normal e roxo quando
+   selecionado — a regra base ".aluno-ex-item.on b" não alcança o span
+   .checklist-nome que o render de verdade usa (criarNomeSpan), e
+   ".aluno-ex-item span" pintaria de --muted por especificidade. */
+.aluno-ex-item .checklist-nome{color:var(--text);}
+.aluno-ex-item.on .checklist-nome{color:var(--accent-2);}
 
 .aluno-ex-item{display:flex; align-items:center; justify-content:space-between; gap:10px;
   width:100%; box-sizing:border-box; text-align:left; background:var(--panel2); border:1px solid var(--border);
