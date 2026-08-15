@@ -1508,11 +1508,6 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
    só com padding/label reduzidos pra caber na barra de 1 linha. */
 .aluno-mediabar-mic{padding:6px 10px; gap:6px;}
 .aluno-mediabar-mic .dash-mic-label{font-size:10.5px;}
-/* "Rever Vídeo" (mesmo .foco-video-flutuante de sempre — ver
-   ativarFocoExercicio/abrirModalVideo): agora encaixado como pílula
-   inline no canto da barra, não mais flutuante sobre a tela inteira
-   (ver override abaixo, junto de body.mode-student.aluno-foco-exercicio). */
-.aluno-mediabar-audio .foco-video-flutuante{padding:8px 12px; font-size:11px;}
 
 .cab-select{background:var(--panel2); border:1px solid var(--border); color:var(--text);
   border-radius:10px; padding:8px 10px; font-family:inherit; font-size:13px; min-width:0;}
@@ -2138,29 +2133,16 @@ body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes{
   background:transparent; border:none; padding:0;
   color:var(--text); font-weight:500; font-size:15.5px; line-height:1.75;}
 
-/* 🎯 Foco Exercício: o vídeo vira o botão flutuante (ver
-   .foco-video-flutuante); braço/tablatura ganham praticamente toda a
-   coluna esquerda, em tamanho "gigante" — sem min-height próprio (vencia
-   o aspect-ratio, esticava a foto): a coluna larga (flex:2.4) já dá
+/* 🎯 Foco Exercício: braço/tablatura ganham praticamente toda a coluna
+   esquerda, em tamanho "gigante" — sem min-height próprio (vencia o
+   aspect-ratio, esticava a foto): a coluna larga (flex:2.4) já dá
    largura de sobra pro aspect-ratio derivar uma altura grande sozinho,
-   sempre proporcional. */
+   sempre proporcional. Vídeo da aula fica a um clique de distância na
+   árvore da sidebar esquerda — sem botão/modal próprio aqui (removidos:
+   redundantes com a navegação). */
 body.mode-student.aluno-foco-exercicio .aluno-video-panel{display:none;}
 body.mode-student.aluno-foco-exercicio .aluno-col-esquerda{flex:2.4;}
 body.mode-student.aluno-foco-exercicio .aluno-notacao-wrap .braco-panel{flex:0 0 auto;}
-/* Botão flutuante "🎬 Assistir Vídeo": só existe (visualmente) no Foco
-   Exercício — nos outros contextos (Modo Professor, Foco Vídeo) fica
-   sempre oculto. Modal reaproveita .modal/.modal-box já existentes. */
-.foco-video-flutuante{display:none;}
-body.mode-student.aluno-foco-exercicio .foco-video-flutuante{
-  display:flex; align-items:center; gap:6px;
-  padding:10px 16px; border-radius:24px; border:1px solid var(--accent); color:#fff;
-  background:linear-gradient(180deg,#8b5cf6,var(--accent)); font-family:inherit; font-size:12.5px; font-weight:700;
-  cursor:pointer; box-shadow:0 4px 14px rgba(124,58,237,.5), inset 0 1px 0 rgba(255,255,255,.25);}
-.foco-video-flutuante:hover{filter:brightness(1.1);}
-.foco-video-modal-box{max-width:min(900px,92vw);}
-.foco-video-modal-corpo .video-quadrante{position:relative; width:100%; height:min(60vh,506px); border-radius:8px; overflow:hidden;
-  background:#05070a; border:1px solid var(--border);}
-.foco-video-modal-corpo .video-orientacoes{margin-top:10px; max-height:140px;}
 
 /* ---- Tela de Boas-Vindas (div .aluno-boas-vindas, ver ativarBoasVindas
    em biblioteca.js): estado inicial do Modo Aluno, nada escolhido ainda

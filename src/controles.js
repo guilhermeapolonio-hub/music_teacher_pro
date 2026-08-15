@@ -35,7 +35,6 @@ import {
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
-import { fecharModalVideo } from './video.js';
 import { ajustarVolumeGeral } from './audio.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
@@ -768,9 +767,6 @@ export function inicializarControles() {
     document.querySelectorAll('.manual-aba').forEach(a => a.classList.toggle('on', a.dataset.manualAba === b.dataset.manualTab));
   }));
 
-  const fecharFocoVideoModalBtn = $('fecharFocoVideoModalBtn');
-  if (fecharFocoVideoModalBtn) fecharFocoVideoModalBtn.addEventListener('click', fecharModalVideo);
-
   /* --- Barra de rodapé (Modo Aluno): "🔊 Volume Geral" — ganho mestre
      real de saída (instrumento + clique), ver ajustarVolumeGeral em
      audio.js. --- */
@@ -843,7 +839,6 @@ export function inicializarControles() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(-1); }
     else if (e.key === 'Escape') {
       if ($('manualModal').style.display === 'flex') $('manualModal').style.display = 'none';
-      else if ($('focoVideoModal').style.display === 'flex') fecharModalVideo();
       else if ($('finalizarCursoModal').style.display === 'flex') $('finalizarCursoModal').style.display = 'none';
       else if ($('exportarSeletorModal').style.display === 'flex') $('exportarSeletorModal').style.display = 'none';
       else if ($('exportarPickerModal').style.display === 'flex') $('exportarPickerModal').style.display = 'none';

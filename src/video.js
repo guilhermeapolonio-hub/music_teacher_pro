@@ -59,30 +59,3 @@ export function atualizarTextoOrientacoes(texto) {
   el.textContent = limpo;
   el.style.display = limpo ? 'block' : 'none';
 }
-
-/* ---- Foco Exercício (Modo Aluno): o quadrante de vídeo vira um botão
-   flutuante ("🎬 Assistir Vídeo") — abrir move o MESMO nó #videoQuadrante
-   (e o texto de orientações) pra dentro do modal, sem duplicar o
-   <iframe> nem recarregar o vídeo; fechar devolve os dois pro lugar
-   original em .aluno-video-panel. ---- */
-export function abrirModalVideo() {
-  const modal = $('focoVideoModal');
-  const corpo = $('focoVideoModalCorpo');
-  const quad = $('videoQuadrante');
-  if (!modal || !corpo || !quad) return;
-  corpo.appendChild(quad);
-  const texto = $('videoOrientacoesTexto');
-  if (texto) corpo.appendChild(texto);
-  modal.style.display = 'flex';
-}
-
-export function fecharModalVideo() {
-  const modal = $('focoVideoModal');
-  const painel = document.querySelector('.aluno-video-panel');
-  const quad = $('videoQuadrante');
-  if (!modal || !painel || !quad) return;
-  painel.appendChild(quad);
-  const texto = $('videoOrientacoesTexto');
-  if (texto) painel.appendChild(texto);
-  modal.style.display = 'none';
-}
