@@ -18,6 +18,15 @@ import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } fro
    sem alterar o BPM autoral do exercício (ver estado.velocidadePratica). */
 export const secPerTick = () => 60 / (parseInt($('bpm').value) * estado.velocidadePratica) / TPB;
 
+/* Observador de prática (treinoExercicio.js, registrado no boot):
+   recebe cada frame do playback de exercício (aoFrame(t, T) — tick
+   corrente e tamanho do ciclo, pra detectar o FIM de uma passada) e
+   cada parada (aoParar, pause/stop). Registro por callback de propósito
+   — o player nunca importa o treino (sem ciclo de módulos), e este
+   arquivo ganha só estas 2 chamadas. */
+let observadorPratica = null;
+export function registrarObservadorPratica(obs) { observadorPratica = obs; }
+
 /* Ícone/texto do botão de tocar (estrutura em spans — ver .cab-btn-tocar),
    espelhado no atalho do Gestor de Estudos (Modo Aluno) — os dois disparam
    a mesma ação (ver controles.js). ativo=true só quando o exercício está
@@ -109,6 +118,7 @@ export function pausePlayback() {
   setPlayLabel('▶', 'Tocar', false);
   const ind = $('countInIndicador'); if (ind) ind.style.display = 'none';   /* pausou em plena contagem: indicador some na hora */
   pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado até aqui */
+  if (observadorPratica) observadorPratica.aoParar();   /* tempo já esgotado + aluno interrompeu = conclui sem esperar o fim da passada */
 }
 
 /* "⏹ Parar": reset completo — próxima reprodução sempre começa do zero
@@ -130,6 +140,7 @@ export function stopPlayback() {
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
   updateFingerUI();
   pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado */
+  if (observadorPratica) observadorPratica.aoParar();   /* idem pausePlayback — ver treinoExercicio.js */
 }
 
 /* Acha a medida (compasso) que contém um tick de loop — usada só pra
@@ -148,6 +159,15 @@ export function schedule() {
   const spt = secPerTick();
   const medidas = getMedidas();
   const T = estado.metroOnly ? medidas[0].ticks : totalTicks();   /* solto: gira no 1º compasso */
+  /* Observador de prática AQUI (setInterval de 25ms), nunca no animate
+     (requestAnimationFrame): rAF congela em aba/janela sem compositing
+     — a conclusão automática por tempo (treinoExercicio.js) precisa
+     disparar mesmo com o aluno em outra aba, mesma razão do timerVisor
+     de 1s do gestorEstudos. Nunca no metrônomo solto (sem exercício
+     tocando não há passada a concluir). */
+  if (!estado.metroOnly && observadorPratica) {
+    observadorPratica.aoFrame(Math.max(0, (ac.currentTime - estado.startTime) / spt), T);
+  }
   const horizon = ac.currentTime + 0.15;
   while (estado.startTime + estado.scheduledUpTo * spt < horizon) {
     const t = estado.scheduledUpTo;

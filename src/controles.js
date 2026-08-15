@@ -23,7 +23,8 @@ import {
   carregarModuloNaGaveta, salvarModulo,
   salvarAula, concluirExercicioEAvancar,
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
-  blocosExercicioDaAula, selecionarBlocoAluno, avancarDaPreparacao
+  blocosExercicioDaAula, selecionarBlocoAluno, avancarDaPreparacao,
+  continuarPraticando, avancarDoParabens
 } from './biblioteca.js';
 import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
 import {
@@ -793,6 +794,12 @@ export function inicializarControles() {
      biblioteca.js). */
   const avancarPreparoBtn = $('avancarPreparoBtn');
   if (avancarPreparoBtn) avancarPreparoBtn.addEventListener('click', avancarDaPreparacao);
+  /* Tela de Parabéns (conclusão automática por tempo — ver
+     treinoExercicio.js): continuar no mesmo exercício ou avançar. */
+  const parabensContinuarBtn = $('parabensContinuarBtn');
+  if (parabensContinuarBtn) parabensContinuarBtn.addEventListener('click', continuarPraticando);
+  const parabensProximoBtn = $('parabensProximoBtn');
+  if (parabensProximoBtn) parabensProximoBtn.addEventListener('click', avancarDoParabens);
   const fecharFinalizarCursoBtn = $('fecharFinalizarCursoBtn');
   if (fecharFinalizarCursoBtn) fecharFinalizarCursoBtn.addEventListener('click', () => { $('finalizarCursoModal').style.display = 'none'; });
 

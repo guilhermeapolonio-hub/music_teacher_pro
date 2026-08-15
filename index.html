@@ -498,6 +498,8 @@
             onerror="this.style.display='none';">
           <img class="aluno-leitura-avatar av-preparo" src="./src/assets/avatar_baixo.jpeg" alt="Beiss Teacher"
             onerror="this.style.display='none';">
+          <img class="aluno-leitura-avatar av-parabens" src="./src/assets/avatar_feliz.png" alt="Beiss Teacher"
+            onerror="this.style.display='none';">
         </div>
         <div class="video-orientacoes" id="videoOrientacoesTexto" style="display:none;"></div>
       </section>
@@ -714,6 +716,28 @@
         <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="avancarPreparoBtn" title="Entrar no exercício">
           🎸 Vamos praticar!
         </button>
+        <!-- Tela de Parabéns (conclusão automática por tempo — ver
+             treinoExercicio.js/concluirExercicioAutomatico): as duas
+             opções do aluno, gate por data-bloco-tipo-aluno="parabens"
+             em estilo.css. O rótulo do 2º troca pra "Concluir Curso!"
+             no último bloco (ver biblioteca.js). -->
+        <div class="parabens-acoes" id="parabensAcoes">
+          <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="parabensContinuarBtn" title="Voltar pro mesmo exercício — o tempo a mais conta como prática extra">
+            🔁 Continuar praticando
+          </button>
+          <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="parabensProximoBtn" title="Avançar pro próximo bloco do curso">
+            ➔ Próximo
+          </button>
+        </div>
+        <!-- Cronômetro DO EXERCÍCIO (regressivo — tempo restante da meta
+             diária deste exercício): substitui o antigo botão manual
+             "Praticado — Próximo" na barra 1. Visível só na tela de
+             exercício (gate em estilo.css); texto escrito por
+             atualizarPainelEstudos (gestorEstudos.js). -->
+        <div class="cronometro-exercicio" id="cronometroExercicioWrap" title="Tempo restante da meta de hoje neste exercício — ao zerar, a passada termina e o exercício conclui sozinho">
+          <span class="cronometro-visor cronometro-exercicio-visor" id="cronometroExercicioVisor">00:00</span>
+          <span class="cronometro-rotulo">tempo do exercício</span>
+        </div>
 
         <div class="aluno-mediabar">
           <div class="aluno-mediabar-metro-grupo">

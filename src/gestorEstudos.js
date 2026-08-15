@@ -217,6 +217,21 @@ export function atualizarPainelEstudos() {
     elCron.classList.toggle('rodando', inicioSessao !== null);
   }
 
+  /* Cronômetro DO EXERCÍCIO (regressivo): tempo restante da meta diária
+     do exercício ativo — visor próprio na mediabar da Prática (visível
+     só na tela de exercício, gate em estilo.css), DISTINTO do cronômetro
+     geral acima: mesma contagem única de tempo, só outra janela (o tempo
+     do exercício já flui pro total do dia — nada é somado duas vezes). */
+  const elCronEx = $('cronometroExercicioVisor');
+  if (elCronEx) {
+    const restante = tempoRestanteExercicioAtivoSeg();
+    if (restante != null) {
+      elCronEx.textContent = formatarCronometro(Math.max(0, restante));
+      elCronEx.classList.toggle('rodando', inicioSessao !== null && restante > 0);
+      elCronEx.classList.toggle('esgotado', restante <= 0);
+    }
+  }
+
   /* Anel 1 — "Hoje": % da meta diária. dashoffset animado via
      transition CSS (ver .anel-fill em estilo.css). */
   const raio = 52, circ = 2 * Math.PI * raio;
@@ -289,6 +304,16 @@ function contextoPraticaAtiva() {
     ? (aula.blocos || []).find(b => b.id === estado.exercicioAtivoId) : null;
   const modulo = aula && aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
   return { aula, bloco, cursoId: modulo ? modulo.cursoId : null };
+}
+
+/* Tempo restante (seg) da meta diária do exercício ativo na Prática —
+   pode ser negativo (tempo extra em andamento). null sem exercício/aula
+   ativos (ex.: professor tocando no Estúdio). Fonte do visor regressivo
+   da mediabar e do disparo de conclusão automática (treinoExercicio.js). */
+export function tempoRestanteExercicioAtivoSeg() {
+  const ctx = contextoPraticaAtiva();
+  if (!ctx.bloco || !ctx.aula) return null;
+  return metaExercicioSeg(ctx.aula, ctx.bloco) - tempoExercicioAoVivo(ctx.bloco.id);
 }
 
 /* Soma o trecho decorrido ao registro de prática — tempo do dia (total

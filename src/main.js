@@ -21,6 +21,7 @@ import { inicializarGestorEstudos } from './gestorEstudos.js';
 import { prepararFotosMaos } from './maos.js';
 import { inicializarModo } from './modo.js';
 import { montarBalaoLeitura } from './balaoLeitura.js';
+import { inicializarTreinoExercicio } from './treinoExercicio.js';
 import { inicializarMic } from './mic.js';
 import { inicializarRouter } from './router.js';
 import { inicializarEsqueletoAula } from './esqueletoAula.js';
@@ -41,6 +42,7 @@ inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
 prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */
 inicializarModo();            /* restaura o modo (professor/aluno) e liga o seletor */
 montarBalaoLeitura();          /* envolve o texto da tela de leitura no balão glass (ver balaoLeitura.js) */
+inicializarTreinoExercicio();  /* registra o observador de conclusão automática por tempo no player */
 inicializarMic();              /* botão Plugged/Mic do Painel do Aluno */
 inicializarRouter();           /* por último: as rotas pressupõem modo/estado/UI já inicializados */
 inicializarEsqueletoAula();    /* depois do router: o 1º render já lê body[data-rota] correto */

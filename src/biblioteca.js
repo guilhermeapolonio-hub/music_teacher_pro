@@ -1091,6 +1091,12 @@ export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
     return;
   }
   if (bloco.tipo === 'exercicio') {
+    /* limpa o data-bloco-tipo-aluno da tela anterior (preparo/parabens/
+       texto/video): a tela de exercício é regida pelas classes de foco,
+       e um atributo ÓRFÃO deixaria os gates CSS das outras telas
+       (botões "Vamos praticar"/"Continuar praticando" etc.) abertos
+       sobre a mediabar do exercício. */
+    delete document.body.dataset.blocoTipoAluno;
     aplicarExercicioNoEditor(bloco);
     ativarFocoExercicio();
   } else if (bloco.tipo === 'video') {
@@ -1107,6 +1113,53 @@ export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
     ativarFocoVideo();
   }
   atualizarBotaoConcluirExercicio();
+}
+
+/* Tela de PARABÉNS (conclusão automática por tempo — ver
+   treinoExercicio.js): passo fixo do sistema, como a Preparação —
+   mensagem/avatar fixos, nunca um bloco de dados. Marca o ✔ do bloco
+   (btp_concluidos, a mesma marca do antigo botão manual) e oferece
+   continuar praticando (tempo a mais vira `extra` no registro) ou
+   avançar pro próximo bloco (ou concluir o curso, se for o último). */
+const MENSAGEM_PARABENS = 'Parabéns — você completou o tempo de prática deste exercício! 🎉\n\nSua meta de hoje neste exercício está cumprida e registrada. Quer avançar pro próximo passo da aula, ou continuar praticando este groove um pouco mais? Todo tempo a mais também conta no seu registro de treino.';
+
+export function concluirExercicioAutomatico() {
+  const blocoId = estado.blocoAtivoAlunoId;
+  if (blocoId == null) return;
+  marcarExercicioConcluido(blocoId);
+  renderAlunoAulas();
+  aplicarModoConteudoAluno('parabens');
+  estado.exercicioAtivoId = null;
+  atualizarVideoPlayer('');
+  atualizarTextoOrientacoes(MENSAGEM_PARABENS);
+  /* rótulo do botão de avanço conforme a posição no curso — mesmo
+     critério do antigo botão manual (ehUltimo). */
+  const btnProximo = $('parabensProximoBtn');
+  if (btnProximo) {
+    const ehUltimo = !proximoBlocoDoCurso(estado.aulaAtivaId, blocoId);
+    btnProximo.textContent = ehUltimo ? '🏆 Concluir Curso!' : '➔ Próximo';
+    btnProximo.classList.toggle('btn-finalizar-curso', ehUltimo);
+  }
+  ativarFocoVideo();
+  atualizarBotaoConcluirExercicio();
+}
+
+/* "🔁 Continuar praticando": volta direto pro exercício (sem passar
+   pela Preparação de novo) — a visita continua a mesma, então a
+   conclusão automática não re-dispara (ver treinoExercicio.js). */
+export function continuarPraticando() {
+  if (estado.aulaAtivaId == null || estado.blocoAtivoAlunoId == null) return;
+  selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId, true);
+}
+
+/* "➔ Próximo" / "🏆 Concluir Curso!" da tela de Parabéns — mesmo avanço
+   guiado de sempre (o ✔ já foi marcado na conclusão automática). */
+export function avancarDoParabens() {
+  const blocoId = estado.blocoAtivoAlunoId, aulaId = estado.aulaAtivaId;
+  if (blocoId == null) return;
+  const proximo = proximoBlocoDoCurso(aulaId, blocoId);
+  if (!proximo) { renderAlunoAulas(); abrirModalFimDeCurso(aulaId); return; }
+  selecionarBlocoAluno(proximo.aulaId, proximo.blocoId);
 }
 
 /* "🎸 Vamos praticar!" (Tela de Preparação): estado.aulaAtivaId/
@@ -1209,14 +1262,15 @@ function atualizarBotaoConcluirExercicio() {
   if (!btn) return;
   const blocoId = estado.blocoAtivoAlunoId;
   if (blocoId == null) { btn.style.display = 'none'; return; }
-  btn.style.display = '';
-  const ehUltimo = !proximoBlocoDoCurso(estado.aulaAtivaId, blocoId);
-  /* Rótulo pelo TIPO do bloco ativo — a marca de conclusão é a mesma
-     (btp_concluidos, tipo-agnóstica), só o verbo muda: vídeo se marca
-     como Visto, texto como Lido, exercício como Praticado. */
   const aulaAtiva = carregarAulas().find(a => a.id === estado.aulaAtivaId);
   const blocoAtivo = aulaAtiva && (aulaAtiva.blocos || []).find(b => b.id === blocoId);
-  const VERBO_POR_TIPO = { video: 'Visto', texto: 'Lido', exercicio: 'Praticado' };
+  /* EXERCÍCIO não tem mais botão manual: a conclusão é automática por
+     tempo (ver treinoExercicio.js) — o avanço vive na tela de Parabéns.
+     Vídeo/Texto seguem com o botão de sempre (Visto/Lido). */
+  if (blocoAtivo && blocoAtivo.tipo === 'exercicio') { btn.style.display = 'none'; return; }
+  btn.style.display = '';
+  const ehUltimo = !proximoBlocoDoCurso(estado.aulaAtivaId, blocoId);
+  const VERBO_POR_TIPO = { video: 'Visto', texto: 'Lido' };
   const verbo = VERBO_POR_TIPO[blocoAtivo && blocoAtivo.tipo] || 'Concluído';
   btn.textContent = ehUltimo ? '🏆 Concluir Curso!' : `🟢 ${verbo} — Próximo ➔`;
   btn.classList.toggle('btn-finalizar-curso', ehUltimo);

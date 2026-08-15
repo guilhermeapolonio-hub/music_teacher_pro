@@ -1967,6 +1967,26 @@ body.mode-teacher #concluirExercicioBtn{display:none !important;}
 #avancarPreparoBtn{display:none;}
 body.mode-student[data-bloco-tipo-aluno="preparo"] #avancarPreparoBtn{display:flex;}
 body.mode-student[data-bloco-tipo-aluno="preparo"] #concluirExercicioBtn{display:none;}
+/* Tela de Parabéns: só as duas ações dela na barra (lado a lado, mesmo
+   visual padronizado dos botões de avanço); o botão Visto/Lido some
+   (via JS também — bloco ativo é exercício). */
+.parabens-acoes{display:none;}
+body.mode-student[data-bloco-tipo-aluno="parabens"] .parabens-acoes{
+  display:flex; gap:10px; justify-content:center; align-self:center; margin:0 auto 10px;}
+body.mode-student[data-bloco-tipo-aluno="parabens"] .parabens-acoes .btn-concluir-exercicio{
+  width:auto; min-width:220px; margin:0;}
+body.mode-student[data-bloco-tipo-aluno="parabens"] #concluirExercicioBtn{display:none;}
+/* Cronômetro do exercício (regressivo, barra 1 da mediabar): só na tela
+   de exercício da Prática — substitui o antigo botão manual "Praticado".
+   Visor reaproveita a cara LCD do .cronometro-visor; âmbar de alerta ao
+   esgotar (tempo extra em andamento — nunca --neon, ver CLAUDE.md). */
+.cronometro-exercicio{display:none;}
+body.mode-student.aluno-foco-exercicio .cronometro-exercicio{
+  display:flex; align-items:center; gap:10px; justify-content:center; margin:0 auto 8px;}
+.cronometro-exercicio-visor{font-size:18px; padding:4px 12px;}
+.cronometro-exercicio-visor.esgotado{color:#f0a832;}
+.cronometro-exercicio .cronometro-rotulo{font-size:10px; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.6px;}
 .aluno-notacao-wrap{display:contents;}   /* invisível ao layout no Modo Professor — .braco-panel/.fig-panel/.tl-panel seguem como irmãos soltos do .main-content */
 
 body.mode-student .main-content{
@@ -2072,16 +2092,21 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;} 
    dois ao mesmo tempo). */
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar.av-texto,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-leitura-avatar.av-preparo{display:block;}
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-leitura-avatar.av-parabens{display:block;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .video-quadrante{display:none;}
+body.mode-student[data-bloco-tipo-aluno="preparo"] .video-quadrante,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .video-quadrante{display:none;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-leitura-avatar-wrap{display:flex;}
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-leitura-avatar-wrap,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-leitura-avatar-wrap{display:flex;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel{
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel{
   position:relative; background:transparent; border:none; box-shadow:none;
   padding:20px 28px 20px 326px;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel > .panel-title{display:none;}
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel > .panel-title,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel > .panel-title{display:none;}
 /* ---- Balão de leitura (wrapper .balao-leitura, montado uma vez no
    boot por balaoLeitura.js): painel glass escuro translúcido + blur
    sobre a foto clara da tela, glow ROXO/indigo (--accent/--accent-2 —
@@ -2094,7 +2119,8 @@ body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel > .panel-t
    nunca é clipado. Sempre visível na tela de Texto — sem fechar/timer. */
 .balao-leitura{display:contents;}   /* fora da tela de Texto/Preparação: invisível ao layout (na tela de Vídeo o texto interno segue como legenda comum) */
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura{
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura{
   display:flex; position:relative; flex:0 1 auto; min-height:0;
   width:100%; max-width:860px; margin:0 auto;
   background:rgba(13,13,20,.72);
@@ -2109,14 +2135,17 @@ body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura{
    Na Tela de Preparação a mensagem é sempre fixa/não-vazia — na
    prática esta guarda só entra em ação na tela de Texto de verdade. */
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura:has(> .video-orientacoes[style*="none"]),
-body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura:has(> .video-orientacoes[style*="none"]){display:none;}
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura:has(> .video-orientacoes[style*="none"]),
+body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura:has(> .video-orientacoes[style*="none"]){display:none;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura::before,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::before{
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::before,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura::before{
   content:''; position:absolute; right:100%; bottom:44px;
   border-top:14px solid transparent; border-bottom:14px solid transparent;
   border-right:20px solid rgba(99,102,241,.55);}
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura::after,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::after{
+body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::after,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura::after{
   content:''; position:absolute; right:calc(100% - 1px); bottom:46px;
   border-top:12px solid transparent; border-bottom:12px solid transparent;
   border-right:17px solid rgba(13,13,20,.9);}
@@ -2127,7 +2156,8 @@ body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::after{
    tratamento escuro/semibold anterior era pro texto solto na foto
    clara, substituído por este balão). Rola dentro do balão. */
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes{
+body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes{
   flex:1 1 auto; min-height:0; max-height:none; overflow-y:auto;
   width:auto; max-width:none; margin:0;
   background:transparent; border:none; padding:0;
