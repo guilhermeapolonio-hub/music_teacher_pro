@@ -2215,12 +2215,20 @@ body.mode-student.foco-video-ativo .aluno-notacao-wrap{display:none;}
 body.mode-student.foco-video-ativo .aluno-mediabar,
 body.mode-student.foco-video-ativo .aluno-mediabar-toggle{display:none;}
 body.mode-student.foco-video-ativo .aluno-mediabar-container{display:flex; margin-top:0;}
-/* Na Preparação a mediabar-container fica VAZIA (o "Vamos praticar!"
-   mora no balão de fala — ver balaoLeitura.js; transporte/concluir já
-   eram ocultos) — some inteira, senão a chapa roxa apareceria como um
-   box vazio sob o balão. DEPOIS da regra display:flex acima de
-   propósito (mesma especificidade, a ordem decide o empate). */
-body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-mediabar-container{display:none;}
+/* Na Preparação e na tela de TEXTO a mediabar-container fica VAZIA (os
+   botões "Vamos praticar!"/"Lido — Próximo" moram no balão de fala —
+   ver balaoLeitura.js; transporte já era oculto) — some inteira, senão
+   a chapa roxa apareceria como um box vazio sob o balão. Vídeo/Parabéns
+   mantêm a chapa (Visto — Próximo / ações do Parabéns). DEPOIS da
+   regra display:flex acima de propósito (mesma especificidade, a ordem
+   decide o empate). */
+body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-mediabar-container,
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-mediabar-container{display:none;}
+/* "Lido — Próximo" dentro do balão (tela de texto): mesma pegada do
+   "Vamos praticar!" do preparo — largura de botão, centrado sob o
+   texto. ID vence as regras de contexto por classe. */
+body.mode-student[data-bloco-tipo-aluno="texto"] #concluirExercicioBtn{
+  width:auto; min-width:260px; margin:18px auto 0; align-self:center; flex:0 0 auto;}
 body.mode-student.foco-video-ativo .btn-concluir-exercicio{
   width:auto; min-width:320px; margin:0 auto 10px; align-self:center;}
 body.mode-student.foco-video-ativo .aluno-col-esquerda{flex:1 1 auto;}

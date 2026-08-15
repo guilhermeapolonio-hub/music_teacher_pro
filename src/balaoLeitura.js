@@ -28,4 +28,31 @@ export function montarBalaoLeitura() {
      idêntico. */
   const btnPreparo = $('avancarPreparoBtn');
   if (btnPreparo) balao.appendChild(btnPreparo);
+  observarBotaoConcluir(balao);
+}
+
+/* O "🟢 Lido — Próximo" da tela de TEXTO também vive dentro do balão —
+   mas o botão (#concluirExercicioBtn) é COMPARTILHADO com a tela de
+   Vídeo ("Visto") e o fluxo guiado, então não pode mudar de casa
+   estaticamente: o MESMO nó é relocado conforme a tela (padrão já
+   usado pelo #videoQuadrante no modal e pela Digitação entre rotas —
+   listeners sobrevivem ao appendChild). Tela de texto → dentro do
+   balão; qualquer outra → de volta à posição original na mediabar
+   (antes de .parabens-acoes). */
+function observarBotaoConcluir(balao) {
+  const btn = $('concluirExercicioBtn');
+  const container = document.querySelector('.aluno-mediabar-container');
+  if (!btn || !container) return;
+  const reposicionar = () => {
+    const ehTexto = document.body.dataset.blocoTipoAluno === 'texto'
+      && document.body.classList.contains('mode-student');
+    if (ehTexto) {
+      if (btn.parentElement !== balao) balao.appendChild(btn);
+    } else if (btn.parentElement !== container) {
+      container.insertBefore(btn, $('parabensAcoes'));
+    }
+  };
+  new MutationObserver(reposicionar)
+    .observe(document.body, { attributes: true, attributeFilter: ['data-bloco-tipo-aluno', 'class'] });
+  reposicionar();
 }
