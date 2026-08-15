@@ -846,6 +846,18 @@ let moduloExpandidoAlunoId = null;
 let cursoExpandidoAlunoId = null;
 let aulaExpandidaAlunoId = null;
 
+/* Recolhe a árvore de navegação do Aluno por inteiro (Curso/Módulo/Aula
+   fechados) e re-renderiza — usada pelo "✕ Limpar seleção" (ver
+   controles.js) pra voltar a exibir TODOS os cursos: com um curso
+   expandido, a sidebar esconde os demais (ver o :has() da árvore em
+   estilo.css), então limpar precisa zerar a expansão também. */
+export function recolherArvoreAluno() {
+  cursoExpandidoAlunoId = null;
+  moduloExpandidoAlunoId = null;
+  aulaExpandidaAlunoId = null;
+  renderAlunoAulas();
+}
+
 let renderNavegacaoProfessor = null;
 
 export function registrarRenderNavegacao(fn) { renderNavegacaoProfessor = fn; }

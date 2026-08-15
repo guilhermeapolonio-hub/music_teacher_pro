@@ -24,7 +24,7 @@ import {
   salvarAula, concluirExercicioEAvancar,
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
   blocosExercicioDaAula, selecionarBlocoAluno, avancarDaPreparacao,
-  continuarPraticando, avancarDoParabens
+  continuarPraticando, avancarDoParabens, recolherArvoreAluno
 } from './biblioteca.js';
 import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
 import {
@@ -669,7 +669,7 @@ export function inicializarControles() {
   $('alunoLimparSelecaoBtn').addEventListener('click', () => {
     if (estado.playing) stopPlayback();
     selecionarBlocoAluno(null, null);
-    renderAlunoAulas();
+    recolherArvoreAluno();   /* fecha o curso expandido — a lista volta a exibir TODOS os cursos (inclui o renderAlunoAulas) */
   });
 
   /* --- Coluna direita do Estúdio (.estudio-config): só o card Exercício
