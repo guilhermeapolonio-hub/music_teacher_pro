@@ -780,6 +780,7 @@ export function inicializarControles() {
   const entrarComo = (papel, pessoa) => {
     definirSessaoAtiva(papel, pessoa.id);
     renderSessaoUI();
+    renderAlunoAulas();   /* filtro de liberação por aluno entra/sai com a sessão (ver renderAlunoAulas em biblioteca.js) */
     $('cadastroModal').style.display = 'none';
     location.hash = papel === 'professor' ? '#gestor' : '#aluno';
   };
@@ -822,6 +823,7 @@ export function inicializarControles() {
   $('sessaoSairBtn').addEventListener('click', () => {
     encerrarSessaoDemo();
     renderSessaoUI();
+    renderAlunoAulas();   /* sem sessão de aluno a árvore volta a mostrar tudo, sem F5 */
     $('sessaoBadge').classList.remove('aberto');
   });
 

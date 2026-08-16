@@ -1082,6 +1082,25 @@
       </div>
     </div>
 
+    <!-- ==== Liberação de conteúdo por aluno — MOCKUP de demonstração
+         (ver aviso completo em src/cadastroDemo.js): lista e botões
+         montados por abrirLiberacaoModal em seletoresGestor.js, aberto
+         ao atribuir um curso a um aluno e pelo 🔓 da caixa "Atribuir a
+         Aluno". ==== -->
+    <div class="modal" id="liberacaoModal">
+      <div class="modal-box liberacao-modal-box">
+        <div class="panel-title" style="margin-bottom:0;"><b>🔓 Liberação de conteúdo</b></div>
+        <p class="liberacao-resumo" id="liberacaoResumo"></p>
+        <button type="button" class="btn play" id="liberacaoCompletoBtn" style="width:100%;">✔ Conteúdo completo — liberar todas as aulas</button>
+        <p class="liberacao-dica">Ou marque abaixo só as aulas liberadas por enquanto:</p>
+        <div class="liberacao-lista" id="liberacaoLista"></div>
+        <div class="modal-actions">
+          <button class="btn" id="fecharLiberacaoModalBtn">Cancelar</button>
+          <button class="btn play" id="liberacaoSalvarParcialBtn">Salvar liberação parcial</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==== Fim de curso (Modo Aluno): parabéns ao concluir o último
          exercício do curso — ver concluirExercicioEAvancar em
          biblioteca.js. ==== -->

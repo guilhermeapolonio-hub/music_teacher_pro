@@ -21,7 +21,7 @@ import { lerValor, gravarValor } from './storage.js';
 const CHAVE = 'btp_cadastros_demo';
 
 function registroPadrao() {
-  return { professores: [], alunos: [], atribuicoes: {}, sessaoAtiva: null };
+  return { professores: [], alunos: [], atribuicoes: {}, liberacoes: {}, sessaoAtiva: null };
 }
 
 function carregar() {
@@ -71,6 +71,36 @@ export function salvarAtribuicaoDemo(cursoId, alunoId) {
 export function alunoAtribuidoId(cursoId) {
   if (cursoId == null) return null;
   return carregar().atribuicoes[cursoId] ?? null;
+}
+
+/* ---------------- Liberação de conteúdo por aluno (MOCKUP — ver aviso
+   no topo do arquivo) ----------------
+   Extensão da atribuição: cada combinação curso+aluno pode ter uma
+   lista de aulas LIBERADAS (`liberacoes["cursoId:alunoId"]`). Lista
+   ausente ou vazia = acesso COMPLETO (comportamento padrão do app
+   preservado — quem nunca mexeu em liberação não vê mudança nenhuma).
+   Cada combinação é independente: o mesmo curso atribuído a dois
+   alunos guarda estados de liberação totalmente distintos. */
+const chaveLiberacao = (cursoId, alunoId) => `${cursoId}:${alunoId}`;
+
+/* Array de aulaIds liberadas, ou null se a combinação tem acesso
+   completo (entrada ausente/vazia). `|| {}` defensivo: registros
+   salvos antes desta feature não têm o campo liberacoes. */
+export function liberacoesDe(cursoId, alunoId) {
+  if (cursoId == null || alunoId == null) return null;
+  const lista = (carregar().liberacoes || {})[chaveLiberacao(cursoId, alunoId)];
+  return Array.isArray(lista) && lista.length ? lista : null;
+}
+
+/* Lista vazia/null REMOVE a entrada (= volta ao acesso completo). */
+export function salvarLiberacoesDemo(cursoId, alunoId, aulaIds) {
+  if (cursoId == null || alunoId == null) return;
+  const reg = carregar();
+  if (!reg.liberacoes) reg.liberacoes = {};
+  const chave = chaveLiberacao(cursoId, alunoId);
+  if (Array.isArray(aulaIds) && aulaIds.length) reg.liberacoes[chave] = aulaIds;
+  else delete reg.liberacoes[chave];
+  salvar(reg);
 }
 
 /* ---------------- Sessão ativa (MOCKUP — ver aviso no topo do arquivo) ----------------

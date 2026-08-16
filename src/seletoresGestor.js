@@ -23,7 +23,7 @@
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
-import { carregarCursos, carregarAulas, salvarAulas, carregarExerciciosAvulsos } from './storage.js';
+import { carregarCursos, carregarModulos, carregarAulas, salvarAulas, carregarExerciciosAvulsos } from './storage.js';
 import {
   registrarRenderNavegacao, renderAlunoAulas,
   excluirCurso,
@@ -31,7 +31,7 @@ import {
   redistribuirPctIgual
 } from './biblioteca.js';
 import { renderEsqueletoAula, expandir } from './esqueletoAula.js';
-import { carregarAlunosDemo, salvarAtribuicaoDemo, alunoAtribuidoId } from './cadastroDemo.js';
+import { carregarAlunosDemo, salvarAtribuicaoDemo, alunoAtribuidoId, liberacoesDe, salvarLiberacoesDemo } from './cadastroDemo.js';
 
 /* ---- Modo seleção da Biblioteca de exercícios (slot "Usar existente") ---- */
 let slotAlvo = null;   /* { aulaId, blocoId } do slot pendente aguardando cópia, ou null */
@@ -116,7 +116,8 @@ function opcaoEl(classe, rotulo, onClick) {
    mesmo cfg, uma instância própria de DOM em cada lugar, sempre
    reconstruída junto).
    cfg: { rotulo, valorAtual, placeholder, novoRotulo?, aoNovo?,
-     opcoes:[{id,rotulo}], aoEscolher(id), aoEditar?, aoExcluir?, extraClasse? } */
+     opcoes:[{id,rotulo}], aoEscolher(id), aoEditar?, aoExcluir?,
+     minis?:[{icone,titulo,aoClicar}], extraClasse? } */
 function montarCaixa(slotSel, cfg) {
   const slots = document.querySelectorAll(`.seletor-caixa-slot[data-seletor="${slotSel}"]`);
   slots.forEach(slot => montarCaixaEm(slot, cfg));
@@ -152,6 +153,16 @@ function montarCaixaEm(slot, cfg) {
     ex.type = 'button'; ex.className = 'seletor-mini'; ex.textContent = '🗑️'; ex.title = 'Excluir o selecionado';
     ex.addEventListener('click', ev => { ev.stopPropagation(); fecharPopovers(); cfg.aoExcluir(); });
     topo.appendChild(ex);
+  }
+  /* Minis extras da caixa (ex.: 🔓 liberação de conteúdo na "Atribuir a
+     Aluno") — mesmo padrão/gating dos ✏️/🗑️: só com valor selecionado. */
+  if (cfg.valorAtual && cfg.minis) {
+    cfg.minis.forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'seletor-mini'; b.textContent = m.icone; b.title = m.titulo;
+      b.addEventListener('click', ev => { ev.stopPropagation(); fecharPopovers(); m.aoClicar(); });
+      topo.appendChild(b);
+    });
   }
   caixa.appendChild(topo);
 
@@ -218,7 +229,15 @@ export function renderSeletoresGestor() {
       if (!curso) return;
       salvarAtribuicaoDemo(curso.id, id);
       renderSeletoresGestor();
-    }
+      /* Na hora da atribuição já pergunta "completo ou parcial?" —
+         revisitável depois pelo 🔓 da caixa (ver abrirLiberacaoModal). */
+      const aluno = alunosDemo.find(a => a.id === id);
+      if (aluno) abrirLiberacaoModal(curso, aluno);
+    },
+    minis: [{
+      icone: '🔓', titulo: 'Liberação de conteúdo (completo/parcial)',
+      aoClicar: () => abrirLiberacaoModal(curso, alunoAtual)
+    }]
   });
 
   const exercicios = listaExerciciosPreenchidos();
@@ -239,6 +258,80 @@ export function renderSeletoresGestor() {
   });
 
   renderEsqueletoAula();
+}
+
+/* ---- Modal "Liberação de conteúdo" — MOCKUP de demonstração (ver
+   aviso completo em cadastroDemo.js) ----
+   Aberto ao atribuir um curso a um aluno e revisitável pelo 🔓 da caixa
+   "Atribuir a Aluno": "Conteúdo completo" remove a lista de liberações
+   (= padrão do app, tudo visível); "parcial" grava os aulaIds marcados —
+   o que já estava liberado vem pré-marcado, então voltar aqui pra
+   liberar mais aulas nunca perde as anteriores. Conteúdo montado por
+   DOM/textContent (nomes de curso/módulo/aula/aluno são texto livre do
+   usuário — nunca innerHTML). Handlers por atribuição direta (onclick):
+   o modal é reaberto muitas vezes com contexto curso+aluno diferente,
+   e addEventListener empilharia um handler por abertura. */
+function abrirLiberacaoModal(curso, aluno) {
+  const modal = $('liberacaoModal');
+  if (!modal || !curso || !aluno) return;
+
+  const resumo = $('liberacaoResumo');
+  resumo.textContent = '';
+  const bCurso = document.createElement('b'); bCurso.textContent = curso.nome;
+  const bAluno = document.createElement('b'); bAluno.textContent = aluno.nome;
+  resumo.append('Quais aulas de ', bCurso, ' ficam liberadas pra ', bAluno,
+    '? Dá pra voltar aqui e liberar mais aulas conforme o aluno avança.');
+
+  const liberadas = liberacoesDe(curso.id, aluno.id);   /* null = acesso completo */
+  const lista = $('liberacaoLista');
+  lista.innerHTML = '';
+  const checks = [];
+  const aulas = carregarAulas().slice().sort((a, b) => a.id - b.id);   /* mesma ordem da árvore do Aluno */
+  carregarModulos().filter(m => m.cursoId === curso.id).forEach(modulo => {
+    const aulasDoModulo = aulas.filter(a => a.moduloId === modulo.id);
+    if (!aulasDoModulo.length) return;
+    const titulo = document.createElement('div');
+    titulo.className = 'liberacao-modulo';
+    titulo.textContent = modulo.nome;
+    lista.appendChild(titulo);
+    aulasDoModulo.forEach(aula => {
+      const linha = document.createElement('label');
+      linha.className = 'liberacao-aula';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = !liberadas || liberadas.includes(aula.id);   /* acesso completo = tudo marcado */
+      const nome = document.createElement('span');
+      nome.className = 'liberacao-aula-nome';
+      nome.textContent = aula.nome;
+      nome.title = aula.nome;
+      linha.append(chk, nome);
+      lista.appendChild(linha);
+      checks.push({ aulaId: aula.id, chk });
+    });
+  });
+  if (!checks.length) {
+    const vazio = document.createElement('div');
+    vazio.className = 'liberacao-vazia';
+    vazio.textContent = 'Este curso ainda não tem aulas — crie módulos e aulas no mural primeiro.';
+    lista.appendChild(vazio);
+  }
+
+  /* renderAlunoAulas após salvar: as rotas nunca são travadas por
+     sessão, então pode existir uma sessão de ALUNO ativa agora mesmo —
+     a árvore da Prática reflete a liberação na hora, sem F5. */
+  const fechar = () => { modal.style.display = 'none'; };
+  $('liberacaoCompletoBtn').onclick = () => {
+    salvarLiberacoesDemo(curso.id, aluno.id, null);
+    renderAlunoAulas();
+    fechar();
+  };
+  $('liberacaoSalvarParcialBtn').onclick = () => {
+    salvarLiberacoesDemo(curso.id, aluno.id, checks.filter(c => c.chk.checked).map(c => c.aulaId));
+    renderAlunoAulas();
+    fechar();
+  };
+  $('fecharLiberacaoModalBtn').onclick = fechar;
+  modal.style.display = 'flex';
 }
 
 export function inicializarSeletoresGestor() {

@@ -16,6 +16,7 @@ import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
 import { atualizarPainelEstudos, atualizarStatusAulas } from './gestorEstudos.js';
 import { atualizarVideoPlayer, atualizarTextoOrientacoes } from './video.js';
+import { sessaoAtivaDemo, liberacoesDe } from './cadastroDemo.js';
 
 /* Migração automática de dados salvos antes da hierarquia de Cursos
    existir: se já há módulos ou aulas mas nenhum curso, cria um "Curso
@@ -895,7 +896,26 @@ export function renderAlunoAulas() {
   if (!aulas.length) {
     lista.innerHTML = '<div class="ex-empty">Nenhuma aula disponível ainda.</div>';
   } else {
-    cursos.forEach(curso => renderGrupoCursoAluno(lista, curso, modulos.filter(m => m.cursoId === curso.id), aulas));
+    /* Liberação de conteúdo por aluno — MOCKUP de demonstração (ver
+       cadastroDemo.js): com sessão demo de ALUNO ativa, cada curso
+       lista só as aulas liberadas pra combinação curso+aluno — lista
+       ausente/vazia = acesso completo (comportamento de sempre). Aula
+       não liberada simplesmente NÃO aparece (nunca um estado
+       "bloqueada"); módulo que ficar sem nenhuma aula liberada é
+       ocultado junto, e a numeração 01, 02… segue as aulas visíveis.
+       Sem sessão de aluno (uso livre ou professor logado), nada muda. */
+    const sessao = sessaoAtivaDemo();
+    const alunoLogadoId = sessao && sessao.papel === 'aluno' ? sessao.pessoa.id : null;
+    cursos.forEach(curso => {
+      let modulosDoCurso = modulos.filter(m => m.cursoId === curso.id);
+      let aulasVisiveis = aulas;
+      const liberadas = alunoLogadoId != null ? liberacoesDe(curso.id, alunoLogadoId) : null;
+      if (liberadas) {
+        aulasVisiveis = aulas.filter(a => liberadas.includes(a.id));
+        modulosDoCurso = modulosDoCurso.filter(m => aulasVisiveis.some(a => a.moduloId === m.id));
+      }
+      renderGrupoCursoAluno(lista, curso, modulosDoCurso, aulasVisiveis);
+    });
     const modulosSemCurso = modulos.filter(m => !m.cursoId || !cursos.some(c => c.id === m.cursoId));
     const aulasSemModulo = aulas.filter(a => !a.moduloId || !modulos.some(m => m.id === a.moduloId));
     if (modulosSemCurso.length || aulasSemModulo.length || !cursos.length) {
