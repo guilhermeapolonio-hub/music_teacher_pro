@@ -366,8 +366,14 @@ body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso.on{
   box-shadow:0 0 8px rgba(34,197,94,.7), inset 0 1px 0 rgba(255,255,255,.3);}
 .bateria-semana-txt{font-size:15px; font-weight:800; color:#22c55e; text-shadow:0 0 10px rgba(34,197,94,.5);
   font-variant-numeric:tabular-nums;}
-.desemp-baixo{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;}
-.cronometro-wrap--grande .cronometro-visor{font-size:2rem; min-width:126px;}
+/* Linha de baixo do Desempenho: cronômetro geral + cronômetro do
+   exercício (este só na tela de exercício, ver .cronometro-exercicio)
+   lado a lado, visores do MESMO tamanho; o gráfico de dias quebra pra
+   linha própria em largura total — com um cronômetro só, ele centraliza
+   sozinho pelo space-around. */
+.desemp-baixo{display:flex; align-items:center; justify-content:space-around; gap:10px 14px; flex-wrap:wrap;}
+.desemp-baixo .dias-grafico{flex-basis:100%;}
+.cronometro-wrap--grande .cronometro-visor{font-size:1.6rem; min-width:110px; box-sizing:border-box; text-align:center;}
 /* Mini-gráfico de colunas: minutos por dia, HOJE + 4 anteriores — barra
    de HOJE em destaque (mesmo verde "sessão ativa" do cronômetro
    rodando), as demais na cor de acento padrão. */
@@ -1629,10 +1635,12 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
    curto) sem duplicar o botão — os dois <span> convivem no DOM e o CSS
    troca qual aparece. */
 #tlViewSeg .seg-rotulo-aluno{display:none;}
-/* Modo Aluno é travado em Tradicional (ver entrarModoAluno em modo.js)
-   — só existe UM modo pra mostrar aqui, então a chave inteira some (um
-   toggle não-funcional seria confuso) em vez de só trocar o rótulo. */
-body.mode-student #tlViewSeg{display:none;}
+/* Modo Aluno: a chave funciona também na Prática (só visual — a
+   timeline continua somente-leitura, edição gated em linhaDoTempo.js;
+   entrar no modo continua DEFAULTANDO Tradicional, ver entrarModoAluno
+   em modo.js). Só os rótulos trocam pros nomes curtos. */
+body.mode-student #tlViewSeg .seg-rotulo-prof{display:none;}
+body.mode-student #tlViewSeg .seg-rotulo-aluno{display:inline;}
 /* dropdowns "Aula" / "Exercício" do Modo Aluno */
 .bib-aluno{display:flex; align-items:center; margin-bottom:10px;}
 .bib-aluno select{width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
@@ -2006,14 +2014,16 @@ body.mode-student[data-bloco-tipo-aluno="parabens"] .parabens-acoes{
 body.mode-student[data-bloco-tipo-aluno="parabens"] .parabens-acoes .btn-concluir-exercicio{
   width:auto; min-width:220px; margin:0;}
 body.mode-student[data-bloco-tipo-aluno="parabens"] #concluirExercicioBtn{display:none;}
-/* Cronômetro do exercício (regressivo, barra 1 da mediabar): só na tela
-   de exercício da Prática — substitui o antigo botão manual "Praticado".
-   Visor reaproveita a cara LCD do .cronometro-visor; âmbar de alerta ao
-   esgotar (tempo extra em andamento — nunca --neon, ver CLAUDE.md). */
+/* Cronômetro do exercício (regressivo): integrado ao painel
+   Acompanhamento de Desempenho, ao lado do cronômetro geral (mesmo
+   formato coluna do .cronometro-wrap) — só na tela de exercício da
+   Prática, mesmo gate de sempre. Visor reaproveita a cara LCD do
+   .cronometro-visor; âmbar de alerta ao esgotar (tempo extra em
+   andamento — nunca --neon, ver CLAUDE.md). */
 .cronometro-exercicio{display:none;}
 body.mode-student.aluno-foco-exercicio .cronometro-exercicio{
-  display:flex; align-items:center; gap:10px; justify-content:center; margin:0 auto 8px;}
-.cronometro-exercicio-visor{font-size:18px; padding:4px 12px;}
+  display:flex; flex-direction:column; align-items:center; gap:1px; flex-shrink:0;}
+.cronometro-exercicio-visor{font-size:1.6rem; min-width:110px; box-sizing:border-box; text-align:center;}   /* padding herda do .cronometro-visor base — visores gêmeos */
 .cronometro-exercicio-visor.esgotado{color:#f0a832;}
 .cronometro-exercicio .cronometro-rotulo{font-size:10px; color:var(--muted);
   text-transform:uppercase; letter-spacing:.6px;}
@@ -2540,8 +2550,14 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 body[data-rota="home"] .logo-bar,
 body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
-body[data-rota="home"] .main-content,
-body[data-rota="home"] .app-nav{display:none;}
+body[data-rota="home"] .main-content{display:none;}
+/* Na Home a nav não some inteira (o badge "logado como" vive dentro
+   dela e precisa continuar no canto, ver .sessao-badge): esconde só os
+   LINKS e despe a pílula — sem sessão sobra uma nav vazia e invisível.
+   z-index sobe acima do #view-home (45) pro badge ficar clicável. */
+body[data-rota="home"] .app-nav{background:transparent; border-color:transparent;
+  box-shadow:none; padding:0; top:20px; right:24px; z-index:46;}
+body[data-rota="home"] .app-nav a{display:none;}
 
 /* ---- Vista Progresso (#progresso): painel somente-leitura do registro
    de prática (ver progresso.js). Seção física como a Home, mas z-index
@@ -2684,13 +2700,13 @@ a.home-cta{text-decoration:none; font-size:15px; padding:14px 22px;
 .home-entrar-btn:hover{border-color:var(--accent); background:rgba(255,255,255,.1);}
 
 /* ---- "Logado como" (MOCKUP — ver aviso em cadastroDemo.js): mesma
-   pílula do "Entrar" acima, só que position:FIXED (não relativo a
-   #view-home) pra aparecer em qualquer rota, e z-index alto o bastante
-   pra ficar sobre a Home (45) e o .app-nav (35) sem entrar em conflito
-   com o modal (50). ---- */
-.sessao-badge{position:fixed; top:20px; right:24px; z-index:40;}
+   pílula do "Entrar" acima, agora como ITEM da .app-nav (fim da linha
+   dos links, alinhado à direita) — aparece em qualquer rota junto com
+   a nav; na Home a nav vira só o badge (ver regra da Home junto ao
+   .app-nav). O menu continua popover absolute relativo ao badge. ---- */
+.sessao-badge{position:relative; margin-left:6px;}
 .sessao-badge-btn{display:flex; align-items:center; gap:6px;
-  padding:7px 16px; border-radius:20px;
+  padding:5px 14px; border-radius:20px;
   background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--text);
   font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
   transition:border-color .15s, background .15s;}

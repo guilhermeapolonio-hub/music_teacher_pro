@@ -67,25 +67,22 @@
       <a href="#estudio" title="Estúdio de Exercícios — editor do bloco selecionado">🎸 Estúdio</a>
       <a href="#aluno" title="Modo Prática — visão do aluno">🎧 Prática</a>
       <a href="#progresso" title="Dashboard — acompanhamento do tempo de prática registrado neste dispositivo">📈 Dashboard</a>
-    </nav>
-
-    <!-- ==== "Logado como" — MOCKUP de demonstração (ver aviso completo
-         no cabeçalho de cadastroDemo.js): badge compacto no canto
-         superior, mesma pílula visual do botão "Entrar" (ver
-         .home-entrar-btn em estilo.css) — mas FORA de #view-home
-         (position:fixed, não relativo à section da Home), porque
-         precisa aparecer em QUALQUER rota, diferente do "Entrar" que é
-         só da Home. Escondido por padrão; renderSessaoUI() (chamada no
-         boot, login e logout) decide se aparece. ==== -->
-    <div class="sessao-badge" id="sessaoBadge" style="display:none;">
-      <button type="button" class="sessao-badge-btn" id="sessaoBadgeBtn">
-        <span class="icone-mono">👤</span> <span id="sessaoBadgeNome"></span>
-      </button>
-      <div class="sessao-badge-menu" id="sessaoBadgeMenu">
-        <span class="sessao-badge-papel" id="sessaoBadgePapel"></span>
-        <button type="button" class="sessao-badge-sair" id="sessaoSairBtn">🚪 Sair</button>
+      <!-- "Logado como" — MOCKUP de demonstração (ver aviso completo no
+           cabeçalho de cadastroDemo.js): badge na MESMA linha da nav,
+           alinhado ao fim da pílula. Na Home (nav sem links, ver regra
+           body[data-rota="home"] .app-nav em estilo.css) sobra só o
+           badge no canto, como antes. Escondido por padrão;
+           renderSessaoUI() (boot, login e logout) decide se aparece. -->
+      <div class="sessao-badge" id="sessaoBadge" style="display:none;">
+        <button type="button" class="sessao-badge-btn" id="sessaoBadgeBtn">
+          <span class="icone-mono">👤</span> <span id="sessaoBadgeNome"></span>
+        </button>
+        <div class="sessao-badge-menu" id="sessaoBadgeMenu">
+          <span class="sessao-badge-papel" id="sessaoBadgePapel"></span>
+          <button type="button" class="sessao-badge-sair" id="sessaoSairBtn">🚪 Sair</button>
+        </div>
       </div>
-    </div>
+    </nav>
 
     <!-- ==== Vista Progresso (#progresso): painel de acompanhamento
          SOMENTE LEITURA do registro de prática (btp_registro_pratica —
@@ -360,6 +357,15 @@
           <div class="cronometro-wrap cronometro-wrap--grande">
             <div class="cronometro-visor" id="cronometroVisor" title="Tempo de prática acumulado hoje — acompanha o player do exercício">00:00</div>
             <span class="cronometro-rotulo">tempo de prática</span>
+          </div>
+          <!-- Cronômetro DO EXERCÍCIO (regressivo — tempo restante da
+               meta diária deste exercício), integrado ao Desempenho ao
+               lado do cronômetro geral. Visível só na tela de exercício
+               (gate em estilo.css); texto escrito por
+               atualizarPainelEstudos (gestorEstudos.js). -->
+          <div class="cronometro-exercicio" id="cronometroExercicioWrap" title="Tempo restante da meta de hoje neste exercício — ao zerar, a passada termina e o exercício conclui sozinho">
+            <span class="cronometro-visor cronometro-exercicio-visor" id="cronometroExercicioVisor">00:00</span>
+            <span class="cronometro-rotulo">tempo do exercício</span>
           </div>
           <div class="dias-grafico" id="graficoDias" title="Minutos praticados por dia — hoje e os 4 dias anteriores"></div>
         </div>
@@ -781,16 +787,6 @@
             ➔ Próximo
           </button>
         </div>
-        <!-- Cronômetro DO EXERCÍCIO (regressivo — tempo restante da meta
-             diária deste exercício): substitui o antigo botão manual
-             "Praticado — Próximo" na barra 1. Visível só na tela de
-             exercício (gate em estilo.css); texto escrito por
-             atualizarPainelEstudos (gestorEstudos.js). -->
-        <div class="cronometro-exercicio" id="cronometroExercicioWrap" title="Tempo restante da meta de hoje neste exercício — ao zerar, a passada termina e o exercício conclui sozinho">
-          <span class="cronometro-visor cronometro-exercicio-visor" id="cronometroExercicioVisor">00:00</span>
-          <span class="cronometro-rotulo">tempo do exercício</span>
-        </div>
-
         <div class="aluno-mediabar">
           <div class="aluno-mediabar-metro-grupo">
             <label class="vel-metro aluno-mediabar-metro" title="Liga/desliga o som do clique do metrônomo">

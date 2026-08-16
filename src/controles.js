@@ -365,12 +365,12 @@ export function inicializarControles() {
   /* --- Linha do Tempo: chave Tradicional/Moderno (mesmo padrão visual e
      de wiring do seg de Visão do Braço acima — ver [data-view]) alterna
      partitura+tab impressa <-> blocos neon (só visual, ver partitura.js —
-     não toca no áudio nem em estado.events). Travada em Tradicional no
-     Modo Aluno (ver entrarModoAluno em modo.js) — o aluno só acompanha,
-     nunca edita, então o clique aqui é ignorado nesse modo (mesma régua
-     do clique na régua da timeline, controles.js mais abaixo). --- */
+     não toca no áudio nem em estado.events). Funciona também na Prática
+     (rótulos curtos, ver #tlViewSeg em estilo.css): continua só
+     visualização — a edição é gated dentro de linhaDoTempo.js por
+     emModoAluno, e entrar no Modo Aluno segue DEFAULTANDO Tradicional
+     (ver entrarModoAluno em modo.js). --- */
   document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(b => b.addEventListener('click', () => {
-    if (emModoAluno()) return;
     document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(x => x.classList.toggle('on', x === b));
     estado.modoTablatura = b.dataset.tlView === 'tradicional';
     $('tlPanel').classList.toggle('modo-tablatura', estado.modoTablatura);
