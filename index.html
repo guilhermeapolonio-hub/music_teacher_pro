@@ -36,15 +36,18 @@
           <span class="home-cta-titulo"><span class="icone-mono">🎧</span> Modo Prática</span>
           <span class="home-cta-sub">Veja como fica a experiência do aluno.</span>
         </a>
-        <!-- "Entrar / Criar conta": MOCKUP de demonstração (ver aviso no
-             cabeçalho de cadastroDemo.js) — abre o modal de
-             cadastro/login local, adicional aos 3 caminhos acima, sem
-             remover nem travar nenhum deles. -->
-        <button type="button" class="btn home-cta" id="cadastroAbrirBtn">
-          <span class="home-cta-titulo"><span class="icone-mono">🔑</span> Entrar / Criar conta</span>
-          <span class="home-cta-sub">Demonstração — cadastro de teste local, sem servidor.</span>
-        </button>
       </div>
+      <!-- "Entrar": MOCKUP de demonstração (ver aviso no cabeçalho de
+           cadastroDemo.js) — abre o mesmo modal de cadastro/login local
+           de sempre, só que fora do grupo dos 3 CTAs principais: pílula
+           compacta no canto superior (estilo "conta" tipo Gmail),
+           sempre visível, sem competir visualmente com eles. Fica
+           DENTRO de #view-home (não em .app-nav, escondida na Home) —
+           position:absolute contra a própria section, some/aparece
+           junto com ela, sem CSS de rota extra. -->
+      <button type="button" class="home-entrar-btn" id="cadastroAbrirBtn" title="Entrar / Criar conta — demonstração local">
+        <span class="icone-mono">🔑</span> Entrar
+      </button>
     </section>
 
     <div class="logo-bar">
