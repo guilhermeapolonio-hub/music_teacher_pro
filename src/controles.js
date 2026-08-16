@@ -869,9 +869,10 @@ export function inicializarControles() {
   $('tlZoomOutBtn').addEventListener('click', () => aplicarZoomTimeline(1 / ZOOM_PASSO));
 
   /* --- Atalhos de teclado --- */
+  const TIPOS_INPUT_TEXTO = ['text', 'email', 'password', 'number', 'search', 'tel', 'url'];
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'TEXTAREA') return;
-    if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;  /* digitando nome: atalhos desligados */
+    if (e.target.tagName === 'INPUT' && TIPOS_INPUT_TEXTO.includes(e.target.type)) return;  /* digitando em QUALQUER campo de texto: atalhos desligados (era só type=text — password/email/number ficavam de fora e o blur() abaixo cortava a digitação a cada tecla) */
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') e.target.blur();
     const figs = { '1': 960, '2': 480, '3': 240, '4': 1920, '5': 3840, '6': 120, '7': 60 };  /* semínima, colcheia, semicolcheia, mínima, semibreve, fusa, semifusa */
     if (e.code === 'Space') {

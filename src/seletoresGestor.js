@@ -245,5 +245,14 @@ export function inicializarSeletoresGestor() {
   registrarRenderNavegacao(renderSeletoresGestor);
   document.addEventListener('click', fecharPopovers);
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { fecharPopovers(); if (slotAlvo) desarmarSelecaoExercicio(); } });
+  /* Re-renderiza sempre que a rota #gestor fica ativa (mesmo padrão de
+     progresso.js): a sidebar só era redesenhada no boot + após ações do
+     próprio Gestor — quem mudava dado em OUTRO lugar (ex.: cadastrar um
+     Aluno na demo, ver cadastroDemo.js) e só depois navegava pra cá via
+     hash encontrava a caixa "Atribuir a Aluno" com o snapshot antigo
+     (vazio), porque nada disparava um render nessa entrada de rota. */
+  new MutationObserver(() => {
+    if (document.body.dataset.rota === 'gestor') renderSeletoresGestor();
+  }).observe(document.body, { attributes: true, attributeFilter: ['data-rota'] });
   renderSeletoresGestor();
 }
