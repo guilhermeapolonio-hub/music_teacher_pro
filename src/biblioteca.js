@@ -886,6 +886,23 @@ export function ativarBoasVindas() {
 
 /* ---------------- Modo Aluno: seleção de Curso/Módulo/Aula/Bloco ---------------- */
 
+/* Liberação de conteúdo por aluno — MOCKUP de demonstração (ver
+   cadastroDemo.js): a régua única de "quais aulas deste curso o
+   visitante atual enxerga", compartilhada pela árvore
+   (renderAlunoAulas) e pela sequência guiada (todosBlocosDoCurso) —
+   as duas NUNCA podem divergir, senão o "Próximo" entra em aula que a
+   árvore esconde. null = acesso completo (sem sessão de aluno, ou
+   combinação curso+aluno sem lista de liberação). */
+function alunoLogadoDemoId() {
+  const sessao = sessaoAtivaDemo();
+  return sessao && sessao.papel === 'aluno' ? sessao.pessoa.id : null;
+}
+
+function liberadasDoCursoPraSessao(cursoId) {
+  const alunoId = alunoLogadoDemoId();
+  return alunoId != null ? liberacoesDe(cursoId, alunoId) : null;
+}
+
 export function renderAlunoAulas() {
   const lista = $('aulasLista');
   if (!lista) return;
@@ -896,20 +913,15 @@ export function renderAlunoAulas() {
   if (!aulas.length) {
     lista.innerHTML = '<div class="ex-empty">Nenhuma aula disponível ainda.</div>';
   } else {
-    /* Liberação de conteúdo por aluno — MOCKUP de demonstração (ver
-       cadastroDemo.js): com sessão demo de ALUNO ativa, cada curso
-       lista só as aulas liberadas pra combinação curso+aluno — lista
-       ausente/vazia = acesso completo (comportamento de sempre). Aula
-       não liberada simplesmente NÃO aparece (nunca um estado
+    /* Filtro de liberação por aluno (ver liberadasDoCursoPraSessao):
+       aula não liberada simplesmente NÃO aparece (nunca um estado
        "bloqueada"); módulo que ficar sem nenhuma aula liberada é
        ocultado junto, e a numeração 01, 02… segue as aulas visíveis.
        Sem sessão de aluno (uso livre ou professor logado), nada muda. */
-    const sessao = sessaoAtivaDemo();
-    const alunoLogadoId = sessao && sessao.papel === 'aluno' ? sessao.pessoa.id : null;
     cursos.forEach(curso => {
       let modulosDoCurso = modulos.filter(m => m.cursoId === curso.id);
       let aulasVisiveis = aulas;
-      const liberadas = alunoLogadoId != null ? liberacoesDe(curso.id, alunoLogadoId) : null;
+      const liberadas = liberadasDoCursoPraSessao(curso.id);
       if (liberadas) {
         aulasVisiveis = aulas.filter(a => liberadas.includes(a.id));
         modulosDoCurso = modulosDoCurso.filter(m => aulasVisiveis.some(a => a.moduloId === m.id));
@@ -937,6 +949,27 @@ function aplicarModoConteudoAluno(tipo) {
   if (titulo) titulo.textContent = tipo === 'texto' ? '📖 Texto' : '🎬 Vídeo & Orientações';
 }
 
+/* Item de bloco de INTRODUÇÃO (Curso/Módulo) na árvore do Aluno —
+   mesmo visual/✔ dos blocos de aula, clique via selecionarIntroAluno.
+   EXCEÇÃO consciente à regra "bloco Texto some da listagem" (que segue
+   valendo pros blocos de AULA, ver renderGrupoModuloAluno): a
+   introdução é a porta de entrada do fluxo, e o avanço guiado só anda
+   pra FRENTE — uma abertura em Texto sem item na árvore deixaria o
+   curso sem por onde começar. Por isso intro lista os dois tipos. */
+function renderItemIntroAluno(lista, bloco, nivelClasse) {
+  const concluido = exercicioConcluido(bloco.id);
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.className = 'aluno-ex-item checklist-bloco checklist-intro ' + nivelClasse +
+    (bloco.id === estado.blocoAtivoAlunoId ? ' on' : '') +
+    (concluido ? ' concluido' : '');
+  item.appendChild(criarNomeSpan(bloco.nome));
+  item.firstChild.title = bloco.nome;
+  if (concluido) { const check = document.createElement('span'); check.className = 'aluno-ex-check'; check.textContent = '✔'; check.title = 'Concluído'; item.appendChild(check); }
+  item.addEventListener('click', ev => { ev.stopPropagation(); selecionarIntroAluno(bloco.id); });
+  lista.appendChild(item);
+}
+
 function renderGrupoCursoAluno(lista, curso, modulosDoCurso, todasAulas) {
   const id = curso ? curso.id : 'sem-curso';
   const expandido = cursoExpandidoAlunoId === id;
@@ -953,6 +986,12 @@ function renderGrupoCursoAluno(lista, curso, modulosDoCurso, todasAulas) {
   });
   lista.appendChild(item);
   if (!expandido) return;
+
+  /* Introduções do CURSO — antes dos módulos, mesma posição do fluxo
+     guiado (todosBlocosDoCurso); aparecem sempre que o curso está
+     visível, independente da liberação parcial (que controla só
+     Aulas). */
+  if (curso) (curso.blocos || []).forEach(b => renderItemIntroAluno(lista, b, 'checklist-sub-item'));
 
   if (!modulosDoCurso.length && curso) {
     const vazio = document.createElement('div');
@@ -987,6 +1026,11 @@ function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
     lista.appendChild(vazio);
     return;
   }
+  /* Introduções do MÓDULO — antes das aulas, e só quando o módulo tem
+     >=1 aula acessível (aulasDoGrupo já chega filtrada pela liberação,
+     então o gate é o return acima): introdução de módulo sem nenhuma
+     aula liberada não faz sentido de aparecer. */
+  if (modulo) (modulo.blocos || []).forEach(b => renderItemIntroAluno(lista, b, 'checklist-sub-item checklist-sub-sub-item'));
   aulasDoGrupo.forEach((aula, i) => {
     const expandidaAula = aula.id === aulaExpandidaAlunoId;
     const item2 = document.createElement('button');
@@ -1104,7 +1148,17 @@ export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
     delete document.body.dataset.blocoTipoAluno;
     aplicarExercicioNoEditor(bloco);
     ativarFocoExercicio();
-  } else if (bloco.tipo === 'video') {
+  } else {
+    exibirConteudoVideoTexto(bloco);
+  }
+  atualizarBotaoConcluirExercicio();
+}
+
+/* Exibição comum de bloco Vídeo/Texto — vale tanto pra bloco de AULA
+   quanto pra bloco de INTRODUÇÃO de Curso/Módulo: moldura glass pro
+   vídeo, balão de leitura pro texto (mesmos painéis de sempre). */
+function exibirConteudoVideoTexto(bloco) {
+  if (bloco.tipo === 'video') {
     aplicarModoConteudoAluno('video');
     estado.exercicioAtivoId = null;
     atualizarVideoPlayer(bloco.videoUrl);
@@ -1117,6 +1171,41 @@ export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
     atualizarTextoOrientacoes(bloco.conteudo);
     ativarFocoVideo();
   }
+}
+
+/* Container (Curso ou Módulo) dono de um bloco de INTRODUÇÃO — null se
+   o id não pertence a nenhuma introdução. blocoId é único no app
+   inteiro (Date.now()+aleatório na criação), então a busca por id não
+   precisa de mais contexto. */
+function containerDaIntro(blocoId) {
+  const curso = carregarCursos().find(c => (c.blocos || []).some(b => b.id === blocoId));
+  if (curso) return { container: 'curso', item: curso, cursoId: curso.id };
+  const modulo = carregarModulos().find(m => (m.blocos || []).some(b => b.id === blocoId));
+  if (modulo) return { container: 'modulo', item: modulo, cursoId: modulo.cursoId };
+  return null;
+}
+
+/* Aluno escolheu um bloco de INTRODUÇÃO (Curso/Módulo — sem aulaId):
+   irmã de selecionarBlocoAluno pro nível container. aulaAtivaId=null é
+   a marca de "estou numa introdução" — todo o avanço guiado localiza a
+   posição por blocoId (ver proximoBlocoDoCurso), então nada mais
+   precisa saber de aula. Intro é sempre Texto/Vídeo: nunca passa pela
+   Tela de Preparação nem mexe em meta de prática. */
+export function selecionarIntroAluno(blocoId) {
+  const dona = containerDaIntro(blocoId);
+  const bloco = dona && (dona.item.blocos || []).find(b => b.id === blocoId);
+  if (!bloco) return;
+  estado.aulaAtivaId = null;
+  estado.blocoAtivoAlunoId = blocoId;
+  gravarValor(CHAVE_PROGRESSO_ALUNO, { aulaAtivaId: null, blocoAtivoAlunoId: blocoId });
+  atualizarPainelEstudos();
+  /* acordeões acompanham, como em selecionarBlocoAluno: curso aberto,
+     módulo aberto se a introdução é dele, nenhuma aula expandida. */
+  if (dona.cursoId != null) cursoExpandidoAlunoId = dona.cursoId;
+  if (dona.container === 'modulo') moduloExpandidoAlunoId = dona.item.id;
+  aulaExpandidaAlunoId = null;
+  renderAlunoAulas();
+  exibirConteudoVideoTexto(bloco);
   atualizarBotaoConcluirExercicio();
 }
 
@@ -1164,7 +1253,7 @@ export function avancarDoParabens() {
   if (blocoId == null) return;
   const proximo = proximoBlocoDoCurso(aulaId, blocoId);
   if (!proximo) { renderAlunoAulas(); abrirModalFimDeCurso(aulaId); return; }
-  selecionarBlocoAluno(proximo.aulaId, proximo.blocoId);
+  selecionarPasso(proximo);
 }
 
 /* "🎸 Vamos praticar!" (Tela de Preparação): estado.aulaAtivaId/
@@ -1192,31 +1281,62 @@ function marcarExercicioConcluido(id) {
   gravarValor('btp_concluidos', estado.exerciciosConcluidos);
 }
 
-/* Sequência FLAT de todos os blocos de um curso, na ordem Módulo > Aula
-   > Bloco (só módulos DE VERDADE vinculados ao curso — "Sem módulo"
-   nunca teve "próximo módulo" pra buscar, mesma limitação de sempre). */
+/* Sequência FLAT de todos os PASSOS de um curso, na ordem Introdução do
+   Curso > [Introdução do Módulo > Aula > Bloco]… (só módulos DE VERDADE
+   vinculados ao curso — "Sem módulo" nunca teve "próximo módulo" pra
+   buscar, mesma limitação de sempre). Passo de aula: { aulaId, blocoId }
+   como sempre; passo de introdução (Texto/Vídeo de Curso/Módulo):
+   { intro: {container, containerId}, blocoId }.
+   Respeita a liberação parcial pela MESMA régua da árvore
+   (liberadasDoCursoPraSessao): aula não liberada fica fora — o
+   "Próximo" nunca entra em aula que a árvore esconde — e a introdução
+   de um módulo só é elegível com >=1 aula acessível nele. Introduções
+   do CURSO entram sempre (a liberação controla só Aulas). */
 function todosBlocosDoCurso(cursoId) {
   const modulos = carregarModulos().filter(m => m.cursoId === cursoId);
   const aulas = carregarAulas();
+  const liberadas = liberadasDoCursoPraSessao(cursoId);
   const seq = [];
+  const curso = carregarCursos().find(c => c.id === cursoId);
+  (curso && curso.blocos || []).forEach(b => seq.push({ intro: { container: 'curso', containerId: cursoId }, blocoId: b.id }));
   modulos.forEach(m => {
-    aulas.filter(a => a.moduloId === m.id).forEach(a => {
+    const aulasDoModulo = aulas.filter(a => a.moduloId === m.id && (!liberadas || liberadas.includes(a.id)));
+    if (!aulasDoModulo.length) return;
+    (m.blocos || []).forEach(b => seq.push({ intro: { container: 'modulo', containerId: m.id }, blocoId: b.id }));
+    aulasDoModulo.forEach(a => {
       (a.blocos || []).forEach(b => seq.push({ aulaId: a.id, blocoId: b.id }));
     });
   });
   return seq;
 }
 
-/* Próximo bloco da sequência do curso a partir do bloco informado, ou
-   null (fim do curso, ou aula "Sem módulo" — sem curso pra sequenciar). */
+/* Próximo passo da sequência do curso a partir do bloco informado, ou
+   null (fim do curso, ou aula "Sem módulo" — sem curso pra sequenciar).
+   aulaId null = o bloco atual é uma INTRODUÇÃO (o curso vem do
+   container dela); a posição na sequência é sempre achada por blocoId,
+   que é único no app. */
 function proximoBlocoDoCurso(aulaId, blocoId) {
-  const aula = carregarAulas().find(a => a.id === aulaId);
-  const modulo = aula && aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
-  if (!modulo) return null;
-  const seq = todosBlocosDoCurso(modulo.cursoId);
-  const idx = seq.findIndex(x => x.aulaId === aulaId && x.blocoId === blocoId);
+  let cursoId = null;
+  if (aulaId != null) {
+    const aula = carregarAulas().find(a => a.id === aulaId);
+    const modulo = aula && aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
+    cursoId = modulo ? modulo.cursoId : null;
+  } else {
+    const dona = containerDaIntro(blocoId);
+    cursoId = dona ? dona.cursoId : null;
+  }
+  if (cursoId == null) return null;
+  const seq = todosBlocosDoCurso(cursoId);
+  const idx = seq.findIndex(x => x.blocoId === blocoId);
   if (idx === -1 || idx === seq.length - 1) return null;
   return seq[idx + 1];
+}
+
+/* Um passo da sequência pode ser bloco de aula ou de introdução —
+   roteia pra seleção certa (único ponto que precisa distinguir). */
+function selecionarPasso(passo) {
+  if (passo.intro) selecionarIntroAluno(passo.blocoId);
+  else selecionarBlocoAluno(passo.aulaId, passo.blocoId);
 }
 
 /* % de blocos-exercício concluídos no curso a que uma aula pertence —
@@ -1256,7 +1376,7 @@ export function concluirExercicioEAvancar() {
     abrirModalFimDeCurso(aulaId);
     return;
   }
-  selecionarBlocoAluno(proximo.aulaId, proximo.blocoId);
+  selecionarPasso(proximo);
 }
 
 /* Reflete no botão do rodapé se o bloco ativo é o ÚLTIMO da sequência do
@@ -1268,7 +1388,12 @@ function atualizarBotaoConcluirExercicio() {
   const blocoId = estado.blocoAtivoAlunoId;
   if (blocoId == null) { btn.style.display = 'none'; return; }
   const aulaAtiva = carregarAulas().find(a => a.id === estado.aulaAtivaId);
-  const blocoAtivo = aulaAtiva && (aulaAtiva.blocos || []).find(b => b.id === blocoId);
+  /* Sem aula ativa o bloco pode ser uma INTRODUÇÃO de Curso/Módulo
+     (ver selecionarIntroAluno) — mesmos verbos Visto/Lido. */
+  const donaIntro = aulaAtiva ? null : containerDaIntro(blocoId);
+  const blocoAtivo = aulaAtiva
+    ? (aulaAtiva.blocos || []).find(b => b.id === blocoId)
+    : (donaIntro && (donaIntro.item.blocos || []).find(b => b.id === blocoId));
   /* EXERCÍCIO não tem mais botão manual: a conclusão é automática por
      tempo (ver treinoExercicio.js) — o avanço vive na tela de Parabéns.
      Vídeo/Texto seguem com o botão de sempre (Visto/Lido). */

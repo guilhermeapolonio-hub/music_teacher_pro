@@ -292,6 +292,12 @@ body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso.on{
    acompanha o roxo da borda inteira (regra .on base). */
 .checklist-bloco{border-left-width:3px; font-size:12px;}
 .checklist-bloco.on{background:var(--accent-dim);}
+/* Bloco de INTRODUÇÃO de Curso/Módulo na árvore do Aluno (ver
+   renderItemIntroAluno em biblioteca.js): mesmo componente dos blocos
+   de aula — o itálico é o único diferencial, marcando "abertura" sem
+   criar outra paleta. A indentação vem das classes de nível
+   (.checklist-sub-item etc.), por posição na hierarquia. */
+.checklist-intro .checklist-nome{font-style:italic;}
 .aluno-ex-item.checklist-bloco{border-left-width:3px;}
 /* Nome do bloco: neutro claro no estado normal e roxo quando
    selecionado — a regra base ".aluno-ex-item.on b" não alcança o span
