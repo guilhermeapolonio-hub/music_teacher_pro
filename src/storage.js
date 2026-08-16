@@ -174,8 +174,10 @@ export function removerValor(chave) {
   try { localStorage.removeItem(chave); } catch (e) {}
 }
 
-/* Como lerValoresComPrefixo, mas devolvendo TAMBÉM as chaves — a
-   migração do registro de prática precisa da data/id embutidos nelas. */
+/* Lê todos os valores cujas chaves começam com um prefixo, devolvendo
+   TAMBÉM as chaves em si — a migração do registro de prática (ver
+   migrarRegistroPratica em gestorEstudos.js) precisa da data/id
+   embutidos nelas. */
 export function lerEntradasComPrefixo(prefixo) {
   const out = [];
   try {
@@ -208,18 +210,3 @@ export function gravarValor(chave, valor) {
   try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {}
 }
 
-/* Lê todos os valores cujas chaves começam com um prefixo (ex.: somar o
-   histórico inteiro de tempo praticado por dia, sem manter um total à
-   parte que poderia dessincronizar dos dias individuais). */
-export function lerValoresComPrefixo(prefixo) {
-  const out = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const chave = localStorage.key(i);
-      if (chave && chave.indexOf(prefixo) === 0) {
-        try { out.push(JSON.parse(localStorage.getItem(chave))); } catch (e) { /* ignora entrada corrompida */ }
-      }
-    }
-  } catch (e) { /* localStorage indisponível: sem fallback em memória p/ este caso raro de varredura */ }
-  return out;
-}

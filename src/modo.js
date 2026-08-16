@@ -143,13 +143,11 @@ export function setModo(modo) {
 export function inicializarModo() {
   estado.currentMode = lerValor(CHAVE_MODO, 'teacher');
   /* A Prática SEMPRE abre na tela de Boas-Vindas num carregamento novo:
-     o progresso persistido (btp_progresso_aluno) NÃO é mais restaurado
-     aqui — nenhuma outra tela aparece antes de o aluno selecionar
+     o progresso persistido (btp_progresso_aluno) NÃO é restaurado aqui
+     — nenhuma outra tela aparece antes de o aluno selecionar
      explicitamente um curso nesta sessão. A troca Professor↔Aluno
      DENTRO da sessão continua preservando a seleção (estado em memória
-     — ver entrarModoAluno), porque aí a seleção explícita já aconteceu.
-     restaurarProgressoAluno segue exportada em biblioteca.js (protegido)
-     sem consumidor — remoção fica pra um ticket autorizado. */
+     — ver entrarModoAluno), porque aí a seleção explícita já aconteceu. */
   aplicarModo();
   if (estado.currentMode === 'student') ativarBoasVindas();
 }

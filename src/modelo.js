@@ -10,8 +10,7 @@
    atribuído ao mesmo tempo (ex: Slap com o polegar); art = articulação
    ('slide'|'ligado'|'vibrato'|'bend'); ghost = nota abafada (X); tuplet
    = { grupo, n, m, unidade } quando a nota faz parte de uma quiáltera
-   (ver TUPLET_RATIOS/duracoesTuplet e estado.tupletArmado), ausente/
-   undefined senão.
+   (ver duracoesTuplet e estado.tupletArmado), ausente/undefined senão.
 
    Número de cordas e afinação NÃO são hardcoded na lógica: tudo deriva
    de STRINGS, para preparar 5 cordas e outros instrumentos no futuro. */
@@ -43,10 +42,6 @@ export const TL_LABEL_W = 26;
 
 /* Braço com 21 casas. */
 export const MAX_FRET = 21;
-
-/* Marcações do braço (padrão Fender): pontos simples e duplo na 12ª. */
-export const MARK_SINGLE = [3, 5, 7, 9, 15, 17, 19];
-export const MARK_DOUBLE = 12;   /* oitava */
 
 /* Escalas: intervalos em semitons a partir da tônica. Onde uma escala tem mais
    de um nome consagrado na literatura (ex.: Lídio Dominante/Mixolídio #11/Lídio
@@ -162,15 +157,10 @@ export const FIGURAS = [
    botão por unidade como antes.
    Total do grupo = m * unidade; ver duracoesTuplet() pra dividir esse
    total em n durações inteiras (com o resto do arredondamento
-   distribuído nas últimas notas, pra nunca perder/ganhar tempo). */
-export const TUPLET_RATIOS = [
-  { n: 3, m: 2, nome: 'Tercina' },
-  { n: 2, m: 3, nome: 'Duína' },
-  { n: 5, m: 4, nome: 'Quintina' },
-  { n: 6, m: 4, nome: 'Sextina' },
-  { n: 7, m: 4, nome: 'Septina' },
-  { n: 9, m: 8, nome: 'Nonina' }
-];
+   distribuído nas últimas notas, pra nunca perder/ganhar tempo). Os
+   botões de tuplet (n/m/nome de cada razão) são HTML hardcoded em
+   index.html (data-tuplet-n/data-tuplet-m), não gerados a partir de
+   uma lista em JS. */
 
 /* Divide o tempo total de um tuplet (m*unidade ticks) em n durações
    inteiras que somam exatamente o total — resto do arredondamento vai
@@ -182,32 +172,17 @@ export function duracoesTuplet(n, m, unidade) {
   return Array.from({ length: n }, (_, i) => base + (i >= n - resto ? 1 : 0));
 }
 
-/* ---- Mão direita: dedos e palhetadas (campo rh) ----
-   valor guardado no evento -> [rótulo no botão, título] */
-export const RH_GRUPOS = [
-  { grupo: 'Dedos',   ops: [['P', 'P', 'Polegar'], ['I', 'I', 'Indicador'], ['M', 'M', 'Médio'], ['A', 'A', 'Anelar']] },
-  { grupo: 'Palheta', ops: [['↓', '↓', 'Palhetada p/ baixo'], ['↑', '↑', 'Palhetada p/ cima']] }
-];
-
-/* Símbolo exibido de um valor de mão direita (dedo/palhetada). */
+/* Símbolo exibido de um valor de mão direita (dedo/palhetada) — os
+   próprios botões (P/I/M/A, ↓/↑) são HTML hardcoded em index.html,
+   não gerados a partir de uma lista em JS. */
 export const rhSimbolo = v => v || '';
 
-/* ---- Técnicas de ataque da mão direita (campo tec, independente de
-   rh — permite Slap/Pop com um dedo específico atribuído junto) ---- */
-export const TEC_OPCOES = [
-  ['S', 'S', 'Slap'], ['Pop', 'P', 'Pop/Pluck'], ['PM', 'PM', 'Palm muting']
-];
-
-/* Símbolo exibido de uma técnica de ataque (Pop mostra 'P'). */
+/* Símbolo exibido de uma técnica de ataque (Pop mostra 'P') — botões
+   (Slap/Pop/Palm Mute) também hardcoded em index.html. */
 export const tecSimbolo = v => (v === 'Pop' ? 'P' : (v || ''));
 
-/* ---- Articulações da mão esquerda ---- */
-export const ART_OPCOES = [
-  ['slide',   'Slide',   '/'],
-  ['ligado',  'Ligado',  'L'],   /* hammer-on / pull-off */
-  ['vibrato', 'Vibrato', '~'],
-  ['bend',    'Bend',    'b']
-];
+/* ---- Articulações da mão esquerda — botões (Slide/Ligado/Vibrato/
+   Bend) também hardcoded em index.html. ---- */
 const ART_SIMB = { slide: '/', ligado: 'L', vibrato: '~', bend: 'b' };
 
 /* Símbolo de tab/braço de uma articulação. */

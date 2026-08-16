@@ -10,7 +10,7 @@
 import { $ } from './dom.js';
 import { TPB, NOTE_NAMES } from './modelo.js';
 import { estado, emModoAluno } from './estado.js';
-import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCursos, salvarCursos, carregarExerciciosAvulsos, salvarExerciciosAvulsos, gravarValor, lerValor } from './storage.js';
+import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCursos, salvarCursos, carregarExerciciosAvulsos, salvarExerciciosAvulsos, gravarValor } from './storage.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
@@ -616,7 +616,6 @@ const GAVETA_IDS = { curso: 'gavetaCurso', modulo: 'gavetaModulo', aula: 'gaveta
 
 export function fecharTodasGavetas() {
   Object.values(GAVETA_IDS).forEach(id => { const g = $(id); if (g) g.style.display = 'none'; });
-  document.querySelectorAll('.fluxo-cartao').forEach(c => c.classList.remove('aberto'));
 }
 
 export function abrirGaveta(nivel) {
@@ -624,35 +623,11 @@ export function abrirGaveta(nivel) {
   const g = $(GAVETA_IDS[nivel]);
   if (!g) return;
   g.style.display = 'flex';
-  const cartao = document.querySelector(`.fluxo-cartao[data-fluxo-nivel="${nivel}"]`);
-  if (cartao) cartao.classList.add('aberto');
 }
 
 export function fecharGaveta(nivel) {
   const g = $(GAVETA_IDS[nivel]);
   if (g) g.style.display = 'none';
-  const cartao = document.querySelector(`.fluxo-cartao[data-fluxo-nivel="${nivel}"]`);
-  if (cartao) cartao.classList.remove('aberto');
-}
-
-/* Clique no ➕/✏️ de um cartão: fecha se já estava aberto; senão,
-   pré-carrega a gaveta com o item ATIVO daquele nível (edição) ou em
-   branco (criação) e abre. */
-export function alternarGaveta(nivel) {
-  const g = $(GAVETA_IDS[nivel]);
-  if (g && g.style.display !== 'none') { fecharGaveta(nivel); return; }
-  if (nivel === 'curso') {
-    carregarCursoNaGaveta();
-  } else if (nivel === 'modulo') {
-    const sel = $('wizModuloExistente');
-    if (sel) sel.value = estado.moduloAtivoId ? String(estado.moduloAtivoId) : '';
-    carregarModuloNaGaveta(sel ? sel.value : '');
-  } else if (nivel === 'aula') {
-    const aulaSelecionada = estado.aulaSelecionadaBibId ? carregarAulas().find(a => a.id === estado.aulaSelecionadaBibId) : null;
-    if (aulaSelecionada) carregarAulaNaGaveta(aulaSelecionada);
-    else iniciarNovaAulaNoModuloAtivo();
-  }
-  abrirGaveta(nivel);
 }
 
 /* Sincroniza o texto/badge de cada cartão com o estado ativo — chamada
@@ -1032,7 +1007,7 @@ function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
       const nomeBloco = bloco.tipo === 'exercicio' ? bloco.name : bloco.nome;
       const blocoItem = document.createElement('button');
       blocoItem.type = 'button';
-      blocoItem.className = `aluno-ex-item checklist-bloco checklist-bloco-${bloco.tipo} checklist-sub-sub-item checklist-sub-sub-sub-item` +
+      blocoItem.className = `aluno-ex-item checklist-bloco checklist-sub-sub-item checklist-sub-sub-sub-item` +
         (bloco.id === estado.blocoAtivoAlunoId ? ' on' : '') +
         (concluido ? ' concluido' : '');
       blocoItem.appendChild(criarNomeSpan(nomeBloco));
@@ -1045,13 +1020,11 @@ function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
 }
 
 /* Chave de persistência da posição do Aluno na sequência (aula+bloco
-   ativos) — pra retomar de onde parou num recarregamento (ver
-   restaurarProgressoAluno, chamada em modo.js/entrarModoAluno). */
+   ativos) — gravada a cada seleção, mas NUNCA relida no boot (a Prática
+   sempre abre nas Boas-Vindas, ver inicializarModo em modo.js): o valor
+   fica só como rastro/depuração de sessão, não alimenta retomada
+   automática de propósito. */
 const CHAVE_PROGRESSO_ALUNO = 'btp_progresso_aluno';
-
-export function restaurarProgressoAluno() {
-  return lerValor(CHAVE_PROGRESSO_ALUNO, null);
-}
 
 /* Tela de Preparação: passo FIXO do sistema, sempre inserido entre a
    última etapa da aula e o Exercício — nunca um bloco de verdade (não

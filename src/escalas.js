@@ -8,7 +8,6 @@ import { NOTE_NAMES, STRINGS, SCALES, SCALE_CATEGORIES, ARPEGGIOS, MAX_FRET, TPB
 import { estado, curDur, emModoAluno } from './estado.js';
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
-import { audio, playTone } from './audio.js';
 
 /* Intervalos de um tipo, seja escala ou arpejo. */
 export const getIntervalos = tipo => SCALES[tipo] || ARPEGGIOS[tipo] || null;
@@ -98,30 +97,6 @@ export function insertScale() {
   inserirTipo($('scaleType').value);
 }
 
-/* "▶️ Tocar Escala": demonstração de áudio da escala/arpejo montado —
-   toca a mesma sequência ascendente de scalePositions() (posição
-   confortável + oitava) na duração de nota selecionada e no BPM atual,
-   via playTone/audio.js direto. Independente do motor de playback
-   principal (player.js): não escreve em estado.events, não usa
-   estado.playing/schedule() — é só uma prévia sonora pontual, como
-   previewSound() já faz para uma nota só. Ignorada durante um Play de
-   verdade pra não sobrepor os dois áudios. */
-let tocandoEscalaAte = 0;
-export function tocarEscala() {
-  if (estado.playing) return;
-  const ac = audio();
-  if (ac.currentTime < tocandoEscalaAte) return;   /* evita sobrepor cliques repetidos */
-  const rootPc = parseInt($('scaleRoot').value) || 0;
-  const ivs = getIntervalos($('scaleType').value);
-  if (!ivs) return;
-  const { pos } = scalePositions(rootPc, ivs);
-  if (!pos.length) return;
-  const secPerTick = 60 / (parseInt($('bpm').value) || 80) / TPB;
-  const durSec = curDur() * secPerTick;
-  let when = ac.currentTime + 0.05;
-  pos.forEach(p => { playTone(p.s, p.f, when, durSec * 0.92); when += durSec; });
-  tocandoEscalaAte = when;
-}
 
 /* ---- Preview de referência no braço (Cabeçote › "Ver no braço") ----
    Independente do fluxo de inserção acima: não escreve nada na timeline,

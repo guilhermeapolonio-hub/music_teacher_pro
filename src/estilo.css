@@ -12,13 +12,11 @@
      "sucesso" já usado no resto do app — NUNCA --neon, reservado à
      nota/posição ativa do braço (ver CLAUDE.md). */
   --curso-cor:#eab308; --modulo-cor:#22d3ee; --aula-cor:#f2f2f2;
-  /* Blocos: dois tons de roxo/lilás (Vídeo mais rosado, Texto mais
-     violeta) + o verde de sucesso pro Exercício — nunca --neon. */
-  --bloco-video-cor:#c084fc; --bloco-texto-cor:#a78bfa; --bloco-exercicio-cor:#22c55e;
-  /* Cor de Bloco Vídeo EXCLUSIVA do mural do Gestor (esqueletoAula.js,
-     ver .esq-bloco-video em estilo.css) — rosa/vermelho, deliberadamente
-     diferente de --bloco-video-cor (lilás) acima, que segue reservada
-     pra árvore do Aluno em outro lugar (não mexer nela). */
+  /* Bloco Texto (roxo/lilás) e Exercício (verde de sucesso) do mural do
+     Gestor — nunca --neon. Bloco Vídeo do mural usa --mural-video-cor
+     (rosa/vermelho) logo abaixo, cor própria — a árvore do Aluno é
+     neutra (sem paleta por tipo, ver .checklist-bloco em estilo.css). */
+  --bloco-texto-cor:#a78bfa; --bloco-exercicio-cor:#22c55e;
   --mural-video-cor:#fb7185;
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
@@ -2645,8 +2643,8 @@ body.mode-teacher[data-rota="gestor"] .estudio-rodape{display:none;}
    2) COR DE FUNDO por TIPO de conteúdo — Curso âmbar/dourado, Módulo
       azul, Aula cinza neutro (é container, não conteúdo — sem tingir).
       Blocos: Texto roxo, Vídeo rosa, Exercício verde (cores PRÓPRIAS do
-      mural — --bloco-video-cor/--bloco-texto-cor continuam intocadas,
-      usadas em outro lugar pela árvore do Aluno). Sempre tingido BEM
+      mural — --mural-video-cor/--bloco-texto-cor/--bloco-exercicio-cor).
+      Sempre tingido BEM
       sutil (fundo escuro de sempre + wash de baixa opacidade) pra não
       cansar em cards empilhados, com o NOME no tom claro da mesma
       família (nunca --text genérico) pra reforçar a cor sem perder
@@ -2796,9 +2794,7 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
 /* Degrau 4 (menor): nome do bloco — wash de fundo BEM sutil (linear-
    gradient escuro de sempre + tinta translúcida por cima) + texto no
    tom claro da própria família, mesma lógica do Curso/Módulo acima.
-   Cor do Bloco Vídeo é PRÓPRIA do mural (--mural-video-cor, rosa) —
-   deliberadamente diferente de --bloco-video-cor (lilás, usada pela
-   árvore do Aluno noutro lugar) pra não mexer em nada fora daqui. */
+   Cor do Bloco Vídeo é PRÓPRIA do mural (--mural-video-cor, rosa). */
 .esq-bloco-texto{border-left-color:var(--bloco-texto-cor);
   background:linear-gradient(180deg,rgba(167,139,250,.09),rgba(167,139,250,.02)),
     linear-gradient(180deg,#1c1c20,#171719);}
