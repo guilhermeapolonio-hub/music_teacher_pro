@@ -38,7 +38,8 @@ import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { ajustarVolumeGeral } from './audio.js';
 import {
-  cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal
+  cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal,
+  definirSessaoAtiva, encerrarSessaoDemo, renderSessaoUI
 } from './cadastroDemo.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
@@ -777,6 +778,8 @@ export function inicializarControles() {
      existente) navegando pra #gestor/#aluno. NUNCA valida senha de
      verdade — é só o suficiente pra demonstrar o fluxo. --- */
   const entrarComo = (papel, pessoa) => {
+    definirSessaoAtiva(papel, pessoa.id);
+    renderSessaoUI();
     $('cadastroModal').style.display = 'none';
     location.hash = papel === 'professor' ? '#gestor' : '#aluno';
   };
@@ -806,6 +809,20 @@ export function inicializarControles() {
       codigoTurma: $('cadastroAlunoTurma').value
     });
     entrarComo('aluno', pessoa);
+  });
+
+  /* --- "Logado como" (badge canto superior, todas as rotas) — MOCKUP,
+     ver aviso completo em cadastroDemo.js. "Sair" NUNCA navega — só
+     limpa a sessão, o usuário continua exatamente onde estava. --- */
+  $('sessaoBadgeBtn').addEventListener('click', ev => {
+    ev.stopPropagation();
+    $('sessaoBadge').classList.toggle('aberto');
+  });
+  document.addEventListener('click', () => $('sessaoBadge').classList.remove('aberto'));
+  $('sessaoSairBtn').addEventListener('click', () => {
+    encerrarSessaoDemo();
+    renderSessaoUI();
+    $('sessaoBadge').classList.remove('aberto');
   });
 
   /* --- Barra de rodapé (Modo Aluno): "🔊 Volume Geral" — ganho mestre

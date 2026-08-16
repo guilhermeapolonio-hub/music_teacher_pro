@@ -21,7 +21,7 @@ import { lerValor, gravarValor } from './storage.js';
 const CHAVE = 'btp_cadastros_demo';
 
 function registroPadrao() {
-  return { professores: [], alunos: [], atribuicoes: {} };
+  return { professores: [], alunos: [], atribuicoes: {}, sessaoAtiva: null };
 }
 
 function carregar() {
@@ -73,6 +73,36 @@ export function alunoAtribuidoId(cursoId) {
   return carregar().atribuicoes[cursoId] ?? null;
 }
 
+/* ---------------- Sessão ativa (MOCKUP — ver aviso no topo do arquivo) ----------------
+   "Logado como" é só um rótulo visual: não gate nenhuma rota, não troca
+   dado nenhum (o registro de prática continua único). Guardada no MESMO
+   documento (sem chave nova) pra sobreviver a reload igual aos
+   cadastros. */
+export function definirSessaoAtiva(papel, id) {
+  const reg = carregar();
+  reg.sessaoAtiva = { papel, id };
+  salvar(reg);
+}
+
+/* "Sair": limpa só a sessão — cadastros/atribuições preservados. */
+export function encerrarSessaoDemo() {
+  const reg = carregar();
+  reg.sessaoAtiva = null;
+  salvar(reg);
+}
+
+/* Resolve a sessão salva pra { papel, pessoa } — null se não há sessão
+   OU se ela aponta pra um cadastro que não existe mais (defensivo:
+   nunca mostra um nome vazio/quebrado). */
+export function sessaoAtivaDemo() {
+  const reg = carregar();
+  if (!reg.sessaoAtiva) return null;
+  const { papel, id } = reg.sessaoAtiva;
+  const lista = papel === 'professor' ? reg.professores : reg.alunos;
+  const pessoa = lista.find(p => p.id === id);
+  return pessoa ? { papel, pessoa } : null;
+}
+
 /* ---------------- Modal "Entrar / Criar conta" (UI) ----------------
    Lista dos cadastros já salvos (nome/e-mail, nunca via innerHTML — são
    campos de texto livre do usuário) + botão "Entrar" por linha. Chamada
@@ -93,6 +123,28 @@ function montarLinhaCadastro(lista, pessoa, aoEntrar) {
   linha.append(nome, email, entrar);
   linha.addEventListener('click', () => aoEntrar(pessoa));
   lista.appendChild(linha);
+}
+
+/* ---------------- Badge "logado como" (canto superior, todas as rotas) ----------------
+   Chamada após login, após "Sair" e no boot (ver main.js) — sessão
+   sobrevive a reload, então o badge precisa refletir isso na hora, sem
+   esperar nenhuma ação do usuário. */
+export function renderSessaoUI() {
+  const badge = $('sessaoBadge');
+  const entrarBtn = $('cadastroAbrirBtn');
+  if (!badge) return;
+  const sessao = sessaoAtivaDemo();
+  if (!sessao) {
+    badge.style.display = 'none';
+    if (entrarBtn) entrarBtn.style.display = '';
+    return;
+  }
+  const nomeEl = $('sessaoBadgeNome');
+  const papelEl = $('sessaoBadgePapel');
+  if (nomeEl) nomeEl.textContent = sessao.pessoa.nome;
+  if (papelEl) papelEl.textContent = sessao.papel === 'professor' ? 'Professor' : 'Aluno';
+  badge.style.display = 'flex';
+  if (entrarBtn) entrarBtn.style.display = 'none';   /* Home nunca mostra os dois juntos */
 }
 
 export function renderCadastroModal(aoEntrarComo) {

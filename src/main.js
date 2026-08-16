@@ -27,6 +27,7 @@ import { inicializarRouter } from './router.js';
 import { inicializarProgresso } from './progresso.js';
 import { inicializarEsqueletoAula } from './esqueletoAula.js';
 import { inicializarSeletoresGestor } from './seletoresGestor.js';
+import { renderSessaoUI } from './cadastroDemo.js';
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();
@@ -39,6 +40,7 @@ renderAulasCriadas();
 renderAlunoAulas();
 renderTimeline();
 inicializarControles();
+renderSessaoUI();              /* badge "logado como" (MOCKUP) reflete sessão já salva, se houver — sobrevive a reload */
 inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
 prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */
 inicializarModo();            /* restaura o modo (professor/aluno) e liga o seletor */

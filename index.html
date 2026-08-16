@@ -69,6 +69,24 @@
       <a href="#progresso" title="Dashboard — acompanhamento do tempo de prática registrado neste dispositivo">📈 Dashboard</a>
     </nav>
 
+    <!-- ==== "Logado como" — MOCKUP de demonstração (ver aviso completo
+         no cabeçalho de cadastroDemo.js): badge compacto no canto
+         superior, mesma pílula visual do botão "Entrar" (ver
+         .home-entrar-btn em estilo.css) — mas FORA de #view-home
+         (position:fixed, não relativo à section da Home), porque
+         precisa aparecer em QUALQUER rota, diferente do "Entrar" que é
+         só da Home. Escondido por padrão; renderSessaoUI() (chamada no
+         boot, login e logout) decide se aparece. ==== -->
+    <div class="sessao-badge" id="sessaoBadge" style="display:none;">
+      <button type="button" class="sessao-badge-btn" id="sessaoBadgeBtn">
+        <span class="icone-mono">👤</span> <span id="sessaoBadgeNome"></span>
+      </button>
+      <div class="sessao-badge-menu" id="sessaoBadgeMenu">
+        <span class="sessao-badge-papel" id="sessaoBadgePapel"></span>
+        <button type="button" class="sessao-badge-sair" id="sessaoSairBtn">🚪 Sair</button>
+      </div>
+    </div>
+
     <!-- ==== Vista Progresso (#progresso): painel de acompanhamento
          SOMENTE LEITURA do registro de prática (btp_registro_pratica —
          ver storage.js). Seção física própria (como #view-home), com a

@@ -2657,6 +2657,33 @@ a.home-cta{text-decoration:none; font-size:15px; padding:14px 22px;
   transition:border-color .15s, background .15s;}
 .home-entrar-btn:hover{border-color:var(--accent); background:rgba(255,255,255,.1);}
 
+/* ---- "Logado como" (MOCKUP — ver aviso em cadastroDemo.js): mesma
+   pílula do "Entrar" acima, só que position:FIXED (não relativo a
+   #view-home) pra aparecer em qualquer rota, e z-index alto o bastante
+   pra ficar sobre a Home (45) e o .app-nav (35) sem entrar em conflito
+   com o modal (50). ---- */
+.sessao-badge{position:fixed; top:20px; right:24px; z-index:40;}
+.sessao-badge-btn{display:flex; align-items:center; gap:6px;
+  padding:7px 16px; border-radius:20px;
+  background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--text);
+  font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
+  transition:border-color .15s, background .15s;}
+.sessao-badge-btn:hover, .sessao-badge.aberto .sessao-badge-btn{border-color:var(--accent); background:rgba(255,255,255,.1);}
+#sessaoBadgeNome{max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+/* Menu: mesma linguagem de popover já usada em .seletor-popover —
+   escondido por padrão, JS alterna .aberto no wrapper (ver controles.js). */
+.sessao-badge-menu{display:none; position:absolute; top:calc(100% + 6px); right:0; min-width:160px;
+  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border); border-radius:10px;
+  padding:8px; flex-direction:column; gap:6px;
+  box-shadow:0 10px 24px rgba(0,0,0,.5);}
+.sessao-badge.aberto .sessao-badge-menu{display:flex;}
+.sessao-badge-papel{font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase;
+  letter-spacing:.5px; padding:2px 6px;}
+.sessao-badge-sair{width:100%; text-align:left; padding:8px 10px; border-radius:7px;
+  background:transparent; border:none; color:var(--text); font-family:inherit; font-size:12.5px;
+  cursor:pointer; transition:background .15s;}
+.sessao-badge-sair:hover{background:rgba(255,255,255,.06);}
+
 /* ---- Vista Gestor: modo Professor com sidebar/árvore/fluxo-bar como
    sempre, mas SEM o editor — esconde os painéis contextuais e o rodapé
    Salvar mesmo que um bloco ainda esteja carregado (data-bloco-tipo
