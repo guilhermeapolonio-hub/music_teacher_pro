@@ -36,6 +36,14 @@
           <span class="home-cta-titulo"><span class="icone-mono">🎧</span> Modo Prática</span>
           <span class="home-cta-sub">Veja como fica a experiência do aluno.</span>
         </a>
+        <!-- "Entrar / Criar conta": MOCKUP de demonstração (ver aviso no
+             cabeçalho de cadastroDemo.js) — abre o modal de
+             cadastro/login local, adicional aos 3 caminhos acima, sem
+             remover nem travar nenhum deles. -->
+        <button type="button" class="btn home-cta" id="cadastroAbrirBtn">
+          <span class="home-cta-titulo"><span class="icone-mono">🔑</span> Entrar / Criar conta</span>
+          <span class="home-cta-sub">Demonstração — cadastro de teste local, sem servidor.</span>
+        </button>
       </div>
     </section>
 
@@ -99,6 +107,11 @@
       <div class="gestor-seletores" id="gestorSeletores">
         <span class="sidebar-secao-titulo">Biblioteca de Estudos</span>
         <div class="seletor-caixa-slot" data-seletor="curso"></div>
+        <!-- "Atribuir a Aluno": MOCKUP de demonstração (ver aviso em
+             cadastroDemo.js) — associação cursoId→alunoId puramente
+             visual, não separa progresso entre alunos. Mesmo componente
+             de caixa (montarCaixa em seletoresGestor.js). -->
+        <div class="seletor-caixa-slot" data-seletor="atribuir-aluno"></div>
         <!-- Exercícios: a Biblioteca "de navegação normal" mora no Estúdio
              agora (ver .estudio-sidebar) — este slot só aparece aqui
              quando armado em MODO SELEÇÃO pelo "Usar existente" de um
@@ -988,6 +1001,62 @@
         </div>
         <div class="modal-actions">
           <button class="btn" id="fecharManual">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==== Cadastro/Entrar — MOCKUP de demonstração local (ver aviso
+         completo no cabeçalho de src/cadastroDemo.js): sem servidor,
+         sem hash de senha, sem sessão real. Aberto pelo 4º botão da
+         Home (#cadastroAbrirBtn); nunca bloqueia nenhuma rota — é só um
+         atalho a mais pra #gestor/#aluno. ==== -->
+    <div class="modal" id="cadastroModal">
+      <div class="modal-box cadastro-modal-box">
+        <div class="panel-title" style="margin-bottom:0;"><b>🔑 Entrar / Criar conta</b></div>
+        <p class="cadastro-aviso">Demonstração local — não é login de verdade. Os dados ficam só neste navegador, sem servidor.</p>
+
+        <div class="seg cadastro-papel-toggle" role="group" aria-label="Professor ou Aluno">
+          <button type="button" data-papel="professor" class="on">👨‍🏫 Professor</button>
+          <button type="button" data-papel="aluno">🎧 Aluno</button>
+        </div>
+
+        <div class="cadastro-painel" data-papel-painel="professor">
+          <div class="cadastro-lista" id="cadastroListaProfessor"></div>
+          <div class="gerador-campos">
+            <label class="gerador-campo gerador-campo-full"><span>Nome</span>
+              <input id="cadastroProfessorNome" type="text" placeholder="ex.: Ana Professora" maxlength="60">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>E-mail</span>
+              <input id="cadastroProfessorEmail" type="email" placeholder="ex.: ana@exemplo.com" maxlength="80">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>Senha</span>
+              <input id="cadastroProfessorSenha" type="password" placeholder="qualquer coisa — é só demonstração" maxlength="60">
+            </label>
+          </div>
+          <button type="button" class="btn play" id="cadastroProfessorSalvarBtn" style="width:100%;">Cadastrar e Entrar</button>
+        </div>
+
+        <div class="cadastro-painel" data-papel-painel="aluno" style="display:none;">
+          <div class="cadastro-lista" id="cadastroListaAluno"></div>
+          <div class="gerador-campos">
+            <label class="gerador-campo gerador-campo-full"><span>Nome</span>
+              <input id="cadastroAlunoNome" type="text" placeholder="ex.: João Aluno" maxlength="60">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>E-mail</span>
+              <input id="cadastroAlunoEmail" type="email" placeholder="ex.: joao@exemplo.com" maxlength="80">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>Senha</span>
+              <input id="cadastroAlunoSenha" type="password" placeholder="qualquer coisa — é só demonstração" maxlength="60">
+            </label>
+            <label class="gerador-campo gerador-campo-full"><span>Código da turma <small>(opcional, decorativo)</small></span>
+              <input id="cadastroAlunoTurma" type="text" placeholder="ex.: TURMA-2026-A" maxlength="30">
+            </label>
+          </div>
+          <button type="button" class="btn play" id="cadastroAlunoSalvarBtn" style="width:100%;">Cadastrar e Entrar</button>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn" id="fecharCadastroModalBtn">Fechar</button>
         </div>
       </div>
     </div>

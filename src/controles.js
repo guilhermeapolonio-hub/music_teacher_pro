@@ -37,6 +37,9 @@ import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvuls
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { ajustarVolumeGeral } from './audio.js';
+import {
+  cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal
+} from './cadastroDemo.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
    SALVOS — ver .export-menu-niveis em index.html) ----------------
@@ -768,6 +771,43 @@ export function inicializarControles() {
     document.querySelectorAll('.manual-aba').forEach(a => a.classList.toggle('on', a.dataset.manualAba === b.dataset.manualTab));
   }));
 
+  /* --- Cadastro/Entrar — MOCKUP de demonstração (ver aviso completo em
+     cadastroDemo.js): abre/fecha o modal, alterna Professor↔Aluno,
+     cadastra + já entra (mesma ação do botão "Entrar" de um cadastro
+     existente) navegando pra #gestor/#aluno. NUNCA valida senha de
+     verdade — é só o suficiente pra demonstrar o fluxo. --- */
+  const entrarComo = (papel, pessoa) => {
+    $('cadastroModal').style.display = 'none';
+    location.hash = papel === 'professor' ? '#gestor' : '#aluno';
+  };
+  const abrirCadastroModal = () => {
+    renderCadastroModal(entrarComo);
+    $('cadastroModal').style.display = 'flex';
+  };
+  $('cadastroAbrirBtn').addEventListener('click', abrirCadastroModal);
+  $('fecharCadastroModalBtn').addEventListener('click', () => { $('cadastroModal').style.display = 'none'; });
+  document.querySelectorAll('.cadastro-papel-toggle button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.cadastro-papel-toggle button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.cadastro-painel').forEach(p => p.style.display = p.dataset.papelPainel === b.dataset.papel ? '' : 'none');
+  }));
+  $('cadastroProfessorSalvarBtn').addEventListener('click', () => {
+    const nome = $('cadastroProfessorNome').value.trim();
+    if (!nome) { $('cadastroProfessorNome').focus(); return; }
+    const pessoa = cadastrarProfessorDemo({
+      nome, email: $('cadastroProfessorEmail').value, senha: $('cadastroProfessorSenha').value
+    });
+    entrarComo('professor', pessoa);
+  });
+  $('cadastroAlunoSalvarBtn').addEventListener('click', () => {
+    const nome = $('cadastroAlunoNome').value.trim();
+    if (!nome) { $('cadastroAlunoNome').focus(); return; }
+    const pessoa = cadastrarAlunoDemo({
+      nome, email: $('cadastroAlunoEmail').value, senha: $('cadastroAlunoSenha').value,
+      codigoTurma: $('cadastroAlunoTurma').value
+    });
+    entrarComo('aluno', pessoa);
+  });
+
   /* --- Barra de rodapé (Modo Aluno): "🔊 Volume Geral" — ganho mestre
      real de saída (instrumento + clique), ver ajustarVolumeGeral em
      audio.js. --- */
@@ -846,6 +886,7 @@ export function inicializarControles() {
     else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(-1); }
     else if (e.key === 'Escape') {
       if ($('manualModal').style.display === 'flex') $('manualModal').style.display = 'none';
+      else if ($('cadastroModal').style.display === 'flex') $('cadastroModal').style.display = 'none';
       else if ($('finalizarCursoModal').style.display === 'flex') $('finalizarCursoModal').style.display = 'none';
       else if ($('exportarSeletorModal').style.display === 'flex') $('exportarSeletorModal').style.display = 'none';
       else if ($('exportarPickerModal').style.display === 'flex') $('exportarPickerModal').style.display = 'none';

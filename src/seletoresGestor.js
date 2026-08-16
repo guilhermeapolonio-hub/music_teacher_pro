@@ -31,6 +31,7 @@ import {
   redistribuirPctIgual
 } from './biblioteca.js';
 import { renderEsqueletoAula, expandir } from './esqueletoAula.js';
+import { carregarAlunosDemo, salvarAtribuicaoDemo, alunoAtribuidoId } from './cadastroDemo.js';
 
 /* ---- Modo seleção da Biblioteca de exercícios (slot "Usar existente") ---- */
 let slotAlvo = null;   /* { aulaId, blocoId } do slot pendente aguardando cópia, ou null */
@@ -197,6 +198,27 @@ export function renderSeletoresGestor() {
     },
     aoEditar: () => expandir('curso'),
     aoExcluir: () => excluirCurso(curso.id)
+  });
+
+  /* "Atribuir a Aluno" — MOCKUP de demonstração (ver aviso completo em
+     cadastroDemo.js): associação cursoId→alunoId puramente visual, não
+     separa dados de progresso entre alunos (o registro de prática
+     continua sendo um único perfil local). Sem curso ativo, a caixa
+     ainda aparece (mesma consistência das outras), só sem opção útil —
+     nunca trava a navegação. */
+  const alunosDemo = carregarAlunosDemo();
+  const alunoAtualId = curso ? alunoAtribuidoId(curso.id) : null;
+  const alunoAtual = alunosDemo.find(a => a.id === alunoAtualId) || null;
+  montarCaixa('atribuir-aluno', {
+    rotulo: '🎓 Atribuir a Aluno', valorAtual: nomeDe(alunoAtual),
+    placeholder: !curso ? 'Selecione um curso primeiro' : 'Nenhum aluno atribuído',
+    textoVazio: 'Nenhum aluno de teste cadastrado ainda — use "Entrar / Criar conta" na Home.',
+    opcoes: curso ? alunosDemo.map(a => ({ id: a.id, rotulo: `${a.nome} — ${a.email}`, selecionada: a.id === alunoAtualId })) : [],
+    aoEscolher: id => {
+      if (!curso) return;
+      salvarAtribuicaoDemo(curso.id, id);
+      renderSeletoresGestor();
+    }
   });
 
   const exercicios = listaExerciciosPreenchidos();
