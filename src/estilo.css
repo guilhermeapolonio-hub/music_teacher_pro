@@ -2378,6 +2378,20 @@ body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes{
   width:auto; max-width:none; margin:0;
   background:transparent; border:none; padding:0;
   color:var(--text); font-weight:500; font-size:15.5px; line-height:1.75;}
+/* Hierarquia "título" vs "conteúdo" dentro do balão — ver
+   atualizarTextoOrientacoes em video.js, que só cria o
+   .video-orientacoes-titulo quando há uma 1ª linha claramente separada
+   por quebra de linha (senão tudo vira .video-orientacoes-corpo, sem
+   título nenhum — mesmo tamanho/peso do texto normal, formatação
+   antiga preservada). */
+body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes-titulo,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes-titulo,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes-titulo{
+  display:block; font-size:19px; font-weight:700; line-height:1.4; margin-bottom:8px;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes-corpo,
+body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes-corpo,
+body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes-corpo{
+  display:block;}
 
 /* ---- Tela de Parabéns — layout EXCLUSIVO (overrides DEPOIS das regras
    compartilhadas acima, mesma especificidade — a ordem decide; Texto/
@@ -3189,6 +3203,16 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
    sidebar de criação). ---- */
 .exportar-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .exportar-panel{display:block;}
+/* ---- Dashboard Pro (vista Gestor): mesmo gate do Exportar acima —
+   visível SÓ no #gestor, no Modo Professor. Faltava essa regra (o
+   elemento não tinha NENHUM display gating próprio, só herdava o
+   genérico .sidebar-secao-recolhivel de estilo/layout) — aparecia
+   solto em qualquer rota/modo, inclusive no Modo Aluno (mesma causa-
+   raiz do bug já corrigido hoje no painel Velocidade duplicado: um
+   elemento da sidebar sem escopo de visibilidade próprio, só
+   compartilhando a "casca" genérica com outro que TEM o gate certo). */
+#dashboardProItem{display:none;}
+body.mode-teacher[data-rota="gestor"] #dashboardProItem{display:block;}
 /* ---- Seção recolhível genérica da sidebar (hoje só o Exportar) —
    MESMO padrão visual/comportamental do card Exercício do Estúdio
    (.estudio-card-exercicio, ver src/estilo.css ~1232), sob classes
