@@ -102,15 +102,15 @@ function lerNota(e) {
    Tempo pra ancorar cabeça de nota, número da TAB e ligaduras. */
 const centroX = (e, ppt) => TL_LABEL_W + e.start * ppt + (e.dur * ppt) / 2;
 
-/* ---- Núcleo puro: monta o SVG da pauta+tab pra uma lista de eventos
-   já resolvida (medidas/totalTicks já calculados por quem chama — ver
-   getMedidas()/getMedidasDoExercicio() em linhaDoTempo.js) — nunca lê
-   estado.js diretamente, então serve tanto pra visão ao vivo quanto pra
-   um exercício qualquer na exportação. Devolve { svg, width, height }. */
-export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK) {
-  const W = Math.max(1, larguraMinima || 0, TL_LABEL_W + T * ppt);
-
-  let svg = `<svg width="${W}" height="${SVG_H}" viewBox="0 0 ${W} ${SVG_H}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif" style="display:block; width:100%; height:100%;">`;
+/* ---- Desenho de UM SISTEMA (uma linha de pauta+tab) — conteúdo
+   INTERNO puro, sem a tag <svg> de fora (quem chama decide como
+   embrulhar: construirSvgPartitura embrulha em 1 <svg> só, esticável,
+   pro editor ao vivo; construirSvgPartituraPaginada empilha vários
+   embrulhados juntos num <svg> só pra exportação — ver mais abaixo).
+   Reaproveitada pelas duas, nunca duplicada. Devolve { conteudo, width }. */
+function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0) {
+  const W = TL_LABEL_W + T * ppt;
+  let svg = '';
 
   for (let i = 0; i < 5; i++) {
     const y = STAFF_TOP_Y + i * LINE_GAP;
@@ -127,7 +127,7 @@ export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima,
     const x = TL_LABEL_W + m.startTick * ppt;
     svg += `<line x1="${x}" y1="${STAFF_TOP_Y}" x2="${x}" y2="${STAFF_BOTTOM_Y}" stroke="#1a1a1a" stroke-width="1"/>`;
     svg += `<line x1="${x}" y1="${TAB_TOP_Y}" x2="${x}" y2="${TAB_BOTTOM_Y}" stroke="#1a1a1a" stroke-width="1"/>`;
-    svg += `<text x="${x + 3}" y="${STAFF_TOP_Y - 8}" font-size="10" fill="#1a1a1a">Compasso ${mi + 1} · ${m.num}/${m.den}</text>`;
+    svg += `<text x="${x + 3}" y="${STAFF_TOP_Y - 8}" font-size="10" fill="#1a1a1a">Compasso ${numeroCompassoBase + mi + 1} · ${m.num}/${m.den}</text>`;
   });
   const fimX = TL_LABEL_W + T * ppt - 1;
   svg += `<line x1="${fimX}" y1="${STAFF_TOP_Y}" x2="${fimX}" y2="${STAFF_BOTTOM_Y}" stroke="#1a1a1a" stroke-width="2"/>`;
@@ -196,8 +196,80 @@ export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima,
     }
   }
 
-  svg += `</svg>`;
+  return { conteudo: svg, width: Math.max(1, W) };
+}
+
+/* ---- Núcleo puro (1 sistema só): monta o SVG da pauta+tab pra uma
+   lista de eventos já resolvida (medidas/totalTicks já calculados por
+   quem chama — ver getMedidas()/getMedidasDoExercicio() em
+   linhaDoTempo.js) — nunca lê estado.js diretamente. Usada pela visão
+   AO VIVO (editor, container já dimensionado sob medida — o
+   style="width:100%" aqui é inofensivo, só acompanha o próprio
+   tamanho) — para EXPORTAÇÃO (PDF/PNG), ver construirSvgPartituraPaginada
+   logo abaixo, que NUNCA aplica esse width:100% (é exatamente essa
+   regra, herdada por um container mais estreito na página impressa,
+   que comprimia a fonte de exercícios longos até ilegível — corrigido
+   separando as duas responsabilidades). Devolve { svg, width, height }. */
+export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK) {
+  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt);
+  const W = Math.max(1, larguraMinima || 0, larguraNatural);
+  const svg = `<svg width="${W}" height="${SVG_H}" viewBox="0 0 ${W} ${SVG_H}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif" style="display:block; width:100%; height:100%;">${conteudo}</svg>`;
   return { svg, width: W, height: SVG_H };
+}
+
+/* ---- Múltiplos sistemas empilhados, cada um cabendo em larguraMaxima
+   — usada SÓ pela exportação (PDF/PNG, ver exportar.js). Fonte/espaça-
+   mento das notas NUNCA mudam (mesmo ppt fixo de sempre, por padrão o
+   mesmo da visão ao vivo): quando o exercício não cabe numa linha só
+   nesse tamanho, quebra em mais sistemas — cada um com "quantos
+   compassos couberem" — em vez de comprimir tudo pra caber numa linha
+   só (o bug que esta função corrige). Um exercício curto que já cabe
+   numa linha produz exatamente 1 sistema, visualmente idêntico ao que
+   construirSvgPartitura já desenhava. Devolve { svg, width, height }. */
+export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK) {
+  const GAP_ENTRE_SISTEMAS = 26;
+
+  /* 1) Agrupa as medidas em sistemas: acumula compassos enquanto a
+     largura do sistema (do início dele até o próximo compasso) couber
+     em larguraMaxima; estoura pro próximo sistema quando não couber
+     mais — sempre mantendo ao menos 1 compasso por sistema, mesmo que
+     ele sozinho já ultrapasse larguraMaxima (um compasso não se divide
+     ao meio). */
+  const sistemas = [];
+  let atual = [];
+  (medidas.length ? medidas : [{ startTick: 0, num: 4, den: 4 }]).forEach((m, i) => {
+    const inicioSistemaTick = atual.length ? atual[0].startTick : m.startTick;
+    const fimTick = i + 1 < medidas.length ? medidas[i + 1].startTick : T;
+    const largura = TL_LABEL_W + (fimTick - inicioSistemaTick) * ppt;
+    if (atual.length && largura > larguraMaxima) { sistemas.push(atual); atual = [m]; }
+    else atual.push(m);
+  });
+  if (atual.length) sistemas.push(atual);
+
+  /* 2) Cada sistema desenha seu próprio trecho, com eventos/compassos
+     DESLOCADOS pra começar em tick 0 (senão a 2ª linha em diante
+     desenharia longe à direita, na posição absoluta do exercício
+     inteiro, em vez de recomeçar do zero visualmente). */
+  let compassosAcumulados = 0;
+  const partes = sistemas.map((medidasSistema, i) => {
+    const inicioTick = medidasSistema[0].startTick;
+    const fimTick = i + 1 < sistemas.length ? sistemas[i + 1][0].startTick : T;
+    const medidasDeslocadas = medidasSistema.map(m => ({ ...m, startTick: m.startTick - inicioTick }));
+    const eventosDoSistema = (eventos || [])
+      .map(lerNota).filter(Boolean)
+      .filter(e => e.start >= inicioTick && e.start < fimTick)
+      .map(e => ({ ...e, start: e.start - inicioTick }));
+    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados);
+    compassosAcumulados += medidasSistema.length;
+    return parte;
+  });
+
+  const larguraReal = Math.max(1, ...partes.map(p => p.width));
+  const alturaPorSistema = SVG_H + GAP_ENTRE_SISTEMAS;
+  const alturaTotal = partes.length * SVG_H + Math.max(0, partes.length - 1) * GAP_ENTRE_SISTEMAS;
+  const corpo = partes.map((p, i) => `<g transform="translate(0,${i * alturaPorSistema})">${p.conteudo}</g>`).join('');
+  const svg = `<svg width="${larguraReal}" height="${alturaTotal}" viewBox="0 0 ${larguraReal} ${alturaTotal}" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">${corpo}</svg>`;
+  return { svg, width: larguraReal, height: alturaTotal };
 }
 
 /* Redesenha a visão tradicional (pauta + tab) em #tlPartitura. Chamada

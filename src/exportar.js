@@ -1,9 +1,15 @@
 /* ================= Exportação: Exercício / Aula em PDF e PNG =================
    Documento profissional (fundo branco, texto preto — nunca a paleta
    neon do resto do app) com a MESMA pauta+tab da visualização
-   Tradicional (ver construirSvgPartitura em partitura.js — é
-   literalmente a mesma função, não uma segunda implementação a manter
-   sincronizada).
+   Tradicional — via construirSvgPartituraPaginada (partitura.js), que
+   reaproveita o MESMO núcleo de desenho de construirSvgPartitura
+   (desenharSistemaInterno, privada), não uma segunda implementação a
+   manter sincronizada. A diferença entre as duas: a exportação PAGINA
+   em vários sistemas (linhas) de largura fixa, cada um cabendo em
+   LARGURA_PAUTA_EXPORT no mesmo tamanho de fonte/nota de sempre, em vez
+   de desenhar tudo numa linha só e deixar o container da página
+   comprimir a fonte pra caber — bug corrigido nesta função (exercícios
+   longos ficavam ilegíveis, comprimidos numa linha só).
 
    PDF: abre uma aba de impressão com este documento e dispara
    window.print() — o professor escolhe "Salvar como PDF" no próprio
@@ -24,12 +30,20 @@ import avatarUrl from './assets/avatar.png';
 import { tabStringOrder } from './estado.js';
 import { getMedidasDoExercicio, totalTicksDoExercicio } from './linhaDoTempo.js';
 import { rotuloCompasso } from './tablatura.js';
-import { construirSvgPartitura } from './partitura.js';
+import { construirSvgPartituraPaginada } from './partitura.js';
 import { blocosExercicioDaAula, blocoVideoDaAula, blocoTextoDaAula } from './biblioteca.js';
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const LARGURA_DOC = 780;   /* largura lógica (px) — aproxima a área útil de uma A4 com margens */
+/* Largura MÁXIMA de um sistema (1 linha) de pauta+tab na exportação —
+   LARGURA_DOC menos o padding do documento dos dois lados (.doc-raiz
+   tem padding:28px, ver CSS_EXPORT abaixo). Exercícios que não cabem
+   numa linha só nessa largura, no ppt padrão (mesmo da visão ao vivo),
+   quebram em vários sistemas empilhados — ver construirSvgPartituraPaginada
+   em partitura.js — em vez de comprimir a fonte pra caber tudo numa
+   linha só (bug corrigido por esta mudança). */
+const LARGURA_PAUTA_EXPORT = LARGURA_DOC - 56;
 
 /* Único instrumento suportado hoje (ver CLAUDE.md — número de cordas e
    afinação não devem ser hardcoded no MODELO, mas a apostila impressa
@@ -155,7 +169,7 @@ function blocoExercicioHtml(ex, numero, total) {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const { svg } = construirSvgPartitura(ex.events, medidas, T, order, 0);
+  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT);
   const titulo = total > 1 ? `${numero}. ${esc(ex.name)}` : esc(ex.name);
   return `<section class="ex-export">
     <div class="ex-cabecalho">
@@ -172,7 +186,7 @@ async function documentoExercicio(ex, aulaNome) {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const { svg } = construirSvgPartitura(ex.events, medidas, T, order, 0);
+  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT);
   const qr = await gerarQrDataUrl(ex.videoUrl);
   const meta = [
     ['Aula', aulaNome || 'Exercício avulso'],
@@ -415,13 +429,13 @@ function blocoRodapeSvg(x, y, W, qrDataUrl, corpoSvg) {
 }
 
 /* Monta o SVG puro de UM exercício (cabeçalho + guia de digitação +
-   dica + pauta já pronta por construirSvgPartitura + rodapé com QR).
-   Devolve { svg, width, height }. */
+   dica + pauta já pronta por construirSvgPartituraPaginada + rodapé com
+   QR). Devolve { svg, width, height }. */
 async function svgDocExercicio(ex, aulaNome) {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const pauta = construirSvgPartitura(ex.events, medidas, T, order, 0);
+  const pauta = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT);
   const qr = await gerarQrDataUrl(ex.videoUrl);
   const W = Math.max(LARGURA_DOC, pauta.width + 56);
   const corpo = [];
@@ -449,7 +463,7 @@ async function svgDocAula(aula) {
   const blocos = exs.map(ex => {
     const medidas = getMedidasDoExercicio(ex);
     const T = totalTicksDoExercicio(ex);
-    const pauta = construirSvgPartitura(ex.events, medidas, T, tabStringOrder(), 0);
+    const pauta = construirSvgPartituraPaginada(ex.events, medidas, T, tabStringOrder(), LARGURA_PAUTA_EXPORT);
     return { ex, medidas, pauta };
   });
   const videoUrl = (blocoVideoDaAula(aula) || {}).videoUrl || '';
