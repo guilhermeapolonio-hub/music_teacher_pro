@@ -2010,12 +2010,18 @@ body.mode-student[data-bloco-tipo-aluno="preparo"] #avancarPreparoBtn{
   display:flex; align-items:center; justify-content:center;
   width:auto; min-width:260px; margin:18px auto 0; align-self:center; flex:0 0 auto;}
 body.mode-student[data-bloco-tipo-aluno="preparo"] #concluirExercicioBtn{display:none;}
-/* Tela de Parabéns: só as duas ações dela na barra (lado a lado, mesmo
-   visual padronizado dos botões de avanço); o botão Visto/Lido some
+/* Tela de Parabéns — layout EXCLUSIVO (não afeta Texto/Preparação/
+   Vídeo, que seguem no padrão avatar pequeno + faixa full-height):
+   avatar_feliz GRANDE centralizado no topo + QUADRO abaixo (o mesmo
+   .balao-leitura vira caixa compacta de cantos arredondados) com a
+   mensagem centralizada e as duas ações DENTRO dele, abaixo do texto
+   (#parabensAcoes é relocado pro balão nesta tela — ver
+   observarBotaoConcluir em balaoLeitura.js). O botão Visto/Lido some
    (via JS também — bloco ativo é exercício). */
 .parabens-acoes{display:none;}
 body.mode-student[data-bloco-tipo-aluno="parabens"] .parabens-acoes{
-  display:flex; gap:10px; justify-content:center; align-self:center; margin:0 auto 10px;}
+  display:flex; gap:10px; justify-content:center; align-self:center; flex-wrap:wrap;
+  margin:18px auto 0; flex:0 0 auto;}
 body.mode-student[data-bloco-tipo-aluno="parabens"] .parabens-acoes .btn-concluir-exercicio{
   width:auto; min-width:220px; margin:0;}
 body.mode-student[data-bloco-tipo-aluno="parabens"] #concluirExercicioBtn{display:none;}
@@ -2209,6 +2215,25 @@ body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes{
   width:auto; max-width:none; margin:0;
   background:transparent; border:none; padding:0;
   color:var(--text); font-weight:500; font-size:15.5px; line-height:1.75;}
+
+/* ---- Tela de Parabéns — layout EXCLUSIVO (overrides DEPOIS das regras
+   compartilhadas acima, mesma especificidade — a ordem decide; Texto/
+   Preparação seguem no padrão avatar pequeno + faixa full-height):
+   avatar_feliz GRANDE centralizado no topo + QUADRO compacto abaixo
+   com a mensagem centralizada e as duas ações dentro (#parabensAcoes
+   relocado pro balão nesta tela — ver observarBotaoConcluir em
+   balaoLeitura.js). ---- */
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-leitura-avatar-wrap{
+  position:static; justify-content:center; margin:0 0 18px;}   /* sai do canto: volta ao fluxo do painel (flex column centrado) */
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-leitura-avatar.av-parabens{
+  width:360px; height:360px;}
+body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel{
+  padding:20px 28px;}   /* sem a coluna reservada de avatar (326px) das telas de leitura */
+body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura{
+  flex:0 1 auto; border-radius:18px; max-width:640px; padding:26px 30px;
+  align-items:center;}   /* quadro: altura pelo conteúdo, cantos de volta */
+body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes{
+  text-align:center; width:100%;}
 
 /* 🎯 Foco Exercício: braço/tablatura ganham praticamente toda a coluna
    esquerda, em tamanho "gigante" — sem min-height próprio (vencia o

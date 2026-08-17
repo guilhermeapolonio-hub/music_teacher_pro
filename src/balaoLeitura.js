@@ -44,18 +44,36 @@ export function montarBalaoLeitura() {
    de volta à posição original na mediabar (antes de .parabens-acoes). */
 function observarBotaoConcluir(balao) {
   const btn = $('concluirExercicioBtn');
+  const acoes = $('parabensAcoes');
   const container = document.querySelector('.aluno-mediabar-container');
   const moldura = $('molduraVideo');
   if (!btn || !container) return;
+  const mediabar = container.querySelector('.aluno-mediabar');
   const reposicionar = () => {
     const aluno = document.body.classList.contains('mode-student');
     const tipo = document.body.dataset.blocoTipoAluno;
+    /* Ações da tela de Parabéns ("Continuar praticando" / "Próximo"):
+       DENTRO do quadro (balão) na própria tela — layout exclusivo dela,
+       avatar grande + quadro com texto e botões (ver [data-bloco-tipo-
+       aluno="parabens"] em estilo.css) — e de volta à mediabar fora
+       dela. Devolvidas ANTES do reposicionamento do btn abaixo, que usa
+       #parabensAcoes como referência de insertBefore quando ele está no
+       container. */
+    if (acoes) {
+      if (aluno && tipo === 'parabens') {
+        if (acoes.parentElement !== balao) balao.appendChild(acoes);
+      } else if (acoes.parentElement !== container) {
+        container.insertBefore(acoes, mediabar);
+      }
+    }
     if (aluno && tipo === 'texto') {
       if (btn.parentElement !== balao) balao.appendChild(btn);
     } else if (aluno && tipo === 'video' && moldura) {
       if (btn.parentElement !== moldura) moldura.appendChild(btn);
     } else if (btn.parentElement !== container) {
-      container.insertBefore(btn, $('parabensAcoes'));
+      /* #parabensAcoes pode estar no balão neste momento — cai na
+         mediabar como referência pra manter a posição de sempre. */
+      container.insertBefore(btn, (acoes && acoes.parentElement === container) ? acoes : mediabar);
     }
   };
   new MutationObserver(reposicionar)
