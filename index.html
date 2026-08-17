@@ -258,6 +258,22 @@
         </div>
       </section>
 
+      <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração (ver
+           aviso completo em src/dashboardPro.js): mesma chapa
+           .sidebar-secao-recolhivel do Exportar (border/fundo do card
+           vêm do wrapper), mas SEM .sidebar-secao-corpo — o clique não
+           revela conteúdo aqui dentro, ativa/desativa a TROCA da área
+           central (mural ↔ Dashboard Pro). A classe .aberto (mesma seta/
+           rotação de sempre) vira só indicador visual de "ativo",
+           alternada manualmente no clique (ver wiring em controles.js,
+           não há acordeão de verdade pra abrir/fechar aqui). ==== -->
+      <div class="sidebar-secao-recolhivel" id="dashboardProItem">
+        <button type="button" class="sidebar-secao-cab" id="dashboardProToggleBtn" title="Dashboard Pro (mockup) — visão geral dos alunos cadastrados">
+          <span class="sidebar-secao-seta icone-mono">▸</span>
+          <span class="icone-mono">📊</span> Dashboard Pro
+        </button>
+      </div>
+
       <!-- ==== Biblioteca de Exercícios (vista Estúdio): reabre um
            exercício salvo — de aula ou avulso — ver
            selecionarBlocoProfessor/abrirExercicioAvulso em biblioteca.js.
@@ -616,6 +632,14 @@
            esqueletoAula.js (renderEsqueletoAula). Visível em
            body.mode-teacher[data-rota="gestor"] (ver estilo.css). ==== -->
       <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
+
+      <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração, ver
+           aviso completo em src/dashboardPro.js: visão geral dos alunos
+           cadastrados (btp_cadastros_demo), substitui o mural enquanto
+           ativa (ver body.gestor-dashboard-ativo em estilo.css). Mesmo
+           padrão de "painel irmão escondido por padrão" do mural — 100%
+           montado por renderDashboardPro(). ==== -->
+      <section class="panel dashboard-pro-panel" id="dashboardProPanel"></section>
 
       <!-- ---- "➕" do Esqueleto/seletores: popover de escolha do tipo de
            bloco a criar dentro da aula (ver abrirPopoverTipoBloco). ---- -->

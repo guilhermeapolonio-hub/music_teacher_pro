@@ -41,6 +41,7 @@ import {
   cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal,
   definirSessaoAtiva, encerrarSessaoDemo, renderSessaoUI
 } from './cadastroDemo.js';
+import { renderDashboardPro } from './dashboardPro.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
    SALVOS — ver .export-menu-niveis em index.html) ----------------
@@ -421,6 +422,18 @@ export function inicializarControles() {
      mesmo padrão de clique-abre-fecha do card Exercício do Estúdio. --- */
   $('exportarToggleBtn').addEventListener('click', () => {
     $('exportarPanel').classList.toggle('aberto');
+  });
+
+  /* --- Dashboard Pro (MOCKUP — ver aviso completo em dashboardPro.js):
+     item de sidebar sem acordeão de verdade — o clique alterna
+     body.gestor-dashboard-ativo (troca mural ↔ Dashboard Pro na área
+     central, ver estilo.css) e a classe .aberto do próprio item, só
+     como indicador visual (mesma seta/rotação de sempre). Renderiza sob
+     demanda: só monta a lista ao ATIVAR, nunca enquanto escondido. --- */
+  $('dashboardProToggleBtn').addEventListener('click', () => {
+    const ativo = document.body.classList.toggle('gestor-dashboard-ativo');
+    $('dashboardProItem').classList.toggle('aberto', ativo);
+    if (ativo) renderDashboardPro();
   });
 
   /* --- Exportar por Nível: Curso/Módulo → popover de formato (ou
