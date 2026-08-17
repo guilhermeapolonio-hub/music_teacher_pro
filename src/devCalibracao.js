@@ -26,17 +26,42 @@ const CHAVE_LOCAL = 'dev_calibracao_marcadores';
 /* Combinações disponíveis: só as que têm calibracaoParcial (senão não
    tem OFFSET_NUT_X/OFFSET_FRET21_X pra desenhar as linhas-guia, nem
    foto pra mostrar). */
+/* Mesma lógica de stringOrder() (estado.js) — braco.js lê
+   CORDAS_Y_NUT[rowIdx]/CORDAS_Y_BRIDGE[rowIdx] pela ORDEM VISUAL da
+   linha (topo→base), não pela ordem de arquivo de `strings`; na visão
+   'teacher' essa ordem vem invertida (mesmo motivo do "E fica em cima"
+   no Baixo). ordemView(n,view)[rowIdx] = índice (em `strings`) da
+   corda que cai naquela linha. Aplicada JÁ na criação dos marcadores
+   (ver criarMarcadores abaixo) — o marcador da linha 0 sempre é a
+   corda que REALMENTE aparece na linha 0 daquela visão, então o
+   array gerado (estadoAtual.nut/.bridge, na ordem em que os
+   marcadores foram criados) já sai pronto pro formato que braco.js
+   espera, sem precisar inverter nada depois — uma tentativa anterior
+   de inverter só na hora de gerar o código (sem tocar a ordem dos
+   marcadores) causou altura NEGATIVA no cálculo de bandaY() em
+   braco.js (hitbox/bolinha quebrada nas cordas extremas), porque a
+   direção da inversão certa depende do sentido real medido em CADA
+   foto — mais seguro deixar o próprio ato de arrastar já gravar na
+   ordem certa do que inverter um array depois às cegas. */
+function ordemView(n, view) {
+  const idx = Array.from({ length: n }, (_, i) => i);
+  return view === 'teacher' ? idx.reverse() : idx;
+}
+
 const COMBOS = [];
 Object.keys(INSTRUMENTS).forEach(key => {
   const inst = INSTRUMENTS[key];
   if (!inst.calibracaoParcial) return;
   ['player', 'teacher'].forEach(view => {
     if (!inst.calibracaoParcial[view]) return;
+    const ordem = ordemView(inst.strings.length, view);
     COMBOS.push({
       id: `${key}:${view}`,
       key, view,
       label: `${inst.label} — ${view === 'player' ? 'Instrumentista' : 'Professor de frente'}`,
       strings: inst.strings,
+      ordem,                                          /* ordem[rowIdx] = índice em strings da corda daquela linha */
+      nomesPorLinha: ordem.map(si => inst.strings[si].name),
       maxFret: inst.maxFret,
       dados: inst.calibracaoParcial[view]
     });
@@ -51,9 +76,10 @@ function salvarMarcadores(todos) {
 }
 
 /* Posições default: espalhadas em ordem crescente numa faixa central
-   plausível (30%–70% da altura) — mesma convenção do Baixo (índice 0
-   da lista strings = corda mais aguda = fica mais perto do topo da
-   foto). O professor ajusta arrastando; isto é só ponto de partida. */
+   plausível (30%–70% da altura) — rowIdx 0 (linha do topo, qualquer
+   que seja a corda dela nessa visão — ver ordemView) fica mais perto
+   do topo da foto. O professor ajusta arrastando; isto é só ponto de
+   partida. */
 function marcadoresDefault(n) {
   const arr = [];
   for (let i = 0; i < n; i++) arr.push(0.30 + (0.40 * i) / (n - 1));
@@ -78,8 +104,12 @@ function persistirCombo(comboId, estado) {
 
 function fmt(n) { return n.toFixed(4); }
 
+/* estadoAtual.nut/.bridge já nascem na ordem de LINHA (topo→base),
+   não na ordem de arquivo de `strings` — ver ordemView()/criarMarcadores
+   acima/abaixo. Nenhuma inversão aqui: é exatamente o array que
+   CORDAS_Y_NUT/CORDAS_Y_BRIDGE espera. */
 function blocoCodigo(combo, estado) {
-  const nomes = combo.strings.map(s => s.name).join(', ');
+  const nomes = combo.nomesPorLinha.join(', ');
   const nut = estado.nut.map(fmt).join(', ');
   const bridge = estado.bridge.map(fmt).join(', ');
   return `CORDAS_Y_NUT:    [${nut}],  /* ${nomes} na pestana (topo → base) */\n` +
@@ -177,22 +207,28 @@ if (!COMBOS.length) {
     marcadoresBridge.forEach(m => m.remove());
     marcadoresNut = [];
     marcadoresBridge = [];
-    comboAtual.strings.forEach((s, i) => {
+    /* Itera por LINHA (rowIdx, topo→base), não por índice de arquivo —
+       rótulo mostra o NOME real da corda daquela linha (nomesPorLinha,
+       já resolvido via ordemView), pra identificar visualmente sem
+       precisar saber de cor a ordem de stringOrder(). */
+    comboAtual.nomesPorLinha.forEach((nome, rowIdx) => {
       const nut = document.createElement('div');
       nut.className = 'marcador nut';
-      nut.textContent = String(i + 1);
+      nut.textContent = nome;
+      nut.title = `Corda ${nome} — linha ${rowIdx + 1} (pestana)`;
       nut.style.left = (comboAtual.dados.OFFSET_NUT_X * 100) + '%';
-      posicionarMarcador(nut, estadoAtual.nut[i]);
-      tornarArrastavel(nut, fracY => { estadoAtual.nut[i] = fracY; atualizarLeitura(); persistirCombo(comboAtual.id, estadoAtual); });
+      posicionarMarcador(nut, estadoAtual.nut[rowIdx]);
+      tornarArrastavel(nut, fracY => { estadoAtual.nut[rowIdx] = fracY; atualizarLeitura(); persistirCombo(comboAtual.id, estadoAtual); });
       fotoWrap.appendChild(nut);
       marcadoresNut.push(nut);
 
       const bridge = document.createElement('div');
       bridge.className = 'marcador bridge';
-      bridge.textContent = String(i + 1);
+      bridge.textContent = nome;
+      bridge.title = `Corda ${nome} — linha ${rowIdx + 1} (casa ${comboAtual.maxFret})`;
       bridge.style.left = (comboAtual.dados.OFFSET_FRET21_X * 100) + '%';
-      posicionarMarcador(bridge, estadoAtual.bridge[i]);
-      tornarArrastavel(bridge, fracY => { estadoAtual.bridge[i] = fracY; atualizarLeitura(); persistirCombo(comboAtual.id, estadoAtual); });
+      posicionarMarcador(bridge, estadoAtual.bridge[rowIdx]);
+      tornarArrastavel(bridge, fracY => { estadoAtual.bridge[rowIdx] = fracY; atualizarLeitura(); persistirCombo(comboAtual.id, estadoAtual); });
       fotoWrap.appendChild(bridge);
       marcadoresBridge.push(bridge);
     });

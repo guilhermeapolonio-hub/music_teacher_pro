@@ -5,13 +5,38 @@
    daqui pro instrumento ATIVO (via setInstrumento); braco.js lê
    calibracao daqui em vez de manter sua própria constante.
 
-   violao/guitarra ficam com `calibracao: null` de propósito — mesmo já
-   tendo foto e OFFSET_NUT_X/OFFSET_FRET21_X medidos (guardados à parte
-   em `calibracaoParcial`, ver comentário completo lá), falta
-   CORDAS_Y_NUT/CORDAS_Y_BRIDGE (posição das 6 cordas). A tela de
-   seleção de instrumento (telaInstrumento.js) trava a escolha de
+   violao/guitarra já têm calibracao completa (fotos + offsets X +
+   CORDAS_Y_NUT/CORDAS_Y_BRIDGE, essa última lida por inspeção visual
+   de pixel com dev-calibracao.html — ver src/devCalibracao.js). A tela
+   de seleção de instrumento (telaInstrumento.js) trava a escolha de
    qualquer instrumento com `calibracao` null — nunca deixa o app
-   tentar desenhar um braço com calibração incompleta. */
+   tentar desenhar um braço com calibração incompleta; hoje só afeta
+   instrumentos futuros que ainda não tiverem foto/calibração.
+
+   PENDÊNCIA DE VERIFICAÇÃO VISUAL (violao.calibracao.teacher e
+   guitarra.calibracao.teacher especificamente — os dois arrays
+   'player' e os dois 'maxFret'/OFFSET_X já foram confirmados
+   estruturalmente): braço.js indexa CORDAS_Y_NUT/CORDAS_Y_BRIDGE pela
+   ORDEM VISUAL da linha (topo→base — ver stringOrder() em estado.js,
+   que INVERTE essa ordem na visão 'teacher', mesmo mecanismo do "E em
+   cima" do Baixo). Os valores 'teacher' de violão/guitarra abaixo
+   estão exatamente como medidos na ferramenta (ordem de arquivo do
+   `strings`, igual ao 'player') — uma tentativa de inverter esse array
+   pra bater com a convenção de stringOrder() quebrou bandaY() (altura
+   NEGATIVA, hitbox/bolinha some nas cordas extremas — braco.js
+   assume CORDAS_Y_NUT crescente por linha), então foi revertida. Não
+   consegui confirmar visualmente (captura de tela indisponível nesta
+   sessão) se a ordem certa é a que está aqui (arquivo, sem inversão)
+   ou a invertida com os valores certos remapeados — ambas as fotos
+   podem ter sido enquadradas em qualquer sentido, não necessariamente
+   espelhadas uma da outra como as do Baixo. Ação necessária: abrir
+   #estudio com cada um selecionado, alternar Instrumentista/Professor
+   de frente, e conferir se as bolinhas caem sobre as cordas reais na
+   visão 'teacher' — se estiverem trocadas (bolinha da corda aguda
+   sobre a corda grave ou vice-versa), usar dev-calibracao.html de novo
+   pra essa combinação específica (a ferramenta já foi corrigida pra
+   gerar a ordem certa por construção — ver comentário em
+   devCalibracao.js). */
 
 import bgInstrumentista from './assets/baixo_braço_intrumentista01.png';
 import bgAluno from './assets/baixo_braço_aluno_2.0.png';
@@ -113,32 +138,37 @@ export const INSTRUMENTS = {
        21 do Baixo). Conferir contra o instrumento real assim que a
        foto de calibração for escolhida. */
     maxFret: 19,
-    calibracao: null,   /* PENDENTE — falta CORDAS_Y_NUT/CORDAS_Y_BRIDGE, ver calibracaoParcial abaixo */
-    /* ================= Calibração PARCIAL (WIP) =================
-       OFFSET_NUT_X/OFFSET_FRET21_X já medidos por regressão sobre os
-       marcadores reais de casa (erro sub-2px) — alta confiança. Faltam
-       CORDAS_Y_NUT/CORDAS_Y_BRIDGE (posição das 6 cordas), fechados
-       visualmente com dev-calibracao.html (ver src/devCalibracao.js —
-       ferramenta temporária de dev, remover depois de usar ou manter
-       como utilitário). Campo SEPARADO de `calibracao` de propósito:
-       enquanto CORDAS_Y_* não existirem aqui, `calibracao` continua
-       null e o instrumento continua indisponível pra seleção (ver
-       telaInstrumento.js) — nunca deixa o app tentar desenhar um
-       braço com metade dos dados. Depois de fechar as cordas, migrar
-       este bloco inteiro pra dentro de `calibracao` (mesmo formato do
-       Baixo acima) e apagar este campo. */
-    calibracaoParcial: {
+    /* CORDAS_Y_NUT/CORDAS_Y_BRIDGE lidas por inspeção visual de pixel
+       com dev-calibracao.html (ver src/devCalibracao.js) — as cordas
+       não têm marcador físico como as casas, então essa ferramenta
+       (arrastar sobre a foto real, ler a fração Y) foi o jeito
+       confiável de fechar isso. OFFSET_NUT_X/OFFSET_FRET21_X vêm da
+       regressão original (erro sub-2px, alta confiança). */
+    calibracao: {
       player: {
         bg: bgViolaoPlayer,
         imgW: 1884, imgH: 567,
         OFFSET_NUT_X: 0.0990,
-        OFFSET_FRET21_X: 0.6537   /* já referente à casa 19 = maxFret do violão */
+        OFFSET_FRET21_X: 0.6537,   /* já referente à casa 19 = maxFret do violão */
+        CORDAS_Y_NUT:    [0.4444, 0.4674, 0.4903, 0.5150, 0.5397, 0.5644],  /* E, B, G, D, A, E na pestana (topo → base) */
+        CORDAS_Y_BRIDGE: [0.4339, 0.4603, 0.4868, 0.5132, 0.5397, 0.5661]   /* E, B, G, D, A, E na casa 19 */
       },
       teacher: {
         bg: bgViolaoTeacher,
         imgW: 1884, imgH: 567,
         OFFSET_NUT_X: 0.7303,
-        OFFSET_FRET21_X: 0.1795   /* idem, casa 19 */
+        OFFSET_FRET21_X: 0.1795,   /* idem, casa 19 */
+        /* ATENÇÃO — pendência de verificação visual (ver comentário
+           completo no topo do arquivo, "PENDÊNCIA DE VERIFICAÇÃO
+           VISUAL"). Valores exatamente como medidos na ferramenta
+           (ordem de arquivo E,B,G,D,A,E — mesma ordem do player acima).
+           Uma tentativa de inverter esta ordem pra bater com a reversão de
+           stringOrder() (teacher) causou altura NEGATIVA no cálculo de
+           bandaY() — hitbox/bolinha quebrada nas cordas extremas — então
+           foi revertida. Direção correta ainda não confirmada
+           visualmente (sem captura de tela disponível nesta sessão). */
+        CORDAS_Y_NUT:    [0.4392, 0.4656, 0.4903, 0.5150, 0.5414, 0.5661],  /* E, B, G, D, A, E — ordem de arquivo, NÃO confirmada visualmente pra esta visão */
+        CORDAS_Y_BRIDGE: [0.4339, 0.4621, 0.4885, 0.5150, 0.5397, 0.5661]
       }
     }
   },
@@ -158,24 +188,32 @@ export const INSTRUMENTS = {
        até a casa 21 (mesma lógica do 21 do Baixo: reflete a foto real,
        não um valor teórico do instrumento). */
     maxFret: 21,
-    calibracao: null,   /* PENDENTE — falta CORDAS_Y_NUT/CORDAS_Y_BRIDGE, ver calibracaoParcial abaixo */
-    /* Calibração PARCIAL (WIP) — ver comentário completo no Violão
-       acima, mesmo mecanismo. OFFSET_FRET21_X medido DIRETO na casa 21
-       (não veio da regressão original, que mirava casa 22 — descartada
-       por causa do captador): guitarra instrumentista x≈1757px de
-       2025px, professor de frente x≈267px de 2025px. */
-    calibracaoParcial: {
+    /* CORDAS_Y_NUT/CORDAS_Y_BRIDGE lidas por inspeção visual de pixel
+       com dev-calibracao.html (ver comentário completo no Violão
+       acima, mesmo mecanismo). OFFSET_FRET21_X medido DIRETO na casa
+       21 (não veio da regressão original, que mirava casa 22 —
+       descartada por causa do captador): guitarra instrumentista
+       x≈1757px de 2025px, professor de frente x≈267px de 2025px. */
+    calibracao: {
       player: {
         bg: bgGuitarraPlayer,
         imgW: 2025, imgH: 652,
         OFFSET_NUT_X: 0.1660,
-        OFFSET_FRET21_X: 0.8677   /* casa 21 (não 22 — ver comentário do maxFret acima) */
+        OFFSET_FRET21_X: 0.8677,   /* casa 21 (não 22 — ver comentário do maxFret acima) */
+        CORDAS_Y_NUT:    [0.3896, 0.4233, 0.4571, 0.4908, 0.5245, 0.5583],  /* E, B, G, D, A, E na pestana (topo → base) */
+        CORDAS_Y_BRIDGE: [0.3742, 0.4095, 0.4433, 0.4770, 0.5107, 0.5460]   /* E, B, G, D, A, E na casa 21 */
       },
       teacher: {
         bg: bgGuitarraTeacher,
         imgW: 2025, imgH: 652,
         OFFSET_NUT_X: 0.8335,
-        OFFSET_FRET21_X: 0.1318   /* casa 21, idem */
+        OFFSET_FRET21_X: 0.1318,   /* casa 21, idem */
+        /* ATENÇÃO — pendência de verificação visual, ver comentário
+           completo no Violão acima (mesma situação: uma tentativa de
+           inverter esta ordem quebrou bandaY() com altura negativa;
+           revertida pros valores originais medidos, ordem de arquivo). */
+        CORDAS_Y_NUT:    [0.4310, 0.4632, 0.4939, 0.5261, 0.5567, 0.5890],  /* E, B, G, D, A, E — ordem de arquivo, NÃO confirmada visualmente pra esta visão */
+        CORDAS_Y_BRIDGE: [0.3957, 0.4294, 0.4632, 0.4969, 0.5307, 0.5644]
       }
     }
   }

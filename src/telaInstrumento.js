@@ -15,6 +15,8 @@ import { estado } from './estado.js';
 import { gravarValor } from './storage.js';
 import { setInstrumento } from './modelo.js';
 import { INSTRUMENTS } from './instrumentos.js';
+import { buildFretboard } from './braco.js';
+import { renderTimeline } from './linhaDoTempo.js';
 
 function escolherInstrumento(key) {
   const inst = INSTRUMENTS[key];
@@ -22,9 +24,24 @@ function escolherInstrumento(key) {
   const primeiraEscolha = !estado.instrumentoAtivo;
   setInstrumento(key);
   estado.instrumentoAtivo = key;
+  /* Janela de casas visíveis do braço também precisa acompanhar —
+     senão um instrumento com menos casas (violão, 19) herdaria o
+     fretHi de quem estava ativo antes (ver mesmo ajuste no boot, em
+     main.js). Só relevante aqui pro caminho SEM reload (1ª escolha,
+     abaixo) — troca depois da 1ª vez recarrega a página inteira, e
+     main.js refaz este mesmo ajuste no boot. */
+  estado.fretLo = 0;
+  estado.fretHi = inst.maxFret;
   gravarValor('btp_instrumento_ativo', key);
   renderInstrumentoBadge();
   if (primeiraEscolha) {
+    /* Braço/timeline já foram montados no boot (main.js) com os dados
+       do Baixo (só ele estava ativo até agora, antes desta 1ª
+       escolha) — reconstrói os dois pro instrumento recém-escolhido,
+       mesmo par de chamadas que definirVisaoBraco() usa pra uma troca
+       de visão (controles.js), aqui pra uma troca de instrumento. */
+    buildFretboard();
+    renderTimeline();
     location.hash = '#home';
   } else {
     /* Troca depois da 1ª vez: telas já renderizadas com o instrumento

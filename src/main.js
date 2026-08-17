@@ -9,6 +9,8 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import './estilo.css';
+import { setInstrumento, MAX_FRET } from './modelo.js';
+import { estado } from './estado.js';
 import { buildFretboard } from './braco.js';
 import { populateLibSelects } from './escalas.js';
 import {
@@ -29,6 +31,28 @@ import { inicializarEsqueletoAula } from './esqueletoAula.js';
 import { inicializarSeletoresGestor } from './seletoresGestor.js';
 import { renderSessaoUI } from './cadastroDemo.js';
 import { renderTelaInstrumento } from './telaInstrumento.js';
+
+/* Sincroniza STRINGS/MAX_FRET (modelo.js) com o instrumento já salvo
+   ANTES de qualquer coisa que leia isso (buildFretboard logo abaixo,
+   principalmente) — sem isto, todo F5/boot normal reiniciava sempre
+   com os dados do Baixo (valor inicial de STRINGS/MAX_FRET em
+   modelo.js), ignorando o instrumento persistido; só uma troca via
+   telaInstrumento.js (que chama setInstrumento diretamente) corrigia
+   isso, e só até o próximo reload. Sem instrumento salvo ainda
+   (1ª visita), fica no default (Baixo) mesmo — a rota #instrumento
+   assume antes de qualquer tela real aparecer (ver router.js).
+   estado.fretLo/fretHi (janela de casas visíveis do braço) também
+   precisam se ajustar: o valor inicial de fretHi em estado.js é fixo
+   em 21 (não deriva de MAX_FRET — evita import circular estado.js↔
+   modelo.js), então um instrumento com menos casas (violão, 19) sem
+   este ajuste desenharia posições fantasma além da última casa real
+   da foto. `MAX_FRET` é `let` (binding vivo — ver modelo.js): já
+   reflete o instrumento recém-sincronizado nesta mesma linha. */
+if (estado.instrumentoAtivo) {
+  setInstrumento(estado.instrumentoAtivo);
+  estado.fretLo = 0;
+  estado.fretHi = MAX_FRET;
+}
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();

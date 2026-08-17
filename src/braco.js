@@ -245,11 +245,20 @@ export function atualizarMapaCompleto() { atualizarVisibilidadeOpcoes(); }
    (background-image) escala tão nítido quanto qualquer imagem CSS
    ampliada pelo navegador (mesmo mecanismo de sempre, não perde
    qualidade além do que a resolução original da foto já permite). */
+/* 'agudos' NÃO entra aqui como array estático: MAX_FRET é um `let`
+   (varia por instrumento — ver modelo.js/instrumentos.js), mas este
+   objeto é construído uma vez só, na avaliação do módulo — que sempre
+   roda ANTES de main.js chamar setInstrumento() (ordem de avaliação de
+   import do ES modules: braco.js importa MAX_FRET de modelo.js, então
+   é avaliado durante a fase de import, antes do corpo de main.js
+   rodar). Um `agudos: [12, MAX_FRET]` aqui ficaria PRA SEMPRE preso no
+   valor do Baixo (21), mesmo depois de trocar de instrumento — por
+   isso 'agudos' é resolvido à parte, na hora do uso (aplicarZoomBraco
+   abaixo), lendo o MAX_FRET ao vivo. */
 const ZOOM_PRESETS = {
   completa: null,             /* sem recorte — mesmo intervalo pleno de sempre */
   basica: [0, 5],
-  central: [5, 12],
-  agudos: [12, MAX_FRET]   /* não 21 chumbado — MAX_FRET varia por instrumento (ver modelo.js/instrumentos.js) */
+  central: [5, 12]
 };
 
 /* Limites [xEsq, xDir] (fração da imagem, sempre xEsq<xDir) da REGIÃO
@@ -282,7 +291,9 @@ export function aplicarZoomBraco() {
   const regua = $('fbRegua');
   if (!stage) return;
   const cal = calibracaoAtual();
-  const range = estado.zoomFoco === 'auto' ? null : ZOOM_PRESETS[estado.zoomFoco];
+  const range = estado.zoomFoco === 'auto' ? null
+    : estado.zoomFoco === 'agudos' ? [12, MAX_FRET]   /* lido ao vivo — ver comentário em ZOOM_PRESETS acima */
+    : ZOOM_PRESETS[estado.zoomFoco];
   const preset = estado.zoomFoco === 'auto' ? limitesAutoFoco(cal)
     : (range ? limitesRegiao(cal, range[0], range[1]) : null);
   const limpar = () => {
