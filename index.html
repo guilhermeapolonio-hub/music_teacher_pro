@@ -342,6 +342,38 @@
         </div>
         <button type="button" id="insertScale" class="harmonia-inserir-btn" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">Inserir no Braço</button>
       </section>
+
+      <!-- ==== ⏱️ Velocidade (Modo Professor/Estúdio) — mesmo padrão
+           visual/estrutural já validado na Prática (.velocidade-bpm/
+           .vel-metro/.vel-volume): controles de andamento que viviam no
+           rodapé fixo, migrados pra cá com os MESMOS ids de sempre
+           (#bpmMenosBtn/#bpmVal/#bpmMaisBtn/#bpm/#metroBtn — wiring de
+           controles.js intacto). Diferença da versão antiga do rodapé:
+           #clickVolCtl deixa de ser um range oculto espelhado por um
+           botão mudo (#metroPillBtn, removido) e vira o PRÓPRIO slider
+           visível — mesmo padrão de "uma fonte de verdade" já usado
+           pelo #volumeAluno da Prática. ==== -->
+      <section class="panel aluno-velocidade-panel">
+        <div class="panel-title-centro"><b>⏱️ Velocidade</b></div>
+        <div class="velocidade-bpm" title="Andamento do exercício — batidas por minuto">
+          <button type="button" class="tb-bpm-btn" id="bpmMenosBtn" title="Diminuir 1 BPM">−</button>
+          <span class="tb-bpm-valor" id="bpmVal">80</span>
+          <button type="button" class="tb-bpm-btn" id="bpmMaisBtn" title="Aumentar 1 BPM">+</button>
+        </div>
+        <div class="velocidade-controles">
+          <label class="vel-metro" title="Liga/desliga o som do clique do metrônomo">
+            <input type="checkbox" id="metroAtivoProf" checked>
+            <span class="cab-switch-trilho"></span>
+            <span class="icone-mono">🔔</span>
+          </label>
+          <div class="vel-volume">
+            <input type="range" id="clickVolCtl" min="0" max="100" value="60" title="Volume do clique do metrônomo">
+            <span class="vel-volume-pct" id="clickVolPct">60%</span>
+          </div>
+          <button type="button" class="tb-metro-btn" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+        </div>
+        <input type="range" id="bpm" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
+      </section>
       <!-- .digitacao-panel entra aqui via reposicionarDigitacao (controles.js) -->
     </aside>
 
@@ -911,27 +943,16 @@
 
       <!-- ==== Rodapé fixo do Estúdio: mesma linguagem de chassi da
            mediabar da Prática (borda/glow roxo — ver .estudio-rodape em
-           estilo.css), mas só com o que o professor usa aqui: BPM +
-           metrônomo (esquerda) · Tocar/Parar (centro) · Volume geral
-           (direita). MESMOS ids de sempre (#playBtn/#stopBtn/#bpm*/
-           #metroPillBtn/#clickVolCtl/#metroBtn — vieram do antigo
-           Cabeçote, wiring de controles.js intacto, inclusive o atalho
-           Espaço que clica #playBtn por id). Sem barra de progresso,
-           Plugged/Mic ou Rever Vídeo — exclusivos da Prática. ==== -->
+           estilo.css), agora ENXUTO — BPM/metrônomo/volume do clique
+           migraram pro painel "⏱️ Velocidade" da sidebar direita (mesmo
+           padrão da Prática). Sobra Tocar/Parar (centro, grid 3
+           colunas — mesma técnica de centralização da Prática) e Volume
+           geral (lateral). MESMOS ids de sempre (#playBtn/#stopBtn/
+           #volumeGeralProf — wiring de controles.js intacto, inclusive
+           o atalho Espaço que clica #playBtn por id). Sem barra de
+           progresso, Plugged/Mic ou Rever Vídeo — exclusivos da
+           Prática. ==== -->
       <div class="estudio-rodape" id="estudioRodape">
-        <div class="estudio-rodape-metro">
-          <div class="tb-bpm">
-            <button type="button" class="tb-bpm-btn" id="bpmMenosBtn" title="Diminuir 1 BPM">−</button>
-            <span class="tb-bpm-valor" id="bpmVal">80</span>
-            <button type="button" class="tb-bpm-btn" id="bpmMaisBtn" title="Aumentar 1 BPM">+</button>
-          </div>
-          <input type="range" id="bpm" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
-          <button type="button" class="tb-pill" id="metroPillBtn" title="Liga/desliga o clique do metrônomo">
-            <span id="clickIcon">🔔</span>
-          </button>
-          <input type="range" id="clickVolCtl" min="0" max="100" value="60" class="cab-range-oculto" tabindex="-1">
-          <button type="button" class="tb-metro-btn" id="metroBtn" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-        </div>
         <div class="estudio-rodape-transporte">
           <button class="cab-btn-transporte cab-btn-parar" id="stopBtn" title="Para e volta pro início do exercício (Esc)">
             <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>

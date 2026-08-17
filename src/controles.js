@@ -353,12 +353,15 @@ export function inicializarControles() {
     if (estado.playing && estado.metroOnly) stopPlayback();
     else { if (estado.playing) stopPlayback(); startPlayback(true); }
   });
+  /* #clickVolCtl é o PRÓPRIO slider visível do painel "⏱️ Velocidade"
+     (mesmo padrão do #volumeAluno na Prática) — sincroniza a chave
+     .vel-metro (#metroAtivoProf) e o "%" ao lado a cada mudança. */
   $('clickVolCtl').addEventListener('input', () => {
     estado.clickVol = $('clickVolCtl').value / 100;
-    $('clickIcon').textContent = estado.clickVol <= 0 ? '🔕' : '🔔';
-    const pill = $('metroPillBtn'); if (pill) pill.classList.toggle('on', estado.clickVol > 0);
+    const pct = $('clickVolPct'); if (pct) pct.textContent = $('clickVolCtl').value + '%';
+    const metroProf = $('metroAtivoProf'); if (metroProf) metroProf.checked = estado.clickVol > 0;
   });
-  $('clickVolCtl').dispatchEvent(new Event('input'));   /* sincroniza a pílula/ícone com o volume inicial (60) */
+  $('clickVolCtl').dispatchEvent(new Event('input'));   /* sincroniza a chave/percentual com o volume inicial (60) */
   $('undoBtn').addEventListener('click', undo);
   $('clearBtn').addEventListener('click', clearAll);
 
@@ -505,14 +508,15 @@ export function inicializarControles() {
     $('bpm').value = bpmAluno.value;
     $('bpm').dispatchEvent(new Event('input'));
   });
-  /* Pílula 🔔 (Professor, toolbar slim) = mesmo atalho de mudo/desmudo do
-     clique que a chave do Modo Aluno já usa (ver metroAtivo/
-     volumeAntesDoMudo abaixo): zera o volume guardando o anterior,
-     restaura ao religar. Ícone (🔔/🔕) e a pílula acesa/apagada refletem
-     estado.clickVol direto (ver listener de #clickVolCtl acima) — sem um
-     segundo campo de estado pra dessincronizar. */
+  /* Chave .vel-metro do painel "⏱️ Velocidade" (Professor) — MESMO
+     padrão de mudo/desmudo já usado pela chave do Modo Aluno
+     (metroAtivoAluno/volumeAntesDoMudo abaixo): zera o volume guardando
+     o anterior, restaura ao religar. estado.clickVol continua a única
+     fonte de verdade (ver listener de #clickVolCtl acima) — sem um
+     segundo campo pra dessincronizar. */
   let volumeAntesDoMudoProf = parseInt($('clickVolCtl').value) || 60;
-  $('metroPillBtn').addEventListener('click', () => {
+  const metroAtivoProf = $('metroAtivoProf');
+  if (metroAtivoProf) metroAtivoProf.addEventListener('change', () => {
     const atual = parseInt($('clickVolCtl').value);
     if (atual > 0) { volumeAntesDoMudoProf = atual; $('clickVolCtl').value = 0; }
     else { $('clickVolCtl').value = volumeAntesDoMudoProf || 60; }

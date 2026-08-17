@@ -1099,9 +1099,17 @@ body.mode-student .gestor-gavetas{display:none;}
    Sticky ao fundo do .main-content. Só existe no Estúdio, escondido
    quando o bloco aberto é Texto/Vídeo (transporte não se aplica). ---- */
 .estudio-rodape{display:none;}
+/* Grid de 3 colunas (mesma técnica de centralização geométrica real já
+   validada na mediabar da Prática — ver .aluno-mediabar): Tocar/Parar
+   fixado na coluna CENTRAL (grid-column:2, largura própria) entre duas
+   colunas 1fr simétricas; Volume geral fica na lateral direita
+   (grid-column:3), a esquerda (coluna 1) fica vazia de propósito — as
+   duas colunas 1fr iguais são o que garante o centro geométrico real,
+   com ou sem conteúdo na coluna 1 (BPM/metrônomo saíram daqui pro
+   painel "⏱️ Velocidade" da sidebar direita). */
 body.mode-teacher[data-rota="estudio"] .estudio-rodape{
   position:sticky; bottom:0; z-index:30; margin-top:auto; flex:0 0 auto;
-  display:flex; align-items:center; gap:14px; justify-content:space-between;
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
   padding:12px 18px; border-radius:10px; max-height:100px; overflow:hidden;
   background:linear-gradient(180deg,#1c1424 0%,#120c18 100%);
   border:1px solid var(--accent);
@@ -1109,9 +1117,8 @@ body.mode-teacher[data-rota="estudio"] .estudio-rodape{
   transition:max-height .3s ease, opacity .3s ease, padding .3s ease, border-width .3s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-rodape,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape{display:none;}
-.estudio-rodape-metro{display:flex; align-items:center; gap:8px;}
-.estudio-rodape-transporte{display:flex; align-items:center; gap:10px; margin:0 auto;}
-.estudio-rodape-vol{display:flex; align-items:center; gap:6px;}
+.estudio-rodape-transporte{display:flex; align-items:center; gap:10px; grid-column:2; justify-self:center;}
+.estudio-rodape-vol{display:flex; align-items:center; gap:6px; grid-column:3; justify-self:end;}
 .estudio-rodape-vol input[type="range"]{width:110px;}
 
 /* ---- Toggle de ocultar/mostrar rodapé/mediabar: mesmo "grip" visual
@@ -2201,14 +2208,19 @@ body.mode-student .aluno-notacao-wrap .fret-wrap{flex:0 0 auto;}
 body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
 body.mode-student .digitacao-panel{flex:1 1 110px; min-height:110px; overflow-y:auto; display:flex; flex-direction:column;}
 
-/* ---- ⏱️ Velocidade (Modo Aluno) — painel no TOPO da sidebar direita
-   com os controles de andamento que viviam na mediabar (mesmos ids,
-   ver index.html/controles.js). flex:0 0 auto: não disputa o espaço de
+/* ---- ⏱️ Velocidade — MESMO painel/componente nos dois modos (classe
+   .aluno-velocidade-panel ficou pelo histórico, mas hoje serve Prática
+   E Estúdio): controles de andamento que viviam na mediabar/rodapé,
+   agora num painel próprio da sidebar direita (mesmos ids/wiring, ver
+   index.html/controles.js). flex:0 0 auto: não disputa o espaço de
    crescimento com Desempenho/Digitação. O BPM é a informação principal
    do quadro — stepper em destaque (número grande + borda/glow indigo);
    os demais controles (chave do metrônomo, volume do clique, Só
-   metrônomo) seguem no tamanho padrão de sempre. ---- */
-body.mode-student .aluno-velocidade-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
+   metrônomo) seguem no tamanho padrão de sempre. Base escondida (ver
+   .aluno-velocidade-panel{display:none} acima) — cada modo liga a
+   própria exibição, exatamente como a Digitação já faz. ---- */
+body.mode-student .aluno-velocidade-panel,
+body.mode-teacher[data-rota="estudio"] .aluno-velocidade-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
 .velocidade-bpm{display:flex; align-items:center; justify-content:center; gap:10px;
   margin:0 auto; padding:6px 12px; background:var(--panel2);
   border:1px solid var(--accent); border-radius:10px;
@@ -2642,36 +2654,17 @@ body.mode-teacher .digitacao-panel .fbtn.altim-btn:hover{filter:brightness(1.1);
    id) só escondido. */
 body.mode-teacher[data-rota="estudio"] .digitacao-panel #fingerHint{display:none;}
 
-/* Digitação preenche a altura sobrando na sidebar direita (.estudio-
-   config é flex-column) — sem isso o painel fica do tamanho do
-   conteúdo e deixa vão vazio até o rodapé de transporte. Especificidade
-   maior que "body.mode-teacher[data-rota=estudio] .digitacao-panel
-   {display:block}" pra sobrescrever sem !important. SEM min-height:0
-   aqui de propósito: flex-grow ainda estica o painel quando sobra
-   espaço (viewport alta — encosta no rodapé, sem vão), mas o painel
-   nunca encolhe abaixo do conteúdo (min-height:auto, o padrão) — em
-   viewport baixa, o conteúdo natural continua cabendo dentro do
-   scroll já existente de .estudio-config (overflow-y:auto), em vez de
-   transbordar visualmente pra fora do card.
-   (position:sticky foi tentado aqui e descartado: combinado com
-   flex:1 1 auto num flex item cujo tamanho depende do espaço
-   disponível, o cálculo de sticky conflita com o de flex-grow e faz a
-   Digitação sobrepor a Harmonia em viewports baixas — bug pior que o
-   vão original. flex-grow sozinho já resolve o caso comum: some/o
-   painel encosta exatamente no padding da aside sem sobra, igual ao
-   rodapé; só em viewport muito baixa o conjunto precisa do scroll da
-   própria aside, mesmo padrão já aceito no braço+timeline do centro.) */
+/* Digitação COMPACTA, do tamanho do próprio conteúdo (reversão
+   consciente da escolha anterior — até aqui o painel usava flex:1 1
+   auto pra preencher toda a altura sobrando na sidebar, "esticando"
+   pra não deixar vão vazio até o rodapé; o pedido explícito agora é o
+   oposto: eliminar o espaço vazio DENTRO do card, mesmo que sobre vão
+   vazio ABAIXO dele — mesmo padrão já adotado no Desempenho/Velocidade
+   da Prática, ver histórico do commit). Especificidade maior que
+   "body.mode-teacher[data-rota=estudio] .digitacao-panel{display:block}"
+   pra sobrescrever sem !important. */
 body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
-  display:flex; flex-direction:column; flex:1 1 auto;}
-/* Cadeia flex até #perNote (SEM min-height:0, mesmo motivo de sempre —
-   nunca encolher abaixo do conteúdo) pro miolo acompanhar a altura do
-   painel esticado pela regra acima. ("Limpar digitação" saiu do rodapé
-   pro cabeçalho do painel — o antigo .fc-acoes com margin-top:auto que
-   encostava o botão na base não existe mais.) */
-body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .fingering,
-body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .digitacao-centro,
-body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .finger-controls{
-  flex:1; display:flex; flex-direction:column;}
+  display:flex; flex-direction:column; flex:0 0 auto;}
 
 /* ================= Roteamento por hash (vistas) =================
    4 vistas navegáveis (#home/#gestor/#estudio/#aluno) — ver router.js.
