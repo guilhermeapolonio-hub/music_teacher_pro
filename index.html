@@ -553,9 +553,14 @@
         <!-- Bloco Texto / Tela de Preparação: mesma tela de leitura limpa
              (ver body[data-bloco-tipo-aluno="texto"|"preparo"] em
              estilo.css) — só o avatar muda por tipo (av-texto/av-preparo,
-             a caneta escrevendo vs. o baixista pronto pra tocar). -->
+             a caneta escrevendo vs. o baixista pronto pra tocar).
+             Texto de INTRODUÇÃO de Curso/Módulo usa av-texto-intro no
+             lugar da caneta (gate body.leitura-intro-ativa — ver
+             exibirConteudoVideoTexto em biblioteca.js). -->
         <div class="aluno-leitura-avatar-wrap">
           <img class="aluno-leitura-avatar av-texto" src="./src/assets/avatar_caneta.png" alt="Beiss Teacher"
+            onerror="this.style.display='none';">
+          <img class="aluno-leitura-avatar av-texto-intro" src="./src/assets/avatar_boasvindas.png" alt="Beiss Teacher"
             onerror="this.style.display='none';">
           <img class="aluno-leitura-avatar av-preparo" src="./src/assets/avatar_baixo.jpeg" alt="Beiss Teacher"
             onerror="this.style.display='none';">

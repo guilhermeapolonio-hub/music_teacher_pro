@@ -2142,6 +2142,12 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;} 
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar.av-texto,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-leitura-avatar.av-preparo{display:block;}
 body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-leitura-avatar.av-parabens{display:block;}
+/* Texto de INTRODUÇÃO (Curso/Módulo — body.leitura-intro-ativa, espelho
+   do marcador aulaAtivaId null em exibirConteudoVideoTexto,
+   biblioteca.js): avatar de boas-vindas no lugar da caneta; texto de
+   AULA segue com av-texto, intocado. */
+body.mode-student.leitura-intro-ativa[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar.av-texto{display:none;}
+body.mode-student.leitura-intro-ativa[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar.av-texto-intro{display:block;}
 body.mode-student[data-bloco-tipo-aluno="texto"] .video-quadrante,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .video-quadrante,
 body.mode-student[data-bloco-tipo-aluno="parabens"] .video-quadrante{display:none;}

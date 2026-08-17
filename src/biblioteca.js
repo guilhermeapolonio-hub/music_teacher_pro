@@ -1156,8 +1156,12 @@ export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
 
 /* Exibição comum de bloco Vídeo/Texto — vale tanto pra bloco de AULA
    quanto pra bloco de INTRODUÇÃO de Curso/Módulo: moldura glass pro
-   vídeo, balão de leitura pro texto (mesmos painéis de sempre). */
+   vídeo, balão de leitura pro texto (mesmos painéis de sempre).
+   Espelha no <body> o marcador de introdução já estabelecido
+   (aulaAtivaId null — ver selecionarIntroAluno) pro CSS trocar o
+   avatar da tela de Texto (ver .av-texto-intro em estilo.css). */
 function exibirConteudoVideoTexto(bloco) {
+  document.body.classList.toggle('leitura-intro-ativa', estado.aulaAtivaId == null);
   if (bloco.tipo === 'video') {
     aplicarModoConteudoAluno('video');
     estado.exercicioAtivoId = null;
