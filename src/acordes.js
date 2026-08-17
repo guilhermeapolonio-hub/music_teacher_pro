@@ -1,0 +1,144 @@
+/* ================= Biblioteca de shapes de acorde =================
+   Camada de DADOS/LÓGICA só — sem UI ainda (o chip/painel visual fica
+   pra quando o fork de Estúdio/Prática por instrumento for desenhado).
+   Compartilhada entre Violão e Guitarra (mesma afinação padrão — ver
+   instrumentos.js). Ordem de corda em todo array de 6 posições aqui
+   é [E-aguda, B, G, D, A, E-grave] — mesma convenção de STRINGS
+   (mais aguda → mais grave). 'x' = corda abafada/não tocada (nunca
+   vira evento).
+
+   Duas fontes de shape, nessa ordem de prioridade:
+   1. ACORDES_ABERTOS — posição fixa (não desliza), só existe pros
+      tons/qualidades realmente tocados em posição aberta na prática.
+   2. SHAPES_PESTANA — molde com pestana que desliza pela casa (shape
+      de E ou de A), cobre os 12 tons de cada qualidade suportada com
+      só 2 templates. offsets são relativos ao traste da pestana
+      (fret 0 do template); fretReal = fretBarra + offset ('mute' não
+      soma nada, nunca vira evento).
+
+   resolverAcorde() escolhe automaticamente: usa o aberto se existir
+   pra aquele tom+qualidade exatos; senão cai pro shape de pestana MAIS
+   PRÓXIMO (menor casa de pestana entre E e A) — nem toda qualidade tem
+   shape de pestana (sus2/sus4 só existem em posição aberta, pros 12
+   tons que não têm nem aberto nem pestana pra essa qualidade,
+   resolverAcorde devolve null). */
+
+import { NOTE_NAMES } from './modelo.js';
+import { placeChord } from './edicao.js';
+
+const ACORDES_ABERTOS = {
+  'C':      [0, 1, 0, 2, 3, 'x'],
+  'G':      [3, 0, 0, 0, 2, 3],
+  'D':      [2, 3, 2, 0, 'x', 'x'],
+  'A':      [0, 2, 2, 2, 0, 'x'],
+  'E':      [0, 0, 1, 2, 2, 0],
+  'Am':     [0, 1, 2, 2, 0, 'x'],
+  'Em':     [0, 0, 0, 2, 2, 0],
+  'Dm':     [1, 3, 2, 0, 'x', 'x'],
+  'C7':     [0, 1, 3, 2, 3, 'x'],
+  'G7':     [1, 0, 0, 0, 2, 3],
+  'D7':     [2, 1, 2, 0, 'x', 'x'],
+  'A7':     [0, 2, 0, 2, 0, 'x'],
+  'E7':     [0, 0, 1, 0, 2, 0],
+  'Am7':    [0, 1, 0, 2, 0, 'x'],
+  'Em7':    [0, 0, 0, 0, 2, 0],
+  'Dm7':    [1, 1, 2, 0, 'x', 'x'],
+  'Cmaj7':  [0, 0, 0, 2, 3, 'x'],
+  'Gmaj7':  [2, 0, 0, 0, 2, 3],
+  'Fmaj7':  [0, 1, 2, 3, 'x', 'x'],   /* variante aberta, sem pestana */
+  'Dsus2':  [0, 3, 2, 0, 'x', 'x'],
+  'Dsus4':  [3, 3, 2, 0, 'x', 'x'],
+  'Asus2':  [0, 0, 2, 2, 0, 'x'],
+  'Asus4':  [0, 3, 2, 2, 0, 'x'],
+  'Esus4':  [0, 0, 2, 2, 2, 0]
+};
+
+const SHAPES_PESTANA = {
+  /* baseado no shape aberto de E — pestana na mão, resto dos dedos no formato de E */
+  'E-maior': { offsets: [0, 0, 1, 2, 2, 0] },
+  'E-menor': { offsets: [0, 0, 0, 2, 2, 0] },
+  'E-dom7':  { offsets: [0, 0, 1, 0, 2, 0] },
+  'E-maj7':  { offsets: [0, 0, 1, 1, 2, 0] },
+  'E-m7':    { offsets: [0, 0, 0, 0, 2, 0] },
+
+  /* baseado no shape aberto de A — pestana na mão, corda E-grave abafada */
+  'A-maior': { offsets: [0, 2, 2, 2, 0, 'mute'] },
+  'A-menor': { offsets: [0, 1, 2, 2, 0, 'mute'] },
+  'A-dom7':  { offsets: [0, 2, 0, 2, 0, 'mute'] },
+  'A-maj7':  { offsets: [0, 2, 1, 2, 0, 'mute'] },
+  'A-m7':    { offsets: [0, 1, 0, 2, 0, 'mute'] }
+};
+
+/* Sufixo do nome do acorde por qualidade — usado tanto pra montar a
+   chave de ACORDES_ABERTOS quanto pro nome de exibição. Só essas 7
+   qualidades são suportadas (as mesmas que SHAPES_PESTANA cobre, mais
+   sus2/sus4 que ficam só em posição aberta — ver comentário do topo). */
+const SUFIXO_QUALIDADE = {
+  maior: '', menor: 'm', dom7: '7', maj7: 'maj7', m7: 'm7', sus2: 'sus2', sus4: 'sus4'
+};
+
+/* Casa da pestana pro shape de E, dada a tônica (classe de altura
+   0-11, mesmo índice de NOTE_NAMES) — referência: E maior = casa 0.
+   Reaproveita a aritmética cromática que já existe em modelo.js
+   (NOTE_NAMES), sem precisar de tabela nova. */
+export function casaDaPestanaShapeE(tonicaPc) {
+  const E_PC = 4; // classe de altura de Mi
+  return (tonicaPc - E_PC + 12) % 12;
+}
+
+/* Mesma lógica pro shape de A (referência: A maior = casa 0). */
+export function casaDaPestanaShapeA(tonicaPc) {
+  const A_PC = 9; // classe de altura de Lá
+  return (tonicaPc - A_PC + 12) % 12;
+}
+
+/* Resolve tônica (classe de altura 0-11) + qualidade em um shape real
+   de 6 cordas — { nome, cordas: [fret|'x', ...6], origem, casaBarra? }.
+   `cordas` já vem em fret ABSOLUTO (offset de pestana já somado, se
+   for shape de pestana) — pronto pra virar evento sem mais cálculo.
+   null se a qualidade não é suportada, ou se não existe shape (aberto
+   nem de pestana) pra aquele tom+qualidade específicos (só acontece
+   com sus2/sus4 fora dos 4 tons que têm posição aberta — ver
+   comentário do topo). */
+export function resolverAcorde(tonicaPc, qualidade) {
+  const pc = ((tonicaPc % 12) + 12) % 12;
+  const sufixo = SUFIXO_QUALIDADE[qualidade];
+  if (sufixo === undefined) return null;
+  const nome = NOTE_NAMES[pc] + sufixo;
+
+  const aberto = ACORDES_ABERTOS[nome];
+  if (aberto) return { nome, cordas: aberto.slice(), origem: 'aberto' };
+
+  const shapeE = SHAPES_PESTANA['E-' + qualidade];
+  const shapeA = SHAPES_PESTANA['A-' + qualidade];
+  if (!shapeE && !shapeA) return null;
+
+  const casaE = shapeE ? casaDaPestanaShapeE(pc) : Infinity;
+  const casaA = shapeA ? casaDaPestanaShapeA(pc) : Infinity;
+  const usarA = casaA < casaE;   /* shape mais próximo do traste 0 = mais confortável de tocar */
+  const shape = usarA ? shapeA : shapeE;
+  const casaBarra = usarA ? casaA : casaE;
+  const cordas = shape.offsets.map(o => o === 'mute' ? 'x' : casaBarra + o);
+
+  return { nome, cordas, origem: usarA ? 'pestana-A' : 'pestana-E', casaBarra };
+}
+
+/* Resolve o acorde e escreve no cursor (ver placeChord em edicao.js —
+   mesmo mecanismo/duração/desfazer da inserção nota-a-nota, só que
+   várias cordas na mesma batida). `chord` (Shift) empilha o acorde
+   inteiro na mesma batida do último escrito, em vez de avançar o
+   cursor — mesma convenção de placeNote. Devolve o acorde resolvido
+   (útil pro chamador mostrar feedback: nome, se veio de posição
+   aberta ou de pestana e em que casa) ou null se não resolveu. */
+export function inserirAcorde(tonicaPc, qualidade, chord) {
+  const resolvido = resolverAcorde(tonicaPc, qualidade);
+  if (!resolvido) return null;
+  const notas = [];
+  resolvido.cordas.forEach((casa, string) => {
+    if (casa === 'x') return;
+    notas.push({ string, fret: casa });
+  });
+  if (!notas.length) return null;
+  placeChord(notas, chord);
+  return resolvido;
+}

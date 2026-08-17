@@ -97,6 +97,43 @@ export function placeNote(s, f, cellEl, chord) {
   vibrarCorda(s, f);   /* corda "treme" no braço vetorial — ver braco.js */
 }
 
+/* Escreve um ACORDE (várias notas simultâneas, uma por corda) no
+   cursor — mesmo mecanismo de placeNote acima, só que todas as notas
+   compartilham o mesmo `start` e o cursor avança UMA vez só (a
+   duração do acorde inteiro, não por corda — do contrário cada corda
+   viraria uma nota sequencial, não um acorde). `chord` (Shift, mesmo
+   nome/convenção de placeNote) empilha o acorde inteiro na mesma
+   batida da última nota/acorde escrito, em vez de avançar o cursor —
+   double-stop de acorde inteiro, mesma ideia do double-stop nota-a-
+   nota. Usada pela inserção de "chip" de acorde pré-programado (ver
+   acordes.js) — recebe já resolvido em pares {string,fret} (sem 'x'/
+   'mute', esses nunca viram evento). */
+export function placeChord(notas, chord) {
+  if (emModoAluno()) return;
+  if (!notas.length) return;
+  snapshot();
+  const stack = chord && estado.lastNoteStart !== null;
+  const start = stack ? estado.lastNoteStart : estado.cursor;
+  const dur = proximaDuracao();
+  const novos = notas.map(({ string: s, fret: f }) => {
+    const novo = { string: s, fret: f, start, dur, rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
+    tagTuplet(novo);
+    return novo;
+  });
+  estado.selectedEv = null;
+  estado.events.push(...novos);
+  if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += dur; avancarTuplet(); }
+  else estado.lastNoteStart = start;
+  notas.forEach(({ string: s, fret: f }) => {
+    const cellEl = document.querySelector(`#fretboard .cell[data-s="${s}"][data-f="${f}"]`);
+    if (cellEl) { cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse'); }
+    previewSound(s, f);
+  });
+  renderTimeline();
+  novos.forEach(novo => flashNota(novo));
+  notas.forEach(({ string: s, fret: f }) => vibrarCorda(s, f));
+}
+
 /* Insere uma pausa (silêncio explícito) no cursor. */
 export function placeRest() {
   if (emModoAluno()) return;
