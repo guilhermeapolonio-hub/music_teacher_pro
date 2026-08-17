@@ -470,6 +470,21 @@ function construirCardCurso(curso, modulos) {
   const chave = 'curso';
   if (ehRecolhido(chave)) card.classList.add('mural-recolhido');
 
+  /* Capa do curso (mesmo campo/dado da Prática — curso.capa, upload no
+     Gestor via gaveta, ver aoEscolherCapaCurso em biblioteca.js): mesmo
+     FORMATO já usado na árvore do Aluno (retângulo 16:9 acima do card
+     de texto, nunca fundo/overlay) — aqui com classe própria
+     (mural-curso-capa) pra herdar o padding âmbar do card em vez do
+     padding-0 da lista da Prática, mas os valores visuais (proporção/
+     cantos) são os mesmos. Sem capa, nada muda (comportamento atual). */
+  if (curso.capa) {
+    const capa = document.createElement('img');
+    capa.className = 'mural-curso-capa';
+    capa.src = curso.capa;
+    capa.alt = '';
+    card.appendChild(capa);
+  }
+
   const cab = document.createElement('div');
   cab.className = 'mural-card-cab mural-card-cab-curso';
   const seta = document.createElement('span');

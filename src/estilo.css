@@ -2980,6 +2980,15 @@ body.mode-teacher[data-rota="gestor"] .esqueleto-aula-panel{display:block;}
   background:linear-gradient(180deg,rgba(234,179,8,.09),rgba(234,179,8,.02)),
     linear-gradient(180deg,#1c1c20,#171719);
   border-bottom:1px solid rgba(234,179,8,.16);}
+/* Capa do curso (ver construirCardCurso em esqueletoAula.js) — mesmo
+   FORMATO da .checklist-curso-capa da Prática (retângulo 16:9,
+   object-fit:cover, cantos 8px), classe própria só porque aqui ela
+   vive DENTRO do padding âmbar do card (moldura visível ao redor),
+   diferente da lista da Prática (capa ocupa a largura cheia da
+   coluna). Sempre acima do cabeçalho do card, nunca fundo/overlay. */
+.mural-curso-capa{width:100%; aspect-ratio:16/9; object-fit:cover;
+  border-radius:8px; display:block; margin-bottom:8px;
+  border:1px solid rgba(234,179,8,.25);}
 .mural-card-cab{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px;
   cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
   transition:border-color .15s;}
