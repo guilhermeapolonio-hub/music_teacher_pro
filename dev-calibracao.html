@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>[DEV] Calibração de braço — CORDAS_Y_NUT / CORDAS_Y_BRIDGE</title>
+  </head>
+  <body>
+    <!-- ================= Ferramenta TEMPORÁRIA de dev =================
+         NÃO faz parte do app (sem link nenhum a partir de index.html —
+         só acessível navegando direto pra /dev-calibracao.html com o
+         servidor de dev rodando). Serve só pra fechar visualmente
+         CORDAS_Y_NUT/CORDAS_Y_BRIDGE de instrumentos que ainda não têm
+         essa calibração (violão/guitarra hoje — ver calibracaoParcial
+         em src/instrumentos.js). Depois de usada nas 4 fotos e colados
+         os valores em instrumentos.js, pode ser apagada (este arquivo +
+         src/devCalibracao.js) ou mantida como utilitário pra recalibrar
+         fotos futuras — não precisa ir pra produção de qualquer forma
+         (Vite só inclui no build o que estiver listado como entrada;
+         este arquivo nunca é referenciado por index.html/build padrão). -->
+    <div id="app"></div>
+    <script type="module" src="/src/devCalibracao.js"></script>
+  </body>
+</html>

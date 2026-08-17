@@ -5,16 +5,21 @@
    daqui pro instrumento ATIVO (via setInstrumento); braco.js lê
    calibracao daqui em vez de manter sua própria constante.
 
-   violao/guitarra ficam com dados incompletos de propósito — sem foto
-   nem calibração de pixel ainda (calibracao: null), afinação/número de
-   casas reais NÃO confirmados (strings/maxFret vazios). A tela de
-   seleção de instrumento (telaInstrumento.js) trava a escolha desses
-   dois até existir calibracao de verdade — nunca deixa o app tentar
-   desenhar um braço sem foto. */
+   violao/guitarra ficam com `calibracao: null` de propósito — mesmo já
+   tendo foto e OFFSET_NUT_X/OFFSET_FRET21_X medidos (guardados à parte
+   em `calibracaoParcial`, ver comentário completo lá), falta
+   CORDAS_Y_NUT/CORDAS_Y_BRIDGE (posição das 6 cordas). A tela de
+   seleção de instrumento (telaInstrumento.js) trava a escolha de
+   qualquer instrumento com `calibracao` null — nunca deixa o app
+   tentar desenhar um braço com calibração incompleta. */
 
 import bgInstrumentista from './assets/baixo_braço_intrumentista01.png';
 import bgAluno from './assets/baixo_braço_aluno_2.0.png';
 import fundoBraco from './assets/fundo_baixo.png';
+import bgGuitarraPlayer from './assets/braço_guitarra_instrumentista.png';
+import bgGuitarraTeacher from './assets/braço_guitarra_professrodefrente.png';
+import bgViolaoPlayer from './assets/braço_violão_instrumentista.png';
+import bgViolaoTeacher from './assets/braço_violão_professordefrente.png';
 
 export const INSTRUMENTS = {
   baixo: {
@@ -108,7 +113,34 @@ export const INSTRUMENTS = {
        21 do Baixo). Conferir contra o instrumento real assim que a
        foto de calibração for escolhida. */
     maxFret: 19,
-    calibracao: null   /* PENDENTE — sem fotos/calibração ainda */
+    calibracao: null,   /* PENDENTE — falta CORDAS_Y_NUT/CORDAS_Y_BRIDGE, ver calibracaoParcial abaixo */
+    /* ================= Calibração PARCIAL (WIP) =================
+       OFFSET_NUT_X/OFFSET_FRET21_X já medidos por regressão sobre os
+       marcadores reais de casa (erro sub-2px) — alta confiança. Faltam
+       CORDAS_Y_NUT/CORDAS_Y_BRIDGE (posição das 6 cordas), fechados
+       visualmente com dev-calibracao.html (ver src/devCalibracao.js —
+       ferramenta temporária de dev, remover depois de usar ou manter
+       como utilitário). Campo SEPARADO de `calibracao` de propósito:
+       enquanto CORDAS_Y_* não existirem aqui, `calibracao` continua
+       null e o instrumento continua indisponível pra seleção (ver
+       telaInstrumento.js) — nunca deixa o app tentar desenhar um
+       braço com metade dos dados. Depois de fechar as cordas, migrar
+       este bloco inteiro pra dentro de `calibracao` (mesmo formato do
+       Baixo acima) e apagar este campo. */
+    calibracaoParcial: {
+      player: {
+        bg: bgViolaoPlayer,
+        imgW: 1884, imgH: 567,
+        OFFSET_NUT_X: 0.0990,
+        OFFSET_FRET21_X: 0.6537   /* já referente à casa 19 = maxFret do violão */
+      },
+      teacher: {
+        bg: bgViolaoTeacher,
+        imgW: 1884, imgH: 567,
+        OFFSET_NUT_X: 0.7303,
+        OFFSET_FRET21_X: 0.1795   /* idem, casa 19 */
+      }
+    }
   },
   guitarra: {
     label: 'Guitarra',
@@ -121,9 +153,30 @@ export const INSTRUMENTS = {
       { name: 'A', open: 45 },
       { name: 'E', open: 40 }
     ],
-    /* Placeholder razoável (guitarra elétrica), NÃO definitivo — mesma
-       ressalva do maxFret do Violão acima. */
-    maxFret: 22,
-    calibracao: null   /* PENDENTE — sem fotos/calibração ainda */
+    /* 21, não 22: medindo a foto real, a casa 22 cai debaixo do
+       captador — fora da área visível. A foto só mostra nitidamente
+       até a casa 21 (mesma lógica do 21 do Baixo: reflete a foto real,
+       não um valor teórico do instrumento). */
+    maxFret: 21,
+    calibracao: null,   /* PENDENTE — falta CORDAS_Y_NUT/CORDAS_Y_BRIDGE, ver calibracaoParcial abaixo */
+    /* Calibração PARCIAL (WIP) — ver comentário completo no Violão
+       acima, mesmo mecanismo. OFFSET_FRET21_X medido DIRETO na casa 21
+       (não veio da regressão original, que mirava casa 22 — descartada
+       por causa do captador): guitarra instrumentista x≈1757px de
+       2025px, professor de frente x≈267px de 2025px. */
+    calibracaoParcial: {
+      player: {
+        bg: bgGuitarraPlayer,
+        imgW: 2025, imgH: 652,
+        OFFSET_NUT_X: 0.1660,
+        OFFSET_FRET21_X: 0.8677   /* casa 21 (não 22 — ver comentário do maxFret acima) */
+      },
+      teacher: {
+        bg: bgGuitarraTeacher,
+        imgW: 2025, imgH: 652,
+        OFFSET_NUT_X: 0.8335,
+        OFFSET_FRET21_X: 0.1318   /* casa 21, idem */
+      }
+    }
   }
 };
