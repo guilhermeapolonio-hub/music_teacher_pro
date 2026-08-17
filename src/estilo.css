@@ -2218,9 +2218,24 @@ body.mode-student .digitacao-panel{flex:1 1 110px; min-height:110px; overflow-y:
    os demais controles (chave do metrônomo, volume do clique, Só
    metrônomo) seguem no tamanho padrão de sempre. Base escondida (ver
    .aluno-velocidade-panel{display:none} acima) — cada modo liga a
-   própria exibição, exatamente como a Digitação já faz. ---- */
+   própria exibição, exatamente como a Digitação já faz.
+   BUG corrigido aqui: a regra do Estúdio precisa ser escopada a
+   ".estudio-config" (não só "body.mode-teacher[data-rota=estudio]"
+   solto) — existem DOIS elementos com essa classe (um em cada sidebar,
+   ids distintos). ".aluno-col-direita" vira display:contents fora do
+   Modo Aluno (nunca esconde os FILHOS, só neutraliza o container), e
+   um seletor amplo batia no painel da PRÁTICA também, fazendo ele
+   aparecer "solto" (sem container flex) no topo da página, acima do
+   Braço — o "controle duplicado" reportado. */
 body.mode-student .aluno-velocidade-panel,
-body.mode-teacher[data-rota="estudio"] .aluno-velocidade-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
+body.mode-teacher[data-rota="estudio"] .estudio-config .aluno-velocidade-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
+/* Padding igual ao da Prática (10px 14px, ver body.mode-student
+   .aluno-col-direita .panel) — sem isso o Estúdio cai no padding BASE
+   do .panel (16px), 14px a mais por lado; com o painel de 360px de
+   largura isso já bastava pra .velocidade-controles (metrônomo+volume+
+   Só metrônomo) quebrar em 2 linhas ali e ficar numa linha só na
+   Prática — mesma classe, larguras internas diferentes. */
+body.mode-teacher[data-rota="estudio"] .estudio-config .aluno-velocidade-panel{padding:10px 14px;}
 .velocidade-bpm{display:flex; align-items:center; justify-content:center; gap:10px;
   margin:0 auto; padding:6px 12px; background:var(--panel2);
   border:1px solid var(--accent); border-radius:10px;
@@ -2229,7 +2244,12 @@ body.mode-teacher[data-rota="estudio"] .aluno-velocidade-panel{display:flex; fle
 .velocidade-bpm .tb-bpm-valor{min-width:64px; font-size:26px;
   text-shadow:0 0 14px rgba(99,102,241,.55);}
 .velocidade-controles{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
-.velocidade-controles .aluno-mediabar-volume{flex:1; width:auto; min-width:80px;}
+/* .vel-volume genérico (não a classe extra .aluno-mediabar-volume, que
+   só o HTML da Prática tinha) — o slider do Estúdio usava só a regra
+   BASE de .vel-volume (sem flex:1/min-width), deixando-o esticar demais
+   e quebrar "Só metrônomo" pra uma 2ª linha; agora os dois modos
+   convergem pro mesmo comportamento com a MESMA marcação. */
+.velocidade-controles .vel-volume{flex:1; width:auto; min-width:80px;}
 
 /* ---- Foco de exibição (Modo Aluno): alterna qual conteúdo domina a
    tela conforme o item ativo na árvore — ver ativarFocoVideo/
