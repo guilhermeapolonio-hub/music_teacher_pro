@@ -88,14 +88,42 @@ export const INSTRUMENTS = {
   },
   violao: {
     label: 'Violão',
-    strings: [],   /* TODO: confirmar afinação padrão (valores MIDI de open por corda) antes de codificar */
-    maxFret: null, /* TODO: definir número real de casas do violão */
+    /* Afinação padrão (Mi-Lá-Ré-Sol-Si-Mi/EADGBE) — mesma da Guitarra
+       abaixo de propósito, não é erro de copiar/colar (violão e
+       guitarra padrão usam a mesma afinação; uma afinação alternativa
+       — rebaixada, 7 cordas etc. — é decisão de produto separada,
+       ainda não tomada). Ordem: da mais aguda para a mais grave, mesma
+       convenção do STRINGS do Baixo. */
+    strings: [
+      { name: 'E', open: 64 },   /* Mi4 — 1ª corda, mais aguda */
+      { name: 'B', open: 59 },   /* Si3 */
+      { name: 'G', open: 55 },   /* Sol3 */
+      { name: 'D', open: 50 },   /* Ré3 */
+      { name: 'A', open: 45 },   /* Lá2 */
+      { name: 'E', open: 40 }    /* Mi2 — 6ª corda, mais grave */
+    ],
+    /* Placeholder razoável (violão clássico/nylon), NÃO definitivo —
+       ao contrário da afinação (universal), depende do instrumento
+       físico real que for fotografado pra calibração (mesma lógica do
+       21 do Baixo). Conferir contra o instrumento real assim que a
+       foto de calibração for escolhida. */
+    maxFret: 19,
     calibracao: null   /* PENDENTE — sem fotos/calibração ainda */
   },
   guitarra: {
     label: 'Guitarra',
-    strings: [],   /* TODO: confirmar afinação padrão (valores MIDI de open por corda) antes de codificar */
-    maxFret: null, /* TODO: definir número real de casas da guitarra */
+    /* Mesma afinação padrão do Violão acima — ver comentário lá. */
+    strings: [
+      { name: 'E', open: 64 },
+      { name: 'B', open: 59 },
+      { name: 'G', open: 55 },
+      { name: 'D', open: 50 },
+      { name: 'A', open: 45 },
+      { name: 'E', open: 40 }
+    ],
+    /* Placeholder razoável (guitarra elétrica), NÃO definitivo — mesma
+       ressalva do maxFret do Violão acima. */
+    maxFret: 22,
     calibracao: null   /* PENDENTE — sem fotos/calibração ainda */
   }
 };
