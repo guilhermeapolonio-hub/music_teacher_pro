@@ -8,6 +8,14 @@ import { STRINGS, TPB, PX_PER_TICK } from './modelo.js';
 import { lerValor } from './storage.js';
 
 export const estado = {
+  /* Instrumento ativo ('baixo'|'violao'|'guitarra' — ver instrumentos.js)
+     — escolhido na tela #instrumento (ou trocado depois pelo badge da
+     nav, ver telaInstrumento.js). null = professor ainda não escolheu
+     (sinal pro router mostrar #instrumento antes do #home, ver
+     router.js). Persistido igual às metas do gestor de estudos abaixo
+     (lerValor/gravarValor, mesmo contrato genérico de sempre). */
+  instrumentoAtivo: lerValor('btp_instrumento_ativo', null),
+
   events: [],           /* lista de eventos (notas e pausas) */
   cursor: 0,            /* posição de escrita, em ticks */
   selDur: TPB,           /* duração selecionada (ticks) da próxima nota (semínima) */

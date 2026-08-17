@@ -15,18 +15,38 @@
    Número de cordas e afinação NÃO são hardcoded na lógica: tudo deriva
    de STRINGS, para preparar 5 cordas e outros instrumentos no futuro. */
 
+import { INSTRUMENTS } from './instrumentos.js';
+
 /* Ticks por tempo (semínima = TPB). Valor MIDI-padrão — ver comentário
    acima; NUNCA assumir TPB=16 em código novo (exercícios salvos no
    formato antigo migram via biblioteca.js/aplicarExercicioNoEditor). */
 export const TPB = 960;
 
-/* Afinação padrão do baixo (MIDI). Ordem: da mais aguda para a mais grave. */
-export const STRINGS = [
-  { name: 'G', open: 43 },   /* MIDI 43 = G2 */
-  { name: 'D', open: 38 },
-  { name: 'A', open: 33 },
-  { name: 'E', open: 28 }
-];
+/* Afinação/nº de casas do instrumento ATIVO — `let`, não `const`:
+   reatribuídos por setInstrumento() (ver abaixo) quando o professor
+   troca de instrumento (tela #instrumento ou badge de troca, ver
+   telaInstrumento.js). Como bindings de ES module são vivos, todo
+   `import { STRINGS, MAX_FRET } from './modelo.js'` (braco.js,
+   linhaDoTempo.js) enxerga o valor atualizado automaticamente, sem
+   precisar re-importar nada. Inicializados com o baixo — o instrumento
+   padrão até o professor escolher outro (ver estado.instrumentoAtivo). */
+export let STRINGS = INSTRUMENTS.baixo.strings;
+
+/* Braço com N casas — hoje 21 (baixo). Ver STRINGS acima: mesmo
+   mecanismo de reatribuição por setInstrumento(). */
+export let MAX_FRET = INSTRUMENTS.baixo.maxFret;
+
+/* Troca o instrumento ativo: reatribui STRINGS/MAX_FRET a partir do
+   registro central (instrumentos.js). Guard contra instrumento sem
+   calibração de braço ainda (violão/guitarra hoje) — nunca deixa o
+   app cair num estado sem braço válido; a tela de seleção já trava
+   esses instrumentos na origem, isto aqui é só uma rede de segurança. */
+export function setInstrumento(key) {
+  const inst = INSTRUMENTS[key];
+  if (!inst || !inst.calibracao) return;
+  STRINGS = inst.strings;
+  MAX_FRET = inst.maxFret;
+}
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -39,9 +59,6 @@ export const PX_PER_TICK = 0.1;
    cordas (G/D/A/E) — nenhum bloco de nota pode começar antes disso,
    pra nunca colar/sobrepor as letras. */
 export const TL_LABEL_W = 26;
-
-/* Braço com 21 casas. */
-export const MAX_FRET = 21;
 
 /* Escalas: intervalos em semitons a partir da tônica. Onde uma escala tem mais
    de um nome consagrado na literatura (ex.: Lídio Dominante/Mixolídio #11/Lídio

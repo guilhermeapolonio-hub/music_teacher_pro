@@ -191,7 +191,10 @@ function montarCaixaEm(slot, cfg) {
 
 export function renderSeletoresGestor() {
   if (!document.querySelector('.gestor-seletores')) return;
-  const cursos = carregarCursos();
+  /* Só cursos do instrumento ativo — evita listar/trocar pra um curso
+     de outro instrumento enquanto o app está no modo atual (ver mesmo
+     filtro em renderAlunoAulas/popularSelectModuloCurso, biblioteca.js). */
+  const cursos = carregarCursos().filter(c => (c.instrumento || 'baixo') === estado.instrumentoAtivo);
   const curso = cursos.find(c => c.id === estado.cursoAtivoId) || null;
 
   montarCaixa('curso', {

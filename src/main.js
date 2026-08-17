@@ -28,6 +28,7 @@ import { inicializarProgresso } from './progresso.js';
 import { inicializarEsqueletoAula } from './esqueletoAula.js';
 import { inicializarSeletoresGestor } from './seletoresGestor.js';
 import { renderSessaoUI } from './cadastroDemo.js';
+import { renderTelaInstrumento } from './telaInstrumento.js';
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();
@@ -41,6 +42,7 @@ renderAlunoAulas();
 renderTimeline();
 inicializarControles();
 renderSessaoUI();              /* badge "logado como" (MOCKUP) reflete sessão já salva, se houver — sobrevive a reload */
+renderTelaInstrumento();       /* monta os cards de escolha de instrumento (#instrumento) — o badge (renderInstrumentoBadge) é recalculado pelo próprio router a cada rota, inclusive a inicial */
 inicializarGestorEstudos();   /* restaura consistência/tempo/anel ao abrir */
 prepararFotosMaos();          /* remove o fundo branco das fotos das mãos */
 inicializarModo();            /* restaura o modo (professor/aluno) e liga o seletor */

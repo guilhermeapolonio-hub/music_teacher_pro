@@ -15,6 +15,20 @@
          LÓGICAS via body[data-rota] (os painéis do editor e do Modo
          Prática são os mesmos nós DOM, compartilhados — ver router.js
          e "Roteamento por hash" em estilo.css). ==== -->
+    <!-- ==== Vista Instrumento (#instrumento): escolha do instrumento
+         ativo (Baixo/Violão/Guitarra) — aparece ANTES do #home só na
+         1ª visita, sem instrumento salvo ainda (regra de boot em
+         router.js). Seção física própria, mesmo padrão da Home
+         (landing full-bleed, ver estilo.css). Cards montados por
+         telaInstrumento.js a partir do registro INSTRUMENTS
+         (instrumentos.js) — Violão/Guitarra nascem desabilitados até
+         existir calibração de braço de verdade pra eles. ==== -->
+    <section id="view-instrumento">
+      <img class="home-logo" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
+      <p class="home-tagline">Qual instrumento você toca?</p>
+      <div class="instrumento-acoes" id="instrumentoAcoes"></div>
+    </section>
+
     <section id="view-home">
       <img class="home-logo" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
       <p class="home-tagline">Exercícios visuais de contrabaixo, como numa aula ao vivo.</p>
@@ -67,6 +81,18 @@
       <a href="#estudio" title="Estúdio de Exercícios — editor do bloco selecionado">🎸 Estúdio</a>
       <a href="#aluno" title="Modo Prática — visão do aluno">🎧 Prática</a>
       <a href="#progresso" title="Meu Desempenho — acompanhamento do tempo de prática registrado neste dispositivo">📈 Meu Desempenho</a>
+      <!-- Badge de instrumento ativo — mesmo padrão visual/estrutural
+           do "Logado como" abaixo (popover .aberto), montado por
+           telaInstrumento.js (renderInstrumentoBadge). Escondido por
+           padrão; JS decide se aparece (sem instrumento ainda) e CSS
+           esconde especificamente na própria rota #instrumento (ver
+           estilo.css). -->
+      <div class="instrumento-badge" id="instrumentoBadge" style="display:none;">
+        <button type="button" class="instrumento-badge-btn" id="instrumentoBadgeBtn">
+          <span class="icone-mono">🎸</span> <span id="instrumentoBadgeNome"></span>
+        </button>
+        <div class="instrumento-badge-menu" id="instrumentoBadgeMenu"></div>
+      </div>
       <!-- "Logado como" — MOCKUP de demonstração (ver aviso completo no
            cabeçalho de cadastroDemo.js): badge na MESMA linha da nav,
            alinhado ao fim da pílula. Na Home (nav sem links, ver regra

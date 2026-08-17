@@ -1,40 +1,61 @@
 /* ================= Router (hash routing) =================
-   5 vistas navegáveis: #home (landing) · #gestor (biblioteca/cursos) ·
-   #estudio (editor autônomo — abre em branco direto ou com o bloco
-   selecionado numa aula) · #aluno (Modo Prática) · #progresso (painel
-   de acompanhamento, somente leitura — ver progresso.js; como a Home,
+   6 vistas navegáveis: #instrumento (seleção de instrumento — só
+   aparece sozinha antes do 1º #home, ver regra de boot abaixo) ·
+   #home (landing) · #gestor (biblioteca/cursos) · #estudio (editor
+   autônomo — abre em branco direto ou com o bloco selecionado numa
+   aula) · #aluno (Modo Prática) · #progresso (painel de
+   acompanhamento, somente leitura — ver progresso.js; como a Home,
    não força modo).
    location.hash é a ÚNICA fonte de verdade de navegação — a nav bar,
    os botões da Home e a seleção de bloco no mural apenas ESCREVEM o
    hash; só este módulo reage a hashchange e aplica os efeitos
    (modo + body[data-rota]).
    Só a Home tem uma <section> física própria (#view-home): as outras
-   3 vistas são lógicas — os painéis do editor e do Modo Prática são os
+   4 vistas são lógicas — os painéis do editor e do Modo Prática são os
    MESMOS nós DOM (braço/timeline/digitação compartilhados entre
    Professor e Aluno), então mover cada um pra um wrapper próprio
    duplicaria painéis vivos; em vez disso o CSS liga/desliga por
    body[data-rota], o mesmo mecanismo já usado por mode-teacher/
    mode-student/data-bloco-tipo (ver "Roteamento por hash" em
-   estilo.css). */
+   estilo.css). #instrumento É física, como a Home (ver #view-instrumento
+   em index.html/telaInstrumento.js). */
 
 import { setModo } from './modo.js';
+import { estado } from './estado.js';
+import { renderInstrumentoBadge } from './telaInstrumento.js';
 
-const ROTAS = ['home', 'gestor', 'estudio', 'aluno', 'progresso'];
+const ROTAS = ['instrumento', 'home', 'gestor', 'estudio', 'aluno', 'progresso'];
 
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');
-  /* hash vazio ou desconhecido → #home (replaceState não dispara
-     hashchange nem fabrica entrada no histórico — aplica em linha) */
-  if (!ROTAS.includes(rota)) {
+  if (!rota) {
+    /* Hash vazio: regra de boot — sem instrumento salvo ainda, força
+       a escolha antes de qualquer outra tela; já escolhido antes,
+       comportamento de sempre (direto pro #home). replaceState não
+       dispara hashchange nem fabrica entrada no histórico — aplica em
+       linha. */
+    rota = estado.instrumentoAtivo ? 'home' : 'instrumento';
+    history.replaceState(null, '', '#' + rota);
+  } else if (!ROTAS.includes(rota)) {
+    /* hash desconhecido → #home, como sempre (nunca #instrumento —
+       só o boot com hash VAZIO passa por ali). */
     rota = 'home';
     history.replaceState(null, '', '#home');
   }
   /* Rota manda no modo; setModo já é idempotente (retorna cedo se o
      modo não mudou), então back/forward nunca re-executa snapshot/
-     restore à toa. #home não força modo — só cobre tudo visualmente. */
+     restore à toa. #home/#instrumento não forçam modo — só cobrem
+     tudo visualmente. */
   if (rota === 'aluno') setModo('student');
   else if (rota === 'gestor' || rota === 'estudio') setModo('teacher');
   document.body.dataset.rota = rota;
+  /* Recalcula a visibilidade do badge de instrumento a cada troca de
+     rota — ele usa style.display inline (mesmo padrão do badge de
+     sessão), que tem especificidade maior que a regra CSS
+     body[data-rota="instrumento"] .instrumento-badge{display:none;} —
+     sem isto o badge ficaria "preso" visível/escondido do jeito que
+     estava da última vez que renderInstrumentoBadge() rodou. */
+  renderInstrumentoBadge();
 }
 
 export function inicializarRouter() {

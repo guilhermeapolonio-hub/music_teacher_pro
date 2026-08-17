@@ -502,6 +502,12 @@ function salvarExercicioAvulso() {
   if (idx !== -1) {
     if (avulsos[idx].videoUrl) exercicio.videoUrl = avulsos[idx].videoUrl;
     if (avulsos[idx].anotacao) exercicio.anotacao = avulsos[idx].anotacao;
+    /* instrumento não muda num re-save — herda o que o avulso já tinha
+       (mesmo espírito da preservação de videoUrl/anotacao acima); só
+       ganha o instrumento ATIVO na hora em que nasce, logo abaixo. */
+    exercicio.instrumento = avulsos[idx].instrumento || estado.instrumentoAtivo;
+  } else {
+    exercicio.instrumento = estado.instrumentoAtivo;
   }
   if (idx === -1) avulsos.push(exercicio); else avulsos[idx] = exercicio;
   salvarExerciciosAvulsos(avulsos);
@@ -666,7 +672,10 @@ export function popularSelectModuloCurso() {
   if (!sel) return;
   const atual = sel.value;
   sel.innerHTML = '<option value="">Sem curso</option>';
-  carregarCursos().forEach(c => {
+  /* Só cursos do instrumento ativo — sem isso um Módulo poderia ficar
+     vinculado a um curso de outro instrumento por este dropdown (ver
+     mesmo filtro em renderAlunoAulas/renderSeletoresGestor). */
+  carregarCursos().filter(c => (c.instrumento || 'baixo') === estado.instrumentoAtivo).forEach(c => {
     const o = document.createElement('option');
     o.value = String(c.id); o.textContent = c.nome;
     sel.appendChild(o);
@@ -733,7 +742,11 @@ function upsertCurso(status) {
     if (capaGavetaCurso !== undefined) existente.capa = capaGavetaCurso || undefined;
   } else {
     id = Date.now();
-    const novo = { id, nome, status };
+    /* instrumento herdado do ativo na hora da criação — o professor já
+       escolheu o instrumento na tela #instrumento, sem seletor manual
+       aqui (ver telaInstrumento.js). Só no curso NOVO — editar um
+       curso existente nunca troca o instrumento dele. */
+    const novo = { id, nome, status, instrumento: estado.instrumentoAtivo };
     if (capaGavetaCurso) novo.capa = capaGavetaCurso;
     cursos.push(novo);
   }
@@ -951,7 +964,7 @@ export function renderAlunoAulas() {
   if (!lista) return;
   const aulas = carregarAulas().slice().sort((a, b) => a.id - b.id);
   const modulos = carregarModulos();
-  const cursos = carregarCursos().filter(c => c.status === 'publicado');
+  const cursos = carregarCursos().filter(c => c.status === 'publicado' && (c.instrumento || 'baixo') === estado.instrumentoAtivo);
   lista.innerHTML = '';
   if (!aulas.length) {
     lista.innerHTML = '<div class="ex-empty">Nenhuma aula disponível ainda.</div>';

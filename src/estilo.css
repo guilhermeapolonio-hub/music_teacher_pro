@@ -2750,6 +2750,59 @@ body[data-rota="home"] .app-nav{background:transparent; border-color:transparent
   box-shadow:none; padding:0; top:20px; right:24px; z-index:46;}
 body[data-rota="home"] .app-nav a{display:none;}
 
+/* ---- Vista Instrumento (#instrumento): escolha de instrumento ativo,
+   mesmo padrão estrutural da Home acima (landing full-bleed, z-index
+   45, chassi/sidebar escondidos, nav só com os badges) — ver
+   telaInstrumento.js pro conteúdo dos cards. Fundo sólido simples (sem
+   asset dedicado — essa tela ainda não tem direção visual própria,
+   só a arquitetura de seleção). ---- */
+#view-instrumento{display:none;}
+body[data-rota="instrumento"] #view-instrumento{display:flex; position:absolute; inset:0; z-index:45;
+  flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;
+  background:#0b0b0f;}
+body[data-rota="instrumento"] .logo-bar,
+body[data-rota="instrumento"] .sidebar,
+body[data-rota="instrumento"] .sidebar-toggle,
+body[data-rota="instrumento"] .main-content{display:none;}
+body[data-rota="instrumento"] .app-nav{background:transparent; border-color:transparent;
+  box-shadow:none; padding:0; top:20px; right:24px; z-index:46;}
+body[data-rota="instrumento"] .app-nav a{display:none;}
+
+.instrumento-acoes{display:flex; gap:16px; flex-wrap:wrap; justify-content:center;}
+.instrumento-card{display:flex; flex-direction:column; align-items:center; gap:8px;
+  min-width:140px; padding:22px 26px; border-radius:10px; cursor:pointer;
+  background:linear-gradient(180deg,#1c1c20,#141416); border:1px solid var(--border);
+  color:var(--text); font-family:inherit; transition:border-color .15s, transform .15s;}
+.instrumento-card:hover{border-color:var(--accent); transform:translateY(-2px);}
+.instrumento-card-nome{font-size:15px; font-weight:700;}
+.instrumento-card.indisponivel{cursor:not-allowed; opacity:.5;}
+.instrumento-card.indisponivel:hover{border-color:var(--border); transform:none;}
+.instrumento-card-selo{font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
+  color:var(--muted); padding:2px 8px; border-radius:10px; background:rgba(255,255,255,.06);}
+
+/* ---- Badge de instrumento ativo (nav) — MESMO padrão visual/
+   estrutural do badge "Logado como" (.sessao-badge*, ver abaixo);
+   menu lista as opções de troca em vez de só "Sair". ---- */
+.instrumento-badge{position:relative; margin-left:6px;}
+.instrumento-badge-btn{display:flex; align-items:center; gap:6px;
+  padding:5px 14px; border-radius:20px;
+  background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--text);
+  font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
+  transition:border-color .15s, background .15s;}
+.instrumento-badge-btn:hover, .instrumento-badge.aberto .instrumento-badge-btn{border-color:var(--accent); background:rgba(255,255,255,.1);}
+.instrumento-badge-menu{display:none; position:absolute; top:calc(100% + 6px); right:0; min-width:160px;
+  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border); border-radius:10px;
+  padding:8px; flex-direction:column; gap:4px;
+  box-shadow:0 10px 24px rgba(0,0,0,.5);}
+.instrumento-badge.aberto .instrumento-badge-menu{display:flex;}
+.instrumento-badge-opcao{width:100%; text-align:left; padding:8px 10px; border-radius:7px;
+  background:transparent; border:none; color:var(--text); font-family:inherit; font-size:12.5px;
+  cursor:pointer; transition:background .15s;}
+.instrumento-badge-opcao:hover{background:rgba(255,255,255,.06);}
+.instrumento-badge-opcao.on{color:var(--accent-2); font-weight:700;}
+.instrumento-badge-opcao:disabled{color:var(--muted); cursor:not-allowed; opacity:.6;}
+.instrumento-badge-opcao:disabled:hover{background:transparent;}
+
 /* ---- Vista Progresso (#progresso): painel somente-leitura do registro
    de prática (ver progresso.js). Seção física como a Home, mas z-index
    30 — ABAIXO da .app-nav (35), que fica visível pra sair da tela.

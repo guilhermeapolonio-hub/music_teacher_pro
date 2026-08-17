@@ -5,79 +5,33 @@
    CLAUDE.md, seção Braço do instrumento — um ticket anterior tinha
    trocado essa direção pra um braço 100% CSS/SVG, revertido a pedido;
    ver Changelog no fim deste comentário). A calibração em fração de
-   pixel (CALIBRACAO abaixo) é a fonte de verdade de POSIÇÃO das
-   bolinhas/hitboxes/arcos sobre a foto. Duas visões: 'player'
-   (instrumentista) e 'teacher' (professor de frente / aluno) — cada uma
-   com sua própria calibração e sua própria foto; a troca de visão
-   recalcula tudo (inclusive a ordem das cordas, via stringOrder()). */
+   pixel (ver INSTRUMENTS em instrumentos.js, campo calibracao — por
+   instrumento, não mais uma constante local aqui) é a fonte de
+   verdade de POSIÇÃO das bolinhas/hitboxes/arcos sobre a foto. Duas
+   visões: 'player' (instrumentista) e 'teacher' (professor de frente /
+   aluno) — cada uma com sua própria calibração e sua própria foto; a
+   troca de visão recalcula tudo (inclusive a ordem das cordas, via
+   stringOrder()). */
 
 import { $ } from './dom.js';
 import { STRINGS, TPB, MAX_FRET, noteName, intervaloDe, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
 import { estado, stringOrder, emModoAluno } from './estado.js';
 import { placeNote } from './edicao.js';
-import bgInstrumentista from './assets/baixo_braço_intrumentista01.png';
-import bgAluno from './assets/baixo_braço_aluno_2.0.png';
-import fundoBraco from './assets/fundo_baixo.png';
+import { INSTRUMENTS } from './instrumentos.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 
-/* ================= Calibração da foto (inspeção de pixel) =================
-   Coordenadas em FRAÇÃO (0–1) da largura/altura NATURAL de cada foto.
-   As fotos são importadas como módulo ES (src/assets/) — não como string
-   de caminho para public/ — para que o bundler resolva e empacote a URL
-   final de forma permanente, em qualquer ambiente/base path.
-   Coordenadas obtidas inspecionando os pixels reais de cada foto:
-   detectada a faixa de madeira do braço (topo/base do fretboard) e o
-   ponto em que ela termina de um lado (pestana) e do outro (última casa
-   visível, tratada como casa 21 para fins do grid do app). Se o
-   enquadramento de uma foto nova mudar, ajuste só os números abaixo —
-   o resto (posição de cada casa 1–21 e o leque das cordas) é sempre
-   recalculado pela física real da escala, nunca chumbado por casa. */
-const CALIBRACAO = {
-  player: {
-    bg: bgInstrumentista,
-    imgW: 1339, imgH: 260,
-    OFFSET_NUT_X: 0.0373,        /* pestana (casa 0) — braço à esquerda, corpo à direita — medido por inspeção de pixel direta na borda real da pestana (x≈50 de 1339) */
-    OFFSET_FRET21_X: 0.9843,     /* último traste visível (junção braço/corpo) — recalibrado por regressão sobre os marcadores reais (casas 3,5,7,9,12,15,17,19) */
-    CORDAS_Y_NUT:    [0.3519, 0.4350, 0.5204, 0.6019],  /* G, D, A, E na pestana (topo → base) */
-    CORDAS_Y_BRIDGE: [0.2503, 0.3863, 0.5194, 0.6512],  /* G, D, A, E na casa 21 */
-    /* Correção pontual por traste (fração X ABSOLUTA da barra de metal
-       de cada traste), sobrepõe a fórmula pura nas casas 1-12: a foto
-       tem distorção de perspectiva que a fórmula pura (pensada pra
-       escala real, não pra imagem fotografada em ângulo) não reproduz
-       igual em todo o braço. Cada chave é independente — mexer numa
-       só afeta a largura da casa que termina nela e da seguinte que
-       começa nela (as duas compartilham essa barra de metal na vida
-       real, por isso a fronteira é sempre a mesma dos dois lados); as
-       demais casas não-adjacentes ficam intocadas. Trastes 13-21
-       continuam sem entrada aqui — o fallback (fórmula de escala)
-       cuida deles, pois já batem com a foto. */
-    customFrets: {
-      1: 0.1090,
-      2: 0.1800,
-      3: 0.2480,
-      4: 0.3092,
-      5: 0.3734,
-      6: 0.4242,
-      7: 0.4787,
-      8: 0.5295,
-      9: 0.5750,
-      10: 0.6191,
-      11: 0.6669,
-      12: 0.7065
-    }
-  },
-  teacher: {
-    bg: bgAluno,
-    imgW: 1634, imgH: 440,
-    OFFSET_NUT_X: 0.8660,        /* pestana (casa 0) — braço à direita, corpo à esquerda */
-    OFFSET_FRET21_X: 0.0840,     /* extremo esquerdo do braço (junção com o corpo/captadores) — recalibrado por regressão sobre os marcadores das casas 15,17,19 */
-    CORDAS_Y_NUT:    [0.4289, 0.4742, 0.5193, 0.5659],
-    CORDAS_Y_BRIDGE: [0.3859, 0.4582, 0.5448, 0.6281]
-  }
-};
+/* Dados do instrumento ATIVO (afinação/textura/calibração — ver
+   instrumentos.js). Fallback pro baixo se o instrumento ativo não
+   tiver calibração ainda (violão/guitarra hoje) — mesma rede de
+   segurança de setInstrumento() em modelo.js, nunca deixa o braço
+   tentar desenhar sem foto. */
+const dadosInstrumento = () => (INSTRUMENTS[estado.instrumentoAtivo] || {}).calibracao ? INSTRUMENTS[estado.instrumentoAtivo] : INSTRUMENTS.baixo;
 
-const calibracaoAtual = () => CALIBRACAO[estado.view] || CALIBRACAO.player;
+/* Calibração (fração de pixel) da foto da visão ATIVA ('player'/
+   'teacher') do instrumento ativo — ver comentário completo da
+   estrutura em instrumentos.js (INSTRUMENTS.*.calibracao). */
+const calibracaoAtual = () => dadosInstrumento().calibracao[estado.view] || dadosInstrumento().calibracao.player;
 
 /* ---- Física da escala (Scale Length): distância acumulada da pestana
    até a casa n, em fração do comprimento de escala total — fórmula
@@ -295,7 +249,7 @@ const ZOOM_PRESETS = {
   completa: null,             /* sem recorte — mesmo intervalo pleno de sempre */
   basica: [0, 5],
   central: [5, 12],
-  agudos: [12, 21]
+  agudos: [12, MAX_FRET]   /* não 21 chumbado — MAX_FRET varia por instrumento (ver modelo.js/instrumentos.js) */
 };
 
 /* Limites [xEsq, xDir] (fração da imagem, sempre xEsq<xDir) da REGIÃO
@@ -399,7 +353,7 @@ export function buildFretboard() {
 
   const foto = document.createElement('div');
   foto.className = 'fb-foto';
-  foto.style.backgroundImage = `url("${cal.bg}"), url("${fundoBraco}")`;
+  foto.style.backgroundImage = `url("${cal.bg}"), url("${dadosInstrumento().fundoTextura}")`;
   stage.appendChild(foto);
 
   const notas = document.createElement('div');
