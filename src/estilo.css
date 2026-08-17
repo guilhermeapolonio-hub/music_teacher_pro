@@ -428,7 +428,7 @@ body.mode-student.aluno-foco-exercicio .desemp-exercicio{display:flex;}
 /* Mini-gráfico de colunas: minutos por dia, HOJE + 4 anteriores — barra
    de HOJE em destaque (mesmo verde "sessão ativa" do cronômetro
    rodando), as demais na cor de acento padrão. */
-.dias-grafico{display:flex; align-items:flex-end; gap:9px; height:60px; flex:1; justify-content:flex-end;}
+.dias-grafico{display:flex; align-items:flex-end; gap:9px; height:44px; flex:1; justify-content:flex-end;}
 .dia-barra{display:flex; flex-direction:column; align-items:center; gap:3px; width:26px;}
 .dia-barra-valor{font-size:8px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
 .dia-barra-col{display:flex; align-items:flex-end; width:9px; height:38px; border-radius:3px;
@@ -1543,9 +1543,16 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
   background:linear-gradient(180deg, #1c1424 0%, #120c18 100%);
   border:1px solid var(--accent); box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28),
     inset 0 1px 0 rgba(255,255,255,.06);}
-.aluno-mediabar{padding-top:12px; border-top:1px solid rgba(255,255,255,.15); justify-content:space-between;}
-.aluno-mediabar-transporte{display:flex; align-items:center; gap:10px; flex-shrink:0; margin:0 auto;}
-.aluno-mediabar-audio{display:flex; align-items:center; gap:10px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;}
+.aluno-mediabar{padding-top:12px; border-top:1px solid rgba(255,255,255,.15);}
+/* Grid de 3 colunas (esquerda|centro|direita, ver body.mode-student
+   .aluno-mediabar abaixo pro display:grid de fato): Tocar/Parar
+   centralizado de VERDADE na coluna do meio (largura própria — as duas
+   colunas 1fr nas pontas garantem simetria geométrica, diferente de
+   justify-content:space-between com só 2 grupos, que colava tudo nas
+   pontas sem nada no centro), Volume geral/Plugged-Mic nas laterais. */
+.aluno-mediabar-transporte{display:flex; align-items:center; gap:10px; flex-shrink:0; justify-self:center;}
+.aluno-mediabar-vol-geral{justify-self:start;}
+.aluno-mediabar-mic{justify-self:end;}
 /* Metrônomo: mesma chave .vel-metro de sempre, só com o rótulo de texto
    trocado por um ícone único (compacto o bastante pra caber na barra
    inline) — comportamento/estado inalterados. */
@@ -2026,8 +2033,22 @@ body.mode-student .panel{padding:14px 18px;}
    direita perde. A Digitação retoma a moldura normal quando
    reposicionarDigitacao() a leva pro Estúdio (ali o pai já não é mais
    .aluno-col-direita). */
-.aluno-col-direita .panel{border:none; box-shadow:none;}
+/* body.mode-student prefixado de propósito: especificidade precisa
+   vencer a regra genérica "body.mode-student .panel{padding:14px 18px}"
+   (mesma contagem de classes+elemento não bastaria — .aluno-col-direita
+   .panel sozinho tem especificidade MENOR que body.mode-student .panel,
+   perderia mesmo vindo depois no arquivo). */
+body.mode-student .aluno-col-direita .panel{border:none; box-shadow:none; padding:10px 14px;}
 .aluno-col-direita .panel::before, .aluno-col-direita .panel::after{content:none;}
+/* Gap ENTRE os 3 painéis mais enxuto só na Prática (a regra genérica
+   .aluno-col-direita{gap:16px} é COMPARTILHADA com a sidebar do
+   Estúdio — não mexida, pra não afetar a outra tela). Cada 16→10px
+   nos 2 respiros economiza 12px reais, que é exatamente o que falta
+   pra Digitação parar de cortar em viewports de notebook mais baixas
+   (~650-700px úteis, depois de descontar barra de endereço/tarefas —
+   768px "nominal" tem folga de sobra, mas a viewport real do
+   navegador maximizado costuma ser bem menor que isso). */
+body.mode-student .aluno-col-direita{gap:10px;}
 
 /* ---------- Modo Aluno: layout "All-in-One" — 2 colunas independentes
    preenchendo a viewport inteira (.app-container já é
@@ -2135,7 +2156,7 @@ body.mode-student .aluno-col-esquerda{display:flex; flex-direction:column; gap:1
    — o botão fica RENTE à borda superior dela (mesmo visual do rodapé do
    Estúdio); sem efeito quando a barra está oculta (display:none). */
 body.mode-student .aluno-mediabar-container{display:flex; flex-direction:column; flex:0 0 auto; margin-top:-14px;}
-body.mode-student .aluno-mediabar{display:flex; align-items:center; gap:14px; flex:0 0 auto; flex-wrap:wrap;}
+body.mode-student .aluno-mediabar{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:14px; flex:0 0 auto;}
 /* .aluno-col-direita deixou de ser coluna proporcional do flex: virou
    sidebar direita fixa de 360px, mesmo componente/CSS da .estudio-config
    — ver a extensão de seletor na regra da chapa (linha ~1210) e o
@@ -2167,15 +2188,18 @@ body.mode-student .aluno-notacao-wrap .fret-wrap{flex:0 0 auto;}
    quadrante estreito; como o braço já não tem teto de altura artificial
    e o .aluno-notacao-wrap tem overflow-y:auto de reserva, nada corta —
    na pior das hipóteses a coluna ganha uma rolagem própria. */
-/* Proporção da sidebar: Desempenho ganha 1.4x mais do espaço sobrando
-   que Digitação (flex-grow proporcional, não px fixo — se adapta a
-   qualquer altura de viewport). Antes Desempenho era 0 0 auto (só o
-   conteúdo) e Digitação sozinha consumia toda folga; agora as 3 linhas
-   do Desempenho (ver .desemp-topo/.desemp-meio/.desemp-baixo) têm mais
-   espaço pra respirar, e a Digitação (fotos das mãos já compactas via
-   zoom) aceita um min-height menor sem quebrar. */
-body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:10px; flex:1.4 1 auto;}
-body.mode-student .digitacao-panel{flex:1 1 130px; min-height:130px; overflow-y:auto; display:flex; flex-direction:column;}
+/* CAUSA RAIZ do "espaço vazio empurrando Digitação pra fora" (2ª
+   correção do mesmo problema — ver histórico do commit): Desempenho
+   tinha flex:1.4 1 auto, ganhando 1.4x o espaço SOBRANDO da coluna
+   mesmo quando o próprio conteúdo não usava esse extra (medido: 371px
+   reais contra 345px que as 3 linhas + título de fato ocupam, 26px de
+   vazio puro). Só a Digitação deve crescer pra absorver a folga — ela
+   é a única com conteúdo que se adapta de verdade (fotos das mãos já
+   compactas via zoom + overflow-y:auto de reserva). Desempenho e
+   Velocidade agora são 0 0 auto: cada um do tamanho exato do próprio
+   conteúdo, nunca inflam além disso. */
+body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
+body.mode-student .digitacao-panel{flex:1 1 110px; min-height:110px; overflow-y:auto; display:flex; flex-direction:column;}
 
 /* ---- ⏱️ Velocidade (Modo Aluno) — painel no TOPO da sidebar direita
    com os controles de andamento que viviam na mediabar (mesmos ids,
@@ -2184,7 +2208,7 @@ body.mode-student .digitacao-panel{flex:1 1 130px; min-height:130px; overflow-y:
    do quadro — stepper em destaque (número grande + borda/glow indigo);
    os demais controles (chave do metrônomo, volume do clique, Só
    metrônomo) seguem no tamanho padrão de sempre. ---- */
-body.mode-student .aluno-velocidade-panel{display:flex; flex-direction:column; gap:12px; flex:0 0 auto;}
+body.mode-student .aluno-velocidade-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
 .velocidade-bpm{display:flex; align-items:center; justify-content:center; gap:10px;
   margin:0 auto; padding:6px 12px; background:var(--panel2);
   border:1px solid var(--accent); border-radius:10px;

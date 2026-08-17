@@ -863,7 +863,19 @@
             ➔ Próximo
           </button>
         </div>
+        <!-- Grid de 3 colunas (ver body.mode-student .aluno-mediabar em
+             estilo.css): Tocar/Parar SEMPRE centralizado na coluna do
+             meio (largura própria, não estica) — Volume geral e
+             Plugged/Mic nas laterais, um de cada lado (antes viviam
+             juntos num único grupo à direita, .aluno-mediabar-audio,
+             removido — grid explícito centraliza de verdade, ao
+             contrário de justify-content:space-between com só 2
+             grupos, que colava tudo nas pontas sem nada no centro). -->
         <div class="aluno-mediabar">
+          <div class="aluno-mediabar-vol-geral" title="Volume geral do instrumento e do clique — ganho mestre de saída">
+            <span class="icone-mono">🔊</span>
+            <input type="range" id="volumeGeralAluno" min="0" max="100" value="100">
+          </div>
           <div class="aluno-mediabar-transporte">
             <button class="cab-btn-transporte cab-btn-tocar" id="gestorPlayBtn">
               <span class="cab-play-icone">▶</span><span class="cab-play-texto">TOCAR</span>
@@ -873,17 +885,10 @@
               <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
             </button>
           </div>
-
-          <div class="aluno-mediabar-audio">
-            <div class="aluno-mediabar-vol-geral" title="Volume geral do instrumento e do clique — ganho mestre de saída">
-              <span class="icone-mono">🔊</span>
-              <input type="range" id="volumeGeralAluno" min="0" max="100" value="100">
-            </div>
-            <button class="dash-mic-btn aluno-mediabar-mic" id="micToggleBtn" type="button" title="Conectar microfone e acompanhar o nível da sua execução ao vivo">
-              <span class="dash-mic-icone">🔴</span><span class="dash-mic-label">Plugged / Mic</span>
-              <span class="dash-mic-medidor" id="micMedidor" aria-hidden="true"><i></i></span>
-            </button>
-          </div>
+          <button class="dash-mic-btn aluno-mediabar-mic" id="micToggleBtn" type="button" title="Conectar microfone e acompanhar o nível da sua execução ao vivo">
+            <span class="dash-mic-icone">🔴</span><span class="dash-mic-label">Plugged / Mic</span>
+            <span class="dash-mic-medidor" id="micMedidor" aria-hidden="true"><i></i></span>
+          </button>
         </div>
       </div>
       </div>
