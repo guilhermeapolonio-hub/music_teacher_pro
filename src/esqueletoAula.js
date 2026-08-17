@@ -662,6 +662,20 @@ export function renderEsqueletoAula() {
   const curso = estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null;
 
   if (!curso) {
+    /* Sem curso, o card "Novo Curso" nasce (e permanece) expandido —
+       convite direto a criar, sem exigir 1 clique extra pra revelar o
+       formulário. Só nesse estado: força expandidoChave pra 'curso'
+       sempre que nada mais estiver em edição, mesmo que o professor
+       tenha acabado de fechar a gaveta (decisão explícita — aqui não
+       existe "fechar de vez", só editar/criar). Com curso ativo, nada
+       disso roda — o comportamento de abrir/fechar por clique
+       continua exatamente como hoje (ver expandir()/aoEditar em
+       seletoresGestor.js). */
+    if (expandidoChave === null) {
+      expandidoChave = 'curso';
+      fecharTodasGavetas();
+      popularGavetaParaChave('curso');
+    }
     const vazio = document.createElement('div');
     vazio.className = 'mural-vazio';
     const msg = document.createElement('p');

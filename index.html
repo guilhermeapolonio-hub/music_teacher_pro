@@ -231,49 +231,6 @@
         </div>
       </div>
 
-      <!-- ==== Exportar (vista Gestor): de volta pra sidebar (estava na
-           área central) — MESMOS ids e wiring (controles.js), só mudou
-           de casa. Visível apenas em body.mode-teacher[data-rota="gestor"]
-           (ver estilo.css). Seção recolhível (fechada por padrão) — mesmo
-           PADRÃO visual/comportamental do card Exercício do Estúdio
-           (.estudio-card-exercicio), sob classes genéricas próprias
-           (.sidebar-secao-*) pra não acoplar Gestor↔Estúdio. ==== -->
-      <section class="sidebar-secao-recolhivel exportar-panel" id="exportarPanel">
-        <button type="button" class="sidebar-secao-cab" id="exportarToggleBtn" title="Exportar (PDF/PNG/JSON)">
-          <span class="sidebar-secao-seta icone-mono">▸</span>
-          <span class="icone-mono">📥</span> Exportar
-        </button>
-        <div class="sidebar-secao-corpo">
-          <div class="export-menu-niveis">
-            <span class="export-niveis-titulo">Exportar por Nível</span>
-            <div class="export-niveis-botoes">
-              <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
-              <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
-            </div>
-          </div>
-          <div class="export-menu">
-            <button type="button" class="btn ghost export-picker-btn" id="exportarAulaBtn" data-tipo="aula" title="Escolher uma aula salva pra exportar (PDF/PNG)"><span class="icone-mono">📚</span> Exportar Aula</button>
-            <button type="button" class="btn ghost export-picker-btn" id="exportarExercicioBtn" data-tipo="exercicio" title="Escolher um exercício salvo pra exportar (PDF/PNG)"><span class="icone-mono">🎯</span> Exportar Exercício</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração (ver
-           aviso completo em src/dashboardPro.js): mesma chapa
-           .sidebar-secao-recolhivel do Exportar (border/fundo do card
-           vêm do wrapper), mas SEM .sidebar-secao-corpo — o clique não
-           revela conteúdo aqui dentro, ativa/desativa a TROCA da área
-           central (mural ↔ Dashboard Pro). A classe .aberto (mesma seta/
-           rotação de sempre) vira só indicador visual de "ativo",
-           alternada manualmente no clique (ver wiring em controles.js,
-           não há acordeão de verdade pra abrir/fechar aqui). ==== -->
-      <div class="sidebar-secao-recolhivel" id="dashboardProItem">
-        <button type="button" class="sidebar-secao-cab" id="dashboardProToggleBtn" title="Dashboard Pro (mockup) — visão geral dos alunos cadastrados">
-          <span class="sidebar-secao-seta icone-mono">▸</span>
-          <span class="icone-mono">📊</span> Dashboard Pro
-        </button>
-      </div>
-
       <!-- ==== Biblioteca de Exercícios (vista Estúdio): reabre um
            exercício salvo — de aula ou avulso — ver
            selecionarBlocoProfessor/abrirExercicioAvulso em biblioteca.js.
@@ -311,6 +268,52 @@
         <span class="sidebar-secao-titulo">Biblioteca de Exercícios</span>
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
+
+      <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração (ver
+           aviso completo em src/dashboardPro.js): mesma chapa
+           .sidebar-secao-recolhivel do Exportar (border/fundo do card
+           vêm do wrapper), mas SEM .sidebar-secao-corpo — o clique não
+           revela conteúdo aqui dentro, ativa/desativa a TROCA da área
+           central (mural ↔ Dashboard Pro). A classe .aberto (mesma seta/
+           rotação de sempre) vira só indicador visual de "ativo",
+           alternada manualmente no clique (ver wiring em controles.js,
+           não há acordeão de verdade pra abrir/fechar aqui). Fica no
+           final da sidebar, logo acima do avatar de ajuda, junto do
+           Exportar (mesmo grupo de ações "de saída/consulta" — não faz
+           parte do fluxo de criação de Curso/Módulo/Aula ali em cima). ==== -->
+      <div class="sidebar-secao-recolhivel" id="dashboardProItem">
+        <button type="button" class="sidebar-secao-cab" id="dashboardProToggleBtn" title="Dashboard Pro (mockup) — visão geral dos alunos cadastrados">
+          <span class="sidebar-secao-seta icone-mono">▸</span>
+          <span class="icone-mono">📊</span> Dashboard Pro
+        </button>
+      </div>
+
+      <!-- ==== Exportar (vista Gestor): MESMOS ids e wiring (controles.js).
+           Visível apenas em body.mode-teacher[data-rota="gestor"] (ver
+           estilo.css). Seção recolhível (fechada por padrão) — mesmo
+           PADRÃO visual/comportamental do card Exercício do Estúdio
+           (.estudio-card-exercicio), sob classes genéricas próprias
+           (.sidebar-secao-*) pra não acoplar Gestor↔Estúdio. Logo abaixo
+           do Dashboard Pro, no final da sidebar — mesmo motivo. ==== -->
+      <section class="sidebar-secao-recolhivel exportar-panel" id="exportarPanel">
+        <button type="button" class="sidebar-secao-cab" id="exportarToggleBtn" title="Exportar (PDF/PNG/JSON)">
+          <span class="sidebar-secao-seta icone-mono">▸</span>
+          <span class="icone-mono">📥</span> Exportar
+        </button>
+        <div class="sidebar-secao-corpo">
+          <div class="export-menu-niveis">
+            <span class="export-niveis-titulo">Exportar por Nível</span>
+            <div class="export-niveis-botoes">
+              <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelCursoBtn" data-nivel="curso" title="Exportar o Curso ativo (todos os módulos/aulas/exercícios)"><span class="icone-mono">🎓</span> Curso</button>
+              <button type="button" class="btn ghost fc-mini export-nivel-btn" id="exportarNivelModuloBtn" data-nivel="modulo" title="Exportar o Módulo ativo (todas as aulas/exercícios dele)"><span class="icone-mono">📁</span> Módulo</button>
+            </div>
+          </div>
+          <div class="export-menu">
+            <button type="button" class="btn ghost export-picker-btn" id="exportarAulaBtn" data-tipo="aula" title="Escolher uma aula salva pra exportar (PDF/PNG)"><span class="icone-mono">📚</span> Exportar Aula</button>
+            <button type="button" class="btn ghost export-picker-btn" id="exportarExercicioBtn" data-tipo="exercicio" title="Escolher um exercício salvo pra exportar (PDF/PNG)"><span class="icone-mono">🎯</span> Exportar Exercício</button>
+          </div>
+        </div>
+      </section>
 
       <div class="assistente-section">
         <div class="avatar-wrapper" id="btnAvatarAssistente" title="Manual do App e dicas de estudo">

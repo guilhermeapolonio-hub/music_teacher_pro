@@ -215,30 +215,34 @@ export function renderSeletoresGestor() {
      cadastroDemo.js): associação cursoId→alunoId puramente visual, não
      separa dados de progresso entre alunos (o registro de prática
      continua sendo um único perfil local). Sem curso ativo, a caixa
-     ainda aparece (mesma consistência das outras), só sem opção útil —
-     nunca trava a navegação. */
-  const alunosDemo = carregarAlunosDemo();
-  const alunoAtualId = curso ? alunoAtribuidoId(curso.id) : null;
-  const alunoAtual = alunosDemo.find(a => a.id === alunoAtualId) || null;
-  montarCaixa('atribuir-aluno', {
-    rotulo: '🎓 Atribuir a Aluno', valorAtual: nomeDe(alunoAtual),
-    placeholder: !curso ? 'Selecione um curso primeiro' : 'Nenhum aluno atribuído',
-    textoVazio: 'Nenhum aluno de teste cadastrado ainda — use "Entrar / Criar conta" na Home.',
-    opcoes: curso ? alunosDemo.map(a => ({ id: a.id, rotulo: `${a.nome} — ${a.email}`, selecionada: a.id === alunoAtualId })) : [],
-    aoEscolher: id => {
-      if (!curso) return;
-      salvarAtribuicaoDemo(curso.id, id);
-      renderSeletoresGestor();
-      /* Na hora da atribuição já pergunta "completo ou parcial?" —
-         revisitável depois pelo 🔓 da caixa (ver abrirLiberacaoModal). */
-      const aluno = alunosDemo.find(a => a.id === id);
-      if (aluno) abrirLiberacaoModal(curso, aluno);
-    },
-    minis: [{
-      icone: '🔓', titulo: 'Liberação de conteúdo (completo/parcial)',
-      aoClicar: () => abrirLiberacaoModal(curso, alunoAtual)
-    }]
-  });
+     nem aparece (o slot fica vazio — ver :empty em estilo.css): não
+     tem o que atribuir antes de haver curso, então some em vez de
+     mostrar um estado desabilitado. */
+  if (curso) {
+    const alunosDemo = carregarAlunosDemo();
+    const alunoAtualId = alunoAtribuidoId(curso.id);
+    const alunoAtual = alunosDemo.find(a => a.id === alunoAtualId) || null;
+    montarCaixa('atribuir-aluno', {
+      rotulo: '🎓 Atribuir a Aluno', valorAtual: nomeDe(alunoAtual),
+      placeholder: 'Nenhum aluno atribuído',
+      textoVazio: 'Nenhum aluno de teste cadastrado ainda — use "Entrar / Criar conta" na Home.',
+      opcoes: alunosDemo.map(a => ({ id: a.id, rotulo: `${a.nome} — ${a.email}`, selecionada: a.id === alunoAtualId })),
+      aoEscolher: id => {
+        salvarAtribuicaoDemo(curso.id, id);
+        renderSeletoresGestor();
+        /* Na hora da atribuição já pergunta "completo ou parcial?" —
+           revisitável depois pelo 🔓 da caixa (ver abrirLiberacaoModal). */
+        const aluno = alunosDemo.find(a => a.id === id);
+        if (aluno) abrirLiberacaoModal(curso, aluno);
+      },
+      minis: [{
+        icone: '🔓', titulo: 'Liberação de conteúdo (completo/parcial)',
+        aoClicar: () => abrirLiberacaoModal(curso, alunoAtual)
+      }]
+    });
+  } else {
+    document.querySelectorAll('.seletor-caixa-slot[data-seletor="atribuir-aluno"]').forEach(slot => { slot.innerHTML = ''; });
+  }
 
   const exercicios = listaExerciciosPreenchidos();
   montarCaixa('exercicios', {

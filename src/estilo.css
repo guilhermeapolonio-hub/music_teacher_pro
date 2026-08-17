@@ -491,6 +491,11 @@ body.mode-student.aluno-foco-exercicio .desemp-exercicio{display:flex;}
    (armarSelecaoExercicio). */
 .gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]{display:none;}
 .gestor-seletores .seletor-caixa-slot[data-seletor="exercicios"]:has(.em-selecao){display:block;}
+/* "Atribuir a Aluno" some (não fica desabilitada) sem curso ativo —
+   renderSeletoresGestor() em seletoresGestor.js só popula esse slot
+   quando há curso; vazio, o :empty entra e o vão do gap:8px do flex
+   da sidebar não fica sobrando em branco. */
+.gestor-seletores .seletor-caixa-slot[data-seletor="atribuir-aluno"]:empty{display:none;}
 
 /* ---- Card Curso da sidebar: mesma identidade âmbar do card de Curso
    do mural (.mural-curso-card/.mural-card-cab-curso, ver esqueletoAula.js
