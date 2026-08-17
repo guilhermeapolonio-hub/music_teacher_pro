@@ -1698,7 +1698,11 @@ body.mode-student #tlViewSeg .seg-rotulo-aluno{display:inline;}
 #perNote.dis{opacity:.35; pointer-events:none;}
 .fc-row{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
 .fc-row label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; width:104px;}
-.fc-acoes{justify-content:center; padding-top:6px; border-top:1px solid var(--border); width:100%;}
+/* "Limpar digitação" mora no cabeçalho do painel (.panel-title, flex
+   space-between — título à esquerda, botão à direita); a Prática nunca
+   mostra o botão (o aluno não limpa digitação — antes o rodapé
+   .fc-acoes inteiro era escondido, mesma regra por outro caminho). */
+body.mode-student #clearFing{display:none;}
 .fbtn{position:relative; width:38px; height:34px; background:var(--panel2); border:1px solid var(--border); border-radius:9px;
   color:var(--text); cursor:pointer; font-family:inherit; font-weight:700; font-size:13px; transition:all .12s;}
 .fbtn:hover{border-color:var(--neon);}
@@ -1895,9 +1899,10 @@ body.mode-student .aulas-criadas-panel{ /* Aulas Criadas: gestão de aulas — t
 /* .finger-controls (botoeiras de dedos/técnicas/palheta) continua
    visível no Modo Aluno: vira glossário técnico somente-leitura — ver
    highlightGlossario() em digitacao.js/linhaDoTempo.js/player.js.
-   As ações de edição (Alternar I-M / Limpar digitação) continuam
-   escondidas — não fazem sentido fora do fluxo de montagem do professor. */
-body.mode-student .fc-acoes{display:none;}
+   As ações de edição continuam escondidas — "I-M" vive dentro da
+   .fc-maos (oculta no Aluno, regra acima) e "Limpar digitação" no
+   cabeçalho do painel (ver body.mode-student #clearFing) — não fazem
+   sentido fora do fluxo de montagem do professor. */
 
 /* Aulas continua na sidebar (ver .sidebar-aluno). O antigo Cabeçote
    Aluno (rack de amplificador) e a pedaleira "Evolução" foram removidos
@@ -2457,8 +2462,12 @@ body.mode-teacher .digitacao-panel .fc-row-me{grid-column:1;}
 /* Coluna Mão Direita: técnicas MD + dedos P/I/M/A + "I-M" (Palheta
    removida — não se aplica ao ensino de baixo por ora) */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md,
-body.mode-teacher .digitacao-panel .fc-row-md,
-body.mode-teacher .digitacao-panel .fc-row-altim{grid-column:2;}
+body.mode-teacher .digitacao-panel .fc-row-md{grid-column:2;}
+/* Par "A" + "I-M": neutro por padrão (display:contents — os filhos
+   fluem como se fossem diretos da .fc-row); na coluna vertical do
+   Estúdio vira UMA linha, com o I-M ao lado do A. */
+.fc-par-am{display:contents;}
+body.mode-teacher .digitacao-panel .fc-par-am{display:flex; flex-direction:row; align-items:center; gap:7px;}
 /* Botões de técnica em pílula compacta (ícone ao lado do símbolo). */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{
@@ -2498,21 +2507,15 @@ body.mode-teacher[data-rota="estudio"] .digitacao-panel #fingerHint{display:none
    própria aside, mesmo padrão já aceito no braço+timeline do centro.) */
 body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
   display:flex; flex-direction:column; flex:1 1 auto;}
-/* O painel crescer sozinho (regra acima) só resolve o vão ENTRE o
-   painel e o rodapé — sobra um vão igual DENTRO do painel, entre
-   "Limpar digitação" e a borda inferior, porque #perNote/.fc-acoes
-   continuam do tamanho do conteúdo. Encadeia flex:1 (SEM min-height:0,
-   mesmo motivo de sempre — nunca encolher abaixo do conteúdo) por
-   .fingering/.digitacao-centro/.finger-controls até #perNote+.fc-acoes,
-   e margin-top:auto em .fc-acoes empurra "Limpar digitação" pra
-   encostar na base — sem esticar/centralizar #perNote (isso é que
-   causava o transbordo visual da tentativa anterior). */
+/* Cadeia flex até #perNote (SEM min-height:0, mesmo motivo de sempre —
+   nunca encolher abaixo do conteúdo) pro miolo acompanhar a altura do
+   painel esticado pela regra acima. ("Limpar digitação" saiu do rodapé
+   pro cabeçalho do painel — o antigo .fc-acoes com margin-top:auto que
+   encostava o botão na base não existe mais.) */
 body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .fingering,
 body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .digitacao-centro,
 body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .finger-controls{
   flex:1; display:flex; flex-direction:column;}
-body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel .fc-acoes{
-  margin-top:auto;}
 
 /* ================= Roteamento por hash (vistas) =================
    4 vistas navegáveis (#home/#gestor/#estudio/#aluno) — ver router.js.

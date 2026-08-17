@@ -372,7 +372,11 @@
       </section>
 
       <section class="panel digitacao-panel">
-        <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span></div>
+        <!-- "Limpar digitação" vive no cabeçalho (título à esquerda,
+             botão à direita — .panel-title já é flex space-between);
+             escondido na Prática (o aluno nunca limpa digitação — ver
+             body.mode-student #clearFing em estilo.css). -->
+        <div class="panel-title"><b>Digitação</b><span id="fingerHint">selecione um bloco na linha do tempo para definir os dedos daquela nota</span><button type="button" class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button></div>
         <!-- #fingerHint continua no DOM (digitacao.js escreve o texto por
              id, protegido — não pode sumir) mas é sempre escondido no
              Estúdio via CSS (ver .estudio-config .digitacao-panel
@@ -473,18 +477,17 @@
                   <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
                   <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
                   <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
-                  <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
-                </div>
-                <!-- "I-M": mesmo formato/tamanho dos botões de Mão Direita
-                     acima (.fbtn), verde de destaque (não o --neon do
-                     estado .on dos outros .fbtn) — logo abaixo do PIMA. -->
-                <div class="fc-row fc-row-altim">
-                  <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
+                  <!-- "A" + "I-M" no mesmo par: no Estúdio (coluna
+                       vertical de Mão Direita) os dois dividem a última
+                       linha, lado a lado — .fc-par-am é display:contents
+                       fora desse layout, ver estilo.css. "I-M" mantém o
+                       verde de destaque (não o --neon do estado .on). -->
+                  <div class="fc-par-am">
+                    <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
+                    <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div class="fc-row fc-acoes">
-              <button class="btn fc-mini ghost" id="clearFing" title="Limpar dedos, articulações e ghosts de todas as notas">Limpar digitação</button>
             </div>
           </div>
           </div>
