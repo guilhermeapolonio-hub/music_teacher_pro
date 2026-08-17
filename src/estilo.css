@@ -272,18 +272,33 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
    estas classes .checklist-* são exclusivas da árvore da Prática (ver
    renderGrupoCursoAluno/renderGrupoModuloAluno em biblioteca.js). ---- */
 .checklist-curso{font-size:14px;}
-/* Respiro EXTRA entre cursos diferentes: cada card de Curso (menos o
-   primeiro) abre um grupo novo na lista flat — a margem acima dele
-   separa visualmente onde um curso termina e o próximo começa.
-   Módulo/Aula/Blocos seguem com o gap padrão de 4px da lista. */
-.checklist-curso:not(:first-child){margin-top:16px;}
+/* Grupo (capa opcional + card de nome, ver renderGrupoCursoAluno em
+   biblioteca.js) — sem gap próprio: capa e card ficam colados como uma
+   unidade só, a capa entrando ANTES do card via ordem de inserção no
+   DOM (nunca como fundo/overlay do card, sempre um retângulo próprio
+   acima dele). Respiro EXTRA entre cursos diferentes e a ocultação de
+   "curso expandido" (abaixo) vivem no GRUPO, não no card sozinho — só
+   assim a capa acompanha o card do mesmo curso em vez de ficar órfã
+   colada no vizinho errado. */
+.checklist-curso-grupo{display:flex; flex-direction:column; gap:4px;}
+/* Respiro EXTRA entre cursos diferentes: cada grupo (menos o primeiro)
+   abre um grupo novo na lista flat — a margem acima dele separa
+   visualmente onde um curso termina e o próximo começa. Módulo/Aula/
+   Blocos seguem com o gap padrão de 4px da lista. */
+.checklist-curso-grupo:not(:first-child){margin-top:16px;}
 /* Curso selecionado/expandido = FOCO: os demais cursos somem da lista
    (só a árvore do escolhido fica) — "✕ Limpar seleção" recolhe a
    expansão (ver recolherArvoreAluno em biblioteca.js) e todos voltam.
    A margem de respiro acima também zera: com um curso só, o primeiro
    visível pode não ser o :first-child do DOM. */
-body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso:not(.on){display:none;}
-body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso.on{margin-top:0;}
+body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso-grupo:not(:has(.checklist-curso.on)){display:none;}
+body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso-grupo:has(.checklist-curso.on){margin-top:0;}
+/* Capa: retângulo próprio 16:9, cantos combinando com os cards (8px),
+   cobrindo a largura toda da coluna — nunca fundo/overlay do card de
+   texto, que segue exatamente como sempre logo abaixo dela. */
+.checklist-curso-capa{width:100%; aspect-ratio:16/9; object-fit:cover;
+  border-radius:8px; display:block; cursor:pointer;
+  border:1px solid var(--border);}
 .checklist-curso .checklist-nome{font-weight:800;}
 .checklist-modulo{font-size:13px;}
 .checklist-modulo .checklist-nome{font-weight:700;}
@@ -1025,6 +1040,21 @@ input[type=range]{padding:0; height:6px;}
 .gerador-campo-trava{display:flex; gap:6px; align-items:center;}
 .gerador-campo-trava input{flex:1; min-width:0;}
 .gerador-campo-trava input:disabled{opacity:.7; border-color:var(--accent-2); color:var(--accent-2);}
+
+/* ---- Capa do curso (gaveta do Gestor, ver aoEscolherCapaCurso em
+   biblioteca.js): preview + botões de escolher/remover. Miniatura
+   16:9 pequena (140px) só pra conferência — a proporção real na
+   Prática é a mesma, ver .checklist-curso-capa. ---- */
+.curso-capa-upload{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+.curso-capa-preview-wrap{width:140px; aspect-ratio:16/9; flex-shrink:0; border-radius:8px;
+  border:1px solid var(--border); background:var(--panel2);
+  display:flex; align-items:center; justify-content:center; overflow:hidden;}
+.curso-capa-preview{width:100%; height:100%; object-fit:cover; display:none;}
+.curso-capa-placeholder{font-size:11px; color:var(--muted); text-align:center; padding:0 8px;}
+.curso-capa-botoes{display:flex; flex-direction:column; gap:6px;}
+/* <label> disfarçado de .btn — o <input type=file> real fica escondido
+   dentro dele (clicar no label abre o picker nativo, sem JS próprio). */
+.curso-capa-escolher-btn{cursor:pointer;}
 .btn-trava-nome{flex-shrink:0; width:32px; height:32px; border-radius:50%; cursor:pointer;
   display:flex; align-items:center; justify-content:center; font-family:inherit; font-size:14px;
   background:rgba(124,58,237,.12); border:1px solid var(--accent); color:var(--accent-2);

@@ -674,14 +674,53 @@ export function popularSelectModuloCurso() {
   if (Array.from(sel.options).some(o => o.value === atual)) sel.value = atual;
 }
 
+/* ---- Capa do curso (MOCKUP de demonstração — só o app local, sem
+   backend): imagem convertida via FileReader.readAsDataURL e guardada
+   dentro do próprio JSON do curso (curso.capa), mesmo padrão de
+   persistência local de sempre — sem storage.js dedicado, o campo
+   viaja junto no salvarCursos() de sempre. Limite de tamanho no
+   ARQUIVO ORIGINAL (antes de virar base64, que já infla ~33% sozinho)
+   pra não sobrecarregar o localStorage.
+   Estado transitório da gaveta: undefined = professor não mexeu no
+   campo (editar preserva a capa atual); null = removida explicitamente;
+   string (data URL) = capa nova escolhida. Resolvido só no upsertCurso,
+   nunca grava sozinho — cancelar a gaveta sem salvar não perde nada. */
+const LIMITE_CAPA_BYTES = 500 * 1024;
+let capaGavetaCurso;
+
+function atualizarPreviewCapaCurso(dataUrl) {
+  const img = $('cursoCapaPreview'), placeholder = $('cursoCapaPlaceholder'), removerBtn = $('removerCapaCursoBtn');
+  if (!img) return;
+  if (dataUrl) { img.src = dataUrl; img.style.display = ''; if (placeholder) placeholder.style.display = 'none'; if (removerBtn) removerBtn.style.display = ''; }
+  else { img.style.display = 'none'; img.removeAttribute('src'); if (placeholder) placeholder.style.display = ''; if (removerBtn) removerBtn.style.display = 'none'; }
+}
+
+/* Chamada pelo listener de 'change' do <input type=file> (ver
+   controles.js) — file pode ser undefined (usuário cancelou o picker). */
+export function aoEscolherCapaCurso(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { alert('Escolha um arquivo de imagem (PNG, JPG etc.).'); return; }
+  if (file.size > LIMITE_CAPA_BYTES) { alert(`Imagem muito grande — máximo de ${Math.round(LIMITE_CAPA_BYTES / 1024)}KB.`); return; }
+  const reader = new FileReader();
+  reader.onload = () => { capaGavetaCurso = reader.result; atualizarPreviewCapaCurso(reader.result); };
+  reader.readAsDataURL(file);
+}
+
+export function removerCapaGavetaCurso() {
+  capaGavetaCurso = null;
+  atualizarPreviewCapaCurso(null);
+}
+
 export function carregarCursoNaGaveta() {
   const curso = estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null;
   $('cursoNomeInput').value = curso ? curso.nome : '';
+  capaGavetaCurso = undefined;
+  atualizarPreviewCapaCurso(curso ? curso.capa : null);
 }
 
-/* Formulário enxuto: Curso guarda só nome + status — o conteúdo
-   (texto/vídeo) agora vive nos Blocos Texto/Vídeo dentro das Aulas, sem
-   duplicar essa função aqui em cima. */
+/* Formulário enxuto: Curso guarda nome + status + capa opcional — o
+   conteúdo (texto/vídeo) vive nos Blocos Texto/Vídeo dentro das Aulas,
+   sem duplicar essa função aqui em cima. */
 function upsertCurso(status) {
   if (emModoAluno()) return;
   const nome = ($('cursoNomeInput').value || '').trim();
@@ -691,10 +730,14 @@ function upsertCurso(status) {
   const existente = id != null ? cursos.find(c => c.id === id) : null;
   if (existente) {
     existente.nome = nome; existente.status = status;
+    if (capaGavetaCurso !== undefined) existente.capa = capaGavetaCurso || undefined;
   } else {
     id = Date.now();
-    cursos.push({ id, nome, status });
+    const novo = { id, nome, status };
+    if (capaGavetaCurso) novo.capa = capaGavetaCurso;
+    cursos.push(novo);
   }
+  capaGavetaCurso = undefined;
   salvarCursos(cursos);
   estado.cursoAtivoId = id;
   popularSelectModuloCurso();
@@ -973,6 +1016,23 @@ function renderItemIntroAluno(lista, bloco, nivelClasse) {
 function renderGrupoCursoAluno(lista, curso, modulosDoCurso, todasAulas) {
   const id = curso ? curso.id : 'sem-curso';
   const expandido = cursoExpandidoAlunoId === id;
+  /* Grupo (capa + card de nome) num wrapper próprio: o respiro entre
+     cursos diferentes (margin-top) e a ocultação "curso expandido some
+     os demais" (regras .checklist-curso-grupo em estilo.css) precisam
+     mover junto o par inteiro — sem o wrapper, o respiro/ocultação
+     bateria só no botão, deixando a capa órfã colada no curso errado
+     quando havia capa (ver Capa do curso, ticket dedicado). */
+  const grupo = document.createElement('div');
+  grupo.className = 'checklist-curso-grupo';
+  const aoAlternar = () => { cursoExpandidoAlunoId = expandido ? null : id; renderAlunoAulas(); };
+  if (curso && curso.capa) {
+    const capaEl = document.createElement('img');
+    capaEl.className = 'checklist-curso-capa';
+    capaEl.src = curso.capa;
+    capaEl.alt = '';
+    capaEl.addEventListener('click', aoAlternar);
+    grupo.appendChild(capaEl);
+  }
   const item = document.createElement('button');
   item.type = 'button';
   item.className = 'checklist-item checklist-curso' + (expandido ? ' on' : '');
@@ -980,11 +1040,9 @@ function renderGrupoCursoAluno(lista, curso, modulosDoCurso, todasAulas) {
   nome.textContent = curso ? curso.nome : 'Sem curso';
   nome.title = curso ? curso.nome : 'Sem curso';
   item.appendChild(nome);
-  item.addEventListener('click', () => {
-    cursoExpandidoAlunoId = expandido ? null : id;
-    renderAlunoAulas();
-  });
-  lista.appendChild(item);
+  item.addEventListener('click', aoAlternar);
+  grupo.appendChild(item);
+  lista.appendChild(grupo);
   if (!expandido) return;
 
   /* Introduções do CURSO — antes dos módulos, mesma posição do fluxo

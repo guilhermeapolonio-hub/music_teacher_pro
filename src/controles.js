@@ -19,7 +19,7 @@ import {
   renderAulasCriadas, renderAlunoAulas,
   travarNomeAula,
   fecharGaveta,
-  salvarRascunhoCurso, publicarCurso,
+  salvarRascunhoCurso, publicarCurso, aoEscolherCapaCurso, removerCapaGavetaCurso,
   carregarModuloNaGaveta, salvarModulo,
   salvarAula, concluirExercicioEAvancar,
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
@@ -623,6 +623,14 @@ export function inicializarControles() {
 
   $('salvarRascunhoCursoBtn').addEventListener('click', () => { salvarRascunhoCurso(); sincronizarExpansaoMural(); });
   $('publicarCursoBtn').addEventListener('click', () => { publicarCurso(); sincronizarExpansaoMural(); });
+  /* Capa do curso: lógica (validação/FileReader/preview) toda em
+     biblioteca.js — aqui só o wiring de sempre. Reseta o <input> depois
+     de ler, senão escolher o MESMO arquivo de novo não dispara 'change'. */
+  $('cursoCapaInput').addEventListener('change', e => {
+    aoEscolherCapaCurso(e.target.files[0]);
+    e.target.value = '';
+  });
+  $('removerCapaCursoBtn').addEventListener('click', removerCapaGavetaCurso);
 
   $('wizModuloExistente').addEventListener('change', () => carregarModuloNaGaveta($('wizModuloExistente').value));
   $('wizSalvarModuloBtn').addEventListener('click', () => { salvarModulo(); sincronizarExpansaoMural(); });

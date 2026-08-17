@@ -152,6 +152,29 @@
           <label class="gerador-campo gerador-campo-full"><span>Nome do curso</span>
             <input id="cursoNomeInput" type="text" placeholder="ex.: Baixo para Iniciantes" maxlength="60">
           </label>
+          <!-- Capa do curso — MOCKUP de demonstração: imagem convertida
+               localmente (FileReader → data URL), guardada no próprio
+               JSON do curso (curso.capa), sem backend nem storage.js
+               dedicado. Preview + escolher/remover, ver
+               aoEscolherCapaCurso/removerCapaGavetaCurso em
+               biblioteca.js. Opcional — cursos sem capa continuam
+               exatamente como sempre, tanto aqui quanto na Prática. -->
+          <div class="gerador-campo gerador-campo-full">
+            <span>Capa do curso <small>(opcional — imagem, até 500KB)</small></span>
+            <div class="curso-capa-upload">
+              <div class="curso-capa-preview-wrap">
+                <img class="curso-capa-preview" id="cursoCapaPreview" alt="">
+                <span class="curso-capa-placeholder" id="cursoCapaPlaceholder">Sem capa</span>
+              </div>
+              <div class="curso-capa-botoes">
+                <label class="btn ghost fc-mini curso-capa-escolher-btn">
+                  📷 Escolher imagem
+                  <input type="file" id="cursoCapaInput" accept="image/*" style="display:none;">
+                </label>
+                <button type="button" class="btn ghost fc-mini" id="removerCapaCursoBtn" style="display:none;">🗑️ Remover</button>
+              </div>
+            </div>
+          </div>
           <div class="wiz-acoes-linha">
             <button class="btn ghost" type="button" id="salvarRascunhoCursoBtn">💾 Salvar Rascunho</button>
             <button class="btn play" type="button" id="publicarCursoBtn">🚀 Concluir &amp; Publicar Curso</button>
