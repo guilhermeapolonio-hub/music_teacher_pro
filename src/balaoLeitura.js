@@ -1,10 +1,12 @@
-/* ================= Balão de leitura da tela de Texto (Modo Aluno) =================
-   Envolve o #videoOrientacoesTexto num wrapper .balao-leitura — o painel
-   "glass" (fundo escuro translúcido + blur + glow roxo) com rabicho
-   apontando pro avatar_caneta no canto inferior esquerdo. O wrapper é
-   necessário porque o texto rola internamente (overflow-y:auto), e um
-   rabicho por pseudo-elemento ficaria clipado se vivesse no próprio
-   elemento rolável — no wrapper (sem overflow) ele fica livre.
+/* ================= Faixa de leitura da tela de Texto (Modo Aluno) =================
+   Envolve o #videoOrientacoesTexto num wrapper .balao-leitura — a FAIXA
+   vertical full-height "glass" (fundo escuro translúcido + blur + glow
+   roxo, cantos retos) das telas de Texto/Preparação/Parabéns; o antigo
+   balão de fala com rabicho foi substituído por ela (o nome da classe
+   ficou pelo histórico). O wrapper segue necessário: o texto rola
+   internamente (overflow-y:auto) e a faixa precisa de um contêiner de
+   altura cheia pro texto sempre começar no MESMO ponto do topo,
+   independente do tamanho do conteúdo.
    Todo o visual/gating é CSS (ver .balao-leitura em estilo.css): fora
    da tela de Texto o wrapper é display:contents (invisível ao layout —
    na tela de Vídeo o mesmo elemento interno segue como legenda comum).

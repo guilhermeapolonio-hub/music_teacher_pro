@@ -2156,48 +2156,40 @@ body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel{
 body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel > .panel-title,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .aluno-video-panel > .panel-title,
 body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel > .panel-title{display:none;}
-/* ---- Balão de leitura (wrapper .balao-leitura, montado uma vez no
-   boot por balaoLeitura.js): painel glass escuro translúcido + blur
-   sobre a foto clara da tela, glow ROXO/indigo (--accent/--accent-2 —
-   NUNCA o verde --neon, reservado à nota ativa do braço, ver CLAUDE.md)
-   e rabicho de dois triângulos empilhados apontando pro avatar_caneta
-   no canto inferior esquerdo (mesmo truque do antigo balão do tutor:
-   ::before maior na cor da borda + ::after menor na cor do fundo, já
-   que border não acompanha triângulo de pseudo-elemento). O texto rola
-   DENTRO do balão; o rabicho vive no wrapper (sem overflow), então
-   nunca é clipado. Sempre visível na tela de Texto — sem fechar/timer. */
+/* ---- Faixa de leitura (wrapper .balao-leitura, montado uma vez no
+   boot por balaoLeitura.js): faixa VERTICAL FULL-HEIGHT glass — fundo
+   escuro translúcido + blur sobre a foto clara da tela, glow ROXO/
+   indigo (--accent/--accent-2 — NUNCA o verde --neon, reservado à nota
+   ativa do braço, ver CLAUDE.md). Substitui o antigo balão de fala com
+   rabicho: a faixa estica do topo à base da área de conteúdo
+   (flex:1 1 auto no painel já esticado pelo foco-video-ativo), então o
+   TEXTO SEMPRE COMEÇA NO MESMO PONTO (padding-top fixo), curto ou
+   longo, crescendo pra baixo com rolagem interna — sem a variação de
+   posição vertical do balão centrado. Cantos retos (topo e base
+   encostam nos limites da área — arredondar destoaria); sem rabicho
+   (sem sentido numa faixa full-height). Mesma largura de sempre
+   (max-width:860px). Sempre visível na tela de Texto — sem fechar/
+   timer. */
 .balao-leitura{display:contents;}   /* fora da tela de Texto/Preparação: invisível ao layout (na tela de Vídeo o texto interno segue como legenda comum) */
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura,
 body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura{
-  display:flex; flex-direction:column; position:relative; flex:0 1 auto; min-height:0;
+  display:flex; flex-direction:column; position:relative; flex:1 1 auto; min-height:0;
   width:100%; max-width:860px; margin:0 auto;
   background:rgba(13,13,20,.72);
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-  border:1px solid rgba(99,102,241,.55); border-radius:18px;
+  border:1px solid rgba(99,102,241,.55); border-radius:0;
   box-shadow:0 0 24px rgba(124,58,237,.35), 0 14px 36px rgba(0,0,0,.45),
     inset 0 1px 0 rgba(255,255,255,.08);
-  padding:22px 26px;
+  padding:32px 26px 22px;   /* 32px do topo = ponto de início FIXO do texto em qualquer tela/conteúdo */
   animation:balaoLeituraEntrada .28s ease-out;}
 /* nunca um vidro vazio: se o texto interno está oculto (conteúdo em
-   branco — ver atualizarTextoOrientacoes em video.js), o balão some.
+   branco — ver atualizarTextoOrientacoes em video.js), a faixa some.
    Na Tela de Preparação a mensagem é sempre fixa/não-vazia — na
    prática esta guarda só entra em ação na tela de Texto de verdade. */
 body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura:has(> .video-orientacoes[style*="none"]),
 body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura:has(> .video-orientacoes[style*="none"]),
 body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura:has(> .video-orientacoes[style*="none"]){display:none;}
-body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura::before,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::before,
-body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura::before{
-  content:''; position:absolute; right:100%; bottom:44px;
-  border-top:14px solid transparent; border-bottom:14px solid transparent;
-  border-right:20px solid rgba(99,102,241,.55);}
-body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura::after,
-body.mode-student[data-bloco-tipo-aluno="preparo"] .balao-leitura::after,
-body.mode-student[data-bloco-tipo-aluno="parabens"] .balao-leitura::after{
-  content:''; position:absolute; right:calc(100% - 1px); bottom:46px;
-  border-top:12px solid transparent; border-bottom:12px solid transparent;
-  border-right:17px solid rgba(13,13,20,.9);}
 @keyframes balaoLeituraEntrada{
   from{opacity:0; transform:translateY(10px) scale(.98);}
   to{opacity:1; transform:none;}}
