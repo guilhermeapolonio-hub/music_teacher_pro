@@ -336,9 +336,13 @@
       <aside class="aluno-col-direita" id="alunoConfig">
       <section class="panel aluno-desempenho-panel">
         <div class="panel-title-centro"><b>Acompanhamento de Desempenho</b></div>
+        <!-- Linha 1: os 2 anéis — Aula (ex-"Prática", mesmo dado, só o
+             rótulo mudou) + Exercício (novo, âmbar — % da meta de hoje
+             já praticada no exercício ATIVO; some fora da tela de
+             exercício, mesmo gate do cronômetro do exercício). -->
         <div class="desemp-topo">
-          <div class="desemp-pratica" title="Meta diária — minutos praticados hoje nos exercícios da aula">
-            <span class="desemp-rotulo">Prática</span>
+          <div class="desemp-aula" title="Meta diária — minutos praticados hoje nos exercícios da aula">
+            <span class="desemp-rotulo">Aula</span>
             <div class="anel-progresso-wrap anel-progresso-wrap--grande">
               <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
@@ -347,27 +351,41 @@
               <div class="anel-progresso-texto"><b id="anelProgressoPct">0%</b></div>
             </div>
           </div>
+          <div class="desemp-exercicio" title="Percentual da meta de hoje já praticada neste exercício">
+            <span class="desemp-rotulo">Exercício</span>
+            <div class="anel-progresso-wrap anel-progresso-wrap--grande anel-progresso-wrap--amber">
+              <svg class="anel-progresso" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="anel-trilha" cx="60" cy="60" r="52"></circle>
+                <circle class="anel-fill" id="anelExercicioFill" cx="60" cy="60" r="52"></circle>
+              </svg>
+              <div class="anel-progresso-texto"><b id="anelExercicioPct">0%</b></div>
+            </div>
+          </div>
+        </div>
+        <!-- Linha 2: indicadores semanais — dias praticados (bateria) +
+             tempo praticado por dia (gráfico de colunas). -->
+        <div class="desemp-meio">
           <div class="desemp-semana" title="Meta semanal — dias desta semana em que a meta diária foi 100% cumprida">
             <span class="desemp-rotulo">Semana</span>
             <div class="bateria-semana" id="bateriaSemana"></div>
             <b class="bateria-semana-txt" id="anelSemanaTxt">0/5</b>
           </div>
+          <div class="dias-grafico" id="graficoDias" title="Minutos praticados por dia — hoje e os 4 dias anteriores"></div>
         </div>
+        <!-- Linha 3 (base): os 2 cronômetros lado a lado. -->
         <div class="desemp-baixo">
           <div class="cronometro-wrap cronometro-wrap--grande">
             <div class="cronometro-visor" id="cronometroVisor" title="Tempo de prática acumulado hoje — acompanha o player do exercício">00:00</div>
             <span class="cronometro-rotulo">tempo de prática</span>
           </div>
           <!-- Cronômetro DO EXERCÍCIO (regressivo — tempo restante da
-               meta diária deste exercício), integrado ao Desempenho ao
-               lado do cronômetro geral. Visível só na tela de exercício
-               (gate em estilo.css); texto escrito por
+               meta diária deste exercício). Visível só na tela de
+               exercício (gate em estilo.css); texto escrito por
                atualizarPainelEstudos (gestorEstudos.js). -->
           <div class="cronometro-exercicio" id="cronometroExercicioWrap" title="Tempo restante da meta de hoje neste exercício — ao zerar, a passada termina e o exercício conclui sozinho">
             <span class="cronometro-visor cronometro-exercicio-visor" id="cronometroExercicioVisor">00:00</span>
             <span class="cronometro-rotulo">tempo do exercício</span>
           </div>
-          <div class="dias-grafico" id="graficoDias" title="Minutos praticados por dia — hoje e os 4 dias anteriores"></div>
         </div>
       </section>
 

@@ -296,8 +296,9 @@ export function atualizarPainelEstudos() {
     }
   }
 
-  /* Anel 1 — "Hoje": % da meta diária. dashoffset animado via
-     transition CSS (ver .anel-fill em estilo.css). */
+  /* Anel "Aula" (ex-"Prática", mesmo dado — só o rótulo mudou): % da
+     meta diária. dashoffset animado via transition CSS (ver .anel-fill
+     em estilo.css). */
   const raio = 52, circ = 2 * Math.PI * raio;
   const pctDiario = progressoPct();
   const elAnelFill = $('anelProgressoFill');
@@ -307,6 +308,21 @@ export function atualizarPainelEstudos() {
   }
   const elAnelPct = $('anelProgressoPct');
   if (elAnelPct) elAnelPct.textContent = pctDiario + '%';
+
+  /* Anel "Exercício" (âmbar): % da meta de hoje já praticada no
+     exercício ATIVO — mesmo raio/dasharray do anel acima, mesmo padrão
+     de escrita. Sem exercício ativo, pctExercicioAtivoHoje() retorna
+     null: o anel fica no estado zerado (mas some visualmente pelo
+     mesmo gate CSS do cronômetro do exercício, body.mode-student.
+     aluno-foco-exercicio). */
+  const pctExercicio = pctExercicioAtivoHoje();
+  const elAnelExFill = $('anelExercicioFill');
+  if (elAnelExFill) {
+    elAnelExFill.style.strokeDasharray = String(circ);
+    elAnelExFill.style.strokeDashoffset = String(circ * (1 - (pctExercicio || 0) / 100));
+  }
+  const elAnelExPct = $('anelExercicioPct');
+  if (elAnelExPct) elAnelExPct.textContent = (pctExercicio || 0) + '%';
 
   /* "Semana": dias em que a meta diária foi 100% cumprida (ver
      registrarMetaDiariaCumprida) sobre a meta de dias/semana — bateria
@@ -378,6 +394,20 @@ export function tempoRestanteExercicioAtivoSeg() {
   const ctx = contextoPraticaAtiva();
   if (!ctx.bloco || !ctx.aula) return null;
   return metaExercicioSeg(ctx.aula, ctx.bloco) - tempoExercicioAoVivo(ctx.bloco.id);
+}
+
+/* % da meta de hoje já praticada no exercício ATIVO — mesma fonte que
+   já alimenta o cronômetro regressivo acima (contextoPraticaAtiva +
+   metaExercicioSeg + tempoExercicioAoVivo), só expressa como razão em
+   vez de segundos restantes; nenhum cálculo novo. null sem exercício
+   ativo (anel "Exercício" do Desempenho some, mesmo gate CSS do
+   cronômetro do exercício). */
+function pctExercicioAtivoHoje() {
+  const ctx = contextoPraticaAtiva();
+  if (!ctx.bloco || !ctx.aula) return null;
+  const meta = metaExercicioSeg(ctx.aula, ctx.bloco);
+  if (!meta) return null;
+  return Math.min(100, Math.round((tempoExercicioAoVivo(ctx.bloco.id) / meta) * 100));
 }
 
 /* Soma o trecho decorrido ao registro de prática — tempo do dia (total
