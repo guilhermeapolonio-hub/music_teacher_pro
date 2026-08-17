@@ -377,9 +377,14 @@ body.mode-student .checklist-lista:has(.checklist-curso.on) .checklist-curso.on{
 /* ---- Quadro Desempenho (Modo Aluno) — título centralizado + 3 linhas:
    Aula & Exercício (anéis) no topo, Semana & tempo/dia no meio,
    cronômetros na base (ver referencia/ideia_layout_aluno.png). ---- */
+/* Sem margin-bottom próprio: o espaçamento entre título/linhas vem só
+   do gap do painel-pai (flex-column) — margin aqui EMPILHARIA com esse
+   gap (dobrando o respiro real, 24px em vez de 10-12px), o "espaço
+   vazio desperdiçado" que fazia a Digitação ficar espremida embaixo.
+   Único mecanismo de espaçamento por seção = mais compacto e previsível. */
 .panel-title-centro{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text);
-  text-align:center; margin-bottom:14px; font-weight:700;}
-.desemp-topo, .desemp-meio{display:flex; align-items:center; justify-content:space-around; gap:10px; margin-bottom:14px;}
+  text-align:center; font-weight:700;}
+.desemp-topo, .desemp-meio{display:flex; align-items:center; justify-content:space-around; gap:10px;}
 .desemp-aula, .desemp-semana{display:flex; flex-direction:column; align-items:center; gap:6px;}
 /* Anel "Exercício": só existe enquanto há exercício ativo (mesmo gate
    do cronômetro do exercício, .cronometro-exercicio) — sem isso, "0%"
@@ -1981,6 +1986,18 @@ body.mode-student .aulas-panel{display:flex;}
    instrumento e a leitura ganham mais presença na tela de prática */
 body.mode-student{gap:10px;}
 body.mode-student .panel{padding:14px 18px;}
+/* Painéis da sidebar direita (Desempenho/Velocidade/Digitação) sem
+   moldura — só o fundo escuro do .panel (gradiente + parafusos
+   REMOVIDOS junto, um parafuso sem borda destoaria), pra ler como
+   superfície única e contínua com o resto da coluna (mesmo gradiente
+   de fundo dela), visual mais integrado. Escopado a .aluno-col-direita
+   (não body.mode-student .panel geral) de propósito: braço/timeline no
+   centro da tela continuam com a moldura de sempre — só a sidebar
+   direita perde. A Digitação retoma a moldura normal quando
+   reposicionarDigitacao() a leva pro Estúdio (ali o pai já não é mais
+   .aluno-col-direita). */
+.aluno-col-direita .panel{border:none; box-shadow:none;}
+.aluno-col-direita .panel::before, .aluno-col-direita .panel::after{content:none;}
 
 /* ---------- Modo Aluno: layout "All-in-One" — 2 colunas independentes
    preenchendo a viewport inteira (.app-container já é

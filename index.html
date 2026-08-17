@@ -334,34 +334,6 @@
          continua migrando pra cá fora da rota estudio — ver
          reposicionarDigitacao em controles.js. ==== -->
       <aside class="aluno-col-direita" id="alunoConfig">
-      <!-- ==== ⏱️ Velocidade (Modo Aluno) — controles de andamento que
-           viviam na mediabar de rodapé: metrônomo, BPM (a informação
-           principal do quadro, em destaque), volume do clique e "Só
-           metrônomo". MESMOS ids/wiring de sempre (controles.js
-           referencia tudo por id — nenhuma lógica nova); o range
-           #bpmAluno segue oculto (.cab-range-oculto), só carregando o
-           valor espelhado do #bpm mestre. ==== -->
-      <section class="panel aluno-velocidade-panel">
-        <div class="panel-title-centro"><b>⏱️ Velocidade</b></div>
-        <div class="velocidade-bpm" title="Andamento do exercício — batidas por minuto">
-          <button type="button" class="tb-bpm-btn" id="bpmMenos5Aluno" title="Diminuir 5 BPM">−</button>
-          <span class="tb-bpm-valor" id="bpmValAluno">80</span>
-          <button type="button" class="tb-bpm-btn" id="bpmMais5Aluno" title="Aumentar 5 BPM">+</button>
-        </div>
-        <div class="velocidade-controles">
-          <label class="vel-metro aluno-mediabar-metro" title="Liga/desliga o som do clique do metrônomo">
-            <input type="checkbox" id="metroAtivoAluno" checked>
-            <span class="cab-switch-trilho"></span>
-            <span class="icone-mono">🔔</span>
-          </label>
-          <div class="vel-volume aluno-mediabar-volume">
-            <input type="range" id="volumeAluno" min="0" max="100" value="60" title="Volume do clique do metrônomo">
-            <span class="vel-volume-pct" id="volumeValAluno">60%</span>
-          </div>
-          <button type="button" class="tb-metro-btn" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-        </div>
-        <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
-      </section>
       <section class="panel aluno-desempenho-panel">
         <div class="panel-title-centro"><b>Acompanhamento de Desempenho</b></div>
         <!-- Linha 1: os 2 anéis — Aula (ex-"Prática", mesmo dado, só o
@@ -415,6 +387,35 @@
             <span class="cronometro-rotulo">tempo do exercício</span>
           </div>
         </div>
+      </section>
+
+      <!-- ==== ⏱️ Velocidade (Modo Aluno) — controles de andamento que
+           viviam na mediabar de rodapé: metrônomo, BPM (a informação
+           principal do quadro, em destaque), volume do clique e "Só
+           metrônomo". MESMOS ids/wiring de sempre (controles.js
+           referencia tudo por id — nenhuma lógica nova); o range
+           #bpmAluno segue oculto (.cab-range-oculto), só carregando o
+           valor espelhado do #bpm mestre. ==== -->
+      <section class="panel aluno-velocidade-panel">
+        <div class="panel-title-centro"><b>⏱️ Velocidade</b></div>
+        <div class="velocidade-bpm" title="Andamento do exercício — batidas por minuto">
+          <button type="button" class="tb-bpm-btn" id="bpmMenos5Aluno" title="Diminuir 5 BPM">−</button>
+          <span class="tb-bpm-valor" id="bpmValAluno">80</span>
+          <button type="button" class="tb-bpm-btn" id="bpmMais5Aluno" title="Aumentar 5 BPM">+</button>
+        </div>
+        <div class="velocidade-controles">
+          <label class="vel-metro aluno-mediabar-metro" title="Liga/desliga o som do clique do metrônomo">
+            <input type="checkbox" id="metroAtivoAluno" checked>
+            <span class="cab-switch-trilho"></span>
+            <span class="icone-mono">🔔</span>
+          </label>
+          <div class="vel-volume aluno-mediabar-volume">
+            <input type="range" id="volumeAluno" min="0" max="100" value="60" title="Volume do clique do metrônomo">
+            <span class="vel-volume-pct" id="volumeValAluno">60%</span>
+          </div>
+          <button type="button" class="tb-metro-btn" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+        </div>
+        <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
       </section>
 
       <section class="panel digitacao-panel">
