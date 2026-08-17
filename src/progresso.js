@@ -27,11 +27,15 @@ import {
 
 let janelaGrafico = 7;   /* 7 | 30 | 'inicio' — única memória da vista (dentro da sessão) */
 
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* esc/formatarMin/cartao/svgGrafico exportadas: reaproveitadas por
+   dashboardPro.js (detalhe do aluno no Gestor) pra gerar o MESMO
+   visual de cartão/gráfico com dados simulados — sem duplicar a lógica
+   de SVG/formatação aqui. Nenhum comportamento desta tela muda. */
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* "2h 15min" / "38min" / "0min" — formato de leitura de painel (não o
    MM:SS de cronômetro ao vivo). */
-function formatarMin(seg) {
+export function formatarMin(seg) {
   const min = Math.round(seg / 60);
   if (min < 60) return `${min}min`;
   return `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}min`;
@@ -69,7 +73,7 @@ function aulasDoCurso(curso) {
 /* ---- Gráfico de barras por dia: SVG inline por string — mesma
    abordagem "sem framework" do resto do app; barras em --accent-2,
    HOJE destacado, <title> nativo por barra como tooltip. ---- */
-function svgGrafico(serie) {
+export function svgGrafico(serie) {
   const W = 720, H = 180, PAD_B = 22, PAD_T = 12;
   const maxSeg = Math.max(1, ...serie.map(d => d.seg));
   const passo = W / serie.length;
@@ -91,7 +95,7 @@ function svgGrafico(serie) {
     `<line x1="0" y1="${H - PAD_B}" x2="${W}" y2="${H - PAD_B}" class="progresso-eixo"></line>${barras}</svg>`;
 }
 
-function cartao(titulo, valor, detalhe, barraPct) {
+export function cartao(titulo, valor, detalhe, barraPct) {
   return `<section class="panel progresso-cartao">
     <span class="progresso-cartao-titulo">${esc(titulo)}</span>
     <b class="progresso-cartao-valor">${esc(valor)}</b>
@@ -126,7 +130,7 @@ export function renderProgresso() {
 
   alvo.innerHTML = `
     <header class="progresso-cab">
-      <h1>📈 Dashboard</h1>
+      <h1>📈 Meu Desempenho</h1>
       <span class="progresso-chip-dispositivo" title="O registro de prática vive neste navegador — ainda não há contas de aluno, então esta tela mostra apenas o perfil local deste dispositivo.">📍 Dados deste dispositivo (perfil local)</span>
     </header>
 

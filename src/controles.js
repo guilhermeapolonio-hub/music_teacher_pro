@@ -41,7 +41,7 @@ import {
   cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal,
   definirSessaoAtiva, encerrarSessaoDemo, renderSessaoUI
 } from './cadastroDemo.js';
-import { renderDashboardPro } from './dashboardPro.js';
+import { abrirDashboardPro } from './dashboardPro.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
    SALVOS — ver .export-menu-niveis em index.html) ----------------
@@ -433,7 +433,7 @@ export function inicializarControles() {
   $('dashboardProToggleBtn').addEventListener('click', () => {
     const ativo = document.body.classList.toggle('gestor-dashboard-ativo');
     $('dashboardProItem').classList.toggle('aberto', ativo);
-    if (ativo) renderDashboardPro();
+    if (ativo) abrirDashboardPro();
   });
 
   /* --- Exportar por Nível: Curso/Módulo → popover de formato (ou
