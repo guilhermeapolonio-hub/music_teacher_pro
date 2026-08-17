@@ -227,7 +227,19 @@ export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima,
    numa linha produz exatamente 1 sistema, visualmente idêntico ao que
    construirSvgPartitura já desenhava. Devolve { svg, width, height }. */
 export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK) {
-  const GAP_ENTRE_SISTEMAS = 26;
+  /* Distância vertical entre o TOPO de dois sistemas consecutivos.
+     SVG_H (${SVG_H}px) é a altura pensada pra 1 sistema ISOLADO — já
+     embute folga acima (rótulo "Compasso") e abaixo (respiro após a
+     TAB) suficiente pra ele sozinho. Empilhando vários sistemas com
+     SVG_H cheio + um gap por cima, a folga de baixo de um somava com a
+     de cima do próximo e o vão entre linhas ficava exagerado (cada
+     sistema real ocupa só até TAB_BOTTOM_Y+14, a linha de dedilhado —
+     bem menos que SVG_H). Aqui cada sistema avança só até esse ponto
+     + um respiro fixo; só o ÚLTIMO sistema reserva a altura cheia de
+     SVG_H, pra fechar a página com uma folga natural no final. */
+  const CONTEUDO_SISTEMA = TAB_BOTTOM_Y + 14;
+  const RESPIRO_ENTRE_SISTEMAS = 10;
+  const ALTURA_AVANCO_SISTEMA = CONTEUDO_SISTEMA + RESPIRO_ENTRE_SISTEMAS;
 
   /* 1) Agrupa as medidas em sistemas: acumula compassos enquanto a
      largura do sistema (do início dele até o próximo compasso) couber
@@ -265,9 +277,8 @@ export function construirSvgPartituraPaginada(eventos, medidas, T, order, largur
   });
 
   const larguraReal = Math.max(1, ...partes.map(p => p.width));
-  const alturaPorSistema = SVG_H + GAP_ENTRE_SISTEMAS;
-  const alturaTotal = partes.length * SVG_H + Math.max(0, partes.length - 1) * GAP_ENTRE_SISTEMAS;
-  const corpo = partes.map((p, i) => `<g transform="translate(0,${i * alturaPorSistema})">${p.conteudo}</g>`).join('');
+  const alturaTotal = Math.max(0, partes.length - 1) * ALTURA_AVANCO_SISTEMA + SVG_H;
+  const corpo = partes.map((p, i) => `<g transform="translate(0,${i * ALTURA_AVANCO_SISTEMA})">${p.conteudo}</g>`).join('');
   const svg = `<svg width="${larguraReal}" height="${alturaTotal}" viewBox="0 0 ${larguraReal} ${alturaTotal}" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif">${corpo}</svg>`;
   return { svg, width: larguraReal, height: alturaTotal };
 }
