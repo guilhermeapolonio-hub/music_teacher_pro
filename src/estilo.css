@@ -2455,11 +2455,10 @@ body.mode-teacher .digitacao-panel .fc-row-me{grid-column:1;}
    removida — não se aplica ao ensino de baixo por ora) */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md,
 body.mode-teacher .digitacao-panel .fc-row-md{grid-column:2;}
-/* Par "A" + "I-M": neutro por padrão (display:contents — os filhos
-   fluem como se fossem diretos da .fc-row); na coluna vertical do
-   Estúdio vira UMA linha, com o I-M ao lado do A. */
-.fc-par-am{display:contents;}
-body.mode-teacher .digitacao-panel .fc-par-am{display:flex; flex-direction:row; align-items:center; gap:7px;}
+/* "I-M" é o último item da coluna Mão Direita (logo abaixo do "A" — ver
+   comentário no index.html): a grade alinha as colunas ME/MD pelo topo
+   com o mesmo passo de linha, então ele cai na MESMA linha horizontal
+   do dedo "4" da Mão Esquerda, sem regra de posição própria. */
 /* Botões de técnica em pílula compacta (ícone ao lado do símbolo). */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me .fbtn,
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md .fbtn{

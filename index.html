@@ -477,15 +477,14 @@
                   <button class="fbtn" data-rh="P" title="Polegar (P)">P</button>
                   <button class="fbtn" data-rh="I" title="Indicador (I)">I</button>
                   <button class="fbtn" data-rh="M" title="Médio (M)">M</button>
-                  <!-- "A" + "I-M" no mesmo par: no Estúdio (coluna
-                       vertical de Mão Direita) os dois dividem a última
-                       linha, lado a lado — .fc-par-am é display:contents
-                       fora desse layout, ver estilo.css. "I-M" mantém o
-                       verde de destaque (não o --neon do estado .on). -->
-                  <div class="fc-par-am">
-                    <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
-                    <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
-                  </div>
+                  <button class="fbtn" data-rh="A" title="Anelar (A)">A</button>
+                  <!-- "I-M" fecha a coluna Mão Direita logo abaixo do
+                       "A": na grade do Estúdio (colunas ME/MD alinhadas
+                       pelo topo, mesmo passo de linha) isso o deixa na
+                       MESMA linha horizontal do "4" — a coluna ME tem um
+                       dedo a mais, e o I-M preenche esse degrau. Verde
+                       de destaque (não o --neon do estado .on). -->
+                  <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
                 </div>
               </div>
             </div>
