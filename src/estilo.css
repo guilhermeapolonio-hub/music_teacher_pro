@@ -1469,9 +1469,10 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
 
 .cab-titulo{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px;
   display:flex; align-items:center; gap:5px;}
-/* ---- Chave do metrônomo + volume (agora vivem só na barra MediaPlayer
-   de rodapé do Modo Aluno — ver .aluno-mediabar-metro/.aluno-mediabar-
-   volume abaixo). ---- */
+/* ---- Chave do metrônomo + volume do clique (vivem no painel
+   "⏱️ Velocidade" da sidebar direita do Modo Aluno — ver
+   .aluno-velocidade-panel; as classes .aluno-mediabar-* dos elementos
+   ficaram pelo histórico, o CSS delas continua valendo lá). ---- */
 .vel-metro{display:flex; align-items:center; gap:6px; cursor:pointer; flex-shrink:0;}
 .vel-metro input{position:absolute; opacity:0; width:0; height:0;}
 .vel-metro .cab-switch-trilho{position:relative; width:38px; height:20px; flex-shrink:0;}
@@ -1487,18 +1488,16 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
 /* ---- Rodapé (Modo Aluno) — container único roxo/magenta (ver
    .aluno-mediabar-container mais abaixo), 2 barras dentro dele. Barra
    superior: "Finalizar Exercício e Próximo" full-width (reaproveita
-   .btn-concluir-exercicio). Barra inferior: Metrônomo — toggle+BPM+Só
-   Metrônomo (esquerda) · Tocar/Parar do exercício (centro) · Volume
-   Geral+Mic+Rever Vídeo (direita). Mesmos controles/ids de sempre,
-   nenhuma lógica nova (ver controles.js). ---- */
+   .btn-concluir-exercicio). Barra inferior ENXUTA: Tocar/Parar do
+   exercício (centro) · Volume Geral+Mic (direita) — metrônomo/BPM/
+   volume do clique/Só metrônomo migraram pro painel "⏱️ Velocidade"
+   da sidebar direita. Mesmos controles/ids de sempre, nenhuma lógica
+   nova (ver controles.js). ---- */
 .aluno-mediabar-container{padding:14px 18px; border-radius:10px;
   background:linear-gradient(180deg, #1c1424 0%, #120c18 100%);
   border:1px solid var(--accent); box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28),
     inset 0 1px 0 rgba(255,255,255,.06);}
 .aluno-mediabar{padding-top:12px; border-top:1px solid rgba(255,255,255,.15); justify-content:space-between;}
-.aluno-mediabar-metro-grupo{display:flex; align-items:center; gap:8px; flex-shrink:0;}
-.aluno-mediabar-bpm{display:flex; align-items:center; gap:2px; background:var(--panel2); border:1px solid var(--border);
-  border-radius:7px; padding:2px 3px; flex-shrink:0;}
 .aluno-mediabar-transporte{display:flex; align-items:center; gap:10px; flex-shrink:0; margin:0 auto;}
 .aluno-mediabar-audio{display:flex; align-items:center; gap:10px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;}
 /* Metrônomo: mesma chave .vel-metro de sempre, só com o rótulo de texto
@@ -2010,7 +2009,7 @@ body.mode-student .panel{padding:14px 18px;}
    classe pura aqui bateria no body também e apagaria a página inteira
    por engano. Sempre qualificar com o elemento ao esconder por padrão
    um painel cujo nome de classe possa colidir com um nome de estado. */
-.aluno-video-panel, .aluno-desempenho-panel, .aluno-mediabar-container, div.aluno-boas-vindas{display:none;}
+.aluno-video-panel, .aluno-velocidade-panel, .aluno-desempenho-panel, .aluno-mediabar-container, div.aluno-boas-vindas{display:none;}
 /* #concluirExercicioBtn não está mais aninhado dentro de .aluno-mediabar
    (virou a barra 1, independente, ver index.html) — perdeu a ocultação
    automática por herança do pai no Modo Professor. atualizarBotaoConcluir
@@ -2119,6 +2118,24 @@ body.mode-student .aluno-notacao-wrap .fret-wrap{flex:0 0 auto;}
    zoom) aceita um min-height menor sem quebrar. */
 body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:10px; flex:1.4 1 auto;}
 body.mode-student .digitacao-panel{flex:1 1 130px; min-height:130px; overflow-y:auto; display:flex; flex-direction:column;}
+
+/* ---- ⏱️ Velocidade (Modo Aluno) — painel no TOPO da sidebar direita
+   com os controles de andamento que viviam na mediabar (mesmos ids,
+   ver index.html/controles.js). flex:0 0 auto: não disputa o espaço de
+   crescimento com Desempenho/Digitação. O BPM é a informação principal
+   do quadro — stepper em destaque (número grande + borda/glow indigo);
+   os demais controles (chave do metrônomo, volume do clique, Só
+   metrônomo) seguem no tamanho padrão de sempre. ---- */
+body.mode-student .aluno-velocidade-panel{display:flex; flex-direction:column; gap:12px; flex:0 0 auto;}
+.velocidade-bpm{display:flex; align-items:center; justify-content:center; gap:10px;
+  margin:0 auto; padding:6px 12px; background:var(--panel2);
+  border:1px solid var(--accent); border-radius:10px;
+  box-shadow:0 0 12px rgba(124,58,237,.35), inset 0 1px 0 rgba(255,255,255,.06);}
+.velocidade-bpm .tb-bpm-btn{width:30px; height:30px; font-size:18px;}
+.velocidade-bpm .tb-bpm-valor{min-width:64px; font-size:26px;
+  text-shadow:0 0 14px rgba(99,102,241,.55);}
+.velocidade-controles{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.velocidade-controles .aluno-mediabar-volume{flex:1; width:auto; min-width:80px;}
 
 /* ---- Foco de exibição (Modo Aluno): alterna qual conteúdo domina a
    tela conforme o item ativo na árvore — ver ativarFocoVideo/

@@ -334,6 +334,34 @@
          continua migrando pra cá fora da rota estudio — ver
          reposicionarDigitacao em controles.js. ==== -->
       <aside class="aluno-col-direita" id="alunoConfig">
+      <!-- ==== ⏱️ Velocidade (Modo Aluno) — controles de andamento que
+           viviam na mediabar de rodapé: metrônomo, BPM (a informação
+           principal do quadro, em destaque), volume do clique e "Só
+           metrônomo". MESMOS ids/wiring de sempre (controles.js
+           referencia tudo por id — nenhuma lógica nova); o range
+           #bpmAluno segue oculto (.cab-range-oculto), só carregando o
+           valor espelhado do #bpm mestre. ==== -->
+      <section class="panel aluno-velocidade-panel">
+        <div class="panel-title-centro"><b>⏱️ Velocidade</b></div>
+        <div class="velocidade-bpm" title="Andamento do exercício — batidas por minuto">
+          <button type="button" class="tb-bpm-btn" id="bpmMenos5Aluno" title="Diminuir 5 BPM">−</button>
+          <span class="tb-bpm-valor" id="bpmValAluno">80</span>
+          <button type="button" class="tb-bpm-btn" id="bpmMais5Aluno" title="Aumentar 5 BPM">+</button>
+        </div>
+        <div class="velocidade-controles">
+          <label class="vel-metro aluno-mediabar-metro" title="Liga/desliga o som do clique do metrônomo">
+            <input type="checkbox" id="metroAtivoAluno" checked>
+            <span class="cab-switch-trilho"></span>
+            <span class="icone-mono">🔔</span>
+          </label>
+          <div class="vel-volume aluno-mediabar-volume">
+            <input type="range" id="volumeAluno" min="0" max="100" value="60" title="Volume do clique do metrônomo">
+            <span class="vel-volume-pct" id="volumeValAluno">60%</span>
+          </div>
+          <button type="button" class="tb-metro-btn" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
+        </div>
+        <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
+      </section>
       <section class="panel aluno-desempenho-panel">
         <div class="panel-title-centro"><b>Acompanhamento de Desempenho</b></div>
         <!-- Linha 1: os 2 anéis — Aula (ex-"Prática", mesmo dado, só o
@@ -787,14 +815,13 @@
       <!-- ==== Rodapé (Modo Aluno) — container único roxo/magenta sob a
            Linha do Tempo, sempre visível, irmão de .aluno-notacao-wrap
            (não rola junto com braço/timeline). Barra superior: ação
-           primária de avanço no curso. Barra inferior: Metrônomo
-           (esquerda) · Transporte do exercício (centro) · Áudio&Mídia
-           (direita). Mesmos ids/eventos globais de sempre:
+           primária de avanço no curso. Barra inferior ENXUTA: só
+           Transporte do exercício (centro) · Volume geral + Plugged/Mic
+           (direita) — metrônomo/BPM/volume do clique/Só metrônomo
+           migraram pro painel "⏱️ Velocidade" no topo da sidebar
+           direita (mesmos ids/eventos globais de sempre:
            gestorPlayBtn/gestorStopBtn encaminham pro playBtn/stopBtn do
-           Cabeçote, bpmMenos5Aluno/bpmMais5Aluno chamam definirBpm(),
-           metroBtnAluno espelha o "Só Metrônomo" do Cabeçote (ver
-           setMetroLabel em player.js), metroAtivoAluno/volumeAluno
-           seguem espelhando #clickVolCtl — ver controles.js. ==== -->
+           Cabeçote — ver controles.js). ==== -->
       <div class="aluno-mediabar-container">
         <button type="button" class="btn-concluir-exercicio aluno-mediabar-finalizar" id="concluirExercicioBtn" style="display:none;" title="Marca este bloco como concluído e avança pro próximo item do curso">
           🟢 Concluir Exercício e Próximo ➔
@@ -813,20 +840,6 @@
           </button>
         </div>
         <div class="aluno-mediabar">
-          <div class="aluno-mediabar-metro-grupo">
-            <label class="vel-metro aluno-mediabar-metro" title="Liga/desliga o som do clique do metrônomo">
-              <input type="checkbox" id="metroAtivoAluno" checked>
-              <span class="cab-switch-trilho"></span>
-              <span class="icone-mono">🔔</span>
-            </label>
-            <div class="aluno-mediabar-bpm">
-              <button type="button" class="tb-bpm-btn" id="bpmMenos5Aluno" title="Diminuir 5 BPM">−</button>
-              <span class="tb-bpm-valor" id="bpmValAluno">80</span>
-              <button type="button" class="tb-bpm-btn" id="bpmMais5Aluno" title="Aumentar 5 BPM">+</button>
-            </div>
-            <button type="button" class="tb-metro-btn" id="metroBtnAluno" title="Metrônomo sozinho, sem tocar o exercício">⏱ Só metrônomo</button>
-          </div>
-
           <div class="aluno-mediabar-transporte">
             <button class="cab-btn-transporte cab-btn-tocar" id="gestorPlayBtn">
               <span class="cab-play-icone">▶</span><span class="cab-play-texto">TOCAR</span>
@@ -835,17 +848,12 @@
             <button class="cab-btn-transporte cab-btn-parar" id="gestorStopBtn" title="Para e volta pro início do exercício">
               <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
             </button>
-            <input type="range" id="bpmAluno" min="40" max="220" value="80" class="cab-range-oculto" tabindex="-1">
           </div>
 
           <div class="aluno-mediabar-audio">
             <div class="aluno-mediabar-vol-geral" title="Volume geral do instrumento e do clique — ganho mestre de saída">
               <span class="icone-mono">🔊</span>
               <input type="range" id="volumeGeralAluno" min="0" max="100" value="100">
-            </div>
-            <div class="vel-volume aluno-mediabar-volume">
-              <input type="range" id="volumeAluno" min="0" max="100" value="60" title="Volume do clique do metrônomo">
-              <span class="vel-volume-pct" id="volumeValAluno">60%</span>
             </div>
             <button class="dash-mic-btn aluno-mediabar-mic" id="micToggleBtn" type="button" title="Conectar microfone e acompanhar o nível da sua execução ao vivo">
               <span class="dash-mic-icone">🔴</span><span class="dash-mic-label">Plugged / Mic</span>
