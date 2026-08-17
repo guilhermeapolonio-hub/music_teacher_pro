@@ -2422,15 +2422,23 @@ body.mode-student.foco-video-ativo .btn-avancar-exercicio:hover{filter:brightnes
 body.mode-student .digitacao-panel .digitacao-centro{display:none;}   /* botões de técnica: fora do Modo Aluno, ver aba Técnicas do Manual */
 body.mode-student #fingerHint{display:none;}   /* o hint de edição não se aplica mais aqui, sem a botoeira */
 body.mode-student .digitacao-panel .fingering{
-  display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:center; gap:8px; min-height:0; overflow:hidden; padding-top:6px;}
+  display:flex; flex-wrap:nowrap; align-items:flex-start; justify-content:center; gap:8px; min-height:0; overflow:hidden; padding-top:6px;}
 /* Fotos em tamanho natural (320px) não cabem lado a lado no quadrante
    estreito — zoom encolhe a foto INTEIRA (incluindo os marcadores,
    posicionados em px sobre ela) mantendo o alinhamento das pontas dos
-   dedos sem precisar recalcular --x/--lh; flex-wrap acima deixa a 2ª
-   mão empilhar abaixo da 1ª (usando o scroll vertical que o card já
-   tem) em vez de forçar rolagem horizontal quando não cabem lado a
-   lado num quadrante bem estreito. */
-body.mode-student .digitacao-panel .hand-box{zoom:.5;}
+   dedos sem precisar recalcular --x/--lh. .43 (não .5) pras DUAS mãos
+   SEMPRE caberem lado a lado na coluna de 360px (2×137px + gap < área
+   útil) — com o nowrap acima, nunca mais empilham. */
+body.mode-student .digitacao-panel .hand-box{zoom:.43;}
+/* Compensação de legibilidade do zoom: círculos/fontes dos marcadores
+   (0-4 / P-I-M-A) ~2x maiores DENTRO da escala, pra ficarem legíveis
+   mesmo com as fotos menores (efetivo ~22px de disco / ~11px de fonte,
+   contra 13px/6px se herdassem o tamanho do Professor). O círculo 26px
+   maior empurraria a linha-guia 26px pra baixo — o calc() desconta
+   exatamente isso, então a ponta da linha continua caindo no MESMO
+   ponto calibrado do dedo (--lh intocado). */
+body.mode-student .digitacao-panel .mk-circ{width:52px; height:52px; font-size:26px; border-width:3px;}
+body.mode-student .digitacao-panel .mk-line{height:calc(var(--lh,40px) - 26px); border-left-width:3px;}
 
 /* ---- Digitação no Modo Editor (Professor): sem as fotos das mãos —
    a posição já é lida no próprio Braço. O painel vive na coluna direita
