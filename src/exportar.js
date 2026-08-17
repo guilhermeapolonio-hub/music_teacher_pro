@@ -8,15 +8,23 @@
 
    PDF: abre uma aba de impressão com este documento e dispara
    window.print() — o professor escolhe "Salvar como PDF" no próprio
-   diálogo do navegador. Usa construirSvgPartituraPaginada (partitura.js):
-   PAGINA a pauta em vários sistemas (linhas) de largura fixa, cada um
-   cabendo em LARGURA_PAUTA_EXPORT no mesmo tamanho de fonte/nota de
-   sempre, em vez de desenhar tudo numa linha só e deixar o container da
-   página comprimir a fonte pra caber (bug corrigido por essa função —
-   exercícios longos ficavam ilegíveis, comprimidos numa linha só). Só o
-   PDF precisa disso: é a ÚNICA forma de ter paginação de verdade
-   respeitando page-break-inside (uma imagem única embutida, como o PNG
-   faz, nunca teria mais de uma página de qualquer forma).
+   diálogo do navegador. Página A4 PAISAGEM (ver @page em CSS_EXPORT) —
+   usa construirSvgPartituraPaginada (partitura.js): PAGINA a pauta em
+   vários sistemas (linhas) de largura fixa, cada um cabendo em
+   LARGURA_PAUTA_EXPORT (largura útil real da A4 paisagem) no mesmo
+   tamanho de fonte/nota de sempre, em vez de desenhar tudo numa linha
+   só e deixar o container da página comprimir a fonte pra caber (bug
+   corrigido por essa função — exercícios longos ficavam ilegíveis,
+   comprimidos numa linha só). Só o PDF precisa disso: é a ÚNICA forma
+   de ter paginação de verdade respeitando page-break-inside (uma
+   imagem única embutida, como o PNG faz, nunca teria mais de uma
+   página de qualquer forma). Cada exercício (dica + pauta, ver
+   documentoExercicio/blocoExercicioHtml) fica dentro de um único
+   .ex-export com page-break-inside:avoid: nasce sempre com a pauta
+   logo abaixo da dica, e se não couber inteiro no que resta da página
+   atual, pula pra próxima página inteiro — nunca partido ao meio. Sem
+   guia de digitação (removido do PDF — só o PNG ainda mostra, ver
+   blocoGuiaDigitacaoSvg mais abaixo).
 
    PNG: desenhado como SVG puro (ver svgDocExercicio/svgDocAula mais
    abaixo) e rasterizado num canvas — sem dependências externas (a
@@ -40,7 +48,19 @@ import { blocosExercicioDaAula, blocoVideoDaAula, blocoTextoDaAula } from './bib
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const LARGURA_DOC = 780;   /* largura lógica (px) — aproxima a área útil de uma A4 com margens */
+/* Largura lógica (px) do documento IMPRESSO (PDF) — área útil real de
+   uma A4 PAISAGEM com margem de 14mm (ver @page em CSS_EXPORT):
+   297mm - 2×14mm = 269mm de largura útil, convertido a 96dpi
+   (269/25.4×96 ≈ 1016px), com uma pequena folga de segurança contra
+   arredondamento. Paisagem de propósito (era retrato/780px): dá ~40%
+   mais largura útil por sistema de pauta+tab, o que reduz bastante
+   quantos sistemas um exercício precisa — menos quebras de linha,
+   texto sempre no mesmo tamanho legível de sempre (nunca comprime
+   fonte pra caber). SÓ do PDF — o PNG não tem "página"/orientação,
+   usa LARGURA_DOC_PNG (valor antigo, INTOCADO) mais abaixo, mesmo
+   motivo de sempre: mudança de PDF não deve vazar pro PNG (ver
+   comentário do topo do arquivo). */
+const LARGURA_DOC = 1010;
 /* Largura MÁXIMA de um sistema (1 linha) de pauta+tab na exportação em
    PDF (só ela pagina — ver comentário do topo do arquivo; o PNG usa
    construirSvgPartitura direto, sem esse limite). LARGURA_DOC menos o
@@ -51,6 +71,11 @@ const LARGURA_DOC = 780;   /* largura lógica (px) — aproxima a área útil de
    em partitura.js — em vez de comprimir a fonte pra caber tudo numa
    linha só (bug corrigido por esta mudança). */
 const LARGURA_PAUTA_EXPORT = LARGURA_DOC - 56;
+/* Largura mínima (px) do documento PNG — valor antigo (era LARGURA_DOC
+   antes da mudança pra paisagem no PDF), preservado à parte pra essa
+   mudança de orientação/largura do PDF não afetar o PNG (que não pagina
+   nem tem conceito de orientação — ver svgDocExercicio/svgDocAula). */
+const LARGURA_DOC_PNG = 780;
 
 /* Único instrumento suportado hoje (ver CLAUDE.md — número de cordas e
    afinação não devem ser hardcoded no MODELO, mas a apostila impressa
@@ -80,12 +105,6 @@ const CSS_EXPORT = `
   .doc-avatar-wrap{width:54px; height:54px; border-radius:50%; flex-shrink:0; padding:3px;
     background:linear-gradient(135deg,#7c3aed,#39ff14);}
   .doc-avatar-img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; background:#ffffff;}
-  .doc-guia-maos{background:#f7f7f4; border:1px solid #dddddd; border-radius:6px;
-    padding:10px 14px; margin-bottom:18px; font-size:11.5px; color:#333333;}
-  .doc-guia-maos b{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.6px; margin-bottom:6px; color:#444444;}
-  .doc-guia-linha{display:flex; flex-wrap:wrap; gap:4px 16px; margin-bottom:3px;}
-  .doc-guia-linha:last-child{margin-bottom:0;}
-  .doc-guia-rotulo{font-weight:700; min-width:88px;}
   .doc-linha-assinatura{display:flex; gap:32px; margin-top:12px; font-size:12px; color:#333333;}
   .doc-linha-assinatura span{border-bottom:1px solid #999999; padding-bottom:3px; min-width:220px; display:inline-block;}
   .doc-dicas-gerais{background:#f4f4f0; border-left:4px solid #111111; padding:10px 14px; margin-bottom:18px; font-size:12.5px; line-height:1.5;}
@@ -107,7 +126,7 @@ const CSS_EXPORT = `
   .doc-subtitulo{font-size:14px; font-weight:700; margin:0 0 6px; color:#222222;}
   .doc-dicas-mini{margin-bottom:10px; font-size:11.5px;}
   .doc-vazio{font-size:11.5px; color:#888888; font-style:italic; margin-bottom:12px;}
-  @page{size:A4 portrait; margin:14mm;}
+  @page{size:A4 landscape; margin:14mm;}
 `;
 
 /* QR Code 100% local (lib "qrcode", sem chamada de rede) apontando pro
@@ -139,17 +158,6 @@ function blocoCabecalhoHtml(titulo, metaItens) {
       <div class="doc-meta">${metaItens.map(([rotulo, valor]) => `<span><b>${esc(rotulo)}:</b> ${esc(valor)}</span>`).join('')}</div>
     </div>
     <div class="doc-avatar-wrap"><img class="doc-avatar-img" src="${avatarUrl}" alt=""></div>
-  </div>`;
-}
-
-/* Painel de apoio técnico (fixo, não muda por exercício) — diagrama
-   numérico da Mão Esquerda (1-4) e siglas da Mão Direita (S/P/I/M),
-   mesma convenção usada na Digitação ao vivo do app. */
-function blocoGuiaDigitacaoHtml() {
-  return `<div class="doc-guia-maos">
-    <b>Guia de Digitação e Mãos</b>
-    <div class="doc-guia-linha"><span class="doc-guia-rotulo">Mão Esquerda</span><span>① Indicador</span><span>② Médio</span><span>③ Anelar</span><span>④ Mínimo</span></div>
-    <div class="doc-guia-linha"><span class="doc-guia-rotulo">Mão Direita</span><span>S Slap</span><span>P Pop</span><span>I Indicador</span><span>M Médio</span></div>
   </div>`;
 }
 
@@ -202,11 +210,18 @@ async function documentoExercicio(ex, aulaNome) {
     ['Instrumento', INSTRUMENTO_PADRAO]
   ];
   if (ex.tonalidade) meta.push(['Tonalidade', ex.tonalidade]);
+  /* Dica + pauta no MESMO .ex-export (page-break-inside:avoid) — igual
+     ao padrão que blocoExercicioHtml já usa na exportação de Aula (que
+     já ficava certa): garante que a pauta nasce imediatamente abaixo
+     da dica (nunca com uma quebra de página entre as duas) e que, se o
+     bloco inteiro não couber no que resta da página atual, ele inteiro
+     — nunca só um pedaço — pula pra próxima. */
   return `
     ${blocoCabecalhoHtml(ex.name, meta)}
-    ${blocoGuiaDigitacaoHtml()}
-    ${ex.anotacao ? `<div class="doc-dicas-gerais"><b>Dica do professor</b>${esc(ex.anotacao)}</div>` : ''}
-    <section class="ex-export"><div class="ex-pauta">${svg}</div></section>
+    <section class="ex-export">
+      ${ex.anotacao ? `<div class="doc-dicas-gerais"><b>Dica do professor</b>${esc(ex.anotacao)}</div>` : ''}
+      <div class="ex-pauta">${svg}</div>
+    </section>
     ${blocoRodapeHtml(qr)}`;
 }
 
@@ -227,7 +242,6 @@ async function documentoAula(aula) {
   return `
     ${blocoCabecalhoHtml(aula.nome, meta)}
     <div class="doc-linha-assinatura"><span>Professor</span><span>Aluno</span></div>
-    ${blocoGuiaDigitacaoHtml()}
     ${dicasGerais ? `<div class="doc-dicas-gerais"><b>Orientações gerais da aula</b>${esc(dicasGerais)}</div>` : ''}
     ${corpo}
     ${blocoRodapeHtml(qr)}`;
@@ -258,7 +272,6 @@ async function documentoModulo(modulo, aulas) {
   const meta = [['Aulas', aulas.length], ['Exercícios', totalExs], ['Instrumento', INSTRUMENTO_PADRAO]];
   return `
     ${blocoCabecalhoHtml(modulo.nome, meta)}
-    ${blocoGuiaDigitacaoHtml()}
     ${modulo.textoExplicativo ? `<div class="doc-dicas-gerais"><b>Texto explicativo do módulo</b>${esc(modulo.textoExplicativo)}</div>` : ''}
     ${aulas.length ? aulas.map(blocoAulaAgregada).join('') : '<div class="doc-vazio">Nenhuma aula neste módulo ainda.</div>'}
     ${blocoRodapeHtml(qr)}`;
@@ -288,7 +301,6 @@ async function documentoCurso(curso, modulosComAulas) {
   ];
   return `
     ${blocoCabecalhoHtml(curso.nome, meta)}
-    ${blocoGuiaDigitacaoHtml()}
     ${curso.textoExplicativo ? `<div class="doc-dicas-gerais"><b>Sobre o curso</b>${esc(curso.textoExplicativo)}</div>` : ''}
     ${modulosComAulas.length ? modulosComAulas.map(m => blocoModuloAgregado(m.modulo, m.aulas)).join('') : '<div class="doc-vazio">Nenhum módulo neste curso ainda.</div>'}
     ${blocoRodapeHtml(qr)}`;
@@ -416,7 +428,10 @@ function blocoCabecalhoSvg(x, y, W, titulo, metaItens, corpoSvg) {
   return linhaY - y + 20;
 }
 
-/* Painel de apoio técnico SVG (equivalente de blocoGuiaDigitacaoHtml). */
+/* Painel de apoio técnico SVG — diagrama numérico da Mão Esquerda (1-4)
+   e siglas da Mão Direita (S/P/I/M), mesma convenção usada na Digitação
+   ao vivo do app. Só do caminho PNG: o PDF removeu esse guia (ver
+   comentário do topo do arquivo). */
 function blocoGuiaDigitacaoSvg(x, y, W, corpoSvg) {
   const altura = 56;
   corpoSvg.push(`<rect x="${x}" y="${y}" width="${W - x - 20}" height="${altura}" fill="#f7f7f4" stroke="#dddddd"/>`);
@@ -445,7 +460,7 @@ async function svgDocExercicio(ex, aulaNome) {
   const order = tabStringOrder();
   const pauta = construirSvgPartitura(ex.events, medidas, T, order, 0);
   const qr = await gerarQrDataUrl(ex.videoUrl);
-  const W = Math.max(LARGURA_DOC, pauta.width + 56);
+  const W = Math.max(LARGURA_DOC_PNG, pauta.width + 56);
   const corpo = [];
   let y = 20;
   const meta = [
@@ -477,7 +492,7 @@ async function svgDocAula(aula) {
   const videoUrl = (blocoVideoDaAula(aula) || {}).videoUrl || '';
   const dicasGerais = (blocoTextoDaAula(aula) || {}).conteudo || '';
   const qr = await gerarQrDataUrl(videoUrl);
-  const W = Math.max(LARGURA_DOC, ...blocos.map(b => b.pauta.width + 56), LARGURA_DOC);
+  const W = Math.max(LARGURA_DOC_PNG, ...blocos.map(b => b.pauta.width + 56), LARGURA_DOC_PNG);
   const corpo = [];
   let y = 20;
   const meta = [['Data', new Date().toLocaleDateString('pt-BR')], ['Exercícios', exs.length], ['Instrumento', INSTRUMENTO_PADRAO]];
