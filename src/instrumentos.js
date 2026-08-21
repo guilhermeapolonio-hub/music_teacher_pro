@@ -113,6 +113,11 @@ export const INSTRUMENTS = {
        — rebaixada, 7 cordas etc. — é decisão de produto separada,
        ainda não tomada). Ordem: da mais aguda para a mais grave, mesma
        convenção do STRINGS do Baixo. */
+    /* Mesma textura de fundo do Baixo — braco.js já lê
+       dadosInstrumento().fundoTextura genericamente (nenhum código
+       novo lá), só faltava o dado aqui. Não é por-view, igual ao
+       Baixo. */
+    fundoTextura: fundoBraco,
     strings: [
       { name: 'E', open: 64 },   /* Mi4 — 1ª corda, mais aguda */
       { name: 'B', open: 59 },   /* Si3 */
@@ -164,6 +169,8 @@ export const INSTRUMENTS = {
   guitarra: {
     label: 'Guitarra',
     /* Mesma afinação padrão do Violão acima — ver comentário lá. */
+    /* Mesma textura de fundo do Baixo/Violão — ver comentário no Violão acima. */
+    fundoTextura: fundoBraco,
     strings: [
       { name: 'E', open: 64 },
       { name: 'B', open: 59 },
@@ -190,7 +197,7 @@ export const INSTRUMENTS = {
       player: {
         bg: bgGuitarraPlayer,
         imgW: 2025, imgH: 652,
-        OFFSET_NUT_X: 0.1943,
+        OFFSET_NUT_X: 0.1901,      /* recalibrado: valor anterior (0.1943) caía ~8px DENTRO da madeira, além da borda real da pestana — bolinha da casa 0 invadia visualmente a pestana no zoom. Medido por perfil de brilho por coluna (borda pestana→madeira, threshold no ponto médio) e confirmado por overlay visual na borda física real (x≈385 de 2025) */
         OFFSET_FRET21_X: 0.8932,   /* casa 22 = maxFret da guitarra */
         CORDAS_Y_NUT:    [0.4065, 0.4396, 0.4727, 0.5058, 0.5389, 0.5720],  /* linha 0 (topo) → linha 5 (base) na pestana */
         CORDAS_Y_BRIDGE: [0.3772, 0.4215, 0.4656, 0.5098, 0.5539, 0.5982]   /* idem, na casa 22 */
@@ -198,7 +205,7 @@ export const INSTRUMENTS = {
       teacher: {
         bg: bgGuitarraTeacher,
         imgW: 2025, imgH: 652,
-        OFFSET_NUT_X: 0.8052,
+        OFFSET_NUT_X: 0.8096,      /* recalibrado — mesmo motivo do player acima (espelhado): valor anterior (0.8052) caía ~8px além da borda real da pestana, na madeira. Borda física real em x≈1639 de 2025 */
         OFFSET_FRET21_X: 0.1063,   /* casa 22, idem */
         CORDAS_Y_NUT:    [0.4264, 0.4595, 0.4925, 0.5256, 0.5587, 0.5918],
         CORDAS_Y_BRIDGE: [0.4004, 0.4446, 0.4887, 0.5328, 0.5769, 0.6211]
