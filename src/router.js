@@ -29,18 +29,32 @@ const ROTAS = ['instrumento', 'home', 'gestor', 'estudio', 'aluno', 'progresso']
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');
   if (!rota) {
-    /* Hash vazio: regra de boot — sem instrumento salvo ainda, força
-       a escolha antes de qualquer outra tela; já escolhido antes,
-       comportamento de sempre (direto pro #home). replaceState não
-       dispara hashchange nem fabrica entrada no histórico — aplica em
-       linha. */
-    rota = estado.instrumentoAtivo ? 'home' : 'instrumento';
-    history.replaceState(null, '', '#' + rota);
-  } else if (!ROTAS.includes(rota)) {
-    /* hash desconhecido → #home, como sempre (nunca #instrumento —
-       só o boot com hash VAZIO passa por ali). */
+    /* Hash vazio → #home (replaceState não dispara hashchange nem
+       fabrica entrada no histórico — aplica em linha). O caso "sem
+       instrumento escolhido" NÃO é tratado aqui: ver o guard
+       incondicional logo abaixo, que cobre hash vazio E deep-link. */
     rota = 'home';
     history.replaceState(null, '', '#home');
+  } else if (!ROTAS.includes(rota)) {
+    /* hash desconhecido → #home, como sempre. */
+    rota = 'home';
+    history.replaceState(null, '', '#home');
+  }
+  /* Guard INCONDICIONAL de instrumento: sem instrumento escolhido
+     ainda (btp_instrumento_ativo vazio), NENHUMA rota real abre —
+     qualquer destino (hash vazio, deep-link direto pra #estudio/#aluno
+     etc., link da nav) redireciona pra #instrumento até o professor
+     escolher. Antes esse guard vivia só no branch de hash vazio acima:
+     abrir o app direto numa URL com #hash pulava a checagem inteira e
+     a tela pedida carregava com os dados de fábrica do Baixo
+     (modelo.js) sem nunca passar pela escolha — bug de deep-link
+     corrigido movendo o guard pra cá, depois da resolução do hash e
+     antes de qualquer efeito de rota. Com instrumento já salvo o guard
+     é neutro (main.js já sincronizou setInstrumento() no boot, antes
+     do router). */
+  if (!estado.instrumentoAtivo && rota !== 'instrumento') {
+    rota = 'instrumento';
+    history.replaceState(null, '', '#instrumento');
   }
   /* Rota manda no modo; setModo já é idempotente (retorna cedo se o
      modo não mudou), então back/forward nunca re-executa snapshot/
