@@ -121,12 +121,13 @@ export const INSTRUMENTS = {
       { name: 'A', open: 45 },   /* Lá2 */
       { name: 'E', open: 40 }    /* Mi2 — 6ª corda, mais grave */
     ],
-    /* Placeholder razoável (violão clássico/nylon), NÃO definitivo —
-       ao contrário da afinação (universal), depende do instrumento
-       físico real que for fotografado pra calibração (mesma lógica do
-       21 do Baixo). Conferir contra o instrumento real assim que a
-       foto de calibração for escolhida. */
-    maxFret: 19,
+    /* 20 = última casa NITIDAMENTE visível na foto antes do braço
+       sumir sob o tampo (confirmado por inspeção visual + overlay: a
+       casa 20 extrapolada pela reta de calibração cai exatamente no
+       último traste real — era 19, uma casa curta do que a foto
+       mostra). Mesma lógica do Baixo: reflete a foto real, não um
+       valor teórico do instrumento. */
+    maxFret: 20,
     /* Calibração 100% por detecção automática de pixel (ver método no
        comentário do topo do arquivo). Os OFFSET_X também foram
        re-medidos (detecção dos trastes reais + ajuste RANSAC ao modelo
@@ -134,6 +135,9 @@ export const INSTRUMENTS = {
        valores anteriores — "regressão sub-2px" — estavam na verdade
        ERRADOS em até 262px (pestana marcada ~3 casas antes da real),
        provável mapeamento errado de marcador→casa na medição original.
+       OFFSET_FRET21_X/CORDAS_Y_BRIDGE referem-se à casa 20 = maxFret:
+       a MESMA reta ajustada, avaliada em n=20 (extrapolação de 1 casa
+       — que caiu exatamente no traste real, validando o ajuste).
        Validação cruzada: as fotos player/teacher são espelhos exatos
        uma da outra, e as medições espelham com erro <0.0006 de fração.
        Confirmado visualmente com overlay desenhado sobre as fotos
@@ -143,17 +147,17 @@ export const INSTRUMENTS = {
         bg: bgViolaoPlayer,
         imgW: 1884, imgH: 567,
         OFFSET_NUT_X: 0.1497,
-        OFFSET_FRET21_X: 0.7925,   /* casa 19 = maxFret do violão */
+        OFFSET_FRET21_X: 0.8106,   /* casa 20 = maxFret do violão */
         CORDAS_Y_NUT:    [0.4127, 0.4471, 0.4815, 0.5158, 0.5502, 0.5845],  /* linha 0 (topo) → linha 5 (base) na pestana */
-        CORDAS_Y_BRIDGE: [0.3744, 0.4231, 0.4719, 0.5206, 0.5693, 0.6180]   /* idem, na casa 19 */
+        CORDAS_Y_BRIDGE: [0.3733, 0.4224, 0.4716, 0.5207, 0.5698, 0.6189]   /* idem, na casa 20 */
       },
       teacher: {
         bg: bgViolaoTeacher,
         imgW: 1884, imgH: 567,
         OFFSET_NUT_X: 0.8498,
-        OFFSET_FRET21_X: 0.2069,   /* idem, casa 19 */
+        OFFSET_FRET21_X: 0.1888,   /* idem, casa 20 */
         CORDAS_Y_NUT:    [0.4134, 0.4478, 0.4823, 0.5167, 0.5512, 0.5856],
-        CORDAS_Y_BRIDGE: [0.3803, 0.4290, 0.4777, 0.5264, 0.5751, 0.6238]
+        CORDAS_Y_BRIDGE: [0.3794, 0.4285, 0.4776, 0.5267, 0.5758, 0.6249]
       }
     }
   },
@@ -168,33 +172,36 @@ export const INSTRUMENTS = {
       { name: 'A', open: 45 },
       { name: 'E', open: 40 }
     ],
-    /* 21, não 22: medindo a foto real, a casa 22 cai debaixo do
-       captador — fora da área visível. A foto só mostra nitidamente
-       até a casa 21 (mesma lógica do 21 do Baixo: reflete a foto real,
-       não um valor teórico do instrumento). */
-    maxFret: 21,
+    /* 22 = última casa NITIDAMENTE visível na foto, na borda do braço
+       junto ao captador (confirmado por inspeção visual + overlay: a
+       casa 22 extrapolada pela reta de calibração cai exatamente no
+       último traste real — avaliações anteriores pararam uma casa
+       curta, em 21). Mesma lógica do Baixo: reflete a foto real, não
+       um valor teórico do instrumento. */
+    maxFret: 22,
     /* Calibração 100% por detecção automática de pixel — mesmo método
-       e mesma validação do Violão acima (21 trastes casados, resíduo
-       <6px, espelhamento player/teacher <0.0006, overlay visual
-       confirmado — inclusive que a casa 22 morre mesmo debaixo do
-       captador, validando o maxFret 21). Os OFFSET_X re-medidos
-       divergiam 19-57px dos anteriores. */
+       e mesma validação do Violão acima (21 trastes casados no ajuste,
+       resíduo <6px, espelhamento player/teacher <0.0006, overlay
+       visual confirmado). OFFSET_FRET21_X/CORDAS_Y_BRIDGE referem-se
+       à casa 22 = maxFret: mesma reta ajustada, avaliada em n=22
+       (extrapolação de 1 casa — caiu exatamente no traste real). Os
+       OFFSET_X re-medidos divergiam 19-57px dos anteriores. */
     calibracao: {
       player: {
         bg: bgGuitarraPlayer,
         imgW: 2025, imgH: 652,
         OFFSET_NUT_X: 0.1943,
-        OFFSET_FRET21_X: 0.8770,   /* casa 21 (não 22 — ver comentário do maxFret acima) */
+        OFFSET_FRET21_X: 0.8932,   /* casa 22 = maxFret da guitarra */
         CORDAS_Y_NUT:    [0.4065, 0.4396, 0.4727, 0.5058, 0.5389, 0.5720],  /* linha 0 (topo) → linha 5 (base) na pestana */
-        CORDAS_Y_BRIDGE: [0.3779, 0.4219, 0.4658, 0.5097, 0.5536, 0.5976]   /* idem, na casa 21 */
+        CORDAS_Y_BRIDGE: [0.3772, 0.4215, 0.4656, 0.5098, 0.5539, 0.5982]   /* idem, na casa 22 */
       },
       teacher: {
         bg: bgGuitarraTeacher,
         imgW: 2025, imgH: 652,
         OFFSET_NUT_X: 0.8052,
-        OFFSET_FRET21_X: 0.1225,   /* casa 21, idem */
+        OFFSET_FRET21_X: 0.1063,   /* casa 22, idem */
         CORDAS_Y_NUT:    [0.4264, 0.4595, 0.4925, 0.5256, 0.5587, 0.5918],
-        CORDAS_Y_BRIDGE: [0.4010, 0.4449, 0.4888, 0.5326, 0.5765, 0.6204]
+        CORDAS_Y_BRIDGE: [0.4004, 0.4446, 0.4887, 0.5328, 0.5769, 0.6211]
       }
     }
   }
