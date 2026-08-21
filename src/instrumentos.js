@@ -27,17 +27,25 @@
    o app tentar desenhar um braço com calibração incompleta; hoje só
    afeta instrumentos futuros que ainda não tiverem foto/calibração. */
 
-import bgInstrumentista from './assets/baixo_braço_intrumentista01.png';
+import bgInstrumentista from './assets/baixo_instrumentista_espelhado.png';
 import bgAluno from './assets/baixo_braço_aluno_2.0.png';
 import fundoBraco from './assets/fundo_baixo.png';
 import bgGuitarraPlayer from './assets/braço_guitarra_instrumentista.png';
 import bgGuitarraTeacher from './assets/braço_guitarra_professrodefrente.png';
 import bgViolaoPlayer from './assets/braço_violão_instrumentista.png';
 import bgViolaoTeacher from './assets/braço_violão_professordefrente.png';
+import cardBaixo from './assets/card_baixo.png';
+import cardViolao from './assets/card_violao.png';
+import cardGuitarra from './assets/card_guitarra.png';
 
 export const INSTRUMENTS = {
   baixo: {
     label: 'Baixo',
+    /* Arte completa do card de seleção (#instrumento) — já vem com
+       fundo temático, nome e ícone embutidos (ver telaInstrumento.js:
+       cardInstrumento renderiza isso como conteúdo inteiro do botão,
+       não só um ícone). */
+    cardArt: cardBaixo,
     /* Afinação padrão do baixo (MIDI). Ordem: da mais aguda para a mais grave. */
     strings: [
       { name: 'G', open: 43 },   /* MIDI 43 = G2 */
@@ -64,36 +72,22 @@ export const INSTRUMENTS = {
     calibracao: {
       player: {
         bg: bgInstrumentista,
-        imgW: 1339, imgH: 260,
-        OFFSET_NUT_X: 0.0373,        /* pestana (casa 0) — braço à esquerda, corpo à direita — medido por inspeção de pixel direta na borda real da pestana (x≈50 de 1339) */
-        OFFSET_FRET21_X: 0.9843,     /* último traste visível (junção braço/corpo) — recalibrado por regressão sobre os marcadores reais (casas 3,5,7,9,12,15,17,19) */
-        CORDAS_Y_NUT:    [0.3519, 0.4350, 0.5204, 0.6019],  /* G, D, A, E na pestana (topo → base) */
-        CORDAS_Y_BRIDGE: [0.2503, 0.3863, 0.5194, 0.6512],  /* G, D, A, E na casa 21 */
-        /* Correção pontual por traste (fração X ABSOLUTA da barra de metal
-           de cada traste), sobrepõe a fórmula pura nas casas 1-12: a foto
-           tem distorção de perspectiva que a fórmula pura (pensada pra
-           escala real, não pra imagem fotografada em ângulo) não reproduz
-           igual em todo o braço. Cada chave é independente — mexer numa
-           só afeta a largura da casa que termina nela e da seguinte que
-           começa nela (as duas compartilham essa barra de metal na vida
-           real, por isso a fronteira é sempre a mesma dos dois lados); as
-           demais casas não-adjacentes ficam intocadas. Trastes 13-21
-           continuam sem entrada aqui — o fallback (fórmula de escala)
-           cuida deles, pois já batem com a foto. */
-        customFrets: {
-          1: 0.1090,
-          2: 0.1800,
-          3: 0.2480,
-          4: 0.3092,
-          5: 0.3734,
-          6: 0.4242,
-          7: 0.4787,
-          8: 0.5295,
-          9: 0.5750,
-          10: 0.6191,
-          11: 0.6669,
-          12: 0.7065
-        }
+        imgW: 1634, imgH: 440,
+        /* Foto real distinta anterior substituída por baixo_braço_aluno_2.0.png
+           (teacher) espelhada horizontalmente — mesmo padrão já usado em
+           Violão/Guitarra, consistência visual entre os 4 instrumentos (ver
+           scripts/gerar-baixo-instrumentista-espelhado.mjs). Calibração
+           DERIVADA da de teacher (não remedida): espelhar no eixo X só
+           inverte X (OFFSET_NUT_X/OFFSET_FRET21_X → 1-valor); Y não muda
+           (CORDAS_Y_NUT/BRIDGE idênticos a teacher). Confirmado por overlay
+           visual (pestana + última casa + as 4 cordas caem exatamente nas
+           linhas reais da foto espelhada) antes de aplicar. Sem customFrets
+           — a foto de teacher já funciona bem só com a fórmula pura de
+           escala, sem correção pontual de perspectiva. */
+        OFFSET_NUT_X: 0.1340,
+        OFFSET_FRET21_X: 0.9160,
+        CORDAS_Y_NUT:    [0.4289, 0.4742, 0.5193, 0.5659],
+        CORDAS_Y_BRIDGE: [0.3859, 0.4582, 0.5448, 0.6281]
       },
       teacher: {
         bg: bgAluno,
@@ -107,6 +101,8 @@ export const INSTRUMENTS = {
   },
   violao: {
     label: 'Violão',
+    /* Arte completa do card de seleção — ver comentário no Baixo acima. */
+    cardArt: cardViolao,
     /* Afinação padrão (Mi-Lá-Ré-Sol-Si-Mi/EADGBE) — mesma da Guitarra
        abaixo de propósito, não é erro de copiar/colar (violão e
        guitarra padrão usam a mesma afinação; uma afinação alternativa
@@ -168,6 +164,8 @@ export const INSTRUMENTS = {
   },
   guitarra: {
     label: 'Guitarra',
+    /* Arte completa do card de seleção — ver comentário no Baixo acima. */
+    cardArt: cardGuitarra,
     /* Mesma afinação padrão do Violão acima — ver comentário lá. */
     /* Mesma textura de fundo do Baixo/Violão — ver comentário no Violão acima. */
     fundoTextura: fundoBraco,

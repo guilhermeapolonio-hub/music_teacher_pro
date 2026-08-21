@@ -71,10 +71,13 @@ function cardInstrumento(key) {
   card.className = 'instrumento-card' + (disponivel ? '' : ' indisponivel');
   card.disabled = !disponivel;
   card.title = disponivel ? `Escolher ${inst.label}` : `${inst.label} — em breve`;
-  const nome = document.createElement('span');
-  nome.className = 'instrumento-card-nome';
-  nome.textContent = inst.label;
-  card.appendChild(nome);
+  /* Arte (cardArt) já é o card inteiro — fundo temático + nome + ícone
+     embutidos (ver instrumentos.js) — nada de texto duplicado por cima. */
+  const arte = document.createElement('img');
+  arte.className = 'instrumento-card-arte';
+  arte.src = inst.cardArt;
+  arte.alt = inst.label;
+  card.appendChild(arte);
   if (!disponivel) {
     const selo = document.createElement('span');
     selo.className = 'instrumento-card-selo';
