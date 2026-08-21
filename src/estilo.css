@@ -2831,7 +2831,7 @@ body[data-rota="instrumento"] .app-nav a{display:none;}
 /* Substitui "Qual instrumento você toca?" — mesmo padrão responsivo do
    .home-logo (min() trava num teto confortável, encolhe em telas
    pequenas), proporção nativa preservada via height:auto. */
-.instrumento-titulo-img{width:min(560px, 82vw); height:auto; display:block;}
+.instrumento-titulo-img{width:min(320px, 55vw); height:auto; display:block;}
 
 .instrumento-acoes{display:flex; gap:44px; flex-wrap:wrap; justify-content:center;}
 /* Card = a arte inteira (fundo temático + nome + ícone já embutidos na
@@ -2854,26 +2854,6 @@ body[data-rota="instrumento"] .app-nav a{display:none;}
   font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
   color:var(--text); padding:2px 8px; border-radius:10px; background:rgba(0,0,0,.65);
   border:1px solid rgba(255,255,255,.15);}
-
-/* Brilho ambiente por instrumento: pseudo-elemento no WRAPPER (não no
-   .instrumento-card — este tem overflow:hidden pro recorte da arte, um
-   halo maior que o card seria cortado junto). ::before nasce ANTES do
-   <button> no DOM/pintura, então já fica atrás dele sem precisar de
-   z-index. Cor de cada instrumento no --card-glow do próprio seletor
-   [data-instrumento], nunca --neon (reservado à nota ativa no braço —
-   CLAUDE.md). */
-.instrumento-card-wrap{position:relative;}
-.instrumento-card-wrap::before{content:''; position:absolute; inset:-40px; border-radius:50%;
-  background:radial-gradient(circle, var(--card-glow) 0%, transparent 70%);
-  pointer-events:none;}
-.instrumento-card-wrap[data-instrumento="baixo"]{--card-glow: rgba(34,197,94,.55);}      /* verde — --bloco-exercicio-cor */
-.instrumento-card-wrap[data-instrumento="guitarra"]{--card-glow: rgba(124,58,237,.55);}  /* roxo — --accent */
-/* Violão: preto/escuro não é perceptível sozinho contra o fundo já
-   escuro da tela (#0b0b0f) — halo escuro + anel sutil mais claro
-   delimitando a borda, senão desaparece. */
-.instrumento-card-wrap[data-instrumento="violao"]::before{
-  background:radial-gradient(circle, rgba(0,0,0,.65) 0%, rgba(0,0,0,.35) 55%, transparent 72%);
-  border:1px solid rgba(255,255,255,.14);}
 
 /* ---- Badge de instrumento ativo (nav) — MESMO padrão visual/
    estrutural do badge "Logado como" (.sessao-badge*, ver abaixo);

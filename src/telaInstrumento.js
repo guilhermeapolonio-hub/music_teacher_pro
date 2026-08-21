@@ -67,23 +67,14 @@ function escolherInstrumento(key) {
 function cardInstrumento(key) {
   const inst = INSTRUMENTS[key];
   const disponivel = !!inst.calibracao;
-  /* Wrapper à parte do botão: o brilho ambiente por instrumento
-     (estilo.css, .instrumento-card-wrap::before) precisa vazar PRA FORA
-     da moldura do card (halo maior que o card em si) — o <button> tem
-     overflow:hidden (recorte da arte via object-fit:cover), então o
-     pseudo-elemento não pode viver dentro dele, senão seria cortado
-     junto. data-instrumento é só o hook de cor pro CSS. */
-  const cardWrap = document.createElement('div');
-  cardWrap.className = 'instrumento-card-wrap';
-  cardWrap.dataset.instrumento = key;
-
   const card = document.createElement('button');
   card.type = 'button';
   card.className = 'instrumento-card' + (disponivel ? '' : ' indisponivel');
   card.disabled = !disponivel;
   card.title = disponivel ? `Escolher ${inst.label}` : `${inst.label} — em breve`;
   /* Arte (cardArt) já é o card inteiro — fundo temático + nome + ícone
-     embutidos (ver instrumentos.js) — nada de texto duplicado por cima. */
+     embutidos (ver instrumentos.js), brilho de cor incluso — nada de
+     texto ou glow duplicado por cima. */
   const arte = document.createElement('img');
   arte.className = 'instrumento-card-arte';
   arte.src = inst.cardArt;
@@ -96,8 +87,7 @@ function cardInstrumento(key) {
     card.appendChild(selo);
   }
   if (disponivel) card.addEventListener('click', () => escolherInstrumento(key));
-  cardWrap.appendChild(card);
-  return cardWrap;
+  return card;
 }
 
 /* Monta os cards de escolha — 1 vez no boot basta (o registro
