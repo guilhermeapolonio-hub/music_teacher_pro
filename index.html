@@ -372,6 +372,12 @@
     <aside class="estudio-config" id="estudioConfig">
       <section class="estudio-config-bloco">
         <span class="sidebar-secao-titulo">🎼 Harmonia</span>
+        <!-- Só aparece pra Violão/Guitarra — CSS reage a body[data-instrumento],
+             ver estilo.css. No Baixo o painel fica igual a antes, sem o toggle. -->
+        <div class="seg" id="harmoniaModoSeg">
+          <button type="button" data-harmonia-modo="escalas" class="on">Escalas</button>
+          <button type="button" data-harmonia-modo="acordes">Acordes</button>
+        </div>
         <div class="toolbar-slim estudio-toolbar-wrap">
           <div class="tb-bloco tb-harmonico">
             <select id="scaleRoot" class="tb-select" title="Tonalidade / tônica"></select>

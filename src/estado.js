@@ -37,6 +37,7 @@ export const estado = {
   labelMode: 'vazio',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' | 'vazio' (sem texto) — 'vazio' é o padrão sempre que o app/exercício carrega ou é limpo (ver resets em biblioteca.js/edicao.js/modo.js) */
   modoTablatura: false,  /* Linha do Tempo: false = blocos · true = partitura+tab tradicional (só visual, ver partitura.js) */
   scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
+  harmoniaModo: 'escalas',   /* aba ativa do painel Harmonia: 'escalas' | 'acordes' (Violão/Guitarra só) — efêmero, mesmo padrão de scalePattern acima */
   mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */
   mostrarMapaCompleto: false, /* marcadores translúcidos em todas as posições de nota do braço (desligado por padrão) */
   zoomFoco: 'completa',       /* zoom do braço: 'completa'|'basica'(0-5)|'central'(5-12)|'agudos'(12-21)|'auto' (enquadra o intervalo de casas usado no exercício ativo) — ver aplicarZoomBraco em braco.js */

@@ -12,15 +12,22 @@ import { renderTimeline } from './linhaDoTempo.js';
 /* Intervalos de um tipo, seja escala ou arpejo. */
 export const getIntervalos = tipo => SCALES[tipo] || ARPEGGIOS[tipo] || null;
 
-/* Preenche o select de tônica (visível na toolbar slim do Cabeçote) e o
-   select de tipo (escalas agrupadas por categoria pedagógica + arpejos,
-   como já era). */
-export function populateLibSelects() {
+/* Preenche o select de tônica (visível na toolbar slim do Cabeçote). */
+export function populateScaleRoot() {
   const r = $('scaleRoot');
   NOTE_NAMES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; r.appendChild(o); });
   r.value = 0; /* C — tônica padrão do Harmonia (boot e exercício em branco, ver novoExercicioBtn em controles.js) */
+}
 
+/* Preenche o select de tipo com escalas (agrupadas por categoria
+   pedagógica) + arpejos. Extraída à parte pra poder ser rechamada
+   depois do boot: o modo Acordes do painel Harmonia (controles.js)
+   reaproveita o MESMO <select id="scaleType"> pras qualidades de
+   acorde (Maior/Menor/...) e precisa devolver essas opções de escala
+   ao voltar pra aba Escalas, sem duplicar #scaleRoot de novo. */
+export function populateScaleTypeEscalas() {
   const t = $('scaleType');
+  t.innerHTML = '';
   SCALE_CATEGORIES.forEach(cat => {
     const g = document.createElement('optgroup'); g.label = cat.label;
     cat.nomes.forEach(nome => { const o = document.createElement('option'); o.value = nome; o.textContent = nome; g.appendChild(o); });
@@ -29,6 +36,12 @@ export function populateLibSelects() {
   const gArp = document.createElement('optgroup'); gArp.label = 'Arpejos';
   Object.keys(ARPEGGIOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; gArp.appendChild(o); });
   t.appendChild(gArp);
+}
+
+/* Preenche os dois selects de uma vez — chamada só no boot (main.js). */
+export function populateLibSelects() {
+  populateScaleRoot();
+  populateScaleTypeEscalas();
 }
 
 /* Corda/casa preferidas pra "ancorar" a tônica: corda E; se cair muito

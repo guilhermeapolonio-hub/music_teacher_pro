@@ -1390,6 +1390,15 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
   white-space:nowrap; cursor:pointer;}
 .estudio-novo-btn:hover{filter:brightness(1.1);}
 
+/* Toggle Escalas/Acordes (Harmonia): só existe pra Violão/Guitarra —
+   shapes de acorde (acordes.js) assumem 6 cordas na afinação padrão,
+   não fazem sentido pro Baixo. body[data-instrumento] é gravado no
+   boot (main.js) e em toda troca de instrumento (telaInstrumento.js);
+   ID + atributo vence a especificidade de #harmoniaModoSeg{display:none}
+   sem precisar re-chamar JS nenhum a cada troca. */
+#harmoniaModoSeg{display:none; margin-bottom:10px;}
+body:not([data-instrumento="baixo"]) #harmoniaModoSeg{display:flex;}
+
 /* "🎯 Inserir no Braço" (Harmonia): ação principal da seção — mesmo peso
    visual do .btn.play (CTA cheia, negrito, glow), mas na paleta verde
    --bloco-exercicio-cor em vez do roxo --accent, pra não competir com

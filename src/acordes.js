@@ -123,6 +123,27 @@ export function resolverAcorde(tonicaPc, qualidade) {
   return { nome, cordas, origem: usarA ? 'pestana-A' : 'pestana-E', casaBarra };
 }
 
+/* Qualidades suportadas (chave usada por resolverAcorde + rótulo pro
+   seletor de UI) — mesma lista/ordem de SUFIXO_QUALIDADE acima. */
+export const QUALIDADES = [
+  { key: 'maior', label: 'Maior' },
+  { key: 'menor', label: 'Menor' },
+  { key: 'dom7',  label: 'Dominante 7' },
+  { key: 'maj7',  label: 'Maj7' },
+  { key: 'm7',    label: 'm7' },
+  { key: 'sus2',  label: 'sus2' },
+  { key: 'sus4',  label: 'sus4' }
+];
+
+/* Quais qualidades têm shape de verdade (aberto ou pestana) pra essa
+   tônica — maior/menor/dom7/maj7/m7 sempre resolvem (pestana de E ou A
+   cobre os 12 tons); sus2/sus4 só nos tons com posição aberta (ver
+   comentário do topo). Reaproveita resolverAcorde como única fonte de
+   verdade de "existe shape" — sem duplicar a regra aqui. */
+export function qualidadesDisponiveis(tonicaPc) {
+  return QUALIDADES.filter(q => resolverAcorde(tonicaPc, q.key) !== null);
+}
+
 /* Resolve o acorde e escreve no cursor (ver placeChord em edicao.js —
    mesmo mecanismo/duração/desfazer da inserção nota-a-nota, só que
    várias cordas na mesma batida). `chord` (Shift) empilha o acorde

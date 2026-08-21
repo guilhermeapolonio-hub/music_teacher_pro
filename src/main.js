@@ -53,6 +53,7 @@ if (estado.instrumentoAtivo) {
   estado.fretLo = 0;
   estado.fretHi = MAX_FRET;
 }
+document.body.dataset.instrumento = estado.instrumentoAtivo || 'baixo';   /* CSS de UI por-instrumento (ex.: toggle Acordes do Harmonia, estilo.css) reage a isto — sem instrumento salvo ainda, fica no default (Baixo), coerente com STRINGS/MAX_FRET acima */
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();

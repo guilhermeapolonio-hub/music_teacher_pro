@@ -30,6 +30,7 @@ function escolherInstrumento(key) {
   const primeiraEscolha = !estado.instrumentoAtivo;
   setInstrumento(key);
   estado.instrumentoAtivo = key;
+  document.body.dataset.instrumento = key;   /* CSS de UI por-instrumento (ver main.js/estilo.css) — precisa já valer no caminho SEM reload (1ª escolha) abaixo */
   /* Janela de casas visíveis do braço também precisa acompanhar —
      senão um instrumento com menos casas (violão, 19) herdaria o
      fretHi de quem estava ativo antes (ver mesmo ajuste no boot, em

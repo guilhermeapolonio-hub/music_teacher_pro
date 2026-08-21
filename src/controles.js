@@ -14,7 +14,8 @@ import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao } from './escalas.js';
+import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao, populateScaleTypeEscalas } from './escalas.js';
+import { inserirAcorde, qualidadesDisponiveis } from './acordes.js';
 import {
   renderAulasCriadas, renderAlunoAulas,
   travarNomeAula,
@@ -606,21 +607,68 @@ export function inicializarControles() {
      (ver player.js: pausePlayback/animate/schedule usam t % T direto) —
      só PARAR ou Esc interrompem de verdade. */
 
-  /* --- Gerador de Estudos (Modo Professor): construção da aula --- */
-  $('insertScale').addEventListener('click', insertScale);
+  /* --- Gerador de Estudos (Modo Professor): construção da aula ---
+     Harmonia tem 2 abas (Escalas sempre; Acordes só Violão/Guitarra —
+     toggle escondido no Baixo via CSS, ver #harmoniaModoSeg em
+     estilo.css): as duas reaproveitam os MESMOS <select> de tônica/
+     qualidade e o mesmo botão — só o conteúdo do #scaleType e o
+     handler do botão mudam por estado.harmoniaModo. */
+
+  /* Repopula #scaleType com as qualidades de acorde válidas pra tônica
+     atual (nem toda tônica tem sus2/sus4 — ver acordes.js). Preserva a
+     seleção anterior se ela continuar válida, senão cai na 1ª opção. */
+  function popularQualidadesAcorde() {
+    const rootPc = parseInt($('scaleRoot').value) || 0;
+    const t = $('scaleType');
+    const anterior = t.value;
+    t.innerHTML = '';
+    qualidadesDisponiveis(rootPc).forEach(q => {
+      const o = document.createElement('option'); o.value = q.key; o.textContent = q.label; t.appendChild(o);
+    });
+    if ([...t.options].some(o => o.value === anterior)) t.value = anterior;
+  }
+
+  function atualizarModoHarmonia() {
+    const acordes = estado.harmoniaModo === 'acordes';
+    $('harmoniaModoSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.harmoniaModo === estado.harmoniaModo));
+    $('scalePattern').style.display = acordes ? 'none' : '';
+    $('insertScale').textContent = acordes ? 'Inserir Acorde' : 'Inserir no Braço';
+    if (acordes) { popularQualidadesAcorde(); limparEscalaNoBraco(); }
+    else { populateScaleTypeEscalas(); atualizarPreviewEscala(); }
+  }
+  $('harmoniaModoSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-harmonia-modo]');
+    if (!btn || btn.classList.contains('on')) return;
+    estado.harmoniaModo = btn.dataset.harmoniaModo;
+    atualizarModoHarmonia();
+  });
+
+  $('insertScale').addEventListener('click', ev => {
+    if (estado.harmoniaModo === 'acordes') {
+      inserirAcorde(parseInt($('scaleRoot').value) || 0, $('scaleType').value, ev.shiftKey);
+    } else {
+      insertScale();
+    }
+  });
 
   /* --- Cabeçote: referência da escala/tônica selecionadas sempre visível
      no braço (sem toggle — reage direto às trocas de tônica/escala/
      padrão) — só destaque visual, nunca escreve na timeline (isso
-     continua exclusivo de "＋ Gerar no Instrumento" acima). */
+     continua exclusivo de "＋ Gerar no Instrumento" acima). Só faz
+     sentido no modo Escalas — no modo Acordes não há preview no braço
+     (fora de escopo), #scaleType guarda uma qualidade, não uma escala. */
   function atualizarPreviewEscala() {
+    if (estado.harmoniaModo === 'acordes') return;
     const rootPc = parseInt($('scaleRoot').value) || 0;
     const ivs = getIntervalos($('scaleType').value);
     if (!ivs) { limparEscalaNoBraco(); return; }
     const ocorrencias = aplicarPadrao(todasOcorrencias(rootPc, ivs), estado.scalePattern, rootPc, ivs);
     mostrarEscalaNoBraco(ocorrencias, rootPc);
   }
-  $('scaleRoot').addEventListener('change', atualizarPreviewEscala);
+  $('scaleRoot').addEventListener('change', () => {
+    if (estado.harmoniaModo === 'acordes') popularQualidadesAcorde();
+    else atualizarPreviewEscala();
+  });
   $('scaleType').addEventListener('change', atualizarPreviewEscala);
   $('scalePattern').addEventListener('change', () => {
     estado.scalePattern = $('scalePattern').value;
