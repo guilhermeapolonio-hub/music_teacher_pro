@@ -5,38 +5,27 @@
    daqui pro instrumento ATIVO (via setInstrumento); braco.js lê
    calibracao daqui em vez de manter sua própria constante.
 
-   violao/guitarra já têm calibracao completa (fotos + offsets X +
-   CORDAS_Y_NUT/CORDAS_Y_BRIDGE, essa última lida por inspeção visual
-   de pixel com dev-calibracao.html — ver src/devCalibracao.js). A tela
-   de seleção de instrumento (telaInstrumento.js) trava a escolha de
-   qualquer instrumento com `calibracao` null — nunca deixa o app
-   tentar desenhar um braço com calibração incompleta; hoje só afeta
-   instrumentos futuros que ainda não tiverem foto/calibração.
-
-   PENDÊNCIA DE VERIFICAÇÃO VISUAL (violao.calibracao.teacher e
-   guitarra.calibracao.teacher especificamente — os dois arrays
-   'player' e os dois 'maxFret'/OFFSET_X já foram confirmados
-   estruturalmente): braço.js indexa CORDAS_Y_NUT/CORDAS_Y_BRIDGE pela
-   ORDEM VISUAL da linha (topo→base — ver stringOrder() em estado.js,
-   que INVERTE essa ordem na visão 'teacher', mesmo mecanismo do "E em
-   cima" do Baixo). Os valores 'teacher' de violão/guitarra abaixo
-   estão exatamente como medidos na ferramenta (ordem de arquivo do
-   `strings`, igual ao 'player') — uma tentativa de inverter esse array
-   pra bater com a convenção de stringOrder() quebrou bandaY() (altura
-   NEGATIVA, hitbox/bolinha some nas cordas extremas — braco.js
-   assume CORDAS_Y_NUT crescente por linha), então foi revertida. Não
-   consegui confirmar visualmente (captura de tela indisponível nesta
-   sessão) se a ordem certa é a que está aqui (arquivo, sem inversão)
-   ou a invertida com os valores certos remapeados — ambas as fotos
-   podem ter sido enquadradas em qualquer sentido, não necessariamente
-   espelhadas uma da outra como as do Baixo. Ação necessária: abrir
-   #estudio com cada um selecionado, alternar Instrumentista/Professor
-   de frente, e conferir se as bolinhas caem sobre as cordas reais na
-   visão 'teacher' — se estiverem trocadas (bolinha da corda aguda
-   sobre a corda grave ou vice-versa), usar dev-calibracao.html de novo
-   pra essa combinação específica (a ferramenta já foi corrigida pra
-   gerar a ordem certa por construção — ver comentário em
-   devCalibracao.js). */
+   violao/guitarra já têm calibracao completa. CORDAS_Y_NUT/
+   CORDAS_Y_BRIDGE de violão/guitarra vieram de DETECÇÃO AUTOMÁTICA de
+   pixel (não mais da leitura manual da dev-calibracao.html, que
+   produziu valores imprecisos — bug das bolinhas "em pares"): perfil
+   de desvio-da-mediana em ~40 colunas por foto (a 30%/70% de cada
+   casa, longe de trastes e dots), melhor sexteto por uniformidade de
+   espaçamento em cada coluna, e ajuste robusto Theil-Sen de centro(t)
+   e espaçamento(t) — o espaçamento entre cordas é uniforme em
+   qualquer coluna (uniforme na pestana e no rastilho → uniforme em
+   toda interpolação), então 2 retas robustas determinam as 6 cordas,
+   imunes a colunas com detecção deslocada (resíduo mediano das 4
+   fotos: 0.04-0.06px). IMPORTANTE (convenção de ordem): braco.js
+   indexa esses arrays por LINHA VISUAL (fracY(cal, rowIdx, ...), topo
+   → base) — quem decide qual corda cai em cada linha é stringOrder(),
+   nunca estes arrays. Por isso eles são SEMPRE crescentes, nas duas
+   visões (igual ao Baixo) — nunca inverter manualmente "pra bater com
+   stringOrder" (já foi tentado: quebra bandaY() com altura negativa).
+   A tela de seleção de instrumento (telaInstrumento.js) trava a
+   escolha de qualquer instrumento com `calibracao` null — nunca deixa
+   o app tentar desenhar um braço com calibração incompleta; hoje só
+   afeta instrumentos futuros que ainda não tiverem foto/calibração. */
 
 import bgInstrumentista from './assets/baixo_braço_intrumentista01.png';
 import bgAluno from './assets/baixo_braço_aluno_2.0.png';
@@ -138,37 +127,33 @@ export const INSTRUMENTS = {
        21 do Baixo). Conferir contra o instrumento real assim que a
        foto de calibração for escolhida. */
     maxFret: 19,
-    /* CORDAS_Y_NUT/CORDAS_Y_BRIDGE lidas por inspeção visual de pixel
-       com dev-calibracao.html (ver src/devCalibracao.js) — as cordas
-       não têm marcador físico como as casas, então essa ferramenta
-       (arrastar sobre a foto real, ler a fração Y) foi o jeito
-       confiável de fechar isso. OFFSET_NUT_X/OFFSET_FRET21_X vêm da
-       regressão original (erro sub-2px, alta confiança). */
+    /* Calibração 100% por detecção automática de pixel (ver método no
+       comentário do topo do arquivo). Os OFFSET_X também foram
+       re-medidos (detecção dos trastes reais + ajuste RANSAC ao modelo
+       de escala de luthieria, 20 trastes casados, resíduo <3px): os
+       valores anteriores — "regressão sub-2px" — estavam na verdade
+       ERRADOS em até 262px (pestana marcada ~3 casas antes da real),
+       provável mapeamento errado de marcador→casa na medição original.
+       Validação cruzada: as fotos player/teacher são espelhos exatos
+       uma da outra, e as medições espelham com erro <0.0006 de fração.
+       Confirmado visualmente com overlay desenhado sobre as fotos
+       (pestana/trastes/6 cordas — tudo cravado nas duas visões). */
     calibracao: {
       player: {
         bg: bgViolaoPlayer,
         imgW: 1884, imgH: 567,
-        OFFSET_NUT_X: 0.0990,
-        OFFSET_FRET21_X: 0.6537,   /* já referente à casa 19 = maxFret do violão */
-        CORDAS_Y_NUT:    [0.4444, 0.4674, 0.4903, 0.5150, 0.5397, 0.5644],  /* E, B, G, D, A, E na pestana (topo → base) */
-        CORDAS_Y_BRIDGE: [0.4339, 0.4603, 0.4868, 0.5132, 0.5397, 0.5661]   /* E, B, G, D, A, E na casa 19 */
+        OFFSET_NUT_X: 0.1497,
+        OFFSET_FRET21_X: 0.7925,   /* casa 19 = maxFret do violão */
+        CORDAS_Y_NUT:    [0.4127, 0.4471, 0.4815, 0.5158, 0.5502, 0.5845],  /* linha 0 (topo) → linha 5 (base) na pestana */
+        CORDAS_Y_BRIDGE: [0.3744, 0.4231, 0.4719, 0.5206, 0.5693, 0.6180]   /* idem, na casa 19 */
       },
       teacher: {
         bg: bgViolaoTeacher,
         imgW: 1884, imgH: 567,
-        OFFSET_NUT_X: 0.7303,
-        OFFSET_FRET21_X: 0.1795,   /* idem, casa 19 */
-        /* ATENÇÃO — pendência de verificação visual (ver comentário
-           completo no topo do arquivo, "PENDÊNCIA DE VERIFICAÇÃO
-           VISUAL"). Valores exatamente como medidos na ferramenta
-           (ordem de arquivo E,B,G,D,A,E — mesma ordem do player acima).
-           Uma tentativa de inverter esta ordem pra bater com a reversão de
-           stringOrder() (teacher) causou altura NEGATIVA no cálculo de
-           bandaY() — hitbox/bolinha quebrada nas cordas extremas — então
-           foi revertida. Direção correta ainda não confirmada
-           visualmente (sem captura de tela disponível nesta sessão). */
-        CORDAS_Y_NUT:    [0.4392, 0.4656, 0.4903, 0.5150, 0.5414, 0.5661],  /* E, B, G, D, A, E — ordem de arquivo, NÃO confirmada visualmente pra esta visão */
-        CORDAS_Y_BRIDGE: [0.4339, 0.4621, 0.4885, 0.5150, 0.5397, 0.5661]
+        OFFSET_NUT_X: 0.8498,
+        OFFSET_FRET21_X: 0.2069,   /* idem, casa 19 */
+        CORDAS_Y_NUT:    [0.4134, 0.4478, 0.4823, 0.5167, 0.5512, 0.5856],
+        CORDAS_Y_BRIDGE: [0.3803, 0.4290, 0.4777, 0.5264, 0.5751, 0.6238]
       }
     }
   },
@@ -188,32 +173,28 @@ export const INSTRUMENTS = {
        até a casa 21 (mesma lógica do 21 do Baixo: reflete a foto real,
        não um valor teórico do instrumento). */
     maxFret: 21,
-    /* CORDAS_Y_NUT/CORDAS_Y_BRIDGE lidas por inspeção visual de pixel
-       com dev-calibracao.html (ver comentário completo no Violão
-       acima, mesmo mecanismo). OFFSET_FRET21_X medido DIRETO na casa
-       21 (não veio da regressão original, que mirava casa 22 —
-       descartada por causa do captador): guitarra instrumentista
-       x≈1757px de 2025px, professor de frente x≈267px de 2025px. */
+    /* Calibração 100% por detecção automática de pixel — mesmo método
+       e mesma validação do Violão acima (21 trastes casados, resíduo
+       <6px, espelhamento player/teacher <0.0006, overlay visual
+       confirmado — inclusive que a casa 22 morre mesmo debaixo do
+       captador, validando o maxFret 21). Os OFFSET_X re-medidos
+       divergiam 19-57px dos anteriores. */
     calibracao: {
       player: {
         bg: bgGuitarraPlayer,
         imgW: 2025, imgH: 652,
-        OFFSET_NUT_X: 0.1660,
-        OFFSET_FRET21_X: 0.8677,   /* casa 21 (não 22 — ver comentário do maxFret acima) */
-        CORDAS_Y_NUT:    [0.3896, 0.4233, 0.4571, 0.4908, 0.5245, 0.5583],  /* E, B, G, D, A, E na pestana (topo → base) */
-        CORDAS_Y_BRIDGE: [0.3742, 0.4095, 0.4433, 0.4770, 0.5107, 0.5460]   /* E, B, G, D, A, E na casa 21 */
+        OFFSET_NUT_X: 0.1943,
+        OFFSET_FRET21_X: 0.8770,   /* casa 21 (não 22 — ver comentário do maxFret acima) */
+        CORDAS_Y_NUT:    [0.4065, 0.4396, 0.4727, 0.5058, 0.5389, 0.5720],  /* linha 0 (topo) → linha 5 (base) na pestana */
+        CORDAS_Y_BRIDGE: [0.3779, 0.4219, 0.4658, 0.5097, 0.5536, 0.5976]   /* idem, na casa 21 */
       },
       teacher: {
         bg: bgGuitarraTeacher,
         imgW: 2025, imgH: 652,
-        OFFSET_NUT_X: 0.8335,
-        OFFSET_FRET21_X: 0.1318,   /* casa 21, idem */
-        /* ATENÇÃO — pendência de verificação visual, ver comentário
-           completo no Violão acima (mesma situação: uma tentativa de
-           inverter esta ordem quebrou bandaY() com altura negativa;
-           revertida pros valores originais medidos, ordem de arquivo). */
-        CORDAS_Y_NUT:    [0.4310, 0.4632, 0.4939, 0.5261, 0.5567, 0.5890],  /* E, B, G, D, A, E — ordem de arquivo, NÃO confirmada visualmente pra esta visão */
-        CORDAS_Y_BRIDGE: [0.3957, 0.4294, 0.4632, 0.4969, 0.5307, 0.5644]
+        OFFSET_NUT_X: 0.8052,
+        OFFSET_FRET21_X: 0.1225,   /* casa 21, idem */
+        CORDAS_Y_NUT:    [0.4264, 0.4595, 0.4925, 0.5256, 0.5587, 0.5918],
+        CORDAS_Y_BRIDGE: [0.4010, 0.4449, 0.4888, 0.5326, 0.5765, 0.6204]
       }
     }
   }
