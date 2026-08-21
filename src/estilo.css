@@ -2992,6 +2992,7 @@ body[data-rota="aluno"].foco-video-ativo{
   background-attachment:fixed;
 }
 .home-logo{width:min(440px, 72vw);}
+.home-titulo{color:var(--text); font-size:24px; font-weight:800; max-width:520px; margin:0; line-height:1.25;}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 .home-acoes{display:flex; gap:28px; flex-wrap:wrap; justify-content:center;}
 /* CTA = a arte inteira (moldura, ícone, título e legenda já embutidos
@@ -3005,6 +3006,23 @@ a.home-cta{position:relative; width:190px; height:340px; padding:0;
   background:transparent; transition:transform .15s, filter .15s;}
 a.home-cta:hover{transform:translateY(-4px) scale(1.02); filter:brightness(1.12);}
 .home-cta-arte{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none;}
+/* Recorte de origem das 3 artes não é uniforme (moldura/círculo/texto em
+   proporções levemente diferentes dentro de cada imagem — medido por
+   inspeção de pixel, mesma técnica das calibrações de braço desta
+   sessão: perfil de brilho/saturação pra achar o centro do círculo e o
+   bloco de texto em cada uma). object-fit:cover sozinho não resolve
+   isso (só recorta a CAIXA externa, que já era igual nas 3) — o
+   problema é a proporção INTERNA de cada arte. zoom extra (transform:
+   scale) com transform-origin ancorado na posição NATURAL do círculo
+   de cada imagem: escala a moldura pro mesmo tamanho relativo das 3
+   (curso/estúdio ganham o mesmo zoom que a foto de prática já tinha
+   "de graça", por ser a mais larga em relação à caixa) SEM mover o
+   círculo do lugar — resultado: círculo na mesma altura relativa e
+   texto a poucos % de diferença nas 3, confirmado por preview
+   simulado antes de aplicar (crop+escala idêntico ao do navegador).
+   Prática é a referência (zoom 1, sem ajuste). */
+a[href="#estudio"] .home-cta-arte{transform:scale(1.06); transform-origin:50% 66.5%;}
+a[href="#gestor"] .home-cta-arte{transform:scale(1.041); transform-origin:50% 102%;}
 
 /* "Entrar" (canto superior da Home — MOCKUP, ver cadastroDemo.js):
    pílula compacta estilo "conta" (tipo Gmail), fora do grupo dos 3 CTAs
