@@ -199,8 +199,12 @@ export const rhSimbolo = v => v || '';
 export const tecSimbolo = v => (v === 'Pop' ? 'P' : (v || ''));
 
 /* ---- Articulações da mão esquerda — botões (Slide/Ligado/Vibrato/
-   Bend) também hardcoded em index.html. ---- */
-const ART_SIMB = { slide: '/', ligado: 'L', vibrato: '~', bend: 'b' };
+   Bend) também hardcoded em index.html. reverse-bend/tapping são
+   exclusivos de Violão/Guitarra (ver #harmoniaModoSeg pro mesmo padrão
+   de toggle por instrumento — aqui é braco.js/estilo.css que reagem a
+   body[data-instrumento], não este arquivo). Símbolos provisórios
+   ('r'/'T'), ajustar se vier referência visual. ---- */
+const ART_SIMB = { slide: '/', ligado: 'L', vibrato: '~', bend: 'b', 'reverse-bend': 'r', tapping: 'T' };
 
 /* Símbolo de tab/braço de uma articulação. */
 export const artSimbolo = v => ART_SIMB[v] || '';

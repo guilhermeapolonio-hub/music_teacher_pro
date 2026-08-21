@@ -716,6 +716,18 @@ input[type=range]{padding:0; height:6px;}
 /* Bend: disco deslocado para cima, com leve bobbing (corda tensionada) */
 @keyframes bendDisco{0%,100%{transform:scale(.9) translateY(-2px);}50%{transform:scale(.9) translateY(-4px);}}
 .cell.marcada.art-bend .dot{animation:bendDisco 1.2s ease-in-out infinite;}
+/* Reverse Bend: mesma ideia do Bend, invertida (disco desce). */
+@keyframes reverseBendDisco{0%,100%{transform:scale(.9) translateY(2px);}50%{transform:scale(.9) translateY(4px);}}
+.cell.marcada.art-reverse-bend .dot{animation:reverseBendDisco 1.2s ease-in-out infinite;}
+/* Tapping: só cor (roxo — igual ao acento padrão do app, --accent/-2),
+   sem deslocamento — roxo aqui é EXCLUSIVO do Tapping (a família Slap/
+   Pop/PM do Baixo usa --neon-roxo, uma paleta própria separada, ver
+   Pulse Effect abaixo — não confundir as duas). :not(.playing):not(.foco)
+   cede pro verde neon da nota ativa (CLAUDE.md: neon reservado à nota
+   tocando/em foco), mesmo padrão do preview de escala mais acima. */
+.cell.marcada.art-tapping:not(.playing):not(.foco) .dot{
+  background:var(--accent); border-color:var(--accent-2); color:#fff;
+  box-shadow:0 0 10px rgba(124,58,237,.45);}
 /* Slide: no playback o disco desliza em direção à casa de destino (via JS,
    translateX proporcional ao tempo da nota — ver braco.js). */
 
@@ -1807,9 +1819,30 @@ body.mode-student #clearFing{display:none;}
 #ghostBtn.on{background:rgba(255,255,255,.12); border-color:#c8c8d0; color:#eaeaf0;}
 
 /* Duas linhas de técnica (M.E. verde / M.D. roxo) em cima, mãos embaixo —
-   seções próprias com divisória sutil entre as famílias de controle. */
+   seções próprias com divisória sutil entre as famílias de controle.
+   Cabeçalho ÚNICO "Técnicas" (era 2 labels, "de M.E."/"de M.D." — ver
+   .tecnicas-header abaixo) por cima das duas fileiras. */
 .fc-row.tecnicas-md{padding-bottom:10px; border-bottom:1px solid var(--border);}
 .fc-maos{display:flex; flex-direction:column; gap:10px; width:100%; padding-top:2px;}
+
+/* .tecnicas-md tem 2 variantes no DOM (Baixo: Slap/Pop/PM · Violão/
+   Guitarra: Bend/Reverse Bend/Tapping) — só uma visível por vez, pelo
+   mesmo mecanismo já usado em #harmoniaModoSeg (body[data-instrumento],
+   gravado no boot/troca de instrumento — ver main.js/telaInstrumento.js).
+   .tecnicas-me (Slide/Ligado/Vibrato/Ghost) nunca muda por instrumento. */
+.tecnicas-md-baixo{display:none;}
+body[data-instrumento="baixo"] .tecnicas-md-baixo{display:flex;}
+.tecnicas-md-cordas{display:none;}
+body:not([data-instrumento="baixo"]) .tecnicas-md-cordas{display:flex;}
+
+/* Ícones de Bend/Reverse Bend/Tapping: NÃO herdam o roxo genérico de
+   .tecnicas-md (mais abaixo, roxo reservado à família Slap/Pop/PM do
+   Baixo) — por isso o seletor composto .tecnicas-md.tecnicas-md-cordas
+   (especificidade maior, não depende de ordem no arquivo). Bend/Reverse
+   Bend usam o verde de M.E. (mesmo campo art); só Tapping fica roxo —
+   ver item 3 do ticket "remove roxo genérico, exclusivo do Tapping". */
+.fc-row.tecnicas-md.tecnicas-md-cordas .tecnica-icon{color:var(--neon);}
+.fc-row.tecnicas-md.tecnicas-md-cordas .tecnica-tapping .tecnica-icon{color:var(--accent-2);}
 
 /* ---- Botões de técnica: ícone SVG fiel + rótulo, mesma identidade
    visual neon das bolinhas do braço (ver referencia/pulse-effect-tecnicas.png).
@@ -2673,6 +2706,11 @@ body.mode-teacher .digitacao-panel .fc-row{
   flex-direction:column; align-items:flex-start; gap:6px;}
 body.mode-teacher .digitacao-panel .fc-row label{width:auto;}
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md{border-bottom:none; padding-bottom:0;}
+/* Cabeçalho único "Técnicas": ocupa as 2 colunas por cima das fileiras
+   de técnica (que, com o cabeçalho fora delas, entram como os 2
+   primeiros itens "de verdade" do grid — auto-placement esparso cai
+   direto nas colunas 1/2 na mesma linha, sem precisar de grid-row). */
+body.mode-teacher .digitacao-panel .fc-row.tecnicas-header{grid-column:1 / -1;}
 /* Coluna Mão Esquerda: técnicas ME + dedos 0-4 */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-me,
 body.mode-teacher .digitacao-panel .fc-row-me{grid-column:1;}

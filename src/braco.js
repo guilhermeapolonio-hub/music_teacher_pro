@@ -410,8 +410,11 @@ function posicaoDot(cell) {
   return { x: rd.left - rf.left + rd.width / 2, y: rd.top - rf.top + rd.height / 2 };
 }
 
-/* Classes de articulação usadas nas micro-animações do disco. */
-const ART_CLASSES = ['art-slide', 'art-ligado', 'art-vibrato', 'art-bend'];
+/* Classes de articulação usadas nas micro-animações do disco.
+   art-reverse-bend/art-tapping: exclusivos de Violão/Guitarra (ver
+   estilo.css) — autorizado por ticket explícito (Técnicas unificadas +
+   Bend/Reverse Bend/Tapping), única mudança deste arquivo na tarefa. */
+const ART_CLASSES = ['art-slide', 'art-ligado', 'art-vibrato', 'art-bend', 'art-reverse-bend', 'art-tapping'];
 
 /* Classes do visual neon "Pulse Effect" (ver referencia/pulse-effect-tecnicas.png) —
    uma por nota, aplicada no .cell junto das demais. */

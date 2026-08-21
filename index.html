@@ -548,7 +548,11 @@
           <div class="digitacao-centro">
           <div class="finger-controls">
             <div id="perNote" class="dis">
-              <div class="fc-row tecnicas tecnicas-me"><label>Técnicas de M.E.</label>
+              <!-- Cabeçalho único (era 2, "de M.E."/"de M.D." — ver
+                   tecnicas-header em estilo.css: 1 item só, ocupando as
+                   2 colunas do grid no Modo Professor). -->
+              <div class="fc-row tecnicas-header"><label>Técnicas</label></div>
+              <div class="fc-row tecnicas tecnicas-me">
                 <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
                   <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
                     <circle cx="6" cy="8" r="3"/>
@@ -588,7 +592,11 @@
                   <span class="fbtn-nome">Abafado/Ghost</span>
                 </button>
               </div>
-              <div class="fc-row tecnicas tecnicas-md"><label>Técnicas de M.D.</label>
+              <!-- Baixo: Slap/Pop/Palm Mute (campo tec), inalterado. Só
+                   aparece no Baixo — ver .tecnicas-md-baixo em
+                   estilo.css (mesmo padrão de body[data-instrumento] já
+                   usado em #harmoniaModoSeg). -->
+              <div class="fc-row tecnicas tecnicas-md tecnicas-md-baixo">
                 <button class="fbtn tecnica-slap" data-tec="S" title="Slap (S) — combine com um dedo da Mão Direita, se quiser">
                   <svg class="tecnica-icon tecnica-icon-square" viewBox="0 0 20 20" aria-hidden="true">
                     <g class="tecnica-icon-stroke">
@@ -616,6 +624,38 @@
                   </svg>
                   <span class="fbtn-label">PM</span>
                   <span class="fbtn-nome">Palm Mute</span>
+                </button>
+              </div>
+              <!-- Violão/Guitarra: Bend/Reverse Bend/Tapping (campo art,
+                   NÃO tec — tec fica reservado ao Baixo). Só aparece
+                   fora do Baixo — ver .tecnicas-md-cordas em estilo.css. -->
+              <div class="fc-row tecnicas tecnicas-md tecnicas-md-cordas">
+                <button class="fbtn art tecnica-bend" data-art="bend" title="Bend (b)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="6" cy="12" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M6,12 Q16,12 22,4"/>
+                    <path class="tecnica-icon-stroke" d="M18,4 L22,4 L22,8"/>
+                  </svg>
+                  <span class="fbtn-label">b</span>
+                  <span class="fbtn-nome">Bend</span>
+                </button>
+                <button class="fbtn art tecnica-reverse-bend" data-art="reverse-bend" title="Reverse Bend (r)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="6" cy="4" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M6,4 Q16,4 22,12"/>
+                    <path class="tecnica-icon-stroke" d="M18,12 L22,12 L22,8"/>
+                  </svg>
+                  <span class="fbtn-label">r</span>
+                  <span class="fbtn-nome">Reverse Bend</span>
+                </button>
+                <button class="fbtn art tecnica-tapping" data-art="tapping" title="Tapping (T)">
+                  <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
+                    <circle cx="16" cy="12" r="3"/>
+                    <path class="tecnica-icon-stroke" d="M16,1 L16,7"/>
+                    <path class="tecnica-icon-stroke" d="M13,4 L16,1 L19,4"/>
+                  </svg>
+                  <span class="fbtn-label">T</span>
+                  <span class="fbtn-nome">Tapping</span>
                 </button>
               </div>
               <div class="fc-maos">
