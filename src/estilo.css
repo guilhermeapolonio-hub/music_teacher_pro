@@ -2749,17 +2749,30 @@ body[data-rota="home"] .main-content{display:none;}
 body[data-rota="home"] .app-nav{background:transparent; border-color:transparent;
   box-shadow:none; padding:0; top:20px; right:24px; z-index:46;}
 body[data-rota="home"] .app-nav a{display:none;}
+/* O badge de instrumento (dentro da nav) dividia o MESMO canto do botão
+   "Entrar" (que vive dentro de #view-home, right:24px) — ficavam um em
+   cima do outro. Deslogado (Entrar visível): a nav desliza pra esquerda
+   do Entrar (largura da pílula ~94px + respiro). Logado: Entrar some
+   (display:none inline via renderSessaoUI) e os badges voltam pro canto
+   de sempre — mesmo padrão de canto único das outras telas. */
+body[data-rota="home"] .app-nav{right:134px;}
+body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) .app-nav{right:24px;}
 
 /* ---- Vista Instrumento (#instrumento): escolha de instrumento ativo,
    mesmo padrão estrutural da Home acima (landing full-bleed, z-index
    45, chassi/sidebar escondidos, nav só com os badges) — ver
-   telaInstrumento.js pro conteúdo dos cards. Fundo sólido simples (sem
-   asset dedicado — essa tela ainda não tem direção visual própria,
-   só a arquitetura de seleção). ---- */
+   telaInstrumento.js pro conteúdo dos cards. MESMO fundo da Home
+   (fundo_pronto.png + overlay radial, valores idênticos à regra do
+   #view-home acima): agora que esta tela é a porta de entrada de todo
+   boot pela raiz (ver router.js), ela assume a identidade visual que
+   era da tela inicial. ---- */
 #view-instrumento{display:none;}
 body[data-rota="instrumento"] #view-instrumento{display:flex; position:absolute; inset:0; z-index:45;
   flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;
-  background:#0b0b0f;}
+  background:
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 38%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.6) 100%),
+    url('./assets/fundo_pronto.png') center / cover no-repeat,
+    #0b0b0f;}
 body[data-rota="instrumento"] .logo-bar,
 body[data-rota="instrumento"] .sidebar,
 body[data-rota="instrumento"] .sidebar-toggle,

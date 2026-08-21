@@ -21,6 +21,12 @@ import { renderTimeline } from './linhaDoTempo.js';
 function escolherInstrumento(key) {
   const inst = INSTRUMENTS[key];
   if (!inst || !inst.calibracao) return;
+  /* Confirmar o instrumento que JÁ está ativo (caso comum agora que a
+     tela #instrumento é a porta de entrada de todo boot pela raiz —
+     ver router.js): nada mudou, nada a re-renderizar nem persistir —
+     só segue pro #home. Sem isto, confirmar cairia no reload do else
+     abaixo, um refresh inteiro à toa em todo boot. */
+  if (key === estado.instrumentoAtivo) { location.hash = '#home'; return; }
   const primeiraEscolha = !estado.instrumentoAtivo;
   setInstrumento(key);
   estado.instrumentoAtivo = key;
@@ -44,11 +50,15 @@ function escolherInstrumento(key) {
     renderTimeline();
     location.hash = '#home';
   } else {
-    /* Troca depois da 1ª vez: telas já renderizadas com o instrumento
-       antigo (braço, timeline, filtros de Curso/aula...) não se
-       re-renderizam sozinhas. Reload é a forma simples e segura de
-       garantir que tudo reflita o novo instrumento, sem orquestrar N
-       re-renders manuais pra uma ação rara. */
+    /* Troca de instrumento depois da 1ª vez: telas já renderizadas com
+       o instrumento antigo (braço, timeline, filtros de Curso/aula...)
+       não se re-renderizam sozinhas. Reload é a forma simples e segura
+       de garantir que tudo reflita o novo instrumento, sem orquestrar
+       N re-renders manuais pra uma ação rara. O hash vai pra #home
+       ANTES do reload — recarregar com #instrumento no hash voltaria
+       pra tela de escolha de novo (agora que ela é a raiz de todo
+       boot sem hash, o reload precisa "sair" dela explicitamente). */
+    location.hash = '#home';
     location.reload();
   }
 }

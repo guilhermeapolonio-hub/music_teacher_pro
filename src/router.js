@@ -1,6 +1,7 @@
 /* ================= Router (hash routing) =================
-   6 vistas navegáveis: #instrumento (seleção de instrumento — só
-   aparece sozinha antes do 1º #home, ver regra de boot abaixo) ·
+   6 vistas navegáveis: #instrumento (seleção de instrumento — a PORTA
+   DE ENTRADA do app: todo boot pela raiz, sem hash, cai nela, mesmo
+   com instrumento já salvo; ver regra de boot abaixo) ·
    #home (landing) · #gestor (biblioteca/cursos) · #estudio (editor
    autônomo — abre em branco direto ou com o bloco selecionado numa
    aula) · #aluno (Modo Prática) · #progresso (painel de
@@ -29,12 +30,17 @@ const ROTAS = ['instrumento', 'home', 'gestor', 'estudio', 'aluno', 'progresso']
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');
   if (!rota) {
-    /* Hash vazio → #home (replaceState não dispara hashchange nem
-       fabrica entrada no histórico — aplica em linha). O caso "sem
-       instrumento escolhido" NÃO é tratado aqui: ver o guard
-       incondicional logo abaixo, que cobre hash vazio E deep-link. */
-    rota = 'home';
-    history.replaceState(null, '', '#home');
+    /* Hash vazio (abrir o app pela RAIZ) → SEMPRE #instrumento, mesmo
+       com instrumento já salvo: a tela de seleção é a porta de entrada
+       do app — a pessoa escolhe/confirma o instrumento toda vez, e só
+       então segue pro #home (ver escolherInstrumento em
+       telaInstrumento.js). Deep-link (hash presente na URL) NÃO passa
+       por aqui — com instrumento salvo vai direto pra rota pedida; sem
+       instrumento salvo, o guard logo abaixo segura em #instrumento.
+       replaceState não dispara hashchange nem fabrica entrada no
+       histórico — aplica em linha. */
+    rota = 'instrumento';
+    history.replaceState(null, '', '#instrumento');
   } else if (!ROTAS.includes(rota)) {
     /* hash desconhecido → #home, como sempre. */
     rota = 'home';
