@@ -23,7 +23,7 @@
    tons que não têm nem aberto nem pestana pra essa qualidade,
    resolverAcorde devolve null). */
 
-import { NOTE_NAMES } from './modelo.js';
+import { NOTE_NAMES, STRINGS, MAX_FRET } from './modelo.js';
 import { placeChord } from './edicao.js';
 
 const ACORDES_ABERTOS = {
@@ -142,6 +142,66 @@ export const QUALIDADES = [
    verdade de "existe shape" — sem duplicar a regra aqui. */
 export function qualidadesDisponiveis(tonicaPc) {
   return QUALIDADES.filter(q => resolverAcorde(tonicaPc, q.key) !== null);
+}
+
+/* ---- "Acordes" do BAIXO: double-stops (2 notas simultâneas) ----
+   Baixo não tem acorde aberto tradicional — shapes MÓVEIS calculados
+   por fórmula (afinação em quartas justas: 5 semitons entre cordas
+   vizinhas). cordaOffset = quantas posições em direção à corda mais
+   AGUDA (índice MENOR em STRINGS) a 2ª nota fica; fretOffset soma na
+   casa da tônica. Válido só se sobrar corda acima da tônica
+   (cordaTônica − cordaOffset >= 0): no baixo de 4 cordas, 5ª/3ª cabem
+   com tônica em D/A/E (nunca na G) e oitava só em A/E — a resolução
+   abaixo escolhe a corda mais GRAVE possível, então isso vira
+   automático. Preparado pra 5+ cordas (nunca chumbado em 4). */
+const DOUBLE_STOPS_BAIXO = {
+  '5':      { cordaOffset: 1, fretOffset: 2 },   /* 5ª justa, corda vizinha mais aguda */
+  'oitava': { cordaOffset: 2, fretOffset: 2 },   /* oitava, pulando uma corda */
+  '3M':     { cordaOffset: 1, fretOffset: -1 },  /* 3ª maior, corda vizinha */
+  '3m':     { cordaOffset: 1, fretOffset: -2 }   /* 3ª menor, corda vizinha */
+};
+
+export const QUALIDADES_BAIXO = [
+  { key: '5',      label: '5ª' },
+  { key: 'oitava', label: 'Oitava' },
+  { key: '3M',     label: '3ª Maior' },
+  { key: '3m',     label: '3ª menor' }
+];
+
+/* Resolve tônica (classe de altura) + tipo num double-stop real —
+   { nome, notas:[{string,fret}x2], cordas } (cordas = array de
+   STRINGS.length pro diagrama, null nas cordas não tocadas — double-
+   stop não é rasgueado, corda de fora fica em branco, sem 'x').
+   Percorre da corda mais GRAVE pra mais aguda buscando a 1ª posição
+   válida (corda de sobra + casas dentro de 0..MAX_FRET; fretOffset
+   negativo com tônica na casa 0 sobe uma oitava, +12). null = tipo
+   desconhecido ou nenhuma posição tocável (o seletor de qualidade já
+   filtra por isto — ver popularQualidadesAcorde em controles.js). */
+export function resolverDoubleStopBaixo(tonicaPc, tipo) {
+  const ds = DOUBLE_STOPS_BAIXO[tipo];
+  if (!ds) return null;
+  const pc = ((tonicaPc % 12) + 12) % 12;
+  for (let s = STRINGS.length - 1; s - ds.cordaOffset >= 0; s--) {
+    let fret = (pc - (STRINGS[s].open % 12) + 12) % 12;
+    if (fret + ds.fretOffset < 0) fret += 12;
+    const fret2 = fret + ds.fretOffset;
+    if (fret > MAX_FRET || fret2 > MAX_FRET) continue;
+    const cordas = new Array(STRINGS.length).fill(null);
+    cordas[s] = fret;
+    cordas[s - ds.cordaOffset] = fret2;
+    const rotulo = (QUALIDADES_BAIXO.find(q => q.key === tipo) || {}).label || tipo;
+    return { nome: `${NOTE_NAMES[pc]} ${rotulo}`, notas: [{ string: s, fret }, { string: s - ds.cordaOffset, fret: fret2 }], cordas };
+  }
+  return null;
+}
+
+/* Resolve e escreve no cursor — mesmo placeChord/undo dos acordes de
+   Violão/Guitarra (2 notas na mesma batida). */
+export function inserirDoubleStopBaixo(tonicaPc, tipo, chord) {
+  const resolvido = resolverDoubleStopBaixo(tonicaPc, tipo);
+  if (!resolvido) return null;
+  placeChord(resolvido.notas, chord);
+  return resolvido;
 }
 
 /* Resolve o acorde e escreve no cursor (ver placeChord em edicao.js —

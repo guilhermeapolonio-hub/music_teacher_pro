@@ -33,9 +33,19 @@ export function populateScaleTypeEscalas() {
     cat.nomes.forEach(nome => { const o = document.createElement('option'); o.value = nome; o.textContent = nome; g.appendChild(o); });
     t.appendChild(g);
   });
-  const gArp = document.createElement('optgroup'); gArp.label = 'Arpejos';
-  Object.keys(ARPEGGIOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; gArp.appendChild(o); });
-  t.appendChild(gArp);
+  /* Arpejos SAÍRAM deste dropdown: ganharam aba própria no toggle do
+     Harmonia (ver populateScaleTypeArpejos abaixo) — listá-los nos 2
+     lugares duplicaria a mesma opção. */
+}
+
+/* Aba "Arpejos" do Harmonia: mesmo <select>/mecanismo de Escalas, só a
+   fonte muda pra ARPEGGIOS — getIntervalos() já resolve os dois
+   (SCALES[tipo] || ARPEGGIOS[tipo]), então preview no braço e inserção
+   funcionam sem nenhuma outra mudança. */
+export function populateScaleTypeArpejos() {
+  const t = $('scaleType');
+  t.innerHTML = '';
+  Object.keys(ARPEGGIOS).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; t.appendChild(o); });
 }
 
 /* Preenche os dois selects de uma vez — chamada só no boot (main.js). */

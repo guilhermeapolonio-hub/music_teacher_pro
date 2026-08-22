@@ -1416,15 +1416,14 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
   white-space:nowrap; cursor:pointer;}
 .estudio-novo-btn:hover{filter:brightness(1.1);}
 
-/* Toggle Escalas/Acordes (Harmonia): só existe pra Violão/Guitarra —
-   shapes de acorde (acordes.js) assumem 6 cordas na afinação padrão,
-   não fazem sentido pro Baixo. body[data-instrumento] é gravado no
-   boot (main.js) e em toda troca de instrumento (telaInstrumento.js);
-   ID + atributo vence a especificidade de #harmoniaModoSeg{display:none}
-   sem precisar re-chamar JS nenhum a cada troca. */
-#harmoniaModoSeg{display:none; margin-bottom:10px;
-  background:none; border:none; padding:0; box-shadow:none; gap:6px;}   /* sem a "pílula" — só os 2 botões, .seg button.on continua marcando o ativo */
-body:not([data-instrumento="baixo"]) #harmoniaModoSeg{display:flex;}
+/* Toggle Escalas/Acordes/Arpejos (Harmonia): as 3 abas nos 3
+   INSTRUMENTOS — os "Acordes" do Baixo são double-stops por fórmula
+   (DOUBLE_STOPS_BAIXO em acordes.js), Violão/Guitarra seguem com os
+   shapes de 6 cordas. (Histórico: o toggle já foi escondido no Baixo,
+   quando Acordes só cobria os shapes de 6 cordas — o gating por
+   body[data-instrumento] saiu daqui quando o Baixo ganhou a aba.) */
+#harmoniaModoSeg{display:flex; margin-bottom:10px;
+  background:none; border:none; padding:0; box-shadow:none; gap:6px;}   /* sem a "pílula" — só os botões, .seg button.on continua marcando o ativo */
 
 /* Linha de 2 colunas do topo do Harmonia: controles (toggle+seletores)
    à esquerda, diagrama à direita. No modo Escalas o diagrama está

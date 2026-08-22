@@ -377,11 +377,14 @@
              some e a esquerda ocupa tudo — coluna única de sempre. -->
         <div class="harmonia-topo">
           <div class="harmonia-col-controles">
-            <!-- Só aparece pra Violão/Guitarra — CSS reage a body[data-instrumento],
-                 ver estilo.css. No Baixo o painel fica igual a antes, sem o toggle. -->
+            <!-- 3 abas nos 3 INSTRUMENTOS (Baixo incluso: os "Acordes"
+                 dele são double-stops — ver DOUBLE_STOPS_BAIXO em
+                 acordes.js). Arpejos = mesmo mecanismo de Escalas, fonte
+                 ARPEGGIOS (ver populateScaleTypeArpejos em escalas.js). -->
             <div class="seg" id="harmoniaModoSeg">
               <button type="button" data-harmonia-modo="escalas" class="on">Escalas</button>
               <button type="button" data-harmonia-modo="acordes">Acordes</button>
+              <button type="button" data-harmonia-modo="arpejos">Arpejos</button>
             </div>
             <div class="toolbar-slim estudio-toolbar-wrap">
               <div class="tb-bloco tb-harmonico">

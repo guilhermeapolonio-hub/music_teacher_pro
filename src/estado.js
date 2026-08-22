@@ -37,7 +37,7 @@ export const estado = {
   labelMode: 'vazio',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' | 'vazio' (sem texto) — 'vazio' é o padrão sempre que o app/exercício carrega ou é limpo (ver resets em biblioteca.js/edicao.js/modo.js) */
   tlView: 'moderno',     /* Linha do Tempo: 'moderno' (blocos, edição) · 'partitura' (só pentagrama) · 'tablatura' (só TAB) — as 2 últimas são a antiga visão "tradicional" (pauta+tab juntas) dividida em visões independentes; só visual, ver partitura.js */
   scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
-  harmoniaModo: 'escalas',   /* aba ativa do painel Harmonia: 'escalas' | 'acordes' (Violão/Guitarra só) — efêmero, mesmo padrão de scalePattern acima */
+  harmoniaModo: 'escalas',   /* aba ativa do painel Harmonia: 'escalas' | 'acordes' | 'arpejos', nos 3 instrumentos (Acordes do Baixo = double-stops, ver acordes.js) — efêmero, mesmo padrão de scalePattern acima */
   palhetadaAlternada: false, /* Palhetada Alternada (coluna PLT, Violão/Guitarra): config do EXERCÍCIO inteiro — ligada, o rh de toda nota é recalculado em ↓↑ sequencial (ver recalcularPalhetada em edicao.js); persiste no objeto do exercício (criar/aplicarExercicioNoEditor em biblioteca.js) */
   sweepAtivo: false,         /* Sweep (coluna PLT): config do EXERCÍCIO, combinável com a Alternada — trechos de 3+ notas simples em cordas adjacentes na mesma direção recebem a seta da varredura (ver calcularPalhetada em edicao.js); mesma persistência/reset da Alternada */
   mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */

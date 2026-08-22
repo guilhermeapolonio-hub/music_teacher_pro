@@ -15,8 +15,11 @@ import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao, populateScaleTypeEscalas } from './escalas.js';
-import { inserirAcorde, qualidadesDisponiveis, resolverAcorde } from './acordes.js';
+import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao, populateScaleTypeEscalas, populateScaleTypeArpejos } from './escalas.js';
+import {
+  inserirAcorde, qualidadesDisponiveis, resolverAcorde,
+  QUALIDADES_BAIXO, resolverDoubleStopBaixo, inserirDoubleStopBaixo
+} from './acordes.js';
 import {
   renderAulasCriadas, renderAlunoAulas,
   travarNomeAula,
@@ -639,46 +642,58 @@ export function inicializarControles() {
      só PARAR ou Esc interrompem de verdade. */
 
   /* --- Gerador de Estudos (Modo Professor): construção da aula ---
-     Harmonia tem 2 abas (Escalas sempre; Acordes só Violão/Guitarra —
-     toggle escondido no Baixo via CSS, ver #harmoniaModoSeg em
-     estilo.css): as duas reaproveitam os MESMOS <select> de tônica/
+     Harmonia tem 3 abas nos 3 instrumentos (Escalas · Acordes ·
+     Arpejos): todas reaproveitam os MESMOS <select> de tônica/
      qualidade e o mesmo botão — só o conteúdo do #scaleType e o
-     handler do botão mudam por estado.harmoniaModo. */
+     handler do botão mudam por estado.harmoniaModo. Arpejos é
+     literalmente o mecanismo de Escalas com fonte ARPEGGIOS
+     (getIntervalos resolve os dois). Acordes muda por instrumento:
+     Baixo = double-stops por fórmula, Violão/Guitarra = shapes de 6
+     cordas (ver acordes.js). */
+  const harmoniaEhBaixo = () => (estado.instrumentoAtivo || 'baixo') === 'baixo';
 
   /* Repopula #scaleType com as qualidades de acorde válidas pra tônica
-     atual (nem toda tônica tem sus2/sus4 — ver acordes.js). Preserva a
-     seleção anterior se ela continuar válida, senão cai na 1ª opção. */
+     atual — Baixo lista os tipos de double-stop (filtrados por
+     resolverDoubleStopBaixo, rede de segurança); Violão/Guitarra as
+     qualidades de shape (nem toda tônica tem sus2/sus4 — ver
+     acordes.js). Preserva a seleção anterior se continuar válida. */
   function popularQualidadesAcorde() {
     const rootPc = parseInt($('scaleRoot').value) || 0;
     const t = $('scaleType');
     const anterior = t.value;
     t.innerHTML = '';
-    qualidadesDisponiveis(rootPc).forEach(q => {
+    const lista = harmoniaEhBaixo()
+      ? QUALIDADES_BAIXO.filter(q => resolverDoubleStopBaixo(rootPc, q.key))
+      : qualidadesDisponiveis(rootPc);
+    lista.forEach(q => {
       const o = document.createElement('option'); o.value = q.key; o.textContent = q.label; t.appendChild(o);
     });
     if ([...t.options].some(o => o.value === anterior)) t.value = anterior;
   }
 
-  /* Diagrama do acorde (SVG ~100x130): 6 cordas x N casas, grave à
+  /* Diagrama do acorde (SVG ~100x110): STRINGS.length cordas (4 no
+     Baixo, 6 em Violão/Guitarra — NUNCA fixo) x N casas, grave à
      esquerda/aguda à direita (leitura de cifra) — cordas[] vem de
-     resolverAcorde() (acordes.js), ordem [E-aguda,B,G,D,A,E-grave],
-     por isso a coluna usa o índice INVERTIDO. Ancora na pestana (casa
-     0 visível, bolinha aberta/x acima dela) quando algum aberta existe
-     ou o acorde inteiro cabe até a casa 4; senão (acorde de pestana
-     "puro", casaBarra alto — ex. D# maior chega na casa 8) desliza a
-     janela pra começar na casa mais grave usada, com o número da casa
-     escrito ao lado (mesma convenção de diagrama de cifra impresso). */
+     resolverAcorde()/resolverDoubleStopBaixo() (acordes.js), ordem
+     [mais aguda → mais grave], por isso a coluna usa o índice
+     INVERTIDO. Entradas: número = casa (0 = bolinha aberta), 'x' =
+     abafada, null = corda de fora (double-stop não é rasgueado — fica
+     em branco, sem x). Ancora na pestana (casa 0 visível) quando algum
+     aberta existe ou o acorde inteiro cabe até a casa 4; senão desliza
+     a janela pra começar na casa mais grave usada, com o número da
+     casa ao lado (convenção de diagrama de cifra impresso). */
   function renderDiagramaAcorde(cordas) {
     const svg = $('acordeDiagrama');
     if (!svg) return;
     if (!cordas) { svg.innerHTML = ''; return; }
 
+    const nCordas = cordas.length;
     const W = 100, H = 110;
     const marginSide = 14, marginTop = 16, marginBottom = 2;
     const gridW = W - marginSide * 2;
-    const stringGap = gridW / 5;
+    const stringGap = gridW / (nCordas - 1);
 
-    const frets = cordas.filter(c => c !== 'x');
+    const frets = cordas.filter(c => typeof c === 'number');
     const maxFret = frets.length ? Math.max(...frets) : 0;
     const fretados = frets.filter(f => f > 0);
     const minFretado = fretados.length ? Math.min(...fretados) : 0;
@@ -693,7 +708,7 @@ export function inicializarControles() {
     const fretY = row => marginTop + row * rowH;
 
     const svgParts = [];
-    for (let col = 0; col < 6; col++) {
+    for (let col = 0; col < nCordas; col++) {
       const x = stringX(col);
       svgParts.push(`<line x1="${x}" y1="${marginTop}" x2="${x}" y2="${marginTop + rows * rowH}" stroke="var(--muted)" stroke-width="1"/>`);
     }
@@ -706,7 +721,8 @@ export function inicializarControles() {
       svgParts.push(`<text x="${marginSide - 6}" y="${fretY(0) + rowH * 0.65}" font-size="9" fill="var(--muted)" text-anchor="end">${fretStart}</text>`);
     }
     cordas.forEach((casa, stringIdx) => {
-      const col = 5 - stringIdx;   /* grave (índice 5) na esquerda, aguda (índice 0) na direita */
+      if (casa == null) return;   /* corda de fora do double-stop: em branco */
+      const col = (nCordas - 1) - stringIdx;   /* grave (índice alto) na esquerda, aguda (índice 0) na direita */
       const x = stringX(col);
       if (casa === 'x') {
         svgParts.push(`<text x="${x}" y="${marginTop - 4}" font-size="11" fill="var(--muted)" text-anchor="middle" font-weight="700">x</text>`);
@@ -727,17 +743,21 @@ export function inicializarControles() {
   function atualizarDiagramaAcorde() {
     const rootPc = parseInt($('scaleRoot').value) || 0;
     const qualidade = $('scaleType').value;
-    const resolvido = resolverAcorde(rootPc, qualidade);
+    const resolvido = harmoniaEhBaixo()
+      ? resolverDoubleStopBaixo(rootPc, qualidade)
+      : resolverAcorde(rootPc, qualidade);
     renderDiagramaAcorde(resolvido ? resolvido.cordas : null);
   }
 
   function atualizarModoHarmonia() {
-    const acordes = estado.harmoniaModo === 'acordes';
-    $('harmoniaModoSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.harmoniaModo === estado.harmoniaModo));
+    const modo = estado.harmoniaModo;
+    const acordes = modo === 'acordes';
+    $('harmoniaModoSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.harmoniaModo === modo));
     $('scalePattern').style.display = acordes ? 'none' : '';
     $('acordeDiagramaWrap').style.display = acordes ? 'flex' : 'none';
     $('insertScale').textContent = acordes ? 'Inserir Acorde' : 'Inserir no Braço';
     if (acordes) { popularQualidadesAcorde(); limparEscalaNoBraco(); atualizarDiagramaAcorde(); }
+    else if (modo === 'arpejos') { populateScaleTypeArpejos(); atualizarPreviewEscala(); }
     else { populateScaleTypeEscalas(); atualizarPreviewEscala(); }
   }
   $('harmoniaModoSeg').addEventListener('click', e => {
@@ -749,9 +769,15 @@ export function inicializarControles() {
 
   $('insertScale').addEventListener('click', ev => {
     if (estado.harmoniaModo === 'acordes') {
-      inserirAcorde(parseInt($('scaleRoot').value) || 0, $('scaleType').value, ev.shiftKey);
+      const rootPc = parseInt($('scaleRoot').value) || 0;
+      const inserido = harmoniaEhBaixo()
+        ? inserirDoubleStopBaixo(rootPc, $('scaleType').value, ev.shiftKey)
+        : inserirAcorde(rootPc, $('scaleType').value, ev.shiftKey);
+      /* seletor de qualidade já filtra o intocável — isto é só rede de
+         segurança pra nunca inserir dado incorreto em silêncio */
+      if (!inserido) alert('Essa combinação de tônica e tipo não tem posição tocável neste instrumento.');
     } else {
-      insertScale();
+      insertScale();   /* Escalas E Arpejos: mesmo mecanismo (inserirTipo/getIntervalos resolve os dois) */
     }
   });
 
