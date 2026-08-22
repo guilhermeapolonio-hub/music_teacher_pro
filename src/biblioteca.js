@@ -9,6 +9,7 @@
 
 import { $ } from './dom.js';
 import { TPB, NOTE_NAMES } from './modelo.js';
+import { INSTRUMENTS } from './instrumentos.js';
 import { estado, emModoAluno } from './estado.js';
 import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCursos, salvarCursos, carregarExerciciosAvulsos, salvarExerciciosAvulsos, gravarValor } from './storage.js';
 import { snapshot } from './edicao.js';
@@ -203,7 +204,31 @@ export function blocoTextoDaAula(aula) {
    editor principal (Braço/Timeline), migrando resolução (tpb) se
    necessário. Núcleo comum entre o Professor editando um bloco e o
    Aluno praticando um. */
+/* Trava de instrumento: um exercício criado noutro instrumento NUNCA
+   pode ser carregado no editor (STRINGS/MAX_FRET são globais do
+   instrumento ativo — carregar desconfiguraria notas em cordas/casas
+   inexistentes). Dois regimes pro campo ausente, de propósito:
+   - assumirBaixoSeAusente=true (avulsos, abrirExercicioAvulso): campo
+     ausente = AVULSO LEGADO da era só-baixo → conta como 'baixo',
+     mesmo critério (|| 'baixo') dos filtros por instrumento do app.
+   - false (ponto compartilhado aplicarExercicioNoEditor): checa só se
+     o campo EXISTIR — exercício DE AULA nunca tem o campo por design
+     (o instrumento dele é o do Curso, já filtrado nas listas/telas);
+     default-baixo aqui bloquearia incorretamente aula de Guitarra.
+   Devolve true se bloqueou (chamador retorna). */
+function bloquearInstrumentoErrado(bloco, assumirBaixoSeAusente) {
+  const doExercicio = bloco.instrumento || (assumirBaixoSeAusente ? 'baixo' : null);
+  if (!doExercicio || doExercicio === (estado.instrumentoAtivo || 'baixo')) return false;
+  const rotulo = (INSTRUMENTS[doExercicio] || {}).label || doExercicio;
+  alert(`Este exercício foi criado para ${rotulo}. Troque de instrumento pra abri-lo.`);
+  return true;
+}
+
 function aplicarExercicioNoEditor(bloco) {
+  /* Defesa em profundidade: além do filtro da lista (seletoresGestor.js)
+     e do guard de abrirExercicioAvulso, TODO caminho que chegue aqui
+     (hoje ou futuro) bate nesta checagem antes de tocar em estado. */
+  if (bloquearInstrumentoErrado(bloco, false)) return;
   if (estado.playing) stopPlayback();
   estado.labelMode = 'vazio';   /* bloco carregado: braço sempre começa em Vazio, ver CLAUDE.md/estado.js */
   estado.events = JSON.parse(JSON.stringify(bloco.events || []));
@@ -429,9 +454,16 @@ export function selecionarBlocoProfessor(aulaId, blocoId) {
    uma olhada num avulso apague a seleção do professor no Gestor. */
 export function abrirExercicioAvulso(id) {
   if (emModoAluno()) return;
-  salvarAlteracoesBloco();   /* auto-save do que estava aberto antes de trocar */
+  salvarAlteracoesBloco();   /* auto-save do que estava aberto antes de trocar — ANTES do find: reabrir o próprio exercício precisa ler a versão recém-salva, não a stale do storage */
   const bloco = carregarExerciciosAvulsos().find(b => b.id === id);
   if (!bloco) return;
+  /* Guard ANTES das mutações de estado (ids/dataset/snapshot): bloquear
+     depois deixaria o editor meio-configurado pro exercício que não vai
+     abrir. (O auto-save acima não é efeito do exercício NOVO — é o
+     fechamento do anterior, desejado com ou sem bloqueio.)
+     aplicarExercicioNoEditor repete a checagem, defesa em profundidade
+     pra outros chamadores. */
+  if (bloquearInstrumentoErrado(bloco, true)) return;
   estado.aulaEmEdicaoId = null;
   estado.blocoEmEdicaoId = id;
   document.body.dataset.blocoTipo = 'exercicio';

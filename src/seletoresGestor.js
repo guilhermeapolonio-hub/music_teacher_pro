@@ -84,12 +84,36 @@ function copiarExercicioProSlot(origem) {
 
 const nomeDe = x => x ? x.nome : null;
 
+/* Só exercícios do INSTRUMENTO ATIVO — mesmo critério (campo || 'baixo'
+   pra dado legado) dos outros 2 filtros por instrumento do app (seletor
+   de Curso do Gestor e árvore do Aluno, ver biblioteca.js). Sem isto,
+   abrir um exercício de Guitarra com Baixo ativo desconfigurava de
+   verdade (STRINGS/MAX_FRET são globais do instrumento ativo — notas em
+   cordas/casas inexistentes). Avulso carrega o próprio campo
+   `instrumento`; exercício de Aula não tem o campo — o instrumento dele
+   é o do CURSO, resolvido pela cadeia aula.moduloId → modulo.cursoId →
+   curso.instrumento (aula órfã sem curso cai no default 'baixo', igual
+   ao legado). A trava de segurança no CARREGAMENTO (defesa em
+   profundidade contra caminhos que contornem esta lista) fica em
+   biblioteca.js (abrirExercicioAvulso/aplicarExercicioNoEditor). */
 function listaExerciciosPreenchidos() {
   const out = [];
-  carregarAulas().forEach(aula => blocosExercicioDaAula(aula).forEach(ex => {
-    if ((ex.events || []).length) out.push({ aulaId: aula.id, bloco: ex, rotulo: `${aula.nome} — ${ex.name}` });
-  }));
+  const ativo = estado.instrumentoAtivo || 'baixo';
+  const modulos = carregarModulos();
+  const cursos = carregarCursos();
+  const instrumentoDaAula = aula => {
+    const modulo = aula.moduloId ? modulos.find(m => m.id === aula.moduloId) : null;
+    const curso = modulo && modulo.cursoId ? cursos.find(c => c.id === modulo.cursoId) : null;
+    return (curso && curso.instrumento) || 'baixo';
+  };
+  carregarAulas().forEach(aula => {
+    if (instrumentoDaAula(aula) !== ativo) return;
+    blocosExercicioDaAula(aula).forEach(ex => {
+      if ((ex.events || []).length) out.push({ aulaId: aula.id, bloco: ex, rotulo: `${aula.nome} — ${ex.name}` });
+    });
+  });
   carregarExerciciosAvulsos().forEach(ex => {
+    if ((ex.instrumento || 'baixo') !== ativo) return;
     if ((ex.events || []).length) out.push({ aulaId: null, bloco: ex, rotulo: `🎯 Avulso — ${ex.name}` });
   });
   return out;
