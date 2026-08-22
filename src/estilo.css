@@ -684,6 +684,17 @@ input[type=range]{padding:0; height:6px;}
 .slide-arrows.on{opacity:.85;}
 .dot{position:relative; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
   font-size:12px; font-weight:800; z-index:2; opacity:0; transform:scale(.6); transition:all .12s;}
+/* Violão/Guitarra: mais casas calibradas no mesmo espaço de foto — o
+   disco fixo de 30px do Baixo cobre demais cada casa. Tamanho derivado
+   do teto do Mapa Completo (CALC_MAPA.max = 16px em braco.js): 20px =
+   um degrau ACIMA dele (a bolinha verde ativa nunca pode empatar com a
+   referência translúcida, ver comentário em .fb-mapa-dot), ~33% menor
+   que o disco do Baixo — mesma proporção do encolhimento das casas.
+   Fonte acompanha (~56% do diâmetro, fracFonte do mapa → 11px). Fixo
+   (não por-casa via container query: cqw dentro da árvore com
+   transform do .fb-zoom-stage resolveu contra base errada no Chromium
+   — testado e descartado). Baixo intacto: 30px de sempre. */
+body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11px;}
 /* leitura estática: nota do exercício sempre visível (prata/branca, neon fica p/ a nota ativa) */
 .cell.marcada .dot{opacity:1; transform:scale(.9); color:#141410;
   background:linear-gradient(180deg,#e9e9ef,#b7b7c2); border:1px solid rgba(255,255,255,.3);
