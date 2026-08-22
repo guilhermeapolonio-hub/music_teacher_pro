@@ -697,8 +697,19 @@
                        pelo topo, mesmo passo de linha) isso o deixa na
                        MESMA linha horizontal do "4" — a coluna ME tem um
                        dedo a mais, e o I-M preenche esse degrau. Verde
-                       de destaque (não o --neon do estado .on). -->
+                       de destaque (não o --neon do estado .on).
+                       Só no BAIXO: em Violão/Guitarra o mesmo slot vira
+                       os 2 botões de palhetada empilhados abaixo (↓/↑,
+                       valores de rh já válidos no modelo — ver rh em
+                       modelo.js; wiring/updateFingerUI de [data-rh] já
+                       são genéricos, pegam esses 2 sem código novo).
+                       Troca por body[data-instrumento] em estilo.css,
+                       mesmo mecanismo de .tecnicas-md-baixo/-cordas. -->
                   <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
+                  <span class="palhetada-par">
+                    <button class="fbtn palhetada-btn" data-rh="↓" title="Palhetada pra baixo (↓)">↓</button>
+                    <button class="fbtn palhetada-btn" data-rh="↑" title="Palhetada pra cima (↑)">↑</button>
+                  </span>
                 </div>
               </div>
             </div>
