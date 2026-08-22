@@ -27,7 +27,7 @@ import { carregarCursos, carregarModulos, carregarAulas, salvarAulas, carregarEx
 import {
   registrarRenderNavegacao, renderAlunoAulas,
   excluirCurso,
-  selecionarBlocoProfessor, abrirExercicioAvulso, blocosExercicioDaAula, atualizarCartoesFluxo,
+  selecionarBlocoProfessor, abrirExercicioAvulso, excluirExercicioAvulso, blocosExercicioDaAula, atualizarCartoesFluxo,
   redistribuirPctIgual
 } from './biblioteca.js';
 import { renderEsqueletoAula, expandir } from './esqueletoAula.js';
@@ -180,7 +180,24 @@ function montarCaixaEm(slot, cfg) {
   cfg.opcoes.forEach(op => {
     const el = opcaoEl('seletor-opcao' + (op.selecionada ? ' on' : ''), op.rotulo, () => cfg.aoEscolher(op.id));
     el.title = op.rotulo;
-    pop.appendChild(el);
+    /* Ação secundária POR ITEM (ex.: lixeira de exercício avulso na
+       caixa "Exercícios") — .seletor-opcao é um <button>, então o 🗑️
+       não pode ser aninhado nele (HTML inválido + clique do pai
+       dispararia junto): vira uma LINHA flex com os dois lado a lado
+       (ver .seletor-opcao-linha em estilo.css), mesmo .seletor-mini
+       dos ✏️/🗑️ do topo da caixa. */
+    if (op.aoExcluir) {
+      const linha = document.createElement('div');
+      linha.className = 'seletor-opcao-linha';
+      linha.appendChild(el);
+      const ex = document.createElement('button');
+      ex.type = 'button'; ex.className = 'seletor-mini'; ex.textContent = '🗑️'; ex.title = op.tituloExcluir || 'Excluir';
+      ex.addEventListener('click', ev => { ev.stopPropagation(); fecharPopovers(); op.aoExcluir(); });
+      linha.appendChild(ex);
+      pop.appendChild(linha);
+    } else {
+      pop.appendChild(el);
+    }
   });
   caixa.appendChild(pop);
   slot.appendChild(caixa);
@@ -254,7 +271,20 @@ export function renderSeletoresGestor() {
     placeholder: slotAlvo ? 'Clique num exercício pra copiar no slot' : (exercicios.length ? `${exercicios.length} salvo(s) — abrir no Estúdio` : 'Nenhum exercício salvo'),
     textoVazio: 'Nenhum exercício salvo ainda.',
     extraClasse: slotAlvo ? 'em-selecao' : '',
-    opcoes: exercicios.map((e, i) => ({ id: i, rotulo: e.rotulo })),
+    /* Lixeira só nos AVULSOS (aulaId null) e fora do modo seleção de
+       slot: exercício de Aula se exclui pelo mural do Gestor
+       (excluirBloco — exclusão de curso/módulo/aula é só por lá, ver
+       CLAUDE.md), e no modo seleção a lista é só de escolha de origem
+       pra cópia. A exclusão em si (confirm + storage + reset do editor
+       se aberto) vive em excluirExercicioAvulso (biblioteca.js). */
+    opcoes: exercicios.map((e, i) => ({
+      id: i,
+      rotulo: e.rotulo,
+      aoExcluir: (!slotAlvo && e.aulaId == null)
+        ? () => excluirExercicioAvulso(e.bloco.id)
+        : null,
+      tituloExcluir: 'Excluir exercício da Biblioteca'
+    })),
     aoEscolher: i => {
       const escolhido = exercicios[i];
       if (!escolhido) return;

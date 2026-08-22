@@ -434,6 +434,30 @@ export function abrirExercicioAvulso(id) {
   renderAulasCriadas();
 }
 
+/* Exclui um exercício avulso da Biblioteca (lixeira do item na caixa
+   "Exercícios" — ver seletoresGestor.js). confirm() nativo, mesma
+   classe de diálogo das outras exclusões deste arquivo. Exclusão
+   direta e segura por design: slots de aula guardam CÓPIA independente
+   (ver copiarExercicioProSlot em seletoresGestor.js/CLAUDE.md), então
+   nenhum Curso/Aula referencia um avulso — sem cascata nem checagem de
+   vínculo. Se o excluído está ABERTO no editor (blocoEmEdicaoId dobra
+   como id do avulso, ver salvarExercicioAvulso), o editor é limpo
+   ANTES de qualquer coisa: sem isso, o auto-save de salvarAlteracoes-
+   Bloco re-criaria o exercício apagado no próximo evento de save. */
+export function excluirExercicioAvulso(id) {
+  const avulsos = carregarExerciciosAvulsos();
+  const bloco = avulsos.find(b => b.id === id);
+  if (!bloco) return;
+  if (!confirm(`Excluir o exercício "${bloco.name || 'Sem nome'}"? Essa ação não pode ser desfeita.`)) return;
+  salvarExerciciosAvulsos(avulsos.filter(b => b.id !== id));
+  if (estado.aulaEmEdicaoId == null && estado.blocoEmEdicaoId === id) {
+    limparEditorContextual();
+    estado.exercicioAtivoId = null;
+    const nomeEl = $('exName'); if (nomeEl) nomeEl.value = '';
+  }
+  renderAulasCriadas();
+}
+
 /* Limpa a área central (nenhum bloco selecionado) — depois de excluir o
    bloco que estava aberto, por exemplo. */
 function limparEditorContextual() {
