@@ -38,6 +38,7 @@ export const estado = {
   tlView: 'moderno',     /* Linha do Tempo: 'moderno' (blocos, edição) · 'partitura' (só pentagrama) · 'tablatura' (só TAB) — as 2 últimas são a antiga visão "tradicional" (pauta+tab juntas) dividida em visões independentes; só visual, ver partitura.js */
   scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
   harmoniaModo: 'escalas',   /* aba ativa do painel Harmonia: 'escalas' | 'acordes' (Violão/Guitarra só) — efêmero, mesmo padrão de scalePattern acima */
+  palhetadaAlternada: false, /* Palhetada Alternada (coluna PLT, Violão/Guitarra): config do EXERCÍCIO inteiro — ligada, o rh de toda nota é recalculado em ↓↑ sequencial (ver recalcularPalhetadaAlternada em edicao.js); persiste no objeto do exercício (criar/aplicarExercicioNoEditor em biblioteca.js) */
   mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */
   mostrarMapaCompleto: false, /* marcadores translúcidos em todas as posições de nota do braço (desligado por padrão) */
   zoomFoco: 'completa',       /* zoom do braço: 'completa'|'basica'(0-5)|'central'(5-12)|'agudos'(12-21)|'auto' (enquadra o intervalo de casas usado no exercício ativo) — ver aplicarZoomBraco em braco.js */

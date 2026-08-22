@@ -8,7 +8,8 @@ import { estado, emModoAluno, curDur, pxPerTick } from './estado.js';
 import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
   applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao,
-  aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor
+  aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor,
+  snapshot, recalcularPalhetadaAlternada
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
@@ -894,6 +895,8 @@ export function inicializarControles() {
     delete document.body.dataset.blocoTipo;
     estado.compassos = [{ atCompasso: 0, num: 4, den: 4 }];
     estado.anacrusia = 0;
+    estado.palhetadaAlternada = false;   /* config por exercício — novo em branco nasce desligada */
+    document.body.dataset.palhetadaAlternada = '';
     $('timeSig').value = '4/4';
     const anEl = $('anacruseSelect'); if (anEl) anEl.value = '0';
     $('bpm').value = 80;
@@ -941,6 +944,30 @@ export function inicializarControles() {
   document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.addEventListener('click', () => setTecnicaAtaque(b.dataset.tec)));
   document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
   $('ghostBtn').addEventListener('click', toggleGhost);
+
+  /* --- "A" da coluna PLT (Violão/Guitarra): Palhetada Alternada —
+     config do EXERCÍCIO inteiro, não da nota selecionada (único botão
+     do painel assim). Ativar recalcula o rh de TODAS as notas em ↓↑
+     sequencial (com confirmação se for sobrescrever direções já
+     definidas à mão); desativar só para de recalcular — as notas
+     mantêm o último rh. Estado visual do botão dirigido por
+     body[data-palhetada-alternada] (CSS puro — biblioteca.js grava o
+     mesmo dataset ao carregar um exercício salvo). --- */
+  const pltAlternadaBtn = $('pltAlternadaBtn');
+  if (pltAlternadaBtn) pltAlternadaBtn.addEventListener('click', () => {
+    if (emModoAluno()) return;
+    if (!estado.palhetadaAlternada) {
+      const comRh = estado.events.filter(e => !e.rest && e.rh).length;
+      if (comRh > 0 && !confirm(`Isso vai substituir a direção de palhetada já definida em ${comRh} nota(s). Continuar?`)) return;
+      snapshot();
+      estado.palhetadaAlternada = true;
+      recalcularPalhetadaAlternada();
+      renderTimeline();
+    } else {
+      estado.palhetadaAlternada = false;   /* notas mantêm o último rh — só para de recalcular */
+    }
+    document.body.dataset.palhetadaAlternada = estado.palhetadaAlternada ? '1' : '';
+  });
 
   /* --- Manual do usuário em abas (o modal continua no DOM; os antigos
      pontos de entrada — avatar do assistente + "Precisa de ajuda?" no

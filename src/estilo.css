@@ -2754,6 +2754,13 @@ body.mode-teacher .digitacao-panel .fc-row-me{grid-column:1;}
    removida — não se aplica ao ensino de baixo por ora) */
 body.mode-teacher .digitacao-panel .fc-row.tecnicas-md,
 body.mode-teacher .digitacao-panel .fc-row-md{grid-column:2;}
+/* Violão/Guitarra: 3ª coluna PLT — o grid ganha a coluna extra e a
+   fileira PLT (vinda de .fc-maos, display:contents) empilha A/S/↓/↑
+   na vertical ocupando as 2 linhas (técnicas + dedos) da coluna 3. */
+body.mode-teacher:not([data-instrumento="baixo"]) .digitacao-panel #perNote{
+  grid-template-columns:1fr 1fr auto;}
+body.mode-teacher .digitacao-panel .fc-row-plt{
+  grid-column:3; grid-row:1 / span 2; flex-direction:column; align-items:center; gap:6px;}
 /* "I-M" é o último item da coluna Mão Direita (logo abaixo do "A" — ver
    comentário no index.html): a grade alinha as colunas ME/MD pelo topo
    com o mesmo passo de linha, então ele cai na MESMA linha horizontal
@@ -2770,16 +2777,32 @@ body.mode-teacher .digitacao-panel .fbtn.altim-btn{
   background:var(--bloco-exercicio-cor); border-color:var(--bloco-exercicio-cor);
   color:#0b0f0c; font-weight:700;}
 body.mode-teacher .digitacao-panel .fbtn.altim-btn:hover{filter:brightness(1.1);}
-/* Palhetada ↓/↑ (Violão/Guitarra): substitui o I-M no MESMO slot da
-   coluna Mão Direita — 2 botões de meia-altura empilhados que juntos
-   ocupam o footprint de um .fbtn (2x16px + 2px de gap = 34px). São
-   [data-rh] comuns (estado selecionável .on de sempre), não ação verde
-   como o I-M. Troca por instrumento via body[data-instrumento], mesmo
-   mecanismo de .tecnicas-md-baixo/-cordas. */
-.palhetada-par{display:none; flex-direction:column; gap:2px;}
-body:not([data-instrumento="baixo"]) .palhetada-par{display:inline-flex;}
+/* Violão/Guitarra: I-M some (ação exclusiva do dedilhado de baixo) — o
+   MD fica só com P/I/M/A; palhetada mora na coluna PLT própria (abaixo). */
 body:not([data-instrumento="baixo"]) #altIM{display:none;}
-.fbtn.palhetada-btn{height:16px; width:38px; font-size:11px; line-height:1; padding:0;}
+
+/* Rótulos abreviados por coluna (ME/MD/PLT) — SÓ Violão/Guitarra; no
+   Baixo o cabeçalho unificado "Técnicas" continua e os abreviados
+   somem (o rótulo ME vive na fileira .tecnicas-me, compartilhada
+   entre os instrumentos). */
+body[data-instrumento="baixo"] .rotulo-mao{display:none;}
+body:not([data-instrumento="baixo"]) .tecnicas-header{display:none;}
+
+/* Coluna PLT (Palheta) — SÓ Violão/Guitarra: A (Alternada, toggle de
+   exercício inteiro) / S (Sweep) / ↓ / ↑ empilhados. Fica dentro de
+   .fc-maos, então o Modo Aluno já a esconde junto (display:none do
+   wrapper — mesma regra que sempre escondeu os botões de dedo). */
+.fc-row-plt{display:none;}
+body:not([data-instrumento="baixo"]) .fc-row-plt{display:flex;}
+/* "A" da Alternada: verde de AÇÃO/config (mesma paleta do I-M,
+   --bloco-exercicio-cor — nunca --neon) pra não confundir com o "A"
+   Anelar (dedo, cinza padrão) da coluna MD. Ligado = preenchido,
+   dirigido por body[data-palhetada-alternada] (gravado no wiring de
+   controles.js e no load do exercício em biblioteca.js — CSS puro
+   mantém o botão sincronizado sem re-render). */
+.fbtn.plt-alternada{border-color:var(--bloco-exercicio-cor); color:var(--bloco-exercicio-cor); font-weight:800;}
+body[data-palhetada-alternada="1"] .fbtn.plt-alternada{
+  background:var(--bloco-exercicio-cor); border-color:var(--bloco-exercicio-cor); color:#0b0f0c;}
 /* Hint de edição ("selecione um bloco.../Editando a nota...") não se
    aplica no Estúdio: o professor já vê a nota selecionada destacada na
    Linha do Tempo. Elemento fica no DOM (digitacao.js escreve nele por

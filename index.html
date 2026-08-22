@@ -561,11 +561,13 @@
           <div class="digitacao-centro">
           <div class="finger-controls">
             <div id="perNote" class="dis">
-              <!-- Cabeçalho único (era 2, "de M.E."/"de M.D." — ver
-                   tecnicas-header em estilo.css: 1 item só, ocupando as
-                   2 colunas do grid no Modo Professor). -->
+              <!-- Cabeçalho único "Técnicas": SÓ NO BAIXO. Em Violão/
+                   Guitarra voltam os rótulos abreviados por coluna
+                   (ME/MD + a coluna nova PLT) — gating por
+                   body[data-instrumento] em estilo.css. -->
               <div class="fc-row tecnicas-header"><label>Técnicas</label></div>
               <div class="fc-row tecnicas tecnicas-me">
+                <label class="rotulo-mao">ME</label>
                 <button class="fbtn art tecnica-slide" data-art="slide" title="Slide (/)">
                   <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
                     <circle cx="6" cy="8" r="3"/>
@@ -643,6 +645,7 @@
                    NÃO tec — tec fica reservado ao Baixo). Só aparece
                    fora do Baixo — ver .tecnicas-md-cordas em estilo.css. -->
               <div class="fc-row tecnicas tecnicas-md tecnicas-md-cordas">
+                <label class="rotulo-mao">MD</label>
                 <button class="fbtn art tecnica-bend" data-art="bend" title="Bend (b)">
                   <svg class="tecnica-icon" viewBox="0 0 32 16" aria-hidden="true">
                     <circle cx="6" cy="12" r="3"/>
@@ -698,10 +701,22 @@
                        Troca por body[data-instrumento] em estilo.css,
                        mesmo mecanismo de .tecnicas-md-baixo/-cordas. -->
                   <button class="fbtn wide altim-btn" id="altIM" title="Alternar dedos indicador/médio em toda a sequência">I-M</button>
-                  <span class="palhetada-par">
-                    <button class="fbtn palhetada-btn" data-rh="↓" title="Palhetada pra baixo (↓)">↓</button>
-                    <button class="fbtn palhetada-btn" data-rh="↑" title="Palhetada pra cima (↑)">↑</button>
-                  </span>
+                </div>
+                <!-- Coluna PLT (Palheta) — SÓ Violão/Guitarra (ver
+                     .fc-row-plt em estilo.css). ↓/↑ MOVIDOS pra cá (antes
+                     ficavam no slot do I-M dentro de fc-row-md); S (Sweep)
+                     é só mais um valor de rh (wiring genérico de
+                     [data-rh]); "A" (Alternada) NÃO é data-rh — é um
+                     toggle de configuração do EXERCÍCIO INTEIRO (recalcula
+                     ↓↑ em sequência, ver recalcularPalhetadaAlternada em
+                     edicao.js + wiring em controles.js), com visual verde
+                     de ação pra não confundir com o "A" Anelar do MD. -->
+                <div class="fc-row fc-row-plt">
+                  <label class="rotulo-mao">PLT</label>
+                  <button class="fbtn plt-alternada" id="pltAlternadaBtn" title="Palhetada Alternada — recalcula ↓/↑ automaticamente em todas as notas do exercício, na ordem da timeline">A</button>
+                  <button class="fbtn" data-rh="S" title="Sweep (S)">S</button>
+                  <button class="fbtn" data-rh="↓" title="Palhetada pra baixo (↓)">↓</button>
+                  <button class="fbtn" data-rh="↑" title="Palhetada pra cima (↑)">↑</button>
                 </div>
               </div>
             </div>

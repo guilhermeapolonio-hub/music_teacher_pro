@@ -78,6 +78,25 @@ function avancarTuplet() {
   }
 }
 
+/* Palhetada Alternada (coluna PLT, Violão/Guitarra — ver estado.
+   palhetadaAlternada): recalcula o rh de TODAS as notas em ↓↑
+   sequencial, na ordem da timeline. Agrupa por start: notas no mesmo
+   instante (acorde/double-stop) são UMA palhetada só — todas ganham a
+   mesma direção e o alternador avança uma vez por batida, não por
+   corda. Chamada na ativação do toggle (controles.js) e após cada
+   inserção enquanto ativo (placeNote/placeChord abaixo) — sem
+   snapshot próprio: roda dentro da ação que já snapshotou. Desativar
+   NÃO chama isto (as notas mantêm o último rh). */
+export function recalcularPalhetadaAlternada() {
+  const notas = estado.events.filter(e => !e.rest).sort((a, b) => a.start - b.start);
+  let dir = '↓', ultimoStart = null;
+  notas.forEach(e => {
+    if (ultimoStart !== null && e.start !== ultimoStart) dir = (dir === '↓') ? '↑' : '↓';
+    e.rh = dir;
+    ultimoStart = e.start;
+  });
+}
+
 /* Escreve uma nota no cursor. Shift (chord) empilha na mesma batida. */
 export function placeNote(s, f, cellEl, chord) {
   if (emModoAluno()) return;   /* modo aluno: braço é só leitura */
@@ -88,6 +107,7 @@ export function placeNote(s, f, cellEl, chord) {
   const novo = { string: s, fret: f, start, dur, rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
   tagTuplet(novo);
   estado.events.push(novo);
+  if (estado.palhetadaAlternada) recalcularPalhetadaAlternada();   /* Alternada ativa: nota nova entra na sequência ↓↑ (mesma ação/undo desta inserção) */
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += dur; avancarTuplet(); }
   else estado.lastNoteStart = start;
   cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
@@ -122,6 +142,7 @@ export function placeChord(notas, chord) {
   });
   estado.selectedEv = null;
   estado.events.push(...novos);
+  if (estado.palhetadaAlternada) recalcularPalhetadaAlternada();   /* idem placeNote — o acorde inteiro vira UMA palhetada da sequência */
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += dur; avancarTuplet(); }
   else estado.lastNoteStart = start;
   notas.forEach(({ string: s, fret: f }) => {

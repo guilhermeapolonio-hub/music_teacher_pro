@@ -230,6 +230,11 @@ function aplicarExercicioNoEditor(bloco) {
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
   estado.exercicioAtivoId = bloco.id;
+  /* Palhetada Alternada (PLT, Violão/Guitarra) é config POR EXERCÍCIO —
+     restaura junto; o dataset dirige o visual do botão via CSS puro
+     (ver .plt-alternada em estilo.css), sem re-render manual. */
+  estado.palhetadaAlternada = !!bloco.palhetadaAlternada;
+  document.body.dataset.palhetadaAlternada = estado.palhetadaAlternada ? '1' : '';
   const nomeEl = $('exName'); if (nomeEl) nomeEl.value = bloco.name || bloco.nome || '';
   renderTimeline();
   atualizarPainelEstudos();
@@ -249,6 +254,7 @@ export function criarExercicioDoEditor(idExistente) {
     anacrusia: estado.anacrusia,
     sig: estado.compassos[0].num,   /* espelho do formato antigo, pra quem ainda ler só esse campo */
     tpb: TPB,
+    palhetadaAlternada: !!estado.palhetadaAlternada,   /* config PLT por exercício (Violão/Guitarra) — ver estado.js */
     events: JSON.parse(JSON.stringify(estado.events)),
     /* Tonalidade AUTO-DERIVADA do painel Harmonia (Tom+Escala ativos no
        momento do salvamento) — sem campo manual; só exibida no cabeçalho
