@@ -1408,8 +1408,18 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
    boot (main.js) e em toda troca de instrumento (telaInstrumento.js);
    ID + atributo vence a especificidade de #harmoniaModoSeg{display:none}
    sem precisar re-chamar JS nenhum a cada troca. */
-#harmoniaModoSeg{display:none; margin-bottom:10px;}
+#harmoniaModoSeg{display:none; margin-bottom:10px;
+  background:none; border:none; padding:0; box-shadow:none; gap:6px;}   /* sem a "pílula" — só os 2 botões, .seg button.on continua marcando o ativo */
 body:not([data-instrumento="baixo"]) #harmoniaModoSeg{display:flex;}
+
+/* Diagrama do acorde (modo Acordes): preview compacto (~100px), grade
+   6 cordas x N casas — conteúdo real montado em JS (renderDiagramaAcorde
+   em controles.js, a partir de resolverAcorde() já existente em
+   acordes.js), aqui só o container/tamanho. Escondido por padrão —
+   mesmo padrão de display:none + JS liga/desliga por modo (não dá pra
+   ser só CSS aqui, já que o SVG também precisa ser preenchido/limpo). */
+.acorde-diagrama-wrap{display:none; justify-content:center; margin:10px 0;}
+.acorde-diagrama{width:100px; height:130px;}
 
 /* "🎯 Inserir no Braço" (Harmonia): ação principal da seção — mesmo peso
    visual do .btn.play (CTA cheia, negrito, glow), mas na paleta verde

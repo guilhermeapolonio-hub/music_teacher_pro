@@ -15,7 +15,7 @@ import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
 import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao, populateScaleTypeEscalas } from './escalas.js';
-import { inserirAcorde, qualidadesDisponiveis } from './acordes.js';
+import { inserirAcorde, qualidadesDisponiveis, resolverAcorde } from './acordes.js';
 import {
   renderAulasCriadas, renderAlunoAulas,
   travarNomeAula,
@@ -628,12 +628,85 @@ export function inicializarControles() {
     if ([...t.options].some(o => o.value === anterior)) t.value = anterior;
   }
 
+  /* Diagrama do acorde (SVG ~100x130): 6 cordas x N casas, grave à
+     esquerda/aguda à direita (leitura de cifra) — cordas[] vem de
+     resolverAcorde() (acordes.js), ordem [E-aguda,B,G,D,A,E-grave],
+     por isso a coluna usa o índice INVERTIDO. Ancora na pestana (casa
+     0 visível, bolinha aberta/x acima dela) quando algum aberta existe
+     ou o acorde inteiro cabe até a casa 4; senão (acorde de pestana
+     "puro", casaBarra alto — ex. D# maior chega na casa 8) desliza a
+     janela pra começar na casa mais grave usada, com o número da casa
+     escrito ao lado (mesma convenção de diagrama de cifra impresso). */
+  function renderDiagramaAcorde(cordas) {
+    const svg = $('acordeDiagrama');
+    if (!svg) return;
+    if (!cordas) { svg.innerHTML = ''; return; }
+
+    const W = 100, H = 130;
+    const marginSide = 14, marginTop = 22, marginBottom = 8;
+    const gridW = W - marginSide * 2;
+    const stringGap = gridW / 5;
+
+    const frets = cordas.filter(c => c !== 'x');
+    const maxFret = frets.length ? Math.max(...frets) : 0;
+    const fretados = frets.filter(f => f > 0);
+    const minFretado = fretados.length ? Math.min(...fretados) : 0;
+    const temAberta = cordas.some(c => c === 0);
+    const anchorNut = temAberta || maxFret <= 4;
+    const fretStart = anchorNut ? 0 : minFretado;
+    const rows = anchorNut ? Math.max(4, maxFret) : Math.max(4, maxFret - fretStart + 1);
+
+    const gridH = H - marginTop - marginBottom;
+    const rowH = gridH / rows;
+    const stringX = col => marginSide + col * stringGap;
+    const fretY = row => marginTop + row * rowH;
+
+    const svgParts = [];
+    for (let col = 0; col < 6; col++) {
+      const x = stringX(col);
+      svgParts.push(`<line x1="${x}" y1="${marginTop}" x2="${x}" y2="${marginTop + rows * rowH}" stroke="var(--muted)" stroke-width="1"/>`);
+    }
+    for (let r = 0; r <= rows; r++) {
+      const y = fretY(r);
+      const pestana = anchorNut && r === 0;
+      svgParts.push(`<line x1="${marginSide}" y1="${y}" x2="${marginSide + gridW}" y2="${y}" stroke="var(--text)" stroke-width="${pestana ? 3 : 1}"/>`);
+    }
+    if (!anchorNut) {
+      svgParts.push(`<text x="${marginSide - 6}" y="${fretY(0) + rowH * 0.65}" font-size="9" fill="var(--muted)" text-anchor="end">${fretStart}</text>`);
+    }
+    cordas.forEach((casa, stringIdx) => {
+      const col = 5 - stringIdx;   /* grave (índice 5) na esquerda, aguda (índice 0) na direita */
+      const x = stringX(col);
+      if (casa === 'x') {
+        svgParts.push(`<text x="${x}" y="${marginTop - 6}" font-size="11" fill="var(--muted)" text-anchor="middle" font-weight="700">x</text>`);
+      } else if (casa === 0) {
+        svgParts.push(`<circle cx="${x}" cy="${marginTop - 10}" r="4" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
+      } else {
+        const row = anchorNut ? casa : (casa - fretStart + 1);
+        const y = fretY(row - 1) + rowH / 2;
+        svgParts.push(`<circle cx="${x}" cy="${y}" r="5.5" fill="var(--accent-2)"/>`);
+      }
+    });
+    svg.innerHTML = svgParts.join('');
+  }
+
+  /* Recalcula tônica+qualidade atuais e redesenha o diagrama — chamada
+     a cada troca de tônica/qualidade no modo Acordes (preview em tempo
+     real, antes de "Inserir Acorde"). */
+  function atualizarDiagramaAcorde() {
+    const rootPc = parseInt($('scaleRoot').value) || 0;
+    const qualidade = $('scaleType').value;
+    const resolvido = resolverAcorde(rootPc, qualidade);
+    renderDiagramaAcorde(resolvido ? resolvido.cordas : null);
+  }
+
   function atualizarModoHarmonia() {
     const acordes = estado.harmoniaModo === 'acordes';
     $('harmoniaModoSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.harmoniaModo === estado.harmoniaModo));
     $('scalePattern').style.display = acordes ? 'none' : '';
+    $('acordeDiagramaWrap').style.display = acordes ? 'flex' : 'none';
     $('insertScale').textContent = acordes ? 'Inserir Acorde' : 'Inserir no Braço';
-    if (acordes) { popularQualidadesAcorde(); limparEscalaNoBraco(); }
+    if (acordes) { popularQualidadesAcorde(); limparEscalaNoBraco(); atualizarDiagramaAcorde(); }
     else { populateScaleTypeEscalas(); atualizarPreviewEscala(); }
   }
   $('harmoniaModoSeg').addEventListener('click', e => {
@@ -666,10 +739,13 @@ export function inicializarControles() {
     mostrarEscalaNoBraco(ocorrencias, rootPc);
   }
   $('scaleRoot').addEventListener('change', () => {
-    if (estado.harmoniaModo === 'acordes') popularQualidadesAcorde();
+    if (estado.harmoniaModo === 'acordes') { popularQualidadesAcorde(); atualizarDiagramaAcorde(); }
     else atualizarPreviewEscala();
   });
-  $('scaleType').addEventListener('change', atualizarPreviewEscala);
+  $('scaleType').addEventListener('change', () => {
+    if (estado.harmoniaModo === 'acordes') atualizarDiagramaAcorde();
+    else atualizarPreviewEscala();
+  });
   $('scalePattern').addEventListener('change', () => {
     estado.scalePattern = $('scalePattern').value;
     atualizarPreviewEscala();

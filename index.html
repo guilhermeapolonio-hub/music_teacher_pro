@@ -398,6 +398,12 @@
             </select>
           </div>
         </div>
+        <!-- Diagrama do acorde (modo Acordes só) — preview em tempo real,
+           antes de inserir; escondido no modo Escalas (ver estilo.css/
+           controles.js: atualizarDiagramaAcorde). -->
+        <div class="acorde-diagrama-wrap" id="acordeDiagramaWrap">
+          <svg id="acordeDiagrama" class="acorde-diagrama" viewBox="0 0 100 130" aria-hidden="true"></svg>
+        </div>
         <button type="button" id="insertScale" class="harmonia-inserir-btn" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">Inserir no Braço</button>
       </section>
 
