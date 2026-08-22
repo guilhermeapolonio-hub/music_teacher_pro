@@ -2720,6 +2720,25 @@ body.mode-student .digitacao-panel .hand-box{zoom:.43;}
 body.mode-student .digitacao-panel .mk-circ{width:52px; height:52px; font-size:26px; border-width:3px;}
 body.mode-student .digitacao-panel .mk-line{height:calc(var(--lh,40px) - 26px); border-left-width:3px;}
 
+/* ---- Indicador de palhetada (Prática, Violão/Guitarra só): palheta
+   entre as setas ↓/↑, abaixo das mãos. A seta da direção da nota ATUAL
+   acende no MESMO verde do realce dos dedos (--neon do .marcador.on),
+   dirigida por :has() sobre os botões [data-rh] da coluna PLT — que
+   digitacao.js (highlightGlossario/updateFingerUI) já acende/apaga
+   genericamente pra QUALQUER rh, mesmo com a botoeira invisível na
+   Prática. rh sem direção (P/I/M/A/S/vazio) = nenhum botão de seta
+   .on = as duas apagadas, sem regra extra. A palheta_imagem tem
+   inclinação PROPOSITAL — sem transform de rotação aqui, nunca. */
+.palheta-indicador{display:none; align-items:center; justify-content:center; gap:20px;
+  width:100%; padding:8px 0 2px;}
+body.mode-student:not([data-instrumento="baixo"]) .palheta-indicador{display:flex;}
+.palheta-img{width:72px; height:auto; display:block;}
+.palheta-seta{font-size:32px; font-weight:800; color:var(--muted); opacity:.25; line-height:1;
+  transition:opacity .12s, color .12s, text-shadow .12s;}
+body:has(.fc-row-plt .fbtn[data-rh="↓"].on) .palheta-seta-baixo,
+body:has(.fc-row-plt .fbtn[data-rh="↑"].on) .palheta-seta-cima{
+  opacity:1; color:var(--neon); text-shadow:0 0 12px rgba(57,255,20,.75);}
+
 /* ---- Digitação no Modo Editor (Professor): sem as fotos das mãos —
    a posição já é lida no próprio Braço. O painel vive na coluna direita
    do Estúdio (realocado via JS — ver reposicionarDigitacao em

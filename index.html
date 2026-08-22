@@ -733,6 +733,20 @@
             <div class="hand-name">Mão direita</div>
           </div>
         </div>
+        <!-- Indicador de PALHETADA (Prática, Violão/Guitarra só — ver
+             .palheta-indicador em estilo.css): a palheta entre as setas
+             ↓/↑; a seta da nota atual acende em neon 100% via CSS
+             (body:has nos botões [data-rh] da coluna PLT, que o
+             highlightGlossario/updateFingerUI de digitacao.js já
+             acende/apaga genericamente mesmo com a botoeira escondida
+             na Prática — mesma fonte de sincronização do realce dos
+             dedos nas mãos, zero JS novo). A imagem tem inclinação
+             proposital — nunca "endireitar" por transform. -->
+        <div class="palheta-indicador" aria-hidden="true">
+          <span class="palheta-seta palheta-seta-baixo">↓</span>
+          <img class="palheta-img" src="./src/assets/palheta_imagem.png" alt="">
+          <span class="palheta-seta palheta-seta-cima">↑</span>
+        </div>
       </section>
 
       </aside>
