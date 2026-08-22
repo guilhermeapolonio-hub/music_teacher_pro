@@ -909,6 +909,22 @@ input[type=range]{padding:0; height:6px;}
 .tl-partitura-vazia{color:#6b6b70; font-size:14px; font-style:italic;}
 .tl-grid{position:absolute; inset:0;}
 .tl-bar-line{position:absolute; top:0; bottom:0; width:2px; background:rgba(124,58,237,.4);}
+/* Flash de "a fórmula de compasso nova aplicou AQUI" (troca de compasso/
+   anacruse na aba Ritmo — ver destacarCompasso em controles.js): âmbar,
+   mesma cor do cursor de edição (--amber, é uma ação de edição), nunca
+   --neon (reservado à nota ativa no áudio). Roda 1x e volta ao normal —
+   a classe fica no elemento mas o próximo renderTimeline() recria tudo
+   limpo. */
+@keyframes tlBarFlash{
+  0%{background:var(--amber); box-shadow:0 0 12px rgba(240,168,50,.8);}
+  100%{background:rgba(124,58,237,.4); box-shadow:none;}
+}
+.tl-bar-line.tl-bar-flash{animation:tlBarFlash 1.6s ease-out;}
+@keyframes tlBarNumFlash{
+  0%{color:var(--amber); text-shadow:0 0 8px rgba(240,168,50,.8);}
+  100%{color:var(--muted); text-shadow:none;}
+}
+.tl-bar-num.tl-bar-flash{animation:tlBarNumFlash 1.6s ease-out;}
 .tl-beat-line{position:absolute; top:22px; bottom:0; width:1px; background:#26262b;}
 .tl-bar-num{position:absolute; top:2px; font-size:10px; color:var(--muted); padding-left:6px;}
 .tl-beat-num{position:absolute; top:24px; font-size:9px; color:#55555c; padding-left:4px;}

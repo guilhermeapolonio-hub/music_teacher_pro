@@ -586,6 +586,30 @@ export function inicializarControles() {
   });
   $('clickVolCtl').addEventListener('input', sincronizarVolumeAluno);
   sincronizarVolumeAluno();
+  /* Feedback visual de "a fórmula nova valeu AQUI": pisca a barra e o
+     rótulo do compasso onde a troca foi aplicada e, se ele estiver fora
+     da área visível, rola a timeline até lá. Sem isto, trocar o
+     compasso com o cursor no meio do exercício parecia não reagir — a
+     aplicação é "do cursor em diante" (compasso alternado, por design),
+     então o Compasso 1 visível continuava intacto e a mudança de
+     verdade acontecia fora da tela. Elementos são recém-criados por
+     renderTimeline() (chamar sempre DEPOIS dele), então a classe de
+     animação nunca precisa ser removida — o próximo render já nasce
+     limpo. Nas visões impressas (Partitura/Tablatura) a grade .tl está
+     escondida e o flash é inócuo — o rótulo impresso já mostra a
+     fórmula nova por si. */
+  function destacarCompasso(index) {
+    const linha = document.querySelectorAll('.tl-bar-line')[index];
+    const rotulo = document.querySelectorAll('.tl-bar-num')[index];
+    if (rotulo) rotulo.classList.add('tl-bar-flash');
+    if (!linha) return;
+    linha.classList.add('tl-bar-flash');
+    const sc = $('tlScroll');
+    const x = parseFloat(linha.style.left) || 0;
+    if (x < sc.scrollLeft || x > sc.scrollLeft + sc.clientWidth - 40) {
+      sc.scrollLeft = Math.max(0, x - sc.clientWidth * 0.3);
+    }
+  }
   /* Troca a fórmula de compasso "daqui pra frente": grava/substitui uma
      entrada em estado.compassos no compasso em que o cursor está agora,
      preservando as fórmulas de trechos anteriores (compasso alternado). */
@@ -596,6 +620,7 @@ export function inicializarControles() {
     estado.compassos.push({ atCompasso: atual.index, num, den });
     estado.compassos.sort((a, b) => a.atCompasso - b.atCompasso);
     renderTimeline();
+    destacarCompasso(atual.index);
   }
   $('timeSig').addEventListener('change', () => {
     const [num, den] = $('timeSig').value.split('/').map(Number);
@@ -605,6 +630,7 @@ export function inicializarControles() {
   if (anacruseSelect) anacruseSelect.addEventListener('change', () => {
     estado.anacrusia = parseInt(anacruseSelect.value) || 0;
     renderTimeline();
+    destacarCompasso(0);   /* anacruse sempre afeta o 1º compasso — mesmo feedback */
   });
   /* "Só Metrônomo" existe apenas no Cabeçote do Professor (o rack do
      Aluno virou só Velocidade). Loop é sempre ativo, sem chave própria
