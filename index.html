@@ -379,30 +379,38 @@
     <aside class="estudio-config" id="estudioConfig">
       <section class="estudio-config-bloco">
         <span class="sidebar-secao-titulo">🎼 Harmonia</span>
-        <!-- Só aparece pra Violão/Guitarra — CSS reage a body[data-instrumento],
-             ver estilo.css. No Baixo o painel fica igual a antes, sem o toggle. -->
-        <div class="seg" id="harmoniaModoSeg">
-          <button type="button" data-harmonia-modo="escalas" class="on">Escalas</button>
-          <button type="button" data-harmonia-modo="acordes">Acordes</button>
-        </div>
-        <div class="toolbar-slim estudio-toolbar-wrap">
-          <div class="tb-bloco tb-harmonico">
-            <select id="scaleRoot" class="tb-select" title="Tonalidade / tônica"></select>
-            <select id="scaleType" class="tb-select" title="Escala ou arpejo"></select>
-            <select id="scalePattern" class="tb-select" title="Padrão de digitação do destaque no braço — a tônica e as notas da escala/arpejo ficam sempre visíveis como referência no braço">
-              <option value="">Escala completa</option>
-              <option value="3nps">3 notas por corda</option>
-              <option value="2nps">2 notas por corda</option>
-              <option value="horizontal">Horizontal (1 corda)</option>
-              <option value="vertical">Vertical (1 posição)</option>
-            </select>
+        <!-- 2 colunas no modo Acordes (esquerda: toggle+seletores ·
+             direita: diagrama, compacto, SEM aumentar a altura que o
+             painel já tem no modo Escalas); no modo Escalas o diagrama
+             some e a esquerda ocupa tudo — coluna única de sempre. -->
+        <div class="harmonia-topo">
+          <div class="harmonia-col-controles">
+            <!-- Só aparece pra Violão/Guitarra — CSS reage a body[data-instrumento],
+                 ver estilo.css. No Baixo o painel fica igual a antes, sem o toggle. -->
+            <div class="seg" id="harmoniaModoSeg">
+              <button type="button" data-harmonia-modo="escalas" class="on">Escalas</button>
+              <button type="button" data-harmonia-modo="acordes">Acordes</button>
+            </div>
+            <div class="toolbar-slim estudio-toolbar-wrap">
+              <div class="tb-bloco tb-harmonico">
+                <select id="scaleRoot" class="tb-select" title="Tonalidade / tônica"></select>
+                <select id="scaleType" class="tb-select" title="Escala ou arpejo"></select>
+                <select id="scalePattern" class="tb-select" title="Padrão de digitação do destaque no braço — a tônica e as notas da escala/arpejo ficam sempre visíveis como referência no braço">
+                  <option value="">Escala completa</option>
+                  <option value="3nps">3 notas por corda</option>
+                  <option value="2nps">2 notas por corda</option>
+                  <option value="horizontal">Horizontal (1 corda)</option>
+                  <option value="vertical">Vertical (1 posição)</option>
+                </select>
+              </div>
+            </div>
           </div>
-        </div>
-        <!-- Diagrama do acorde (modo Acordes só) — preview em tempo real,
-           antes de inserir; escondido no modo Escalas (ver estilo.css/
-           controles.js: atualizarDiagramaAcorde). -->
-        <div class="acorde-diagrama-wrap" id="acordeDiagramaWrap">
-          <svg id="acordeDiagrama" class="acorde-diagrama" viewBox="0 0 100 130" aria-hidden="true"></svg>
+          <!-- Diagrama do acorde (modo Acordes só) — preview em tempo real,
+             antes de inserir; escondido no modo Escalas (ver estilo.css/
+             controles.js: atualizarDiagramaAcorde). -->
+          <div class="acorde-diagrama-wrap" id="acordeDiagramaWrap">
+            <svg id="acordeDiagrama" class="acorde-diagrama" viewBox="0 0 100 110" aria-hidden="true"></svg>
+          </div>
         </div>
         <button type="button" id="insertScale" class="harmonia-inserir-btn" title="Insere a escala/arpejo no cursor com a figura rítmica selecionada">Inserir no Braço</button>
       </section>

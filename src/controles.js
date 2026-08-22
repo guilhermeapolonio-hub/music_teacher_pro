@@ -642,8 +642,8 @@ export function inicializarControles() {
     if (!svg) return;
     if (!cordas) { svg.innerHTML = ''; return; }
 
-    const W = 100, H = 130;
-    const marginSide = 14, marginTop = 22, marginBottom = 8;
+    const W = 100, H = 110;
+    const marginSide = 14, marginTop = 16, marginBottom = 2;
     const gridW = W - marginSide * 2;
     const stringGap = gridW / 5;
 
@@ -678,9 +678,9 @@ export function inicializarControles() {
       const col = 5 - stringIdx;   /* grave (índice 5) na esquerda, aguda (índice 0) na direita */
       const x = stringX(col);
       if (casa === 'x') {
-        svgParts.push(`<text x="${x}" y="${marginTop - 6}" font-size="11" fill="var(--muted)" text-anchor="middle" font-weight="700">x</text>`);
+        svgParts.push(`<text x="${x}" y="${marginTop - 4}" font-size="11" fill="var(--muted)" text-anchor="middle" font-weight="700">x</text>`);
       } else if (casa === 0) {
-        svgParts.push(`<circle cx="${x}" cy="${marginTop - 10}" r="4" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
+        svgParts.push(`<circle cx="${x}" cy="${marginTop - 8}" r="4" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
       } else {
         const row = anchorNut ? casa : (casa - fretStart + 1);
         const y = fretY(row - 1) + rowH / 2;

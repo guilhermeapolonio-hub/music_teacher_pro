@@ -1412,14 +1412,26 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
   background:none; border:none; padding:0; box-shadow:none; gap:6px;}   /* sem a "pílula" — só os 2 botões, .seg button.on continua marcando o ativo */
 body:not([data-instrumento="baixo"]) #harmoniaModoSeg{display:flex;}
 
-/* Diagrama do acorde (modo Acordes): preview compacto (~100px), grade
-   6 cordas x N casas — conteúdo real montado em JS (renderDiagramaAcorde
-   em controles.js, a partir de resolverAcorde() já existente em
-   acordes.js), aqui só o container/tamanho. Escondido por padrão —
-   mesmo padrão de display:none + JS liga/desliga por modo (não dá pra
-   ser só CSS aqui, já que o SVG também precisa ser preenchido/limpo). */
-.acorde-diagrama-wrap{display:none; justify-content:center; margin:10px 0;}
-.acorde-diagrama{width:100px; height:130px;}
+/* Linha de 2 colunas do topo do Harmonia: controles (toggle+seletores)
+   à esquerda, diagrama à direita. No modo Escalas o diagrama está
+   display:none e a esquerda (flex:1) ocupa a linha toda — coluna única,
+   zero mudança de layout/altura em relação a antes do diagrama existir. */
+.harmonia-topo{display:flex; align-items:flex-start; gap:10px;}
+.harmonia-col-controles{flex:1; min-width:0;}
+
+/* Diagrama do acorde (modo Acordes): preview compacto ao LADO dos
+   controles (não abaixo — não pode aumentar a altura que o painel já
+   tem no modo Escalas). Altura travada em 66px = altura medida da
+   coluna esquerda (toggle 26 + margem 10 + seletores 30) — restrição
+   do ticket: altura do painel manda, o diagrama encolhe até caber.
+   viewBox 100x110 (margens compactadas em renderDiagramaAcorde,
+   controles.js) pra render ~60px de largura nessa altura. Grade 6
+   cordas x N casas — conteúdo montado em JS a partir de
+   resolverAcorde() (acordes.js), aqui só container/tamanho. Escondido
+   por padrão — display:none + JS liga/desliga por modo (não dá pra
+   ser só CSS: o SVG também precisa ser preenchido/limpo). */
+.acorde-diagrama-wrap{display:none; justify-content:center;}
+.acorde-diagrama{width:60px; height:66px;}
 
 /* "🎯 Inserir no Braço" (Harmonia): ação principal da seção — mesmo peso
    visual do .btn.play (CTA cheia, negrito, glow), mas na paleta verde
