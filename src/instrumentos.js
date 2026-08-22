@@ -30,8 +30,8 @@
 import bgInstrumentista from './assets/baixo_instrumentista_espelhado.png';
 import bgAluno from './assets/baixo_braço_aluno_2.0.png';
 import fundoBraco from './assets/fundo_baixo.png';
-import bgGuitarraPlayer from './assets/braço_guitarra_instrumentista.png';
-import bgGuitarraTeacher from './assets/braço_guitarra_professrodefrente.png';
+import bgGuitarraPlayer from './assets/braço_preta_instrumentista.png';
+import bgGuitarraTeacher from './assets/braço_preta_frente.png';
 import bgViolaoPlayer from './assets/braço_violão_instrumentista.png';
 import bgViolaoTeacher from './assets/braço_violão_professordefrente.png';
 import cardBaixo from './assets/card_baixo.png';
@@ -177,36 +177,41 @@ export const INSTRUMENTS = {
       { name: 'A', open: 45 },
       { name: 'E', open: 40 }
     ],
-    /* 22 = última casa NITIDAMENTE visível na foto, na borda do braço
-       junto ao captador (confirmado por inspeção visual + overlay: a
-       casa 22 extrapolada pela reta de calibração cai exatamente no
-       último traste real — avaliações anteriores pararam uma casa
-       curta, em 21). Mesma lógica do Baixo: reflete a foto real, não
-       um valor teórico do instrumento. */
-    maxFret: 22,
-    /* Calibração 100% por detecção automática de pixel — mesmo método
-       e mesma validação do Violão acima (21 trastes casados no ajuste,
-       resíduo <6px, espelhamento player/teacher <0.0006, overlay
-       visual confirmado). OFFSET_FRET21_X/CORDAS_Y_BRIDGE referem-se
-       à casa 22 = maxFret: mesma reta ajustada, avaliada em n=22
-       (extrapolação de 1 casa — caiu exatamente no traste real). Os
-       OFFSET_X re-medidos divergiam 19-57px dos anteriores. */
+    /* 21 = última casa NITIDAMENTE visível nas fotos NOVAS (guitarra
+       preta): detecção automática achou exatamente 21 trastes reais em
+       cada foto (pestana em ~x340/1623) e NENHUM pico além do 21º — a
+       casa 22 prevista pela fórmula cai já na borda/vazio do tampo.
+       (As fotos antigas, laranja, tinham 22 visíveis — o limite segue a
+       foto real de cada troca, não um valor teórico do instrumento.) */
+    maxFret: 21,
+    /* Calibração das fotos PRETAS (recalibração completa na troca):
+       21 trastes detectados por perfil de brilho por coluna em 2
+       faixas independentes (concordância pixel a pixel), ajuste por
+       mínimos quadrados sobre a fórmula de escala — resíduo RMS 2.2px
+       por foto, espelhamento player/teacher consistente em ~1px
+       (0.0005 de fração). Cordas por fit de progressão aritmética
+       (espaçamento uniforme por coluna) nos picos de linha, leque
+       abrindo ~23→28.5px da pestana pra casa 21. Overlay visual
+       confirmado nas duas fotos antes de aplicar. Os valores pré-
+       medidos fornecidos no ticket divergiam até 57px da pestana real
+       e usavam leque constante — substituídos por estas medições
+       (reportado). */
     calibracao: {
       player: {
         bg: bgGuitarraPlayer,
-        imgW: 2025, imgH: 652,
-        OFFSET_NUT_X: 0.1901,      /* recalibrado: valor anterior (0.1943) caía ~8px DENTRO da madeira, além da borda real da pestana — bolinha da casa 0 invadia visualmente a pestana no zoom. Medido por perfil de brilho por coluna (borda pestana→madeira, threshold no ponto médio) e confirmado por overlay visual na borda física real (x≈385 de 2025) */
-        OFFSET_FRET21_X: 0.8932,   /* casa 22 = maxFret da guitarra */
-        CORDAS_Y_NUT:    [0.4065, 0.4396, 0.4727, 0.5058, 0.5389, 0.5720],  /* linha 0 (topo) → linha 5 (base) na pestana */
-        CORDAS_Y_BRIDGE: [0.3772, 0.4215, 0.4656, 0.5098, 0.5539, 0.5982]   /* idem, na casa 22 */
+        imgW: 1964, imgH: 673,
+        OFFSET_NUT_X: 0.1729,
+        OFFSET_FRET21_X: 0.8799,   /* casa 21 = maxFret */
+        CORDAS_Y_NUT:    [0.4086, 0.4427, 0.4767, 0.5107, 0.5448, 0.5788],  /* linha 0 (topo) → linha 5 (base) na pestana */
+        CORDAS_Y_BRIDGE: [0.3878, 0.4302, 0.4725, 0.5149, 0.5572, 0.5996]   /* idem, na casa 21 */
       },
       teacher: {
         bg: bgGuitarraTeacher,
-        imgW: 2025, imgH: 652,
-        OFFSET_NUT_X: 0.8096,      /* recalibrado — mesmo motivo do player acima (espelhado): valor anterior (0.8052) caía ~8px além da borda real da pestana, na madeira. Borda física real em x≈1639 de 2025 */
-        OFFSET_FRET21_X: 0.1063,   /* casa 22, idem */
-        CORDAS_Y_NUT:    [0.4264, 0.4595, 0.4925, 0.5256, 0.5587, 0.5918],
-        CORDAS_Y_BRIDGE: [0.4004, 0.4446, 0.4887, 0.5328, 0.5769, 0.6211]
+        imgW: 1964, imgH: 673,
+        OFFSET_NUT_X: 0.8266,
+        OFFSET_FRET21_X: 0.1195,   /* casa 21, idem */
+        CORDAS_Y_NUT:    [0.4129, 0.4489, 0.4847, 0.5207, 0.5565, 0.5925],
+        CORDAS_Y_BRIDGE: [0.3956, 0.4384, 0.4810, 0.5238, 0.5664, 0.6092]
       }
     }
   }
