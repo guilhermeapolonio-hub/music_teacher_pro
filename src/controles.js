@@ -942,9 +942,11 @@ export function inicializarControles() {
   document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
   $('ghostBtn').addEventListener('click', toggleGhost);
 
-  /* --- Assistente Virtual: manual do usuário em abas --- */
-  $('btnAvatarAssistente').addEventListener('click', () => $('manualModal').style.display = 'flex');
-  $('btnAjuda').addEventListener('click', () => $('manualModal').style.display = 'flex');
+  /* --- Manual do usuário em abas (o modal continua no DOM; os antigos
+     pontos de entrada — avatar do assistente + "Precisa de ajuda?" no
+     rodapé da sidebar — foram removidos por decisão de produto, então
+     hoje o modal fica sem gatilho de abertura na UI; fechar/Esc seguem
+     ligados pra quando um novo ponto de entrada existir). --- */
   $('fecharManual').addEventListener('click', () => $('manualModal').style.display = 'none');
   document.querySelectorAll('#manualTabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#manualTabs button').forEach(x => x.classList.toggle('on', x === b));

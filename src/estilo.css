@@ -144,28 +144,6 @@ body.sidebar-colapsada .sidebar-toggle-icone{transform:rotate(180deg);}
 .sidebar .gerador-acoes{flex-direction:column;}
 .sidebar .gerador-acoes .btn{width:100%;}
 
-/* Assistente Virtual: seção fixa no rodapé da sidebar, abaixo de Exportar —
-   sempre visível (fora de .sidebar-aluno/#sidebarAccordion), tanto no Modo
-   Professor quanto no Modo Aluno. margin-top:auto encosta no rodapé quando
-   a sanfona é curta; position:sticky mantém visível durante o scroll quando
-   o conteúdo da sidebar é mais alto que a tela. Avatar grande em destaque
-   (anel neon/roxo em gradiente) + um único botão de ação abaixo, ambos
-   abrindo o mesmo Manual do Usuário. */
-.assistente-section{position:sticky; bottom:0; flex-shrink:0; margin-top:auto;
-  display:flex; flex-direction:column; align-items:center; gap:12px; padding:16px 12px; width:100%;}
-.avatar-wrapper{position:relative; width:110px; height:110px; border-radius:50%; padding:3px;
-  background:linear-gradient(135deg,var(--accent-2),var(--accent)); box-shadow:0 0 20px rgba(124,58,237,.35);
-  transition:transform .3s ease, box-shadow .3s ease; cursor:pointer;}
-.avatar-wrapper:hover{transform:scale(1.04); box-shadow:0 0 28px rgba(124,58,237,.55);}
-.avatar-img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;}
-
-.assistente-acoes{display:flex; flex-direction:column; gap:6px; width:100%;}
-.btn-assistente-principal{width:100%; padding:8px 12px; background:rgba(124,58,237,.12);
-  border:1px solid var(--accent); border-radius:20px; color:var(--accent-2); font-family:inherit;
-  font-size:11px; font-weight:700; text-align:center; cursor:pointer; transition:all .2s ease;
-  box-shadow:0 0 10px rgba(124,58,237,.18);}
-.btn-assistente-principal:hover{background:var(--accent); color:#fff; box-shadow:0 0 16px rgba(124,58,237,.45);}
-
 /* Modo Aluno: a sidebar troca a sanfona do Modo Professor por 2 seções
    fixas — Aulas e Exercícios no topo, Acompanhamento no rodapé (ver
    .sidebar-aluno no index.html). */
