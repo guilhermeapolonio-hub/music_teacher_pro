@@ -9,7 +9,7 @@ import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
   applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao,
   aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor,
-  snapshot, recalcularPalhetadaAlternada
+  snapshot, recalcularPalhetada, contarPalhetadasSobrescritas
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
@@ -895,8 +895,10 @@ export function inicializarControles() {
     delete document.body.dataset.blocoTipo;
     estado.compassos = [{ atCompasso: 0, num: 4, den: 4 }];
     estado.anacrusia = 0;
-    estado.palhetadaAlternada = false;   /* config por exercício — novo em branco nasce desligada */
+    estado.palhetadaAlternada = false;   /* configs por exercício — novo em branco nasce com as duas desligadas */
+    estado.sweepAtivo = false;
     document.body.dataset.palhetadaAlternada = '';
+    document.body.dataset.sweepAtivo = '';
     $('timeSig').value = '4/4';
     const anEl = $('anacruseSelect'); if (anEl) anEl.value = '0';
     $('bpm').value = 80;
@@ -945,29 +947,40 @@ export function inicializarControles() {
   document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
   $('ghostBtn').addEventListener('click', toggleGhost);
 
-  /* --- "A" da coluna PLT (Violão/Guitarra): Palhetada Alternada —
-     config do EXERCÍCIO inteiro, não da nota selecionada (único botão
-     do painel assim). Ativar recalcula o rh de TODAS as notas em ↓↑
-     sequencial (com confirmação se for sobrescrever direções já
-     definidas à mão); desativar só para de recalcular — as notas
-     mantêm o último rh. Estado visual do botão dirigido por
-     body[data-palhetada-alternada] (CSS puro — biblioteca.js grava o
-     mesmo dataset ao carregar um exercício salvo). --- */
-  const pltAlternadaBtn = $('pltAlternadaBtn');
-  if (pltAlternadaBtn) pltAlternadaBtn.addEventListener('click', () => {
-    if (emModoAluno()) return;
-    if (!estado.palhetadaAlternada) {
-      const comRh = estado.events.filter(e => !e.rest && e.rh).length;
-      if (comRh > 0 && !confirm(`Isso vai substituir a direção de palhetada já definida em ${comRh} nota(s). Continuar?`)) return;
-      snapshot();
-      estado.palhetadaAlternada = true;
-      recalcularPalhetadaAlternada();
-      renderTimeline();
-    } else {
-      estado.palhetadaAlternada = false;   /* notas mantêm o último rh — só para de recalcular */
-    }
-    document.body.dataset.palhetadaAlternada = estado.palhetadaAlternada ? '1' : '';
-  });
+  /* --- "A" (Alternada) e "S" (Sweep) da coluna PLT (Violão/Guitarra):
+     configs do EXERCÍCIO inteiro, não da nota selecionada — toggles
+     independentes na UI, combináveis no cálculo (ver calcularPalhetada
+     em edicao.js: trecho de sweep varre, o resto alterna com contador
+     contínuo). Ativar qualquer um recalcula (com confirmação se for
+     sobrescrever rh manual — a contagem vem de um dry-run do MESMO
+     cálculo, então o aviso do Sweep só conta as notas de trechos de
+     sweep de verdade); desativar só para de recalcular — as notas
+     mantêm o último rh. Estado visual dos botões dirigido por
+     body[data-*] (CSS puro — biblioteca.js grava os mesmos datasets ao
+     carregar um exercício salvo). --- */
+  function ligarTogglePalhetada(btnId, campo, datasetKey) {
+    const btn = $(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      if (emModoAluno()) return;
+      if (!estado[campo]) {
+        estado[campo] = true;   /* liga antes do dry-run: a contagem precisa refletir o cálculo COM este toggle */
+        const sobrescritas = contarPalhetadasSobrescritas();
+        if (sobrescritas > 0 && !confirm(`Isso vai recalcular a direção de palhetada de ${sobrescritas} nota(s). Continuar?`)) {
+          estado[campo] = false;
+          return;
+        }
+        snapshot();
+        recalcularPalhetada();
+        renderTimeline();
+      } else {
+        estado[campo] = false;   /* notas mantêm o último rh — só para de recalcular */
+      }
+      document.body.dataset[datasetKey] = estado[campo] ? '1' : '';
+    });
+  }
+  ligarTogglePalhetada('pltAlternadaBtn', 'palhetadaAlternada', 'palhetadaAlternada');
+  ligarTogglePalhetada('pltSweepBtn', 'sweepAtivo', 'sweepAtivo');
 
   /* --- Manual do usuário em abas (o modal continua no DOM; os antigos
      pontos de entrada — avatar do assistente + "Precisa de ajuda?" no

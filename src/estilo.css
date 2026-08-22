@@ -2819,8 +2819,9 @@ body:not([data-instrumento="baixo"]) .fc-row-plt{display:flex;}
    dirigido por body[data-palhetada-alternada] (gravado no wiring de
    controles.js e no load do exercício em biblioteca.js — CSS puro
    mantém o botão sincronizado sem re-render). */
-.fbtn.plt-alternada{border-color:var(--bloco-exercicio-cor); color:var(--bloco-exercicio-cor); font-weight:800;}
-body[data-palhetada-alternada="1"] .fbtn.plt-alternada{
+.fbtn.plt-alternada, .fbtn.plt-sweep{border-color:var(--bloco-exercicio-cor); color:var(--bloco-exercicio-cor); font-weight:800;}
+body[data-palhetada-alternada="1"] .fbtn.plt-alternada,
+body[data-sweep-ativo="1"] .fbtn.plt-sweep{
   background:var(--bloco-exercicio-cor); border-color:var(--bloco-exercicio-cor); color:#0b0f0c;}
 /* Hint de edição ("selecione um bloco.../Editando a nota...") não se
    aplica no Estúdio: o professor já vê a nota selecionada destacada na

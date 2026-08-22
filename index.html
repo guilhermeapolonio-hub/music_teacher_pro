@@ -708,13 +708,18 @@
                      é só mais um valor de rh (wiring genérico de
                      [data-rh]); "A" (Alternada) NÃO é data-rh — é um
                      toggle de configuração do EXERCÍCIO INTEIRO (recalcula
-                     ↓↑ em sequência, ver recalcularPalhetadaAlternada em
+                     ↓↑ em sequência, ver recalcularPalhetada em
                      edicao.js + wiring em controles.js), com visual verde
                      de ação pra não confundir com o "A" Anelar do MD. -->
                 <div class="fc-row fc-row-plt">
                   <label class="rotulo-mao">PLT</label>
                   <button class="fbtn plt-alternada" id="pltAlternadaBtn" title="Palhetada Alternada — recalcula ↓/↑ automaticamente em todas as notas do exercício, na ordem da timeline">A</button>
-                  <button class="fbtn" data-rh="S" title="Sweep (S)">S</button>
+                  <!-- S deixou de ser um rh por nota (data-rh) — é um
+                       TOGGLE de exercício igual ao "A": liga o Sweep
+                       (trechos de 3+ notas em cordas adjacentes na mesma
+                       direção recebem a seta da varredura; combinável com
+                       a Alternada — ver calcularPalhetada em edicao.js). -->
+                  <button class="fbtn plt-sweep" id="pltSweepBtn" title="Sweep — trechos de arpejo cruzando cordas adjacentes recebem a direção da varredura automaticamente; combinável com a Alternada">S</button>
                   <button class="fbtn" data-rh="↓" title="Palhetada pra baixo (↓)">↓</button>
                   <button class="fbtn" data-rh="↑" title="Palhetada pra cima (↑)">↑</button>
                 </div>

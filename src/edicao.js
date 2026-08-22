@@ -78,23 +78,100 @@ function avancarTuplet() {
   }
 }
 
-/* Palhetada Alternada (coluna PLT, Violão/Guitarra — ver estado.
-   palhetadaAlternada): recalcula o rh de TODAS as notas em ↓↑
-   sequencial, na ordem da timeline. Agrupa por start: notas no mesmo
-   instante (acorde/double-stop) são UMA palhetada só — todas ganham a
-   mesma direção e o alternador avança uma vez por batida, não por
-   corda. Chamada na ativação do toggle (controles.js) e após cada
-   inserção enquanto ativo (placeNote/placeChord abaixo) — sem
-   snapshot próprio: roda dentro da ação que já snapshotou. Desativar
-   NÃO chama isto (as notas mantêm o último rh). */
-export function recalcularPalhetadaAlternada() {
+/* ---- Palhetada automática (coluna PLT, Violão/Guitarra): Alternada
+   (estado.palhetadaAlternada) e/ou Sweep (estado.sweepAtivo), ambas
+   configs do EXERCÍCIO inteiro, combináveis. Iteração POR BATIDA
+   (grupo de notas no mesmo start): acorde/double-stop é UMA palhetada.
+
+   calcularPalhetada() é o núcleo puro — devolve um Map evento→seta com
+   o que os toggles ativos ditariam, sem tocar em nada (usado também
+   pelo aviso de sobrescrita em controles.js, via
+   contarPalhetadasSobrescritas, pra contar ANTES de aplicar):
+
+   - TRECHO DE SWEEP (só com Sweep ativo): 3+ batidas consecutivas de
+     nota SIMPLES, cada corda adjacente à anterior (delta ±1 no índice
+     de STRINGS), direção constante. Grave→aguda (índice caindo — o
+     "descendo as cordas" do jargão) = ↓ pra todas; aguda→grave = ↑.
+     Na ponta onde a direção inverte, a nota do pico pertence ao trecho
+     NOVO (recebe a seta da direção que se inicia ali) — os trechos são
+     varridos em ordem e o posterior sobrescreve a nota de fronteira.
+     O trecho NÃO avança o alternador da Alternada.
+   - FORA de trecho de sweep: com Alternada ativa, ↓↑ sequencial com o
+     contador CONTÍNUO (segue de onde estava antes do trecho de sweep,
+     nunca reinicia); só Sweep ativa, a batida fica INTOCADA (mantém o
+     rh manual que tiver).
+
+   recalcularPalhetada() aplica o Map — chamada na ativação dos toggles
+   (controles.js) e após cada inserção enquanto qualquer um está ativo
+   (placeNote/placeChord abaixo); sem snapshot próprio (roda dentro da
+   ação que já snapshotou). Desativar não recalcula nada (as notas
+   mantêm o último rh). ---- */
+function calcularPalhetada() {
+  const setas = new Map();
+  if (!estado.palhetadaAlternada && !estado.sweepAtivo) return setas;
   const notas = estado.events.filter(e => !e.rest).sort((a, b) => a.start - b.start);
-  let dir = '↓', ultimoStart = null;
+  /* batidas: [{start, notas[]}] em ordem */
+  const batidas = [];
   notas.forEach(e => {
-    if (ultimoStart !== null && e.start !== ultimoStart) dir = (dir === '↓') ? '↑' : '↓';
-    e.rh = dir;
-    ultimoStart = e.start;
+    const b = batidas[batidas.length - 1];
+    if (b && b.start === e.start) b.notas.push(e);
+    else batidas.push({ start: e.start, notas: [e] });
   });
+
+  /* 1) marca as batidas que pertencem a um trecho de sweep */
+  const setaSweep = new Array(batidas.length).fill(null);
+  if (estado.sweepAtivo) {
+    let i = 0;
+    while (i < batidas.length - 1) {
+      const passo = k => {   /* delta de corda entre batidas simples adjacentes (null = quebra o trecho) */
+        if (batidas[k].notas.length !== 1 || batidas[k + 1].notas.length !== 1) return null;
+        const d = batidas[k + 1].notas[0].string - batidas[k].notas[0].string;
+        return (d === 1 || d === -1) ? d : null;
+      };
+      const d0 = passo(i);
+      if (d0 === null) { i++; continue; }
+      let fim = i + 1;
+      while (fim < batidas.length - 1 && passo(fim) === d0) fim++;
+      /* trecho = batidas i..fim (fim-i passos); 3+ notas = 2+ passos */
+      if (fim - i >= 2) {
+        /* STRINGS é aguda→grave: índice CAINDO = grave→aguda = ↓ */
+        const seta = d0 < 0 ? '↓' : '↑';
+        for (let k = i; k <= fim; k++) setaSweep[k] = seta;
+        /* a fronteira (batida `fim`) pode abrir o trecho seguinte na
+           direção oposta — recomeça NELA (trecho posterior sobrescreve
+           a seta do pico, regra da ponta). */
+        i = fim;
+      } else i = fim;
+    }
+  }
+
+  /* 2) percorre as batidas: sweep ganha a seta da varredura (sem mexer
+     no alternador); fora disso, Alternada alterna com contador
+     contínuo, ou (só Sweep) deixa intocada. */
+  let dir = '↑';   /* pré-estado: a 1ª batida alternada vira ↓ */
+  batidas.forEach((b, k) => {
+    if (setaSweep[k] !== null) {
+      b.notas.forEach(e => setas.set(e, setaSweep[k]));
+      return;
+    }
+    if (!estado.palhetadaAlternada) return;   /* só Sweep: fora de trecho, mantém o que está */
+    dir = (dir === '↓') ? '↑' : '↓';
+    b.notas.forEach(e => setas.set(e, dir));
+  });
+  return setas;
+}
+
+/* Quantas notas com rh definido manualmente seriam SOBRESCRITAS (valor
+   diferente) pelos toggles ativos — pro aviso de confirmação em
+   controles.js, calculado ANTES de aplicar. */
+export function contarPalhetadasSobrescritas() {
+  let n = 0;
+  calcularPalhetada().forEach((seta, e) => { if (e.rh && e.rh !== seta) n++; });
+  return n;
+}
+
+export function recalcularPalhetada() {
+  calcularPalhetada().forEach((seta, e) => { e.rh = seta; });
 }
 
 /* Escreve uma nota no cursor. Shift (chord) empilha na mesma batida. */
@@ -107,7 +184,7 @@ export function placeNote(s, f, cellEl, chord) {
   const novo = { string: s, fret: f, start, dur, rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
   tagTuplet(novo);
   estado.events.push(novo);
-  if (estado.palhetadaAlternada) recalcularPalhetadaAlternada();   /* Alternada ativa: nota nova entra na sequência ↓↑ (mesma ação/undo desta inserção) */
+  if (estado.palhetadaAlternada || estado.sweepAtivo) recalcularPalhetada();   /* toggle(s) de palhetada ativo(s): nota nova entra no cálculo (mesma ação/undo desta inserção) */
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += dur; avancarTuplet(); }
   else estado.lastNoteStart = start;
   cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
@@ -142,7 +219,7 @@ export function placeChord(notas, chord) {
   });
   estado.selectedEv = null;
   estado.events.push(...novos);
-  if (estado.palhetadaAlternada) recalcularPalhetadaAlternada();   /* idem placeNote — o acorde inteiro vira UMA palhetada da sequência */
+  if (estado.palhetadaAlternada || estado.sweepAtivo) recalcularPalhetada();   /* idem placeNote — o acorde inteiro vira UMA palhetada da sequência (e quebra trecho de sweep) */
   if (!stack) { estado.lastNoteStart = estado.cursor; estado.cursor += dur; avancarTuplet(); }
   else estado.lastNoteStart = start;
   notas.forEach(({ string: s, fret: f }) => {
