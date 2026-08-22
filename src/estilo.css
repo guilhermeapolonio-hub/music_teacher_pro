@@ -891,14 +891,18 @@ input[type=range]{padding:0; height:6px;}
    visão: a matemática de tick->px é a mesma nas duas. */
 .tl-scroll{overflow-x:auto; padding-bottom:6px; position:relative;}
 .tl{position:relative; min-width:100%;}
-/* ---- Modo Tradicional: partitura (pauta 5 linhas, clave de Fá) + tab
-   (4 linhas) num fundo claro impresso — puramente visual, ver
-   src/partitura.js. Alternar não toca no áudio/estado.events. ---- */
-.tl-panel.modo-tablatura .tl-scroll{background:#ffffff !important; border-radius:8px;
-  min-height:220px; height:100%;}
+/* ---- Visões impressas (Partitura OU Tablatura, ver estado.tlView):
+   pauta 5 linhas (clave de Fá) ou tab de N linhas (uma por corda do
+   instrumento ativo) num fundo claro impresso — puramente visual, ver
+   src/partitura.js. Alternar não toca no áudio/estado.events. A classe
+   .modo-tablatura significa "visão impressa visível" (qualquer das 2).
+   Sem min-height fixo: cada visão sozinha é mais baixa que o antigo
+   pauta+tab empilhado (esse é o motivo do split) — a altura vem do
+   próprio SVG (renderPartitura seta width/height do container). ---- */
+.tl-panel.modo-tablatura .tl-scroll{background:#ffffff !important; border-radius:8px; height:100%;}
 .tl-panel.modo-tablatura .tl{display:none;}
 .tl-panel:not(.modo-tablatura) .tl-partitura{display:none;}
-.tl-partitura{position:relative; min-height:220px; display:flex; align-items:center; justify-content:center;}
+.tl-partitura{position:relative; display:flex; align-items:center; justify-content:center;}
 .tl-partitura svg{display:block; width:100%; height:100%;}
 /* Exercício vazio no Modo Tradicional: aviso central em vez de uma pauta
    em branco sem contexto (ver renderPartitura() em partitura.js). */

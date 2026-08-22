@@ -35,7 +35,7 @@ export const estado = {
   fretLo: 0,            /* janela de casas visíveis: início */
   fretHi: 21,           /* janela de casas visíveis: fim */
   labelMode: 'vazio',   /* rótulo dos discos: 'dedos' | 'notas' | 'intervalos' | 'vazio' (sem texto) — 'vazio' é o padrão sempre que o app/exercício carrega ou é limpo (ver resets em biblioteca.js/edicao.js/modo.js) */
-  modoTablatura: false,  /* Linha do Tempo: false = blocos · true = partitura+tab tradicional (só visual, ver partitura.js) */
+  tlView: 'moderno',     /* Linha do Tempo: 'moderno' (blocos, edição) · 'partitura' (só pentagrama) · 'tablatura' (só TAB) — as 2 últimas são a antiga visão "tradicional" (pauta+tab juntas) dividida em visões independentes; só visual, ver partitura.js */
   scalePattern: '',      /* filtro de padrão do destaque de escala no braço: '' (completo) | '3nps' | '2nps' | 'horizontal' | 'vertical' */
   harmoniaModo: 'escalas',   /* aba ativa do painel Harmonia: 'escalas' | 'acordes' (Violão/Guitarra só) — efêmero, mesmo padrão de scalePattern acima */
   mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */

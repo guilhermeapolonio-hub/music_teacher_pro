@@ -35,19 +35,20 @@ function salvarSnapshotProfessor() {
     bpm: $('bpm').value,
     sig: $('timeSig').value,
     view: estado.view,
-    modoTablatura: estado.modoTablatura,
+    tlView: estado.tlView,
     labelMode: estado.labelMode
   };
 }
 
-/* Reflete estado.modoTablatura na chave Moderna/Tradicional da Linha do
-   Tempo (classe .on dos botões + .modo-tablatura do painel) — usada
-   tanto ao FORÇAR Tradicional no Modo Aluno (ver entrarModoAluno)
+/* Reflete estado.tlView na chave Partitura/Tablatura/Moderna da Linha
+   do Tempo (classe .on dos botões + .modo-tablatura do painel — esta
+   significa "visão impressa visível", Partitura OU Tablatura) — usada
+   tanto ao FORÇAR a Tablatura no Modo Aluno (ver entrarModoAluno)
    quanto ao devolver a preferência do professor (restaurarSnapshotProfessor). */
 function aplicarModoTablaturaUI() {
   document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(b =>
-    b.classList.toggle('on', (b.dataset.tlView === 'tradicional') === estado.modoTablatura));
-  const painel = $('tlPanel'); if (painel) painel.classList.toggle('modo-tablatura', estado.modoTablatura);
+    b.classList.toggle('on', b.dataset.tlView === estado.tlView));
+  const painel = $('tlPanel'); if (painel) painel.classList.toggle('modo-tablatura', estado.tlView !== 'moderno');
 }
 
 function restaurarSnapshotProfessor() {
@@ -63,7 +64,7 @@ function restaurarSnapshotProfessor() {
   $('timeSig').value = snapshotProfessor.sig;
   const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   definirVisaoBraco(snapshotProfessor.view);
-  estado.modoTablatura = snapshotProfessor.modoTablatura;
+  estado.tlView = snapshotProfessor.tlView;
   aplicarModoTablaturaUI();
   estado.labelMode = snapshotProfessor.labelMode;   /* devolve o rótulo do braço que o professor tinha antes de ir pro Modo Aluno — a UI sincroniza sozinha no renderTimeline() logo abaixo (ver sincronizarLabelSegUI em braco.js) */
   snapshotProfessor = null;
@@ -82,7 +83,7 @@ function restaurarSnapshotProfessor() {
 function entrarModoAluno() {
   definirVisaoBraco('player');
   estado.selectedEv = null;
-  estado.modoTablatura = true;   /* Modo Aluno é sempre leitura tradicional (pauta+tab impressa) — nunca a visão em blocos de edição */
+  estado.tlView = 'tablatura';   /* Modo Aluno entra sempre numa leitura impressa, nunca na visão em blocos de edição — Tablatura como padrão (a antiga "pauta+tab juntas" virou 2 visões separadas; o aluno pode trocar pra Partitura na chave) */
   aplicarModoTablaturaUI();
   /* estado.aulaAtivaId/blocoAtivoAlunoId sobrevivem à troca de modo
      DENTRO da sessão (só memória — um recarregamento sempre volta pra

@@ -367,18 +367,22 @@ export function inicializarControles() {
   $('undoBtn').addEventListener('click', undo);
   $('clearBtn').addEventListener('click', clearAll);
 
-  /* --- Linha do Tempo: chave Tradicional/Moderno (mesmo padrão visual e
-     de wiring do seg de Visão do Braço acima — ver [data-view]) alterna
-     partitura+tab impressa <-> blocos neon (só visual, ver partitura.js —
-     não toca no áudio nem em estado.events). Funciona também na Prática
-     (rótulos curtos, ver #tlViewSeg em estilo.css): continua só
-     visualização — a edição é gated dentro de linhaDoTempo.js por
-     emModoAluno, e entrar no Modo Aluno segue DEFAULTANDO Tradicional
-     (ver entrarModoAluno em modo.js). --- */
+  /* --- Linha do Tempo: chave Partitura/Tablatura/Moderna (mesmo padrão
+     visual e de wiring do seg de Visão do Braço acima — ver [data-view])
+     alterna pentagrama impresso <-> TAB impressa <-> blocos neon (só
+     visual, ver partitura.js — não toca no áudio nem em estado.events).
+     data-tl-view carrega direto o valor de estado.tlView; a classe
+     .modo-tablatura do painel significa "visão impressa visível"
+     (Partitura OU Tablatura — mesmas regras CSS de fundo branco/troca
+     de camada de sempre). Funciona também na Prática (rótulos curtos,
+     ver #tlViewSeg em estilo.css): continua só visualização — a edição
+     é gated dentro de linhaDoTempo.js por emModoAluno, e entrar no Modo
+     Aluno segue defaultando uma visão impressa (Tablatura — ver
+     entrarModoAluno em modo.js). --- */
   document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(x => x.classList.toggle('on', x === b));
-    estado.modoTablatura = b.dataset.tlView === 'tradicional';
-    $('tlPanel').classList.toggle('modo-tablatura', estado.modoTablatura);
+    estado.tlView = b.dataset.tlView;
+    $('tlPanel').classList.toggle('modo-tablatura', estado.tlView !== 'moderno');
     renderTimeline();
   }));
 
