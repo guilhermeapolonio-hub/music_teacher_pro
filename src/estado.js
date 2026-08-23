@@ -40,6 +40,7 @@ export const estado = {
   harmoniaModo: 'escalas',   /* aba ativa do painel Harmonia: 'escalas' | 'acordes' | 'arpejos', nos 3 instrumentos (Acordes do Baixo = double-stops, ver acordes.js) — efêmero, mesmo padrão de scalePattern acima */
   palhetadaAlternada: false, /* Palhetada Alternada (coluna PLT, Violão/Guitarra): config do EXERCÍCIO inteiro — ligada, o rh de toda nota é recalculado em ↓↑ sequencial (ver recalcularPalhetada em edicao.js); persiste no objeto do exercício (criar/aplicarExercicioNoEditor em biblioteca.js) */
   sweepAtivo: false,         /* Sweep (coluna PLT): config do EXERCÍCIO, combinável com a Alternada — trechos de 3+ notas simples em cordas adjacentes na mesma direção recebem a seta da varredura (ver calcularPalhetada em edicao.js); mesma persistência/reset da Alternada */
+  driveAtivo: false,         /* Drive leve da Guitarra (toggle do rodapé, ver setDrive em audio.js) — efêmero de propósito: reseta em reload/troca de instrumento, sem persistência por enquanto */
   mostrarNumCasas: true,      /* régua com a numeração das casas acima do braço (ligada por padrão) */
   mostrarMapaCompleto: false, /* marcadores translúcidos em todas as posições de nota do braço (desligado por padrão) */
   zoomFoco: 'completa',       /* zoom do braço: 'completa'|'basica'(0-5)|'central'(5-12)|'agudos'(12-21)|'auto' (enquadra o intervalo de casas usado no exercício ativo) — ver aplicarZoomBraco em braco.js */

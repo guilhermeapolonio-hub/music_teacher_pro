@@ -1126,6 +1126,10 @@
             <span class="cab-onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </button>
         </div>
+        <!-- Drive leve (Guitarra só — CSS por body[data-instrumento],
+             ver #driveBtn em estilo.css): toggle do soft-clip no bus do
+             sampler (setDrive em audio.js). Efêmero, sem persistência. -->
+        <button type="button" class="btn ghost" id="driveBtn" title="Drive — saturação leve no timbre da guitarra (liga/desliga em tempo real)">🎛 Drive</button>
         <div class="estudio-rodape-vol" title="Volume geral do áudio">
           <span class="icone-mono">🔊</span>
           <input type="range" id="volumeGeralProf" min="0" max="100" value="100">

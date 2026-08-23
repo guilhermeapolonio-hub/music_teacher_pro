@@ -41,7 +41,7 @@ import {
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
-import { ajustarVolumeGeral } from './audio.js';
+import { ajustarVolumeGeral, setDrive } from './audio.js';
 import {
   cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal,
   definirSessaoAtiva, encerrarSessaoDemo, renderSessaoUI
@@ -1096,6 +1096,17 @@ export function inicializarControles() {
   if (volumeGeralProf) volumeGeralProf.addEventListener('input', () => {
     ajustarVolumeGeral(parseInt(volumeGeralProf.value) / 100);
     if (volumeGeralAluno) volumeGeralAluno.value = volumeGeralProf.value;
+  });
+
+  /* --- Drive leve (rodapé do Estúdio, Guitarra só — o botão nem existe
+     visualmente fora dela, ver #driveBtn em estilo.css): religa o bus
+     do sampler pra dentro/fora do soft-clip em tempo real (setDrive em
+     audio.js). Efêmero — sem persistência, reseta em reload/troca. --- */
+  const driveBtn = $('driveBtn');
+  if (driveBtn) driveBtn.addEventListener('click', () => {
+    estado.driveAtivo = !estado.driveAtivo;
+    setDrive(estado.driveAtivo);
+    driveBtn.classList.toggle('on', estado.driveAtivo);
   });
 
   /* --- Fluxo guiado (Modo Aluno): "Concluir Exercício & Próximo" /

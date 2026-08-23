@@ -22,15 +22,50 @@ let masterGain = null;   /* barramento único de saída — ver ajustarVolumeGer
    masterGain nasce junto do contexto: todo som (nota, clique) passa por
    ele antes de destination, então "Volume Geral" (barra MediaPlayer do
    Modo Aluno) é um controle real de ganho mestre, não cosmético. */
+let instrumentoBus = null;   /* saída do SAMPLER (samples.js) — entre ele e o masterGain mora o Drive; fallback/ghost/metrônomo vão direto no master, fora do efeito */
+let driveShaper = null;
+let driveComp = null;
+
+/* Curva clássica de soft-clipping pro WaveShaper — k baixo = saturação
+   sutil ("textura/aquecimento"), não overdrive escancarado. */
+function curvaSoftClip(k) {
+  const n = 1024, curva = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curva[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+  }
+  return curva;
+}
+
 export const audio = () => {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = ctx.createGain();
     masterGain.gain.value = estado.volumeGeral;
     masterGain.connect(ctx.destination);
+    /* Bus do sampler + nós do Drive (criados uma vez; ligar/desligar é
+       só religar o bus — em tempo real, sem recarregar nada). */
+    instrumentoBus = ctx.createGain();
+    instrumentoBus.connect(masterGain);
+    driveShaper = ctx.createWaveShaper();
+    driveShaper.curve = curvaSoftClip(15);   /* BEM leve de propósito — mais fácil pedir "mais drive" do que "menos" */
+    driveShaper.oversample = '2x';
+    driveComp = ctx.createGain();
+    driveComp.gain.value = 0.85;   /* compensa o ganho que o soft-clip adiciona — ligar o Drive não pode soar só "mais alto" */
+    driveShaper.connect(driveComp);
+    driveComp.connect(masterGain);
   }
   return ctx;
 };
+
+/* Liga/desliga o Drive (toggle do rodapé, Guitarra só — ver controles.js/
+   estado.driveAtivo): religa o bus do sampler pra dentro/fora do
+   soft-clip. Não persiste entre sessões (reset em reload/troca). */
+export function setDrive(ligado) {
+  if (!ctx) audio();
+  instrumentoBus.disconnect();
+  instrumentoBus.connect(ligado ? driveShaper : masterGain);
+}
 
 /* "Volume Geral" (Modo Aluno): ganho mestre de tudo que passa por
    masterGain — instrumento e clique do metrônomo juntos, já que o
@@ -97,7 +132,9 @@ export function playTone(s, f, when, durSec, opts = {}) {
   const fr = freqOf(s, f);
   const inst = estado.instrumentoAtivo || 'baixo';
   if (samplesProntos(inst)) {
-    const ok = dispararSample(ac, masterGain, inst, midiOf(s, f), when, durSec,
+    /* destino = instrumentoBus (não o masterGain direto): é entre o bus
+       e o master que o Drive entra/sai (ver setDrive acima). */
+    const ok = dispararSample(ac, instrumentoBus, inst, midiOf(s, f), when, durSec,
       { legato, art, alvoMidi, palmMute: tec === 'PM' });
     if (ok) return;
   }
