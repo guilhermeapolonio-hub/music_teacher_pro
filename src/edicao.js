@@ -30,6 +30,18 @@ export function ehDestinoDeLigacao(e) {
     && (x.art === 'ligado' || x.art === 'slide'));
 }
 
+/* Espelho pra FRENTE de ehDestinoDeLigacao, só pro slide: a nota
+   CONTÍGUA seguinte na mesma corda (mesma regra estrita de
+   contiguidade das ligaduras visuais, ver desenharLigaduras em
+   linhaDoTempo.js) — o áudio usa pra automatizar o portamento do
+   slide até a altura de destino (ver dispararSample em samples.js;
+   player.js passa o midi alvo em opts.alvoMidi). null = slide sem
+   destino real (nota final/isolada): toca sem portamento. */
+export function alvoDeSlide(e) {
+  if (e.rest || e.art !== 'slide') return null;
+  return estado.events.find(x => !x.rest && x.string === e.string && x.start === e.start + e.dur) || null;
+}
+
 /* Fidelidade física: cada corda é monofônica. Se uma nota invade a
    seguinte na MESMA corda, ela é cortada no ponto onde a nova começa
    (como no instrumento). Duas notas no mesmo instante e mesma corda:

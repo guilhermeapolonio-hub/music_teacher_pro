@@ -8,8 +8,9 @@
    ataque da nota de DESTINO via a flag `legato` (ver ehDestinoDeLigacao
    em edicao.js e o agendamento em player.js). */
 
-import { freqOf } from './modelo.js';
+import { freqOf, midiOf } from './modelo.js';
 import { estado } from './estado.js';
+import { samplesProntos, dispararSample, carregarSamples, pararTudo } from './samples.js';
 
 let ctx = null;
 let masterGain = null;   /* barramento único de saída — ver ajustarVolumeGeral() */
@@ -37,6 +38,22 @@ export function ajustarVolumeGeral(v) {
   if (masterGain) masterGain.gain.setTargetAtTime(v, audio().currentTime, 0.01);
 }
 
+/* Pré-carrega os samples do instrumento ativo (fire-and-forget no boot/
+   troca de instrumento — ver main.js/telaInstrumento.js). Criar o
+   AudioContext aqui é seguro: nasce 'suspended' sem gesto do usuário,
+   mas decodeAudioData funciona mesmo assim; o resume continua onde
+   sempre foi (startPlayback, dentro do clique real). */
+export function prepararSamplesDoInstrumento() {
+  return carregarSamples(estado.instrumentoAtivo || 'baixo', audio());
+}
+
+/* Corta toda nota de sample soando/agendada (Pause/Stop em player.js) —
+   osciladores curtos vazavam <150ms e passava; sample com sustain de
+   10s+ precisa de corte explícito. */
+export function cortarNotas() {
+  if (ctx) pararTudo(ctx);
+}
+
 /* Ruído branco puro, usado como base dos transientes percussivos
    (ghost/Slap/Pop) — cada chamador aplica seu próprio filtro/envelope. */
 function ruidoBranco(ac, dur) {
@@ -55,14 +72,31 @@ function ruidoBranco(ac, dur) {
    - legato: esta nota é o DESTINO de uma ligadura/slide (a anterior
      termina exatamente onde ela começa, art 'ligado'/'slide') — ataque
      suave, sem o transiente de uma pinçada nova, simulando hammer-on/
-     pull-off/slide (nunca re-ataca o envelope como uma nota comum). */
+     pull-off/slide (nunca re-ataca o envelope como uma nota comum).
+   - art: 'bend'|'reverse-bend'|'vibrato'|'slide' — articulações
+     simuladas por DSP no mini-sampler (detune/LFO — ver samples.js).
+   - alvoMidi: altura de destino do slide (portamento), ver alvoDeSlide
+     em edicao.js/agendamento em player.js.
+
+   SAMPLES REAIS (fase 1): com os buffers do instrumento ativo prontos
+   (samples.js), a nota normal/PM/articulada dispara pela AMOSTRA;
+   enquanto carregam (ou se a rede falhar), cai no fallback de
+   osciladores de sempre — o playback nunca fica mudo. Ghost/Slap/Pop
+   seguem SEMPRE na síntese (fora da fase de samples por decisão
+   consciente: timbre percussivo não deriva bem do sustain). */
 export function playTone(s, f, when, durSec, opts = {}) {
-  const { ghost = false, tec = '', legato = false } = opts;
+  const { ghost = false, tec = '', legato = false, art = '', alvoMidi = null } = opts;
   const ac = audio();
   if (ghost) { playGhost(ac, when); return; }
   const fr = freqOf(s, f);
   if (tec === 'S') { playSlap(ac, fr, when, durSec, legato); return; }
   if (tec === 'Pop') { playPop(ac, fr, when, durSec, legato); return; }
+  const inst = estado.instrumentoAtivo || 'baixo';
+  if (samplesProntos(inst)) {
+    const ok = dispararSample(ac, masterGain, inst, midiOf(s, f), when, durSec,
+      { legato, art, alvoMidi, palmMute: tec === 'PM' });
+    if (ok) return;
+  }
   if (tec === 'PM') { playPalmMute(ac, fr, when, durSec, legato); return; }
   playNormal(ac, fr, when, durSec, legato);
 }

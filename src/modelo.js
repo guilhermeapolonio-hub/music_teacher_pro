@@ -152,6 +152,12 @@ export const intervaloDe = (s, f, tonicaPc) =>
 /* Frequência (Hz) de uma corda/casa. */
 export const freqOf = (s, f) => 440 * Math.pow(2, (STRINGS[s].open + f - 69) / 12);
 
+/* Nota MIDI de uma corda/casa (STRINGS[s].open JÁ é MIDI) — usada pelo
+   mini-sampler (samples.js) pra escolher/transpor a amostra; freqOf
+   acima segue sendo a mesma conta (2^((midi-69)/12)·440), fonte de
+   verdade única de altura. */
+export const midiOf = (s, f) => STRINGS[s].open + f;
+
 /* ---- Figuras rítmicas (duração em ticks, com TPB=960) ---- */
 export const FIGURAS = [
   { dur: 3840, nome: 'Semibreve',     frac: '1',    sym: '𝅝' },

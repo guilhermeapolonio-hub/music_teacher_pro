@@ -11,6 +11,7 @@ import '@fontsource/inter/800.css';
 import './estilo.css';
 import { setInstrumento, MAX_FRET } from './modelo.js';
 import { estado } from './estado.js';
+import { prepararSamplesDoInstrumento } from './audio.js';
 import { buildFretboard } from './braco.js';
 import { populateLibSelects } from './escalas.js';
 import {
@@ -54,6 +55,17 @@ if (estado.instrumentoAtivo) {
   estado.fretHi = MAX_FRET;
 }
 document.body.dataset.instrumento = estado.instrumentoAtivo || 'baixo';   /* CSS de UI por-instrumento (ex.: toggle Acordes do Harmonia, estilo.css) reage a isto — sem instrumento salvo ainda, fica no default (Baixo), coerente com STRINGS/MAX_FRET acima */
+
+/* Pré-carrega os SAMPLES do instrumento ativo (mini-sampler, ver
+   samples.js/audio.js) em paralelo ao boot — fire-and-forget: enquanto
+   carregam (ou se a rede falhar), o playback usa o fallback de
+   osciladores, nunca fica mudo. Indicador simples: botões Play
+   esmaecidos (.conectando, mesmo padrão do botão de mic) até resolver. */
+{
+  const botoesPlay = ['playBtn', 'gestorPlayBtn'].map(id => document.getElementById(id)).filter(Boolean);
+  botoesPlay.forEach(b => b.classList.add('conectando'));
+  prepararSamplesDoInstrumento().finally(() => botoesPlay.forEach(b => b.classList.remove('conectando')));
+}
 
 migrateLegacyData();          /* cria "Curso Padrão" se houver dados de antes da hierarquia de Cursos */
 buildFretboard();

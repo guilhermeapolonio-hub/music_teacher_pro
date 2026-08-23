@@ -17,6 +17,7 @@ import { setInstrumento } from './modelo.js';
 import { INSTRUMENTS } from './instrumentos.js';
 import { buildFretboard } from './braco.js';
 import { renderTimeline } from './linhaDoTempo.js';
+import { prepararSamplesDoInstrumento } from './audio.js';
 
 function escolherInstrumento(key) {
   const inst = INSTRUMENTS[key];
@@ -49,6 +50,7 @@ function escolherInstrumento(key) {
        de visão (controles.js), aqui pra uma troca de instrumento. */
     buildFretboard();
     renderTimeline();
+    prepararSamplesDoInstrumento();   /* caminho SEM reload: troca o banco de samples também (fire-and-forget; com reload, o boot em main.js cobre) */
     location.hash = '#home';
   } else {
     /* Troca de instrumento depois da 1ª vez: telas já renderizadas com

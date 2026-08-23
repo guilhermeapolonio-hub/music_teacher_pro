@@ -4,11 +4,11 @@
    ou apenas o metrônomo. */
 
 import { $ } from './dom.js';
-import { TPB, TL_LABEL_W } from './modelo.js';
+import { TPB, TL_LABEL_W, midiOf } from './modelo.js';
 import { estado, emModoAluno, pxPerTick } from './estado.js';
-import { audio, playTone, playClick } from './audio.js';
+import { audio, playTone, playClick, cortarNotas } from './audio.js';
 import { totalTicks, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
-import { ehDestinoDeLigacao } from './edicao.js';
+import { ehDestinoDeLigacao, alvoDeSlide } from './edicao.js';
 import { resetCellVisuals, atualizarBracoPlayback, limparEscalaNoBraco } from './braco.js';
 import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
@@ -115,6 +115,7 @@ export function pausePlayback() {
   estado.pausado = true;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
+  cortarNotas();   /* samples têm sustain longo — sem isto a cauda continua soando após a pausa (osciladores curtos disfarçavam) */
   setPlayLabel('▶', 'Tocar', false);
   const ind = $('countInIndicador'); if (ind) ind.style.display = 'none';   /* pausou em plena contagem: indicador some na hora */
   pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado até aqui */
@@ -132,6 +133,7 @@ export function stopPlayback() {
   estado.preRollPulso = 0;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
+  cortarNotas();   /* idem pausePlayback — corta caudas de sample */
   setPlayLabel('▶', 'Tocar', false);
   setMetroLabel('⏱ Só metrônomo', false);
   $('playhead').style.display = 'none';
@@ -189,7 +191,14 @@ export function schedule() {
     if (!estado.metroOnly) {
       estado.events.forEach(e => {
         if (!e.rest && e.start === loopT) {
-          playTone(e.string, e.fret, when, e.dur * spt, { ghost: e.ghost, tec: e.tec, legato: ehDestinoDeLigacao(e) });
+          /* alvoMidi: destino do portamento do slide (nota contígua
+             seguinte na mesma corda — ver alvoDeSlide em edicao.js);
+             art vai junto pro DSP do mini-sampler (samples.js). */
+          const alvo = e.art === 'slide' ? alvoDeSlide(e) : null;
+          playTone(e.string, e.fret, when, e.dur * spt, {
+            ghost: e.ghost, tec: e.tec, legato: ehDestinoDeLigacao(e),
+            art: e.art, alvoMidi: alvo ? midiOf(alvo.string, alvo.fret) : null
+          });
         }
       });
     }

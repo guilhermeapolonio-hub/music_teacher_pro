@@ -2687,6 +2687,11 @@ body.mode-student.foco-video-ativo .btn-avancar-exercicio:hover{filter:brightnes
 .dash-mic-btn.on .dash-mic-icone{filter:none; opacity:1; text-shadow:0 0 8px rgba(239,68,68,.8);}
 .dash-mic-btn.on{border-color:#ef4444; box-shadow:0 0 0 1px rgba(239,68,68,.4), 0 0 14px rgba(239,68,68,.25);}
 .dash-mic-btn.conectando{opacity:.6; pointer-events:none;}
+/* Play esmaecido enquanto os SAMPLES do instrumento carregam no boot
+   (ver main.js/samples.js) — SEM pointer-events:none de propósito:
+   tocar durante o carregamento funciona no fallback de osciladores,
+   só o timbre real que ainda não chegou. */
+#playBtn.conectando, #gestorPlayBtn.conectando{opacity:.55;}
 .dash-mic-medidor{position:absolute; left:0; bottom:0; width:100%; height:3px; background:rgba(255,255,255,.06); overflow:hidden;}
 .dash-mic-medidor i{display:block; height:100%; width:calc(var(--nivel, 0) * 100%);
   background:linear-gradient(90deg, #22c55e, #f0a832, #ef4444); transition:width .05s linear;}
