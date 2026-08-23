@@ -1,12 +1,15 @@
 /* ================= Áudio =================
-   Web Audio API. Síntese simples do baixo (dente-de-serra + senoide com
-   filtro passa-baixa) e clique do metrônomo. O agendamento com lookahead
-   fica no player.js; aqui só disparamos sons pontuais. Cada técnica de
-   ataque (Slap/Pop/Palm Mute) e o ghost note têm timbre/envelope
-   próprios (ver funções playSlap/playPop/playPalmMute/playGhost); Slide
-   e Ligado (hammer-on/pull-off) não mudam o timbre, só suavizam o
-   ataque da nota de DESTINO via a flag `legato` (ver ehDestinoDeLigacao
-   em edicao.js e o agendamento em player.js). */
+   Web Audio API. Reprodução por samples reais (ver samples.js) com
+   fallback de síntese (dente-de-serra + senoide sob passa-baixa) e
+   clique do metrônomo. O agendamento com lookahead fica no player.js;
+   aqui só disparamos sons pontuais. Palm Mute e ghost têm tratamento
+   sonoro próprio (filtro/decay curto e ruído percussivo); Slap e Pop
+   estão SEM timbre distinto POR ENQUANTO (decisão de produto — soam
+   como nota normal; as vozes playSlap/playPop seguem no arquivo,
+   intactas e sem chamador, pra reversão fácil se a simulação
+   percussiva voltar). Slide e Ligado não mudam o timbre, só suavizam
+   o ataque da nota de DESTINO via a flag `legato` (ver
+   ehDestinoDeLigacao em edicao.js e o agendamento em player.js). */
 
 import { freqOf, midiOf } from './modelo.js';
 import { estado } from './estado.js';
@@ -81,16 +84,17 @@ function ruidoBranco(ac, dur) {
    SAMPLES REAIS (fase 1): com os buffers do instrumento ativo prontos
    (samples.js), a nota normal/PM/articulada dispara pela AMOSTRA;
    enquanto carregam (ou se a rede falhar), cai no fallback de
-   osciladores de sempre — o playback nunca fica mudo. Ghost/Slap/Pop
-   seguem SEMPRE na síntese (fora da fase de samples por decisão
-   consciente: timbre percussivo não deriva bem do sustain). */
+   osciladores de sempre — o playback nunca fica mudo. Ghost segue
+   SEMPRE na síntese de ruído (percussivo, não deriva do sustain).
+   Slap ('S') e Pop: SEM timbre distinto por enquanto — caem no MESMO
+   caminho da nota normal (sample/fallback), decisão de produto; as
+   vozes playSlap/playPop ficam no arquivo sem chamador, pra reverter
+   fácil (é só restaurar os 2 despachos que existiam aqui). */
 export function playTone(s, f, when, durSec, opts = {}) {
   const { ghost = false, tec = '', legato = false, art = '', alvoMidi = null } = opts;
   const ac = audio();
   if (ghost) { playGhost(ac, when); return; }
   const fr = freqOf(s, f);
-  if (tec === 'S') { playSlap(ac, fr, when, durSec, legato); return; }
-  if (tec === 'Pop') { playPop(ac, fr, when, durSec, legato); return; }
   const inst = estado.instrumentoAtivo || 'baixo';
   if (samplesProntos(inst)) {
     const ok = dispararSample(ac, masterGain, inst, midiOf(s, f), when, durSec,
@@ -124,6 +128,8 @@ function playNormal(ac, fr, when, durSec, legato) {
    dente-de-serra (mais "estalada") + um transiente curto de ruído em
    passa-alta simulando o golpe do polegar. O transiente some no destino
    de uma ligadura (legato) — aí é a corda soando sozinha, sem o golpe. */
+/* [SEM CHAMADOR por enquanto — ver playTone: Slap/Pop tocam como nota
+   normal por decisão de produto; voz mantida intacta pra reversão.] */
 function playSlap(ac, fr, when, durSec, legato) {
   const osc = ac.createOscillator(), osc2 = ac.createOscillator(), g = ac.createGain();
   osc.type = 'sawtooth'; osc.frequency.value = fr;
@@ -153,6 +159,7 @@ function playSlap(ac, fr, when, durSec, legato) {
    passa-banda com Q alto centrado bem acima da fundamental (o caráter
    do Pop é o transiente agudo, não o corpo grave da nota) + um
    transiente de ruído mais agudo e mais curto que o do Slap. */
+/* [SEM CHAMADOR por enquanto — idem playSlap acima.] */
 function playPop(ac, fr, when, durSec, legato) {
   const osc = ac.createOscillator(), g = ac.createGain();
   osc.type = 'sawtooth'; osc.frequency.value = fr;
