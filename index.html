@@ -345,6 +345,14 @@
             <button type="button" class="btn ghost export-picker-btn" id="exportarAulaBtn" data-tipo="aula" title="Escolher uma aula salva pra exportar (PDF/PNG)"><span class="icone-mono">📚</span> Exportar Aula</button>
             <button type="button" class="btn ghost export-picker-btn" id="exportarExercicioBtn" data-tipo="exercicio" title="Escolher um exercício salvo pra exportar (PDF/PNG)"><span class="icone-mono">🎯</span> Exportar Exercício</button>
           </div>
+          <!-- Importar Guitar Pro (.gp/GP7): mora junto do Exportar
+               (mesma família de ação de arquivo, mesma linguagem
+               visual). Fluxo/parse em importarGp.js; wiring em
+               controles.js; escolha de faixa no #gpImportModal. -->
+          <div class="export-menu">
+            <button type="button" class="btn ghost" id="importarGpBtn" title="Importar um arquivo Guitar Pro 7 (.gp) como novo exercício avulso da Biblioteca"><span class="icone-mono">📥</span> Importar Guitar Pro (.gp)</button>
+            <input type="file" id="importarGpInput" accept=".gp" style="display:none;">
+          </div>
         </div>
       </section>
 
@@ -1136,6 +1144,19 @@
         </div>
       </div>
 
+    </div>
+
+    <!-- ==== Importar Guitar Pro: escolha MANUAL da faixa (nunca
+         automática — regra do fluxo). Lista montada por JS
+         (controles.js) a partir de listarFaixas (importarGp.js);
+         validação de cordas/instrumento no clique (validarFaixa). ==== -->
+    <div class="modal" id="gpImportModal">
+      <div class="modal-box gp-import-box">
+        <div class="panel-title"><b>📥 Importar Guitar Pro</b><span id="gpImportArquivoNome"></span></div>
+        <p class="gp-import-dica">Escolha a faixa a importar como novo exercício avulso (nota + ritmo; técnicas ficam pra uma próxima fase):</p>
+        <div class="gp-import-faixas" id="gpImportFaixas"></div>
+        <div class="modal-actions"><button type="button" class="btn ghost" id="gpImportFecharBtn">Cancelar</button></div>
+      </div>
     </div>
 
     <!-- ==== Formato de saída do menu "Exportar por Nível" (ver

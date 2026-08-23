@@ -42,6 +42,7 @@ import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvuls
 import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { ajustarVolumeGeral, setDrive } from './audio.js';
+import { abrirGp, listarFaixas, converterFaixa, criarExercicioImportado, validarFaixa } from './importarGp.js';
 import {
   cadastrarProfessorDemo, cadastrarAlunoDemo, renderCadastroModal,
   definirSessaoAtiva, encerrarSessaoDemo, renderSessaoUI
@@ -1107,6 +1108,54 @@ export function inicializarControles() {
     estado.driveAtivo = !estado.driveAtivo;
     setDrive(estado.driveAtivo);
     driveBtn.classList.toggle('on', estado.driveAtivo);
+  });
+
+  /* --- Importar Guitar Pro (.gp/GP7, sidebar do Gestor): abre o
+     seletor de arquivo, parseia (importarGp.js) e lista as faixas no
+     modal pra escolha MANUAL; no clique da faixa, valida contra o
+     instrumento ativo (nº de cordas bloqueia; tipo divergente pede
+     confirmação) e cria o exercício AVULSO na Biblioteca. --- */
+  const gpInput = $('importarGpInput');
+  let gpDocAberto = null;
+  if ($('importarGpBtn')) $('importarGpBtn').addEventListener('click', () => gpInput.click());
+  if ($('gpImportFecharBtn')) $('gpImportFecharBtn').addEventListener('click', () => { $('gpImportModal').style.display = 'none'; gpDocAberto = null; });
+  if (gpInput) gpInput.addEventListener('change', async () => {
+    const arquivo = gpInput.files[0];
+    gpInput.value = '';   /* permite reimportar o mesmo arquivo depois */
+    if (!arquivo) return;
+    try {
+      gpDocAberto = abrirGp(await arquivo.arrayBuffer());
+    } catch (e) {
+      alert(e.message);
+      return;
+    }
+    $('gpImportArquivoNome').textContent = arquivo.name;
+    const lista = $('gpImportFaixas');
+    lista.innerHTML = '';
+    listarFaixas(gpDocAberto).forEach(faixa => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gp-import-faixa';
+      const nome = document.createElement('span'); nome.textContent = faixa.nome;
+      const info = document.createElement('small'); info.textContent = `${faixa.tipo || 'instrumento ?'} · ${faixa.pitches.length} cordas`;
+      b.appendChild(nome); b.appendChild(info);
+      b.addEventListener('click', () => {
+        const problema = validarFaixa(faixa);
+        if (problema) {
+          if (problema.bloqueia) { alert(problema.msg); return; }
+          if (!confirm(problema.msg)) return;
+        }
+        const convertido = converterFaixa(gpDocAberto, faixa.id);
+        if (!convertido.events.length) { alert(`A faixa "${faixa.nome}" não tem notas importáveis.`); return; }
+        const ex = criarExercicioImportado(`${arquivo.name.replace(/\.gp$/i, '')} — ${faixa.nome}`, convertido);
+        $('gpImportModal').style.display = 'none';
+        gpDocAberto = null;
+        renderAulasCriadas();   /* Biblioteca re-renderiza e o avulso novo aparece na hora */
+        alert(`Exercício "${ex.name}" importado pra Biblioteca (${convertido.events.length} notas).`);
+      });
+      lista.appendChild(b);
+    });
+    $('gpImportModal').style.display = 'flex';
   });
 
   /* --- Fluxo guiado (Modo Aluno): "Concluir Exercício & Próximo" /

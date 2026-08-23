@@ -2697,6 +2697,18 @@ body.mode-student.foco-video-ativo .btn-avancar-exercicio:hover{filter:brightnes
    usa o .btn.ghost.on padrão do app (roxo --accent-dim). */
 #driveBtn{display:none;}
 body[data-instrumento="guitarra"] #driveBtn{display:inline-flex;}
+
+/* ---- Importar Guitar Pro: modal de escolha de faixa (mesma família
+   visual .modal/.modal-box; itens no padrão .seletor-opcao de lista). */
+.gp-import-box{max-width:min(460px, 94vw);}
+.gp-import-dica{margin:0; font-size:12.5px; color:var(--muted);}
+.gp-import-faixas{display:flex; flex-direction:column; gap:4px; max-height:300px; overflow-y:auto;}
+.gp-import-faixa{display:flex; align-items:center; justify-content:space-between; gap:10px;
+  width:100%; text-align:left; padding:9px 12px; border-radius:8px; cursor:pointer;
+  background:var(--panel2); border:1px solid var(--border); color:var(--text);
+  font-family:inherit; font-size:13px; transition:border-color .12s, background .12s;}
+.gp-import-faixa:hover{border-color:var(--accent); background:rgba(124,58,237,.08);}
+.gp-import-faixa small{color:var(--muted); font-size:11px;}
 .dash-mic-medidor{position:absolute; left:0; bottom:0; width:100%; height:3px; background:rgba(255,255,255,.06); overflow:hidden;}
 .dash-mic-medidor i{display:block; height:100%; width:calc(var(--nivel, 0) * 100%);
   background:linear-gradient(90deg, #22c55e, #f0a832, #ef4444); transition:width .05s linear;}
