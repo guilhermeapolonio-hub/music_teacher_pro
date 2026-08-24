@@ -536,14 +536,20 @@ export function iniciarResizeSelecionado(i) {
   return true;
 }
 
-/* Chamado a cada passo do arrasto com a duração candidata (já com
-   snap-to-grid aplicado pelo chamador) — nunca abaixo de 1 tick. */
-export function atualizarResizeSelecionado(novaDur) {
+/* Chamado a cada passo do arrasto com a duração candidata (o snap nas
+   durações válidas é do chamador) — nunca abaixo de 1 tick.
+   isolado=true (Alt segurado na alça): SÓ a duração desta nota muda —
+   posteriores e cursor voltam pros starts originais (o contexto guarda
+   os valores do início do arrasto justamente pra permitir alternar de
+   modo em pleno arrasto sem acumular erro). Sobreposição resultante em
+   CORDA DIFERENTE passa a soar junto; na MESMA corda a regra física do
+   corte (normalize) continua valendo, como em toda edição. */
+export function atualizarResizeSelecionado(novaDur, isolado) {
   if (!resizeCtx) return;
   const e = estado.events[resizeCtx.i];
   if (!e) return;
   const dur = Math.max(1, novaDur);
-  const delta = dur - resizeCtx.dur0;
+  const delta = isolado ? 0 : dur - resizeCtx.dur0;
   e.dur = dur;
   resizeCtx.posteriores.forEach(p => { estado.events[p.xi].start = p.start + delta; });
   const oldEnd0 = resizeCtx.start0 + resizeCtx.dur0;

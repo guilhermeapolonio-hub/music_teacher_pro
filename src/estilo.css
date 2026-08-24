@@ -965,6 +965,11 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
 .ev.ghost{background:rgba(255,255,255,.05); border:1px dashed #6f6f77; color:#cfcfd6;}
 .ev.ghost small{color:#8a8a92;}
 .ev.sel{box-shadow:0 0 0 2px var(--amber), 0 0 14px rgba(240,168,50,.4); border-color:var(--amber);}
+/* Redimensionamento ISOLADO em andamento (Alt segurado na alça — ver
+   iniciarArrastoDuracao): anel roxo tracejado no lugar do âmbar avisa
+   que as notas seguintes NÃO vão se mover ao soltar. */
+body.resize-isolado .ev.sel{box-shadow:0 0 0 2px var(--accent-2), 0 0 14px rgba(124,58,237,.45);
+  border-color:var(--accent-2); border-style:dashed;}
 .ev.playing-ev{background:var(--neon); color:#03210a;
   box-shadow:0 0 16px rgba(57,255,20,.85), 0 0 3px rgba(57,255,20,.9);}
 .ev.playing-ev small{color:#0a4d18;}

@@ -4,7 +4,7 @@
    da seleção. */
 
 import { $ } from './dom.js';
-import { STRINGS, noteName, TPB, TL_LABEL_W, rhSimbolo, tecSimbolo, artSimbolo } from './modelo.js';
+import { STRINGS, noteName, TPB, TL_LABEL_W, rhSimbolo, tecSimbolo, artSimbolo, FIGURAS } from './modelo.js';
 import { estado, tabStringOrder, emModoAluno, pxPerTick } from './estado.js';
 import { normalize, syncFromSelection, selecionarIntervalo, iniciarResizeSelecionado, atualizarResizeSelecionado, finalizarResizeSelecionado } from './edicao.js';
 import { updateFingerUI, highlightGlossario, highlightFingers } from './digitacao.js';
@@ -343,14 +343,27 @@ function atualizarIndicadorCompasso(medidas) {
 
 /* ================= Alça de duração (arrastar a borda do bloco) =================
    Estende/encurta a nota clicando e arrastando a extremidade direita do
-   bloco, sem abrir nenhum menu — o resto do exercício desliza junto
-   (mesma cascata de applyDurToSelected em edicao.js), e o arrasto todo
-   vira UM único passo de desfazer. */
+   bloco, sem abrir nenhum menu — no modo padrão o resto do exercício
+   desliza junto (mesma cascata de applyDurToSelected em edicao.js); com
+   Alt segurado, só a própria nota muda (modo isolado). O arrasto todo
+   vira UM único passo de desfazer nos dois modos. */
 
-/* Medida que contém um tick — mesma busca de atualizarIndicadorCompasso,
-   mas reutilizável fora do render (não depende da lista já calculada). */
-function medidaDoTick(medidas, tick) {
-  return medidas.find(m => tick >= m.startTick && tick < m.startTick + m.ticks) || medidas[medidas.length - 1];
+/* Durações que a alça pode assumir: EXATAMENTE as que a inserção manual
+   pelo painel Ritmo produz — cada figura pura, pontuada e nas quiálteras
+   oferecidas pelos botões do painel (3:2/6:4, 2:3, 5:4, 7:4, 9:8 — a
+   duína 2:3 coincide com a pontuada). Nada de múltiplos livres de
+   subdivisão (ex.: 1200 = 5 semicolcheias, sem figura única). */
+const RAZOES_QUIALTERA = [[3, 2], [2, 3], [5, 4], [6, 4], [7, 4], [9, 8]];
+const DURACOES_VALIDAS = [...new Set(FIGURAS.flatMap(f => [
+  f.dur,
+  Math.round(f.dur * 1.5),
+  ...RAZOES_QUIALTERA.map(([n, m]) => Math.round(f.dur * m / n))
+]))].sort((a, b) => a - b);
+
+function durValidaMaisProxima(alvo) {
+  let melhor = DURACOES_VALIDAS[0];
+  for (const d of DURACOES_VALIDAS) if (Math.abs(d - alvo) < Math.abs(melhor - alvo)) melhor = d;
+  return melhor;
 }
 
 function iniciarArrastoDuracao(ev, i) {
@@ -360,25 +373,41 @@ function iniciarArrastoDuracao(ev, i) {
   const e0 = estado.events[i];
   if (!e0 || e0.rest) return;
   if (!iniciarResizeSelecionado(i)) return;
-  /* Grade de snap: 1/4 do pulso da fórmula vigente na nota (den=4 → 240
-     ticks = semicolcheia; den=8 → 120 — acompanha a "subdivisão do
-     compasso ativo" pedida, em vez de um valor cravado). */
-  const medida = medidaDoTick(getMedidas(), e0.start);
-  const snap = Math.max(1, Math.round(ticksPorPulso(medida.den) / 4));
   const dur0 = e0.dur, startX = ev.clientX, ppt = pxPerTick();
-
+  /* Alt segurado = modo ISOLADO (só esta nota muda; as seguintes ficam
+     paradas — ver atualizarResizeSelecionado). Alternável em pleno
+     arrasto: cada frame reaplica a partir dos originais. O indicador
+     visual é a classe no body (anel roxo tracejado no bloco — ver
+     body.resize-isolado em estilo.css). */
+  let ultimaDur = dur0;
+  const aplicar = (novaDur, isolado) => {
+    ultimaDur = novaDur;
+    document.body.classList.toggle('resize-isolado', isolado);
+    atualizarResizeSelecionado(novaDur, isolado);
+    renderTimeline();
+  };
   const onMove = mv => {
     const deltaTicks = (mv.clientX - startX) / ppt;
-    const novaDur = Math.max(snap, Math.round((dur0 + deltaTicks) / snap) * snap);
-    atualizarResizeSelecionado(novaDur);
-    renderTimeline();
+    aplicar(durValidaMaisProxima(dur0 + deltaTicks), mv.altKey);
+  };
+  /* Alt pressionado/solto SEM mover o mouse também troca o modo na hora
+     (preventDefault segura o foco do menu do navegador no keyup do Alt). */
+  const onKey = kv => {
+    if (kv.key !== 'Alt') return;
+    kv.preventDefault();
+    aplicar(ultimaDur, kv.type === 'keydown');
   };
   const onUp = () => {
     document.removeEventListener('mousemove', onMove);
     document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keyup', onKey);
+    document.body.classList.remove('resize-isolado');
     finalizarResizeSelecionado();
     renderTimeline();
   };
   document.addEventListener('mousemove', onMove);
   document.addEventListener('mouseup', onUp);
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', onKey);
 }
