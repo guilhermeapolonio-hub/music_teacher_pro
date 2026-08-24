@@ -15,7 +15,12 @@ import { carregarAulas, salvarAulas, carregarModulos, salvarModulos, carregarCur
 import { snapshot } from './edicao.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { stopPlayback } from './player.js';
-import { atualizarPainelEstudos, atualizarStatusAulas } from './gestorEstudos.js';
+import { atualizarPainelEstudos, atualizarStatusAulas, statusAula } from './gestorEstudos.js';
+
+/* Mesmos 3 rótulos de atualizarStatusAulas (gestorEstudos.js — não
+   exportado de lá, cópia local pequena e estável em vez de mexer num
+   arquivo a mais). */
+const ROTULO_STATUS_ALUNO = { concluido: 'Concluído', progresso: 'Em Progresso', 'nao-iniciado': 'Não Iniciado' };
 import { atualizarVideoPlayer, atualizarTextoOrientacoes } from './video.js';
 import { sessaoAtivaDemo, liberacoesDe } from './cadastroDemo.js';
 
@@ -960,7 +965,7 @@ export function excluirModulo(id) {
   aulas.forEach(a => { if (a.moduloId === id) a.moduloId = null; });
   salvarAulas(aulas);
   if (estado.moduloAtivoId === id) estado.moduloAtivoId = null;
-  if (moduloExpandidoAlunoId === id) moduloExpandidoAlunoId = null;
+  modulosColapsadosAluno.delete(id);
   renderAulasCriadas();
   renderAlunoAulas();
   popularSelectModulos();
@@ -977,9 +982,21 @@ export function excluirModulo(id) {
    módulo dos seletores (registro tardio evita import circular:
    seletoresGestor.js importa daqui, nunca o contrário). */
 
-let moduloExpandidoAlunoId = null;
 let cursoExpandidoAlunoId = null;
-let aulaExpandidaAlunoId = null;
+/* Módulos RECOLHIDOS na árvore (default é expandido — mesmo padrão de
+   modulosColapsados em esqueletoAula.js/Gestor, independente por
+   módulo, ao contrário do antigo exclusivo-por-nível). */
+const modulosColapsadosAluno = new Set();
+/* Aula cujo CONTEÚDO aparece no painel de navegação (breadcrumb+Texto
+   inline+lista de Vídeo/Exercício, ver renderPainelBrowseAluno) — e
+   também a aula destacada na árvore, mesma variável serve os dois
+   papéis (entrar direto num bloco via selecionarBlocoAluno também
+   marca a aula dona dele aqui, pra árvore e "voltar pra navegação"
+   ficarem consistentes). */
+let aulaBrowseId = null;
+/* Blocos de Texto com o conteúdo EXPANDIDO inline no painel de
+   navegação (Set — vários podem estar abertos ao mesmo tempo). */
+const textosExpandidosAluno = new Set();
 
 /* Recolhe a árvore de navegação do Aluno por inteiro (Curso/Módulo/Aula
    fechados) e re-renderiza — usada pelo "✕ Limpar seleção" (ver
@@ -988,8 +1005,7 @@ let aulaExpandidaAlunoId = null;
    estilo.css), então limpar precisa zerar a expansão também. */
 export function recolherArvoreAluno() {
   cursoExpandidoAlunoId = null;
-  moduloExpandidoAlunoId = null;
-  aulaExpandidaAlunoId = null;
+  aulaBrowseId = null;
   renderAlunoAulas();
 }
 
@@ -1018,14 +1034,27 @@ function criarNomeSpan(rotulo) {
    faz todo o resto do trabalho. */
 export function ativarFocoVideo() {
   estado.alunoFoco = 'video';
-  document.body.classList.remove('aluno-foco-exercicio', 'aluno-sem-selecao');
+  document.body.classList.remove('aluno-foco-exercicio', 'aluno-sem-selecao', 'aluno-foco-browse');
   document.body.classList.add('aluno-foco-video', 'foco-video-ativo');
 }
 
 export function ativarFocoExercicio() {
   estado.alunoFoco = 'exercicio';
-  document.body.classList.remove('aluno-foco-video', 'foco-video-ativo', 'aluno-sem-selecao');
+  document.body.classList.remove('aluno-foco-video', 'foco-video-ativo', 'aluno-sem-selecao', 'aluno-foco-browse');
   document.body.classList.add('aluno-foco-exercicio');
+}
+
+/* 'browse' = layout de dois painéis da Prática: uma aula foi selecionada
+   na árvore, mas nada foi clicado pra tocar ainda — painel de navegação
+   (breadcrumb+Texto inline+lista de Vídeo/Exercício, ver
+   renderPainelBrowseAluno) no lugar do vídeo/braço. Vídeo e Exercício
+   continuam entrando no ambiente de sempre (ativarFocoVideo/
+   ativarFocoExercicio, disparados por selecionarBlocoAluno) — o browse
+   é só a tela ANTES desse clique. */
+export function ativarFocoBrowse() {
+  estado.alunoFoco = 'browse';
+  document.body.classList.remove('aluno-foco-video', 'foco-video-ativo', 'aluno-foco-exercicio', 'aluno-sem-selecao');
+  document.body.classList.add('aluno-foco-browse');
 }
 
 /* Tela de Boas-Vindas: nada selecionado ainda na árvore do curso — nem
@@ -1039,7 +1068,7 @@ export function ativarFocoExercicio() {
    página inteira (bug já corrigido uma vez — não reintroduzir). */
 export function ativarBoasVindas() {
   estado.alunoFoco = null;
-  document.body.classList.remove('aluno-foco-video', 'aluno-foco-exercicio', 'foco-video-ativo');
+  document.body.classList.remove('aluno-foco-video', 'aluno-foco-exercicio', 'foco-video-ativo', 'aluno-foco-browse');
   document.body.classList.add('aluno-sem-selecao');
 }
 
@@ -1180,19 +1209,33 @@ function renderGrupoCursoAluno(lista, curso, modulosDoCurso, todasAulas) {
   }
 }
 
+/* Módulo (árvore da Prática): MESMA estrutura visual da árvore do
+   Gestor (.arv-*, ver renderArvoreGestor em esqueletoAula.js — chevron
+   independente por módulo, sem exclusão entre módulos) — só leitura,
+   sem editar/excluir. Aula: clique SELECIONA pro painel de navegação
+   (ativarFocoBrowse + renderPainelBrowseAluno), não entra mais direto
+   no primeiro bloco — ver "O que NÃO muda" da ticket: quem entra direto
+   num bloco específico é sempre selecionarBlocoAluno (avanço guiado,
+   retomada de progresso), preservado à parte. */
 function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
   const id = modulo ? modulo.id : 'sem-modulo';
-  const expandido = moduloExpandidoAlunoId === id;
+  const colapsado = modulosColapsadosAluno.has(id);
   const item = document.createElement('button');
   item.type = 'button';
-  item.className = 'checklist-item checklist-modulo checklist-sub-item' + (expandido ? ' on' : '');
-  item.appendChild(criarNomeSpan(modulo ? modulo.nome : 'Sem módulo'));
+  item.className = 'arv-item arv-modulo checklist-sub-item';
+  const chevron = document.createElement('span');
+  chevron.className = 'arv-chevron icone-mono' + (colapsado ? '' : ' arv-chevron-aberto');
+  chevron.textContent = '▸';
+  item.appendChild(chevron);
+  const nome = document.createElement('span'); nome.className = 'arv-nome';
+  nome.textContent = modulo ? modulo.nome : 'Sem módulo';
+  item.appendChild(nome);
   item.addEventListener('click', () => {
-    moduloExpandidoAlunoId = expandido ? null : id;
+    if (modulosColapsadosAluno.has(id)) modulosColapsadosAluno.delete(id); else modulosColapsadosAluno.add(id);
     renderAlunoAulas();
   });
   lista.appendChild(item);
-  if (!expandido) return;
+  if (colapsado) return;
 
   if (!aulasDoGrupo.length) {
     const vazio = document.createElement('div');
@@ -1201,60 +1244,118 @@ function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
     return;
   }
   /* Introduções do MÓDULO — antes das aulas, e só quando o módulo tem
-     >=1 aula acessível (aulasDoGrupo já chega filtrada pela liberação,
-     então o gate é o return acima): introdução de módulo sem nenhuma
-     aula liberada não faz sentido de aparecer. */
+     >=1 aula acessível (aulasDoGrupo já chega filtrada pela liberação):
+     introdução de módulo sem nenhuma aula liberada não faz sentido de
+     aparecer. */
   if (modulo) (modulo.blocos || []).forEach(b => renderItemIntroAluno(lista, b, 'checklist-sub-item checklist-sub-sub-item'));
   aulasDoGrupo.forEach((aula, i) => {
-    const expandidaAula = aula.id === aulaExpandidaAlunoId;
+    const st = statusAula(aula);
     const item2 = document.createElement('button');
     item2.type = 'button';
-    item2.className = 'checklist-item checklist-aula checklist-sub-item checklist-sub-sub-item' +
-      (aula.id === estado.aulaAtivaId ? ' on' : '');
+    /* checklist-item entra JUNTO com arv-item só pra herdar de graça as
+       cores por status já existentes (.checklist-item.st-concluido
+       .checklist-badge etc., gestorEstudos.js/estilo.css) — o visual de
+       seleção em si (borda esquerda + fundo) é todo do arv-item/
+       arv-ativo, não do checklist-item (ver estilo.css). */
+    item2.className = 'arv-item arv-aula checklist-item checklist-sub-item checklist-sub-sub-item' +
+      (aula.id === aulaBrowseId ? ' arv-ativo' : '') + ' st-' + st.estado;
     item2.dataset.aulaId = aula.id;
-    const box = document.createElement('span'); box.className = 'checklist-box'; box.textContent = '☐';
     const numero = String(i + 1).padStart(2, '0');
-    item2.appendChild(criarNomeSpan(`${numero}. ${aula.nome}`));
-    item2.insertBefore(box, item2.firstChild);
-    const badge = document.createElement('span'); badge.className = 'checklist-badge';
+    const nomeAula = document.createElement('span'); nomeAula.className = 'arv-nome';
+    nomeAula.textContent = `${numero}. ${aula.nome}`;
+    item2.appendChild(nomeAula);
+    const badge = document.createElement('span'); badge.className = 'checklist-badge arv-badge';
+    badge.textContent = ROTULO_STATUS_ALUNO[st.estado];
     item2.appendChild(badge);
     item2.addEventListener('click', () => {
-      aulaExpandidaAlunoId = expandidaAula ? null : aula.id;
-      const primeiro = (aula.blocos || [])[0];
-      if (primeiro) selecionarBlocoAluno(aula.id, primeiro.id);
-      else { estado.aulaAtivaId = aula.id; ativarBoasVindas(); renderAlunoAulas(); }
+      aulaBrowseId = aula.id;
+      estado.aulaAtivaId = aula.id;
+      ativarFocoBrowse();
+      renderAlunoAulas();
+      renderPainelBrowseAluno();
     });
     lista.appendChild(item2);
-    if (!expandidaAula) return;
-
-    /* Bloco Texto some da LISTAGEM da sidebar (continua existindo/
-       editável no Gestor, e continua disparando pelo fluxo normal de
-       navegação — só o item deixa de ser listado aqui, sem tocar
-       selecionarBlocoAluno nem nenhuma outra lógica de navegação):
-       filtra ANTES do "vazio nesta aula", senão uma aula só com Texto
-       mostraria uma sub-lista em branco sem nenhuma explicação. */
-    const blocos = (aula.blocos || []).filter(b => b.tipo !== 'texto');
-    if (!blocos.length) {
-      const vazio = document.createElement('div');
-      vazio.className = 'ex-empty ex-empty-sub'; vazio.textContent = 'Nenhum bloco nesta aula ainda.';
-      lista.appendChild(vazio);
-      return;
-    }
-    blocos.forEach((bloco, j) => {
-      const concluido = exercicioConcluido(bloco.id);
-      const nomeBloco = bloco.tipo === 'exercicio' ? bloco.name : bloco.nome;
-      const blocoItem = document.createElement('button');
-      blocoItem.type = 'button';
-      blocoItem.className = `aluno-ex-item checklist-bloco checklist-sub-sub-item checklist-sub-sub-sub-item` +
-        (bloco.id === estado.blocoAtivoAlunoId ? ' on' : '') +
-        (concluido ? ' concluido' : '');
-      blocoItem.appendChild(criarNomeSpan(nomeBloco));
-      blocoItem.firstChild.title = nomeBloco;
-      if (concluido) { const check = document.createElement('span'); check.className = 'aluno-ex-check'; check.textContent = '✔'; check.title = 'Concluído'; blocoItem.appendChild(check); }
-      blocoItem.addEventListener('click', ev => { ev.stopPropagation(); selecionarBlocoAluno(aula.id, bloco.id); });
-      lista.appendChild(blocoItem);
-    });
   });
+}
+
+/* ---- Painel de navegação (layout de dois painéis, Prática): conteúdo
+   da AULA destacada na árvore — breadcrumb, Textos do professor
+   renderizados inline (clique expande/recolhe), Vídeo(s)/Exercício(s)
+   como itens que entram no ambiente EXISTENTE ao clicar
+   (selecionarBlocoAluno, intocado — braço/timeline/moldura de vídeo
+   continuam exatamente como sempre). Sem nenhum botão de edição. ---- */
+function renderPainelBrowseAluno() {
+  const painel = $('alunoBrowsePanel');
+  if (!painel) return;
+  painel.innerHTML = '';
+  const aula = aulaBrowseId != null ? carregarAulas().find(a => a.id === aulaBrowseId) : null;
+  if (!aula) return;
+  const modulo = aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
+
+  const cab = document.createElement('div');
+  cab.className = 'gp-breadcrumb';
+  const trilha = document.createElement('div');
+  trilha.className = 'gp-breadcrumb-trilha';
+  [modulo ? modulo.nome : 'Sem módulo', aula.nome || 'Sem nome'].forEach((p, i) => {
+    if (i > 0) { const sep = document.createElement('span'); sep.className = 'gp-breadcrumb-sep'; sep.textContent = '·'; trilha.appendChild(sep); }
+    const span = document.createElement('span'); span.textContent = p; trilha.appendChild(span);
+  });
+  cab.appendChild(trilha);
+  painel.appendChild(cab);
+
+  const blocos = aula.blocos || [];
+  const lista = document.createElement('div');
+  lista.className = 'gp-lista';
+  blocos.forEach(bloco => {
+    if (bloco.tipo === 'texto') { lista.appendChild(itemTextoBrowse(bloco)); return; }
+    lista.appendChild(itemVideoExercicioBrowse(aula, bloco));
+  });
+  if (!blocos.length) {
+    const vazio = document.createElement('p');
+    vazio.className = 'esq-vazio';
+    vazio.textContent = 'Esta aula ainda não tem conteúdo.';
+    lista.appendChild(vazio);
+  }
+  painel.appendChild(lista);
+}
+
+function itemTextoBrowse(bloco) {
+  const aberto = textosExpandidosAluno.has(bloco.id);
+  const item = document.createElement('div');
+  item.className = 'gp-item gp-item-texto';
+  const cab = document.createElement('div');
+  cab.className = 'gp-item-cab';
+  const icone = document.createElement('span'); icone.className = 'gp-item-icone icone-mono'; icone.textContent = '📖';
+  const nome = document.createElement('span'); nome.className = 'gp-item-nome'; nome.textContent = bloco.nome || 'Texto';
+  cab.append(icone, nome);
+  cab.addEventListener('click', () => {
+    if (aberto) textosExpandidosAluno.delete(bloco.id); else textosExpandidosAluno.add(bloco.id);
+    renderPainelBrowseAluno();
+  });
+  item.appendChild(cab);
+  if (aberto) {
+    const corpo = document.createElement('p');
+    corpo.className = 'gp-item-expandido aluno-browse-texto-corpo';
+    corpo.textContent = bloco.conteudo || '';
+    item.appendChild(corpo);
+  }
+  return item;
+}
+
+function itemVideoExercicioBrowse(aula, bloco) {
+  const concluido = exercicioConcluido(bloco.id);
+  const nomeBloco = bloco.tipo === 'exercicio' ? bloco.name : bloco.nome;
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.className = `gp-item gp-item-${bloco.tipo} aluno-browse-clicavel` + (concluido ? ' concluido' : '');
+  const icone = document.createElement('span'); icone.className = 'gp-item-icone icone-mono';
+  icone.textContent = bloco.tipo === 'exercicio' ? '🎸' : '🎬';
+  const nome = document.createElement('span'); nome.className = 'gp-item-nome'; nome.textContent = nomeBloco || '—';
+  nome.title = nomeBloco || '';
+  item.append(icone, nome);
+  if (concluido) { const check = document.createElement('span'); check.className = 'aluno-ex-check'; check.textContent = '✔'; check.title = 'Concluído'; item.appendChild(check); }
+  item.addEventListener('click', () => selecionarBlocoAluno(aula.id, bloco.id));
+  return item;
 }
 
 /* Chave de persistência da posição do Aluno na sequência (aula+bloco
@@ -1299,9 +1400,9 @@ export function selecionarBlocoAluno(aulaId, blocoId) {
   if (aula.moduloId) {
     const moduloDaAula = carregarModulos().find(m => m.id === aula.moduloId);
     if (moduloDaAula) cursoExpandidoAlunoId = moduloDaAula.cursoId || cursoExpandidoAlunoId;
-    moduloExpandidoAlunoId = aula.moduloId;
+    modulosColapsadosAluno.delete(aula.moduloId);
   }
-  aulaExpandidaAlunoId = aula.id;
+  aulaBrowseId = aula.id;
   renderAlunoAulas();
   if (bloco.tipo === 'exercicio') {
     /* limpa o data-bloco-tipo-aluno da tela anterior (parabens/texto/
@@ -1371,8 +1472,8 @@ export function selecionarIntroAluno(blocoId) {
   /* acordeões acompanham, como em selecionarBlocoAluno: curso aberto,
      módulo aberto se a introdução é dele, nenhuma aula expandida. */
   if (dona.cursoId != null) cursoExpandidoAlunoId = dona.cursoId;
-  if (dona.container === 'modulo') moduloExpandidoAlunoId = dona.item.id;
-  aulaExpandidaAlunoId = null;
+  if (dona.container === 'modulo') modulosColapsadosAluno.delete(dona.item.id);
+  aulaBrowseId = null;
   renderAlunoAulas();
   exibirConteudoVideoTexto(bloco);
   atualizarBotaoConcluirExercicio();

@@ -2469,6 +2469,18 @@ body.mode-student.aluno-foco-video .aluno-notacao-wrap .fret-wrap{max-height:100
 body.mode-student.aluno-foco-video .aluno-notacao-wrap .fretboard{max-width:340px;}
 body.mode-student.aluno-foco-video .aluno-notacao-wrap .tl-panel{display:none;}   /* timeline não faz sentido sem o exercício ativo */
 
+/* ---- 🌳 Foco Navegação (layout de dois painéis da Prática): aula
+   selecionada na árvore, ainda nada tocando — breadcrumb+Texto inline+
+   lista de Vídeo/Exercício no lugar do vídeo/braço, ver
+   renderPainelBrowseAluno/ativarFocoBrowse em biblioteca.js. Mesmo
+   princípio do Foco Vídeo/Exercício acima: só classes no body, tudo o
+   resto é CSS. */
+.aluno-browse-panel{display:none;}
+body.mode-student.aluno-foco-browse .aluno-browse-panel{display:flex; flex-direction:column; flex:1 1 auto;}
+body.mode-student.aluno-foco-browse .aluno-video-panel{display:none;}
+body.mode-student.aluno-foco-browse .aluno-notacao-wrap{display:none;}   /* sem exercício ativo, braço/timeline não têm o que mostrar */
+body.mode-student.aluno-foco-browse .aluno-col-direita{display:none;}   /* Desempenho/Velocidade/Digitação — nada disso se aplica enquanto só se navega */
+
 /* ---- Conteúdo do bloco dentro do painel (body[data-bloco-tipo-aluno],
    ver aplicarModoConteudoAluno em biblioteca.js): Bloco Vídeo mostra o
    player (.video-quadrante); Bloco Texto vira tela de LEITURA LIMPA,
@@ -3608,7 +3620,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
   padding:6px 8px; border-radius:7px; border:1px solid transparent; border-left:3px solid transparent;
   background:transparent; color:var(--text); font-size:13px; cursor:pointer;
   transition:background .12s, border-color .12s;}
-.arv-item:hover{background:rgba(255,255,255,.04);}
+.arv-item:hover{background:rgba(255,255,255,.04); border-color:transparent;}   /* alguns .arv-item (aula, Prática) também têm .checklist-item pra herdar cor de status no badge — border-color:transparent aqui evita a borda inteira roxa do :hover genérico dele, mantendo só o tratamento novo (fundo sutil) */
 .arv-item.arv-ativo{background:var(--accent-dim); border-left-color:var(--accent);}
 .arv-item.arv-ativo .arv-nome{color:var(--accent-2); font-weight:600;}
 .arv-item.arrastando{opacity:.4;}
@@ -3658,6 +3670,19 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .gp-rodape-contagem{font-size:12px; color:var(--muted);}
 .gp-painel-modulo, .gp-painel-curso{display:flex; flex-direction:column; gap:10px;}
 .gp-vazio{display:flex; align-items:center; justify-content:center; min-height:200px;}
+
+/* ---- Painel de navegação da Prática (.gp-item reaproveitado, ver
+   renderPainelBrowseAluno em biblioteca.js) — itens de Vídeo/Exercício
+   são <button> nativos (Texto é <div>, só o cabeçalho .gp-item-cab
+   clica): reset de aparência de botão pra herdar o visual do .gp-item
+   de sempre, sem chrome nativo do navegador. Read-only — sem handle de
+   arrasto nem ações de editar/excluir (não renderizados aqui). */
+button.gp-item{appearance:none; -webkit-appearance:none; font-family:inherit; font-size:inherit;
+  color:inherit; text-align:left; cursor:pointer;}
+button.gp-item:hover{border-color:#3a3a42;}
+.gp-item.concluido{border-color:rgba(34,197,94,.4);}
+.aluno-browse-texto-corpo{flex-basis:100%; margin:8px 0 0; font-size:12.5px; line-height:1.5;
+  color:var(--text); white-space:pre-wrap;}
 
 /* ---- Exportar (vista Gestor): de volta pra sidebar — visível SÓ no
    #gestor, no Modo Professor (a regra já filtra por mode-teacher, então

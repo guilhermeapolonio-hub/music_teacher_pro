@@ -815,6 +815,17 @@
 
       <!-- ==== Modo Aluno: All-in-One — Coluna esquerda (vídeo + notação) ==== -->
       <div class="aluno-col-esquerda">
+      <!-- ==== Painel de NAVEGAÇÃO da Prática (layout de dois painéis):
+           breadcrumb da aula selecionada na árvore (sidebar) + Textos do
+           professor renderizados inline + lista de Vídeo(s)/Exercício(s)
+           — clicar num vídeo ou exercício entra no ambiente existente
+           (moldura de vídeo / braço+timeline, intocados), clicar num
+           texto expande o conteúdo inline. Visível só em
+           body.mode-student.aluno-foco-browse (ver
+           renderPainelBrowseAluno/ativarFocoBrowse em biblioteca.js) —
+           estado "olhando a árvore, nada tocando ainda", distinto do
+           foco-vídeo/foco-exercício de sempre. ==== -->
+      <section class="panel aluno-browse-panel" id="alunoBrowsePanel"></section>
       <section class="panel aluno-video-panel">
         <div class="panel-title"><b id="alunoVideoPanelTitulo">🎬 Vídeo &amp; Orientações</b></div>
         <!-- Moldura glass do vídeo (mesma linguagem do balão de leitura,
