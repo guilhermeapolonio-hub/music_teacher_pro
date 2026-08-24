@@ -49,6 +49,7 @@ import {
   definirSessaoAtiva, encerrarSessaoDemo, renderSessaoUI
 } from './cadastroDemo.js';
 import { abrirDashboardPro } from './dashboardPro.js';
+import { ligarInteracoesTimeline } from './tlInteracao.js';
 
 /* ---------------- Exportar por Nível (Curso/Módulo/Aula/Exercício JÁ
    SALVOS — ver .export-menu-niveis em index.html) ----------------
@@ -1185,6 +1186,12 @@ export function inicializarControles() {
   if (parabensProximoBtn) parabensProximoBtn.addEventListener('click', avancarDoParabens);
   const fecharFinalizarCursoBtn = $('fecharFinalizarCursoBtn');
   if (fecharFinalizarCursoBtn) fecharFinalizarCursoBtn.addEventListener('click', () => { $('finalizarCursoModal').style.display = 'none'; });
+
+  /* --- Arrasto no fundo da timeline: seleção múltipla (marquee) —
+     ver tlInteracao.js. Registrado ANTES do click de cursor abaixo;
+     depois de um arrasto real, o click do mesmo gesto é suprimido lá
+     pra não apagar a seleção recém-feita. --- */
+  ligarInteracoesTimeline();
 
   /* --- Clique na régua move o cursor --- */
   $('tl').addEventListener('click', ev => {
