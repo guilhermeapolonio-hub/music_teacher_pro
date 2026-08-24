@@ -57,8 +57,14 @@ function assinaturaInicial() {
   return estado.compassos.slice().sort((a, b) => a.atCompasso - b.atCompasso)[0];
 }
 
-/* Inicia a reprodução — ou RETOMA de onde foi pausada (estado.pausadoEmTick).
-   onlyMetro=true toca só o metrônomo (solto; nunca retoma, sempre do zero). */
+/* Inicia a reprodução — do CURSOR de edição (clicável na timeline; a
+   matemática de início arbitrário sempre existiu aqui, só era usada
+   pela retomada de pausa) — ou RETOMA de onde foi pausada
+   (estado.pausadoEmTick). Count-in continua normal no play-do-cursor.
+   Cursor no FIM exato do exercício vira início (% T) — é o caso comum
+   logo após carregar/salvar (o cursor fica no fim), que continua
+   tocando do zero como sempre. onlyMetro=true toca só o metrônomo
+   (solto; nunca retoma, sempre do zero). */
 export function startPlayback(onlyMetro) {
   estado.metroOnly = !!onlyMetro;
   if (!estado.metroOnly && !estado.events.length) { return; }
@@ -66,7 +72,8 @@ export function startPlayback(onlyMetro) {
   if (ac.state === 'suspended') ac.resume();   /* warm-up do AudioContext: sempre dentro do clique real do usuário, nunca adiado */
   const retomando = !estado.metroOnly && estado.pausado && estado.pausadoEmTick != null;
   const spt = secPerTick();
-  const tickInicial = retomando ? estado.pausadoEmTick : 0;
+  const tickInicial = retomando ? estado.pausadoEmTick
+    : (estado.metroOnly ? 0 : Math.max(0, estado.cursor) % Math.max(1, totalTicks()));
   estado.playing = true;
   estado.pausado = false;
   estado.pausadoEmTick = null;
@@ -93,6 +100,12 @@ export function startPlayback(onlyMetro) {
     estado.preRollTicks = 0;
   }
 
+  /* Fronteira do count-in: tudo abaixo de playDesdeTick é contagem
+     (só cliques), nunca conteúdo — com início no meio do exercício,
+     "tickInicial - preRollTicks" cai em cima de compasso REAL anterior,
+     então a comparação nunca pode ser contra 0 e sim contra o tick de
+     início desta sessão de Play (ver schedule/animate). */
+  estado.playDesdeTick = Math.floor(tickInicial);
   estado.startTime = ac.currentTime + 0.15 + estado.preRollTicks * spt - tickInicial * spt;
   estado.scheduledUpTo = Math.floor(tickInicial) - estado.preRollTicks;
   estado.schedTimer = setInterval(schedule, 25);
@@ -131,6 +144,7 @@ export function stopPlayback() {
   estado.pausadoEmTick = null;
   estado.preRollTicks = 0;
   estado.preRollPulso = 0;
+  estado.playDesdeTick = 0;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
   cortarNotas();   /* idem pausePlayback — corta caudas de sample */
@@ -174,12 +188,14 @@ export function schedule() {
   while (estado.startTime + estado.scheduledUpTo * spt < horizon) {
     const t = estado.scheduledUpTo;
     const when = estado.startTime + t * spt;
-    if (t < 0) {
+    if (t < estado.playDesdeTick) {
       /* Pré-roll (count-in): território exclusivo da contagem de
          preparação, uma única vez por sessão de Play — só cliques,
-         nunca notas, e nunca passa por loopT/medidaEm (o loop só existe
-         pra t>=0, ver startPlayback). */
-      const tPreRoll = t + estado.preRollTicks;   /* 0..preRollTicks-1, sempre não-negativo */
+         nunca notas, e nunca passa por loopT/medidaEm (o conteúdo só
+         existe de playDesdeTick em diante; tocando do meio, os ticks
+         daqui coincidem numericamente com o compasso ANTERIOR, mas são
+         contagem, jamais as notas dele). */
+      const tPreRoll = t - (estado.playDesdeTick - estado.preRollTicks);   /* 0..preRollTicks-1, sempre não-negativo */
       if (tPreRoll % estado.preRollPulso === 0) playClick(when, tPreRoll === 0);
       estado.scheduledUpTo++;
       continue;
@@ -214,12 +230,13 @@ export function schedule() {
 function atualizarIndicadorCountIn(since, spt) {
   const ind = $('countInIndicador');
   if (!ind) return;
-  if (estado.preRollTicks > 0 && since < 0) {
-    const decorridos = since / spt + estado.preRollTicks;   /* 0..preRollTicks */
+  const tickAgora = since / spt;
+  if (estado.preRollTicks > 0 && tickAgora < estado.playDesdeTick) {
+    const decorridos = tickAgora - (estado.playDesdeTick - estado.preRollTicks);   /* 0..preRollTicks */
     const numCliques = estado.preRollTicks / estado.preRollPulso;
     const batida = Math.min(numCliques - 1, Math.max(0, Math.floor(decorridos / estado.preRollPulso)));
     ind.textContent = String(numCliques - batida);
-    ind.style.left = TL_LABEL_W + 'px';
+    ind.style.left = (TL_LABEL_W + estado.playDesdeTick * pxPerTick()) + 'px';   /* contagem aparece ONDE o play vai começar (0 ou o cursor) */
     ind.style.display = 'flex';
   } else if (ind.style.display !== 'none') {
     ind.style.display = 'none';
@@ -237,7 +254,7 @@ export function animate() {
   const since = ac.currentTime - estado.startTime;
   atualizarIndicadorCountIn(since, spt);
   let t = since / spt;
-  if (t < 0) t = 0;   /* cursor da timeline: parado em t=0 durante todo o pré-roll, só desliza depois do último clique da contagem */
+  if (t < estado.playDesdeTick) t = estado.playDesdeTick;   /* cursor da timeline: parado no tick de INÍCIO da sessão durante todo o pré-roll (0 ou o cursor de edição), só desliza depois do último clique da contagem */
   const lt = t % T;   /* loop sempre ativo (ver pausePlayback acima) */
   const ppt = pxPerTick();
   $('playhead').style.left = (TL_LABEL_W + lt * ppt) + 'px';

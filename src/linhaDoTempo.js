@@ -17,7 +17,7 @@ import { renderPartitura } from './partitura.js';
    os modos), a micro-linha de técnicas do Modo Aluno (y=46) e o
    separador pontilhado "isto não é uma corda" (y=60) — só então
    começa a corda G, bem afastada de tudo isso. */
-const LANE_H = 28, TL_TOP = 74, TL_TUPLET_Y = 34, TL_TECNICA_Y = 46, TL_SEPARADOR_Y = 60;
+export const LANE_H = 28, TL_TOP = 74, TL_TUPLET_Y = 34, TL_TECNICA_Y = 46, TL_SEPARADOR_Y = 60;
 
 /* Ticks de UM pulso (tempo) pra um denominador de compasso qualquer —
    generaliza "1 tempo = TPB ticks" (que só valia pra denominador 4)

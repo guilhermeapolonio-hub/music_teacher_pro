@@ -89,6 +89,7 @@ export const estado = {
   pausadoEmTick: null,  /* tick exato onde pausou — próximo "Tocar" retoma daqui em vez de do zero */
   preRollTicks: 0,      /* ticks de contagem de preparação (count-in) agendados nesta sessão de Play; 0 = sem pré-roll (retomada de pausa, loop ou Só Metrônomo — ver startPlayback) */
   preRollPulso: 0,      /* ticks de UM clique do pré-roll (ticksPorPulso da fórmula do 1º compasso) */
+  playDesdeTick: 0,     /* tick de INÍCIO da sessão de Play (0, o cursor de edição ou a retomada de pausa) — fronteira do count-in: abaixo dele o scheduler só toca cliques, nunca conteúdo (ver schedule em player.js) */
   clickVol: 0.6,        /* volume do clique (0 = mudo) */
   volumeGeral: 1,        /* ganho mestre de saída (0-1) — Modo Aluno, ver audio.js/ajustarVolumeGeral */
   velocidadePratica: 1, /* Modo Aluno: fator de andamento (1/.75/.5) — resetado ao trocar de modo, ver modo.js */
