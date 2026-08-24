@@ -3114,8 +3114,13 @@ body[data-rota="progresso"] #view-progresso{display:block; position:absolute; in
    camada única, cover/centralizada/fixed. Os cards têm chapa opaca
    própria — legibilidade não depende do fundo. background-attachment:
    fixed mantém a foto parada enquanto o conteúdo da vista rola. */
+/* MESMO tratamento "scrim cobrindo tudo" do Estúdio/Gestor (ver
+   body[data-rota="estudio"|"gestor"]) — substitui o "foto pura, sem
+   overlay" de antes por pedido explícito da ticket atual. */
 body[data-rota="progresso"]{
-  background-image:url('./assets/fundo_progresso.png');
+  background-image:
+    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
+    url('./assets/fundo_progresso.png');
   background-repeat:no-repeat;
   background-size:cover;
   background-position:center;
@@ -3132,17 +3137,14 @@ body[data-rota="progresso"] .sidebar-toggle,
 body[data-rota="progresso"] .aluno-col-direita,
 body[data-rota="progresso"] .aluno-config-toggle,
 body[data-rota="progresso"] .main-content{display:none;}
-/* Superfície de trabalho escura do Desempenho — mesmo tom/tratamento da
-   chapa do Gestor (e do scrim central do Estúdio): os cards/gráficos
-   vivem sobre a chapa, a foto vira moldura nas bordas (margens + o
-   max-width centrado). O scroll é o do #view-progresso (a chapa cresce
-   com o conteúdo e rola junto). padding-top interno mantém o respiro
-   da nav flutuante. */
-.progresso-conteudo{max-width:960px; margin:14px auto 44px; padding:48px 28px 28px;
-  display:flex; flex-direction:column; gap:14px;
-  background:linear-gradient(180deg, rgba(11,11,15,.95), rgba(11,11,15,.82));
-  border:1px solid rgba(255,255,255,.08); border-radius:12px;
-  box-shadow:0 14px 44px rgba(0,0,0,.55);}
+/* Sem chapa própria: o scrim que cobre a tela inteira agora vive no
+   body (ver body[data-rota="progresso"] acima), mesmo tratamento do
+   Estúdio/Gestor — nada de moldura/borda/raio aqui. max-width mantém só
+   a largura de leitura confortável do conteúdo (não é a "moldura de
+   foto" que a ticket pede pra tirar); scroll é o do #view-progresso de
+   sempre. padding-top mantém o respiro da nav flutuante. */
+.progresso-conteudo{max-width:960px; margin:0 auto; padding:56px 20px 40px;
+  display:flex; flex-direction:column; gap:14px;}
 .progresso-cab{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
 .progresso-cab h1{font-size:20px; font-weight:800; color:var(--text); margin:0;}
 /* Escopo do dado sempre à vista: perfil local, um por navegador —
@@ -3198,36 +3200,28 @@ body[data-rota="estudio"]{
   background-position:center;
   background-attachment:fixed;
 }
-/* Gestor: fundo_aluno.png, SEM overlay de escurecimento — pedido
-   explícito (aplicar um overlay de novo só se uma tarefa futura pedir).
-   Mesmo mecanismo de sempre (cover + centralizado + sem repeat); só
-   uma camada agora (sem o radial-gradient por cima), já que não há
-   segunda camada pra combinar. Cabeçalho dos cards do mural continua
-   com fundo 100% opaco (ver .mural-card-cab) — legibilidade do texto
-   não depende do fundo da página de qualquer forma. */
+/* Gestor: MESMO tratamento "scrim cobrindo tudo" do Estúdio (ver
+   body[data-rota="estudio"] acima) — a superfície escura (radial-
+   gradient rgba(11,11,15,.95→.82)) cobre a tela INTEIRA por trás do
+   conteúdo, foto como textura discreta, sem moldura visível nas
+   bordas. Ajuste sobre uma decisão anterior desta mesma tela ("SEM
+   overlay de escurecimento") — pedido explícito da ticket atual,
+   substitui aquela por completo. */
 body[data-rota="gestor"]{
-  background-image:url('./assets/fundo_aluno.png');
+  background-image:
+    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
+    url('./assets/fundo_aluno.png');
   background-repeat:no-repeat;
   background-size:cover;
   background-position:center;
   background-attachment:fixed;
 }
-/* ---- Superfície de trabalho escura do Gestor: a área central (mural/
-   cards/Exportar) vive numa chapa contínua com o MESMO tom do scrim
-   central do Estúdio (rgba(11,11,15,.95→.82) — ver body[data-rota=
-   "estudio"] acima), em vez de os cards flutuarem soltos sobre a foto.
-   A foto segue viva como MOLDURA nas bordas (margens da chapa). O
-   scroll continua o da própria .main-content (overflow-y:auto de
-   sempre — conteúdo grande rola DENTRO da superfície). padding-top:42
-   preservado (a nav flutua sobre o topo, ver regra mais abaixo). ---- */
-body[data-rota="gestor"] .main-content{
-  margin:12px 18px 18px 352px;   /* 340 da sidebar + 12 de moldura */
-  height:calc(100% - 30px);
-  padding:42px 22px 22px;
-  background:linear-gradient(180deg, rgba(11,11,15,.95), rgba(11,11,15,.82));
-  border:1px solid rgba(255,255,255,.08); border-radius:12px;
-  box-shadow:0 14px 44px rgba(0,0,0,.55);}
-body[data-rota="gestor"].sidebar-colapsada .main-content{margin-left:18px;}
+/* .main-content do Gestor volta a ser transparente/edge-to-edge (base
+   .main-content genérica, mesma da Estúdio) — sem chapa própria, sem
+   margem/borda/raio: quem dá o fundo escuro agora é o body acima. Só a
+   folga de topo (nav flutuante) e o scroll natural continuam (ambos já
+   cobertos pelas regras genéricas .main-content/padding-top:42 mais
+   abaixo) — nada aqui além disso. */
 body[data-rota="aluno"]{
   background-image:
     radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
