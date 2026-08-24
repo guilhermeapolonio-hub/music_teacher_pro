@@ -919,69 +919,20 @@
         <div class="fret-wrap"><div class="fb-regua" id="fbRegua"></div><div class="fretboard" id="fretboard"></div></div>
       </section>
 
-      <section class="panel tl-panel" id="tlPanel">
-        <div class="panel-title"><b>Linha do tempo</b><span class="tl-acoes">
-          <div class="seg" id="tlViewSeg" title="Alterna entre partitura impressa, tablatura impressa e a visão em blocos — só visual, o áudio não muda">
-            <button data-tl-view="partitura">
-              <span class="seg-rotulo-prof">Partitura</span>
-              <span class="seg-rotulo-aluno">Partitura</span>
-            </button>
-            <button data-tl-view="tablatura">
-              <span class="seg-rotulo-prof">Tablatura</span>
-              <span class="seg-rotulo-aluno">Tablatura</span>
-            </button>
-            <button data-tl-view="moderno" class="on">
-              <span class="seg-rotulo-prof">Moderna - Edição</span>
-              <span class="seg-rotulo-aluno">Moderna</span>
-            </button>
-          </div>
-          <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
-          <button class="btn ghost fc-mini" id="clearBtn">✕ Limpar</button>
-          <!-- Compasso inteiro (modo Moderna só — escondidos nas visões
-               impressas via CSS): inserir vazio no cursor / excluir o do
-               cursor (ver inserirCompassoNoCursor/excluirCompassoNoCursor
-               em edicao.js). -->
-          <button class="btn ghost fc-mini" id="tlAddCompassoBtn" title="Adicionar um compasso vazio na posição do cursor (empurra o resto pra frente)">＋ Compasso</button>
-          <button class="btn ghost fc-mini" id="tlDelCompassoBtn" title="Excluir o compasso onde o cursor está (com confirmação se tiver notas)">－ Compasso</button>
-          <div class="tl-zoom" title="Zoom da Linha do Tempo">
-            <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomOutBtn" title="Reduzir zoom (visão geral da aula)">−</button>
-            <span class="tl-zoom-label" id="tlZoomLabel">100%</span>
-            <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomInBtn" title="Aumentar zoom (edição precisa de ritmos rápidos)">+</button>
-          </div>
-        </span></div>
-        <div class="tl-bulk-bar" id="tlBulkBar" style="display:none;">
-          <span class="tl-bulk-count" id="tlBulkCount">0 notas selecionadas</span>
-          <span class="tl-bulk-grupo">
-            <button type="button" class="btn fc-mini ghost" id="bulkSlapBtn" title="Transforma todas as notas selecionadas em Slap">S</button>
-            <button type="button" class="btn fc-mini ghost" id="bulkPopBtn" title="Transforma todas as notas selecionadas em Pop">Pop</button>
-            <button type="button" class="btn fc-mini ghost" id="bulkGhostBtn" title="Transforma todas as notas selecionadas em Ghost">X Ghost</button>
-          </span>
-          <span class="tl-bulk-grupo">
-            <button type="button" class="btn fc-mini ghost" id="bulkCopyBtn" title="Copiar seleção (Ctrl+C)">⧉ Copiar</button>
-            <button type="button" class="btn fc-mini ghost" id="bulkPasteBtn" title="Colar no cursor (Ctrl+V)">📋 Colar</button>
-          </span>
-          <button type="button" class="btn fc-mini ghost" id="bulkDeleteBtn" title="Excluir todas as notas selecionadas">🗑️ Excluir Seleção</button>
-        </div>
-        <div class="tl-scroll" id="tlScroll">
-          <div class="tl" id="tl">
-            <div class="tl-grid" id="tlGrid"></div>
-          </div>
-          <div class="tl-partitura" id="tlPartitura"></div>
-          <div class="cursor-line" id="cursorLine"></div>
-          <div class="playhead" id="playhead"></div>
-          <div class="count-in-indicador" id="countInIndicador"></div>
-        </div>
-      </section>
-      </div>
-
-      <!-- ==== Coluna central do Estúdio: Ritmo (compasso/anacruse/
-           figura), sempre visível logo abaixo da Linha do Tempo, acima
-           do rodapé de transporte fixo — MESMOS ids/wiring de sempre
-           (controles.js), só mudou de casa (era um bloco da coluna
-           direita). Mesmo gating de Braço/Timeline/Digitação: visível em
+      <!-- ==== Ritmo: vizinho DIRETO do braço (entre ele e a Linha do
+           Tempo) — com os atalhos de teclado (a-l) já cobrindo a escolha
+           de figura, o clique fica concentrado na mesma região da tela
+           que o braço (mão esquerda no teclado + mão direita no mouse,
+           sem saltos verticais grandes pro rodapé antigo). Compacto de
+           propósito (.estudio-ritmo-panel--compacto, ver estilo.css):
+           uma linha só, sem disputar altura com o braço/timeline.
+           MESMOS ids/wiring de sempre (controles.js). Mesmo gating de
+           Braço/Timeline/Digitação: visível em
            body.mode-teacher[data-rota="estudio"], some em bloco
-           Texto/Vídeo. ==== -->
-      <section class="panel estudio-ritmo-panel" id="estudioRitmoPanel">
+           Texto/Vídeo. Fica DENTRO de .aluno-notacao-wrap (fica
+           display:none pro Modo Aluno de qualquer forma — participar do
+           mesmo flex do braço/timeline no Estúdio é o que importa). ==== -->
+      <section class="panel estudio-ritmo-panel estudio-ritmo-panel--compacto" id="estudioRitmoPanel">
         <div class="panel-title"><b><span class="icone-mono">🥁</span> Ritmo</b></div>
         <div class="figuras-wrap">
           <div class="tb-bloco tb-metrica">
@@ -1038,6 +989,61 @@
           </div>
         </div>
       </section>
+
+      <section class="panel tl-panel" id="tlPanel">
+        <div class="panel-title"><b>Linha do tempo</b><span class="tl-acoes">
+          <div class="seg" id="tlViewSeg" title="Alterna entre partitura impressa, tablatura impressa e a visão em blocos — só visual, o áudio não muda">
+            <button data-tl-view="partitura">
+              <span class="seg-rotulo-prof">Partitura</span>
+              <span class="seg-rotulo-aluno">Partitura</span>
+            </button>
+            <button data-tl-view="tablatura">
+              <span class="seg-rotulo-prof">Tablatura</span>
+              <span class="seg-rotulo-aluno">Tablatura</span>
+            </button>
+            <button data-tl-view="moderno" class="on">
+              <span class="seg-rotulo-prof">Moderna - Edição</span>
+              <span class="seg-rotulo-aluno">Moderna</span>
+            </button>
+          </div>
+          <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
+          <button class="btn ghost fc-mini" id="clearBtn">✕ Limpar</button>
+          <!-- Compasso inteiro (modo Moderna só — escondidos nas visões
+               impressas via CSS): inserir vazio no cursor / excluir o do
+               cursor (ver inserirCompassoNoCursor/excluirCompassoNoCursor
+               em edicao.js). -->
+          <button class="btn ghost fc-mini" id="tlAddCompassoBtn" title="Adicionar um compasso vazio na posição do cursor (empurra o resto pra frente)">＋ Compasso</button>
+          <button class="btn ghost fc-mini" id="tlDelCompassoBtn" title="Excluir o compasso onde o cursor está (com confirmação se tiver notas)">－ Compasso</button>
+          <div class="tl-zoom" title="Zoom da Linha do Tempo">
+            <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomOutBtn" title="Reduzir zoom (visão geral da aula)">−</button>
+            <span class="tl-zoom-label" id="tlZoomLabel">100%</span>
+            <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomInBtn" title="Aumentar zoom (edição precisa de ritmos rápidos)">+</button>
+          </div>
+        </span></div>
+        <div class="tl-bulk-bar" id="tlBulkBar" style="display:none;">
+          <span class="tl-bulk-count" id="tlBulkCount">0 notas selecionadas</span>
+          <span class="tl-bulk-grupo">
+            <button type="button" class="btn fc-mini ghost" id="bulkSlapBtn" title="Transforma todas as notas selecionadas em Slap">S</button>
+            <button type="button" class="btn fc-mini ghost" id="bulkPopBtn" title="Transforma todas as notas selecionadas em Pop">Pop</button>
+            <button type="button" class="btn fc-mini ghost" id="bulkGhostBtn" title="Transforma todas as notas selecionadas em Ghost">X Ghost</button>
+          </span>
+          <span class="tl-bulk-grupo">
+            <button type="button" class="btn fc-mini ghost" id="bulkCopyBtn" title="Copiar seleção (Ctrl+C)">⧉ Copiar</button>
+            <button type="button" class="btn fc-mini ghost" id="bulkPasteBtn" title="Colar no cursor (Ctrl+V)">📋 Colar</button>
+          </span>
+          <button type="button" class="btn fc-mini ghost" id="bulkDeleteBtn" title="Excluir todas as notas selecionadas">🗑️ Excluir Seleção</button>
+        </div>
+        <div class="tl-scroll" id="tlScroll">
+          <div class="tl" id="tl">
+            <div class="tl-grid" id="tlGrid"></div>
+          </div>
+          <div class="tl-partitura" id="tlPartitura"></div>
+          <div class="cursor-line" id="cursorLine"></div>
+          <div class="playhead" id="playhead"></div>
+          <div class="count-in-indicador" id="countInIndicador"></div>
+        </div>
+      </section>
+      </div>
 
       <!-- ==== Botão de ocultar/mostrar a mediabar: mesmo componente
            visual/comportamento do toggle do rodapé do Estúdio (ver

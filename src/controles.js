@@ -919,15 +919,22 @@ export function inicializarControles() {
 
   /* --- Digitação muda de casa conforme a rota: na rota estudio o
      painel (.digitacao-panel, nó ÚNICO — listeners sobrevivem ao
-     appendChild) entra no fim da coluna direita; fora dela volta pro
-     fim de .aluno-col-direita (posição original, preservando o
-     glossário do Modo Prática). Mesmo padrão de MutationObserver que o
-     router já usa pra data-bloco-tipo. --- */
+     insertBefore/appendChild) entra ANTES de Velocidade — ordem final
+     da sidebar direita: Harmonia → Digitação → Velocidade (Velocidade
+     sempre o ÚLTIMO painel, nunca intercalada); fora da rota estudio
+     volta pro fim de .aluno-col-direita (posição original, preservando
+     o glossário do Modo Prática — ali a ordem visual é feita por CSS
+     order:-1, não por posição no DOM). Mesmo padrão de MutationObserver
+     que o router já usa pra data-bloco-tipo. --- */
   const digitacaoPanel = document.querySelector('.digitacao-panel');
   const reposicionarDigitacao = () => {
-    const alvo = document.body.dataset.rota === 'estudio'
-      ? $('estudioConfig') : document.querySelector('.aluno-col-direita');
-    if (alvo && digitacaoPanel.parentElement !== alvo) alvo.appendChild(digitacaoPanel);
+    const rota = document.body.dataset.rota;
+    const alvo = rota === 'estudio' ? $('estudioConfig') : document.querySelector('.aluno-col-direita');
+    if (!alvo || digitacaoPanel.parentElement === alvo) return;
+    /* insertBefore(node, null) equivale a appendChild — cobre o caso da
+       Prática (antesDe null) sem precisar de um branch separado. */
+    const antesDe = rota === 'estudio' ? alvo.querySelector('.aluno-velocidade-panel') : null;
+    alvo.insertBefore(digitacaoPanel, antesDe);
   };
   new MutationObserver(reposicionarDigitacao)
     .observe(document.body, { attributes: true, attributeFilter: ['data-rota'] });
