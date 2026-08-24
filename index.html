@@ -833,19 +833,14 @@
             onerror="this.style.display='none';">
           <img class="aluno-leitura-avatar av-texto-intro" src="./src/assets/avatar_boasvindas.png" alt="Beiss Teacher"
             onerror="this.style.display='none';">
-          <img class="aluno-leitura-avatar av-preparo" src="./src/assets/avatar_baixo.jpeg" alt="Beiss Teacher"
-            onerror="this.style.display='none';">
           <img class="aluno-leitura-avatar av-parabens" src="./src/assets/avatar_feliz.png" alt="Beiss Teacher"
             onerror="this.style.display='none';">
         </div>
         <div class="video-orientacoes" id="videoOrientacoesTexto" style="display:none;"></div>
-        <!-- Tela de Preparação: "Vamos praticar!" DENTRO do balão de fala
-             (balaoLeitura.js move este botão pro wrapper junto do texto)
-             — mesmas classes/visual do botão padronizado; visível só com
-             data-bloco-tipo-aluno="preparo" (ver estilo.css). -->
-        <button type="button" class="btn-concluir-exercicio" id="avancarPreparoBtn" title="Entrar no exercício">
-          🎸 Vamos praticar!
-        </button>
+        <!-- A Tela de Preparação ("🎸 Vamos praticar!" + avatar av-preparo)
+             foi REMOVIDA: exercício abre direto na Prática. Os seletores
+             [data-bloco-tipo-aluno="preparo"] remanescentes em estilo.css
+             ficaram inertes (o atributo nunca mais é setado). -->
       </section>
 
       <!-- ==== Modo Professor: editor contextual do bloco selecionado na
@@ -884,6 +879,12 @@
       <section class="panel braco-panel">
         <div class="panel-title braco-panel-title">
           <b>Braço do instrumento</b>
+          <!-- ⚙ Ajustes (SÓ na Prática — ver estilo.css): na visão do
+               aluno os controles abaixo são configuração, não prática —
+               ficam recolhidos num popover atrás desta engrenagem
+               (mesmos nós/ids, wiring intacto). No Estúdio a barra segue
+               exposta como sempre. -->
+          <button type="button" class="braco-ajustes-btn" id="bracoAjustesBtn" title="Ajustes de visualização do braço">⚙</button>
           <div class="braco-controles-topo">
             <div class="seg">
               <button data-view="teacher" class="on">Professor de frente</button>

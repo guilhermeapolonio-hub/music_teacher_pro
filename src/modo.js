@@ -73,17 +73,17 @@ function restaurarSnapshotProfessor() {
 /* Entra no Modo Aluno: recarrega o exercício que já estava selecionado
    nos dropdowns "Aula"/"Exercício" (se houver), ou deixa o braço e a
    linha do tempo limpos — nunca herda o que o professor estava editando.
-   Visão do braço sempre entra em 'player' (instrumentista — pestana à
-   esquerda, a mesma foto real, sem espelhamento por CSS): é a leitura
-   mais direta pro aluno acompanhar de frente pro próprio instrumento; o
-   professor pode continuar usando 'teacher' na própria edição sem que
-   isso vaze pro Aluno (view volta pro que o professor tinha ao sair —
-   ver restaurarSnapshotProfessor). O chaveador de visão continua
-   disponível pro aluno trocar manualmente se quiser. */
+   Padrões da Prática: braço em 'teacher' (Professor de frente) e Linha
+   do Tempo 'moderno' — independente do que o professor estava usando
+   (view/tlView voltam pro que ele tinha ao sair, ver
+   restaurarSnapshotProfessor). Os MESMOS padrões são reaplicados a
+   cada abertura de exercício (ver registrarPadroesVisuaisPratica em
+   biblioteca.js/controles.js); os chaveadores continuam disponíveis
+   pro aluno trocar manualmente depois. */
 function entrarModoAluno() {
-  definirVisaoBraco('player');
+  definirVisaoBraco('teacher');
   estado.selectedEv = null;
-  estado.tlView = 'tablatura';   /* Modo Aluno entra sempre numa leitura impressa, nunca na visão em blocos de edição — Tablatura como padrão (a antiga "pauta+tab juntas" virou 2 visões separadas; o aluno pode trocar pra Partitura na chave) */
+  estado.tlView = 'moderno';
   aplicarModoTablaturaUI();
   /* estado.aulaAtivaId/blocoAtivoAlunoId sobrevivem à troca de modo
      DENTRO da sessão (só memória — um recarregamento sempre volta pra

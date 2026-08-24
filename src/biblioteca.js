@@ -1226,25 +1226,24 @@ function renderGrupoModuloAluno(lista, modulo, aulasDoGrupo, ehUltimo) {
    automática de propósito. */
 const CHAVE_PROGRESSO_ALUNO = 'btp_progresso_aluno';
 
-/* Tela de Preparação: passo FIXO do sistema, sempre inserido entre a
-   última etapa da aula e o Exercício — nunca um bloco de verdade (não
-   vive em aula.blocos, não passa pelo Gestor, não aparece na
-   exportação). Mensagem/avatar fixos, não editáveis pelo professor. */
-const MENSAGEM_PREPARO = 'Chegou a hora de praticar, plugue seu instrumento e bora pro play!\n\nNesta próxima tela você vai praticar junto comigo, no tempo e no groove estipulados pelo seu professor. Ao dar o play, o tempo começa a contar — se prepara e vamos lá!';
+/* Padrões de visualização da Prática (Professor de frente + Linha do
+   Tempo Moderna), aplicados a CADA abertura de exercício no Modo Aluno.
+   O COMO é do controles.js (registrado no boot — precisa de
+   definirVisaoBraco e do sync do seg de visões); este arquivo só
+   dispara. Callback registrável em vez de import pra não criar ciclo
+   biblioteca↔controles — mesmo padrão player↔treinoExercicio. */
+let aplicarPadroesVisuaisPratica = null;
+export function registrarPadroesVisuaisPratica(fn) { aplicarPadroesVisuaisPratica = fn; }
 
 /* Aluno escolheu um bloco (Vídeo, Texto ou Exercício) — único ponto de
    entrada da navegação do Aluno, substitui os antigos selecionarAulaAluno
    + carregarExercicioAluno + o gate de vídeo (removido: cada bloco é
    sempre acessível direto pela árvore, sem trava — ver CLAUDE.md,
    simplicidade da experiência do aluno). Persiste a posição pra retomar
-   depois de um recarregamento.
-   viaPreparacao=true é o único jeito de um bloco tipo 'exercicio'
-   passar direto: toda outra chamada (clique na árvore, avanço guiado
-   em concluirExercicioEAvancar, retorno do Modo Professor) cai na
-   Tela de Preparação primeiro — ver avancarDaPreparacao() abaixo, que
-   é quem re-invoca esta função com viaPreparacao=true depois do
-   aluno clicar "Vamos praticar!". */
-export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
+   depois de um recarregamento. Exercício abre DIRETO, pronto pra tocar
+   — a antiga Tela de Preparação ("Vamos praticar!", mensagem fixa
+   decorativa, sem dado funcional) foi removida. */
+export function selecionarBlocoAluno(aulaId, blocoId) {
   estado.aulaAtivaId = aulaId || null;
   estado.blocoAtivoAlunoId = blocoId || null;
   gravarValor(CHAVE_PROGRESSO_ALUNO, { aulaAtivaId: estado.aulaAtivaId, blocoAtivoAlunoId: estado.blocoAtivoAlunoId });
@@ -1266,22 +1265,14 @@ export function selecionarBlocoAluno(aulaId, blocoId, viaPreparacao = false) {
   }
   aulaExpandidaAlunoId = aula.id;
   renderAlunoAulas();
-  if (bloco.tipo === 'exercicio' && !viaPreparacao) {
-    aplicarModoConteudoAluno('preparo');
-    estado.exercicioAtivoId = null;
-    atualizarVideoPlayer('');
-    atualizarTextoOrientacoes(MENSAGEM_PREPARO);
-    ativarFocoVideo();
-    atualizarBotaoConcluirExercicio();
-    return;
-  }
   if (bloco.tipo === 'exercicio') {
-    /* limpa o data-bloco-tipo-aluno da tela anterior (preparo/parabens/
-       texto/video): a tela de exercício é regida pelas classes de foco,
-       e um atributo ÓRFÃO deixaria os gates CSS das outras telas
-       (botões "Vamos praticar"/"Continuar praticando" etc.) abertos
-       sobre a mediabar do exercício. */
+    /* limpa o data-bloco-tipo-aluno da tela anterior (parabens/texto/
+       video): a tela de exercício é regida pelas classes de foco, e um
+       atributo ÓRFÃO deixaria os gates CSS das outras telas (botão
+       "Continuar praticando" etc.) abertos sobre a mediabar do
+       exercício. */
     delete document.body.dataset.blocoTipoAluno;
+    if (aplicarPadroesVisuaisPratica) aplicarPadroesVisuaisPratica();
     aplicarExercicioNoEditor(bloco);
     ativarFocoExercicio();
   } else {
@@ -1378,12 +1369,12 @@ export function concluirExercicioAutomatico() {
   atualizarBotaoConcluirExercicio();
 }
 
-/* "🔁 Continuar praticando": volta direto pro exercício (sem passar
-   pela Preparação de novo) — a visita continua a mesma, então a
-   conclusão automática não re-dispara (ver treinoExercicio.js). */
+/* "🔁 Continuar praticando": volta direto pro exercício — a visita
+   continua a mesma, então a conclusão automática não re-dispara (ver
+   treinoExercicio.js). */
 export function continuarPraticando() {
   if (estado.aulaAtivaId == null || estado.blocoAtivoAlunoId == null) return;
-  selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId, true);
+  selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId);
 }
 
 /* "➔ Próximo" / "🏆 Concluir Curso!" da tela de Parabéns — mesmo avanço
@@ -1394,19 +1385,6 @@ export function avancarDoParabens() {
   const proximo = proximoBlocoDoCurso(aulaId, blocoId);
   if (!proximo) { renderAlunoAulas(); abrirModalFimDeCurso(aulaId); return; }
   selecionarPasso(proximo);
-}
-
-/* "🎸 Vamos praticar!" (Tela de Preparação): estado.aulaAtivaId/
-   blocoAtivoAlunoId já apontam pro exercício pendente (selecionarBlocoAluno
-   deixou assim antes de desviar pro preparo) — só re-chama com
-   viaPreparacao=true pra entrar de verdade. Nenhum estado novo: o botão
-   só existe/funciona enquanto a Tela de Preparação DESTE exercício está
-   mesmo na tela (ver gate de data-bloco-tipo-aluno="preparo" em
-   estilo.css) — navegar pra outro bloco no meio do caminho troca
-   aulaAtivaId/blocoAtivoAlunoId sozinho, sem deixar pendência obsoleta. */
-export function avancarDaPreparacao() {
-  if (estado.aulaAtivaId == null || estado.blocoAtivoAlunoId == null) return;
-  selecionarBlocoAluno(estado.aulaAtivaId, estado.blocoAtivoAlunoId, true);
 }
 
 /* ---------------- Modo Aluno: conclusão de bloco + avanço guiado ---------------- */

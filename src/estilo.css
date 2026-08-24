@@ -568,6 +568,27 @@ input[type=range]{padding:0; height:6px;}
    travada em "Tudo" (estado.fretLo/fretHi default), sem seletor. */
 .braco-panel-title{flex-wrap:wrap; row-gap:8px;}
 .braco-controles-topo{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto;}
+/* ---- ⚙ Ajustes do braço (SÓ Prática): a barra de toggles (Visão/
+   Rótulos/Mapa/Zoom) é ferramenta de configuração, não de prática —
+   no Modo Aluno ela sai da vista e vira popover atrás da engrenagem
+   (body.braco-ajustes-abertos, wiring em controles.js). Mesmos nós e
+   ids — comportamento dos toggles intacto; no Estúdio nada muda. ---- */
+.braco-ajustes-btn{display:none;}
+body.mode-student .braco-panel-title{position:relative;}
+body.mode-student .braco-ajustes-btn{display:flex; align-items:center; justify-content:center;
+  margin-left:auto; width:26px; height:26px; border-radius:8px; cursor:pointer;
+  background:transparent; border:1px solid var(--border); color:var(--muted);
+  font-size:14px; font-family:inherit; transition:all .15s ease;}
+body.mode-student .braco-ajustes-btn:hover{color:var(--text); border-color:#555d72;}
+body.mode-student.braco-ajustes-abertos .braco-ajustes-btn{color:var(--accent-2); border-color:var(--accent-dim); background:var(--accent-dim);}
+body.mode-student .braco-controles-topo{display:none;}
+body.mode-student.braco-ajustes-abertos .braco-controles-topo{
+  display:flex; flex-direction:column; align-items:stretch; gap:12px;
+  position:absolute; top:calc(100% + 6px); right:0; z-index:40; margin-left:0;
+  min-width:250px; padding:12px 14px; border-radius:10px;
+  background:linear-gradient(180deg,#1c2029,#11141b); border:1px solid #363c4c;
+  box-shadow:0 0 0 1px #000, 0 12px 32px rgba(0,0,0,.6);}
+body.mode-student.braco-ajustes-abertos .braco-controles-topo .seg{justify-content:center;}
 /* .braco-panel: SEM fundo próprio — volta a ser um .panel normal (rack
    metálico escuro padrão), igual antes. A textura fundo_baixo.png fica
    restrita à caixa do braço (#fretboard), não mais ao card inteiro. */
@@ -2331,7 +2352,8 @@ body.mode-student .aluno-notacao-wrap .fret-wrap{flex:0 0 auto;}
    Velocidade agora são 0 0 auto: cada um do tamanho exato do próprio
    conteúdo, nunca inflam além disso. */
 body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
-body.mode-student .digitacao-panel{flex:1 1 110px; min-height:110px; overflow-y:auto; display:flex; flex-direction:column;}
+body.mode-student .digitacao-panel{flex:1 1 110px; min-height:110px; overflow-y:auto; display:flex; flex-direction:column;
+  order:-1;}   /* Prática: Digitação no TOPO da sidebar direita (acima de Desempenho/Velocidade), alinhada verticalmente com o braço — encurta a viagem do olho entre "onde toco" e "com que dedo". A coluna é flex; reposicionarDigitacao (controles.js) segue appendando no fim, order resolve a ordem visual. */
 
 /* ---- ⏱️ Velocidade — MESMO painel/componente nos dois modos (classe
    .aluno-velocidade-panel ficou pelo histórico, mas hoje serve Prática
@@ -3051,8 +3073,16 @@ body[data-rota="progresso"]{
   background-position:center;
   background-attachment:fixed;
 }
+/* .aluno-col-direita/.aluno-config-toggle entram na lista: são IRMÃOS
+   de .main-content (asides absolutos), exibidos por body.mode-student
+   SEM condição de rota — vindo da Prática, a sidebar direita inteira
+   (Desempenho/Velocidade/Digitação) vazava por cima do Desempenho.
+   Regra por rota = recálculo automático em TODA troca (mesma família
+   de correção do badge de instrumento). */
 body[data-rota="progresso"] .sidebar,
 body[data-rota="progresso"] .sidebar-toggle,
+body[data-rota="progresso"] .aluno-col-direita,
+body[data-rota="progresso"] .aluno-config-toggle,
 body[data-rota="progresso"] .main-content{display:none;}
 .progresso-conteudo{max-width:960px; margin:0 auto; padding:56px 20px 40px;
   display:flex; flex-direction:column; gap:14px;}

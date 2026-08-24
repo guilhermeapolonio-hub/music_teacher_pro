@@ -29,7 +29,7 @@ import {
   carregarModuloNaGaveta, salvarModulo,
   salvarAula, concluirExercicioEAvancar,
   criarBlocoEscolhido, fecharPopoverTipoBloco, salvarAlteracoesBloco,
-  blocosExercicioDaAula, selecionarBlocoAluno, avancarDaPreparacao,
+  blocosExercicioDaAula, selecionarBlocoAluno, registrarPadroesVisuaisPratica,
   continuarPraticando, avancarDoParabens, recolherArvoreAluno
 } from './biblioteca.js';
 import { BTP_SLOT_ORIGEM, fecharCardExpandido, sincronizarExpansaoMural } from './esqueletoAula.js';
@@ -248,6 +248,23 @@ export function inicializarControles() {
   $('alunoConfigToggleBtn').addEventListener('click', () => {
     document.body.classList.toggle('aluno-config-colapsada');
   });
+
+  /* --- ⚙ Ajustes do braço (Prática): abre/fecha o popover com a barra
+     de toggles do braço (ver .braco-ajustes-btn em estilo.css). Clique
+     fora fecha; clique DENTRO do popover não fecha (o aluno pode mexer
+     em vários toggles em sequência). --- */
+  const bracoAjustesBtn = $('bracoAjustesBtn');
+  if (bracoAjustesBtn) {
+    bracoAjustesBtn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      document.body.classList.toggle('braco-ajustes-abertos');
+    });
+    document.addEventListener('click', ev => {
+      if (!document.body.classList.contains('braco-ajustes-abertos')) return;
+      if (ev.target.closest('.braco-controles-topo') || ev.target.closest('#bracoAjustesBtn')) return;
+      document.body.classList.remove('braco-ajustes-abertos');
+    });
+  }
 
   $('estudioConfigToggleBtn').addEventListener('click', () => {
     document.body.classList.toggle('estudio-config-colapsada');
@@ -1173,11 +1190,21 @@ export function inicializarControles() {
      biblioteca.js, que já decide qual dos dois está acontecendo. --- */
   const concluirExercicioBtn = $('concluirExercicioBtn');
   if (concluirExercicioBtn) concluirExercicioBtn.addEventListener('click', concluirExercicioEAvancar);
-  /* "🎸 Vamos praticar!" (Tela de Preparação, fixa antes de todo
-     Exercício — ver selecionarBlocoAluno/avancarDaPreparacao em
-     biblioteca.js). */
-  const avancarPreparoBtn = $('avancarPreparoBtn');
-  if (avancarPreparoBtn) avancarPreparoBtn.addEventListener('click', avancarDaPreparacao);
+  /* Padrões de visualização da Prática (item confirmado do produto):
+     todo exercício aberto no Modo Aluno entra em "Professor de frente"
+     + Linha do Tempo "Moderna", independente do que estava selecionado
+     — o aluno pode trocar depois (chaveadores continuam ativos). O
+     disparo é de selecionarBlocoAluno (biblioteca.js), via registro
+     (sem ciclo de import); as 3 linhas do tlView são as mesmas do
+     clique no #tlViewSeg acima. */
+  registrarPadroesVisuaisPratica(() => {
+    if (estado.view !== 'teacher') definirVisaoBraco('teacher');
+    if (estado.tlView !== 'moderno') {
+      estado.tlView = 'moderno';
+      document.querySelectorAll('#tlViewSeg [data-tl-view]').forEach(x => x.classList.toggle('on', x.dataset.tlView === 'moderno'));
+      $('tlPanel').classList.remove('modo-tablatura');
+    }
+  });
   /* Tela de Parabéns (conclusão automática por tempo — ver
      treinoExercicio.js): continuar no mesmo exercício ou avançar. */
   const parabensContinuarBtn = $('parabensContinuarBtn');
