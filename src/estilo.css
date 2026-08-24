@@ -678,17 +678,16 @@ input[type=range]{padding:0; height:6px;}
    transform do .fb-zoom-stage resolveu contra base errada no Chromium
    — testado e descartado). Baixo intacto: 30px de sempre. */
 body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11px;}
-/* leitura estática: nota do exercício sempre visível. VERDE VAZADO (só
-   contorno) — mesmo padrão visual do anel de raiz do preview de Escalas
-   logo abaixo, nunca disco claro preenchido: bolinha branca/prata se
-   confundia com os marcadores físicos de casa (madrepérola) das fotos,
-   principalmente em Violão/Guitarra. Preenchimento sólido em neon segue
-   exclusivo da nota ATIVA (.playing/.foco). Tamanho/opacidade da marcada
-   ficam maiores que os anéis do preview de escala — a hierarquia
-   exercício > referência continua legível. */
-.cell.marcada .dot{opacity:1; transform:scale(.9); color:var(--neon);
-  background:transparent; border:1.5px solid var(--neon);
-  box-shadow:0 0 10px rgba(57,255,20,.35);}
+/* leitura estática: nota do exercício sempre visível. VERDE SÓLIDO
+   ESCURO, estático — preenchida (o contorno vazado da iteração anterior
+   sumia demais), mas nunca branca/prata (se confundia com os marcadores
+   físicos de casa das fotos) e nunca igual à nota ATIVA: a ativa
+   (.playing/.foco) é o neon VIVO #39FF14 em scale(1) com glow forte e
+   halo pulsante; a próxima é este verde mais escuro, menor (scale .9),
+   SEM glow e SEM animação — só sombra de assentamento sobre a foto. */
+.cell.marcada .dot{opacity:1; transform:scale(.9); color:#062b0d;
+  background:#2f9e1a; border:1px solid rgba(57,255,20,.5);
+  box-shadow:0 1px 3px rgba(0,0,0,.45);}
 .cell.marcada.ghost .dot{background:transparent; color:var(--muted); border:1.5px dashed #6f6f77;
   box-shadow:none; transform:scale(.86);}
 .cell.playing .dot, .cell.foco .dot{opacity:1; transform:scale(1); background:var(--neon); color:#03210a;
@@ -733,11 +732,11 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    translateX proporcional ao tempo da nota — ver braco.js). */
 
 /* ---- Pulse Effect: visual neon por técnica (ver referencia/pulse-effect-tecnicas.png) ----
-   Escopado só na nota ATIVA (tocando ou em foco de edição) — o
-   preenchimento sólido em neon e o roxo são reservados a esse estado
-   (CLAUDE.md: nunca banalizar o neon); a leitura estática do exercício
-   fica no contorno verde vazado (ver .cell.marcada .dot acima), sem
-   preenchimento.
+   Escopado só na nota ATIVA (tocando ou em foco de edição) — o neon
+   VIVO com glow e o roxo são reservados a esse estado (CLAUDE.md:
+   nunca banalizar o neon); a leitura estática do exercício fica no
+   verde sólido escuro estático (ver .cell.marcada .dot acima), sem
+   glow e sem animação.
    BASE: toda nota ativa, seja qual for a técnica, ganha o efeito de
    "pop" (halo expandido + partículas sutis) — o pulso de "nota
    efetuada". Cada técnica soma um efeito extra em cima dessa base
