@@ -345,11 +345,12 @@
             <button type="button" class="btn ghost export-picker-btn" id="exportarAulaBtn" data-tipo="aula" title="Escolher uma aula salva pra exportar (PDF/PNG)"><span class="icone-mono">📚</span> Exportar Aula</button>
             <button type="button" class="btn ghost export-picker-btn" id="exportarExercicioBtn" data-tipo="exercicio" title="Escolher um exercício salvo pra exportar (PDF/PNG)"><span class="icone-mono">🎯</span> Exportar Exercício</button>
           </div>
-          <!-- Importar Guitar Pro (.gp/GP7): mora junto do Exportar
-               (mesma família de ação de arquivo, mesma linguagem
-               visual). Fluxo/parse em importarGp.js; wiring em
-               controles.js; escolha de faixa no #gpImportModal. -->
-          <div class="export-menu">
+          <!-- Importar Guitar Pro (.gp/GP7): mesma família de ação de
+               arquivo do Exportar, mas em linha própria, separada por
+               divisor (.importar-gp-menu) — não mais agrupada visualmente
+               com Exportar Aula/Exercício. Fluxo/parse em importarGp.js;
+               wiring em controles.js; escolha de faixa no #gpImportModal. -->
+          <div class="export-menu importar-gp-menu">
             <button type="button" class="btn ghost" id="importarGpBtn" title="Importar um arquivo Guitar Pro 7 (.gp) como novo exercício avulso da Biblioteca"><span class="icone-mono">📥</span> Importar Guitar Pro (.gp)</button>
             <input type="file" id="importarGpInput" accept=".gp" style="display:none;">
           </div>
