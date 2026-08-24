@@ -6,7 +6,7 @@ import { $ } from './dom.js';
 import { estado, curDur, emModoAluno } from './estado.js';
 import { STRINGS, FIGURAS, duracoesTuplet } from './modelo.js';
 import { previewSound } from './audio.js';
-import { renderTimeline } from './linhaDoTempo.js';
+import { renderTimeline, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
 import { flashNota, vibrarCorda } from './braco.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 
@@ -28,6 +28,92 @@ export function ehDestinoDeLigacao(e) {
   if (e.rest) return false;
   return estado.events.some(x => !x.rest && x.string === e.string && x.start + x.dur === e.start
     && (x.art === 'ligado' || x.art === 'slide'));
+}
+
+/* ---- Adicionar/excluir COMPASSO inteiro (botões da Linha do Tempo,
+   modo Moderna — ver controles.js/index.html). Mexem em estado.events
+   (deslocando starts) e em estado.compassos (lista esparsa de fórmulas,
+   índices por compasso — ver construirMedidas em linhaDoTempo.js);
+   ambos com snapshot() único = 1 passo de Desfazer. ---- */
+
+/* Fórmula vigente num índice de compasso, pela mesma regra de herança
+   esparsa de construirMedidas (última entrada <= idx). */
+function formulaEm(compassos, idx) {
+  let atual = null;
+  compassos.slice().sort((a, b) => a.atCompasso - b.atCompasso)
+    .forEach(c => { if (c.atCompasso <= idx) atual = c; });
+  return atual;
+}
+
+/* Compasso que contém o cursor (fallback: o último). */
+function compassoDoCursor() {
+  const medidas = getMedidas();
+  return medidas.find(m => estado.cursor >= m.startTick && estado.cursor < m.startTick + m.ticks)
+    || medidas[medidas.length - 1];
+}
+
+/* Insere um compasso VAZIO na posição do cursor: o compasso atual e
+   tudo dali pra frente (notas inclusas) andam um compasso inteiro. A
+   fórmula do novo é a VIGENTE naquele ponto (mesma herança do compasso
+   alternado); se havia uma MUDANÇA de fórmula exatamente ali, ela
+   continua valendo do novo compasso em diante (a entrada re-ancora no
+   mesmo índice — o novo compasso nominal usa a fórmula que o compasso
+   empurrado tinha). Devolve o índice do compasso novo (pro feedback
+   visual do chamador). */
+export function inserirCompassoNoCursor() {
+  if (emModoAluno()) return null;
+  const m = compassoDoCursor();
+  const ticksNovo = m.num * ticksPorPulso(m.den);   /* tamanho NOMINAL da fórmula (nunca o truncado da anacruse) */
+  snapshot();
+  estado.events.forEach(e => { if (e.start >= m.startTick) e.start += ticksNovo; });
+  const haviaMudancaAqui = estado.compassos.some(c => c.atCompasso === m.index);
+  estado.compassos = estado.compassos.map(c => c.atCompasso >= m.index ? { ...c, atCompasso: c.atCompasso + 1 } : c);
+  if (haviaMudancaAqui) estado.compassos.push({ atCompasso: m.index, num: m.num, den: m.den });
+  estado.compassos.sort((a, b) => a.atCompasso - b.atCompasso);
+  estado.selectedEv = null;
+  estado.selectedRange = null;
+  renderTimeline();
+  return m.index;
+}
+
+/* Exclui o compasso do cursor com todas as notas dele; o resto recua e
+   fecha o espaço. Confirmação SÓ quando há notas no compasso (perda
+   real); vazio sai direto. O compasso seguinte preserva a própria
+   fórmula ao assumir o índice (re-ancorada se a herança esparsa mudaria
+   ela). Excluir o compasso 0 com anacruse zera a anacruse junto — o
+   compasso truncado era exatamente o excluído. */
+export function excluirCompassoNoCursor() {
+  if (emModoAluno()) return;
+  const medidas = getMedidas();
+  const m = compassoDoCursor();
+  const ini = m.startTick, fim = m.startTick + m.ticks;
+  const notas = estado.events.filter(e => !e.rest && e.start >= ini && e.start < fim).length;
+  if (notas > 0 && !confirm(`Excluir o compasso ${m.index + 1} com ${notas} nota(s)? Essa ação pode ser desfeita com Desfazer.`)) return;
+  const seguinte = medidas[m.index + 1] || null;
+  snapshot();
+  estado.events = estado.events.filter(e => !(e.start >= ini && e.start < fim));
+  estado.events.forEach(e => { if (e.start >= fim) e.start -= m.ticks; });
+  estado.compassos = estado.compassos.filter(c => c.atCompasso !== m.index)
+    .map(c => c.atCompasso > m.index ? { ...c, atCompasso: c.atCompasso - 1 } : c);
+  if (seguinte) {
+    const vigente = formulaEm(estado.compassos, m.index);
+    if (!vigente || vigente.num !== seguinte.num || vigente.den !== seguinte.den) {
+      estado.compassos.push({ atCompasso: m.index, num: seguinte.num, den: seguinte.den });
+    }
+  }
+  if (!estado.compassos.some(c => c.atCompasso === 0)) {
+    estado.compassos.push({ atCompasso: 0, num: m.num, den: m.den });   /* nunca ficar sem fórmula base */
+  }
+  estado.compassos.sort((a, b) => a.atCompasso - b.atCompasso);
+  if (m.index === 0 && estado.anacrusia > 0) {
+    estado.anacrusia = 0;
+    const anEl = $('anacruseSelect'); if (anEl) anEl.value = '0';
+  }
+  if (estado.cursor >= fim) estado.cursor -= m.ticks;
+  else if (estado.cursor >= ini) estado.cursor = ini;
+  estado.selectedEv = null;
+  estado.selectedRange = null;
+  renderTimeline();
 }
 
 /* Espelho pra FRENTE de ehDestinoDeLigacao, só pro slide: a nota

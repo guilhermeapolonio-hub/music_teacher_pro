@@ -9,7 +9,8 @@ import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
   applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao,
   aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor,
-  snapshot, recalcularPalhetada, contarPalhetadasSobrescritas
+  snapshot, recalcularPalhetada, contarPalhetadasSobrescritas,
+  inserirCompassoNoCursor, excluirCompassoNoCursor
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
@@ -371,6 +372,14 @@ export function inicializarControles() {
   $('clickVolCtl').dispatchEvent(new Event('input'));   /* sincroniza a chave/percentual com o volume inicial (60) */
   $('undoBtn').addEventListener('click', undo);
   $('clearBtn').addEventListener('click', clearAll);
+  /* Compasso inteiro (modo Moderna — ver edicao.js): adicionar reusa o
+     flash de feedback da troca de fórmula (destacarCompasso, definida
+     mais abaixo) pra mostrar ONDE o compasso vazio entrou. */
+  $('tlAddCompassoBtn').addEventListener('click', () => {
+    const idx = inserirCompassoNoCursor();
+    if (idx != null) destacarCompasso(idx);
+  });
+  $('tlDelCompassoBtn').addEventListener('click', excluirCompassoNoCursor);
 
   /* --- Linha do Tempo: chave Partitura/Tablatura/Moderna (mesmo padrão
      visual e de wiring do seg de Visão do Braço acima — ver [data-view])
@@ -1208,14 +1217,21 @@ export function inicializarControles() {
     if (e.target.tagName === 'TEXTAREA') return;
     if (e.target.tagName === 'INPUT' && TIPOS_INPUT_TEXTO.includes(e.target.type)) return;  /* digitando em QUALQUER campo de texto: atalhos desligados (era só type=text — password/email/number ficavam de fora e o blur() abaixo cortava a digitação a cada tecla) */
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') e.target.blur();
-    const figs = { '1': 960, '2': 480, '3': 240, '4': 1920, '5': 3840, '6': 120, '7': 60 };  /* semínima, colcheia, semicolcheia, mínima, semibreve, fusa, semifusa */
+    /* Figuras rítmicas nas LETRAS (a→semibreve … j→semifusa, k=ponto,
+       l=pausa) — os dígitos 1-7 e o 'p' antigos SAÍRAM daqui de
+       propósito (decisão confirmada): os dígitos agora são da
+       Digitação (0-4 dedos ME · 5-9 mão direita/PLT, abaixo). Números
+       de quiáltera (botões tuplet) seguem SEM atalho, como pedido. */
+    const figsLetras = { a: 3840, s: 1920, d: 960, f: 480, g: 240, h: 120, j: 60 };
+    const kLower = e.key.toLowerCase();
+    const ehCordas = (estado.instrumentoAtivo || 'baixo') !== 'baixo';
     if (e.code === 'Space') {
       e.preventDefault();
       $('playBtn').click();   /* mesmo toggle Tocar/Pausar do botão (ver acima) */
     }
-    else if (e.key.toLowerCase() === 'z') { undo(); }
-    else if (e.key === '.') { $('dotBtn').click(); }
-    else if (e.key.toLowerCase() === 'p') { placeRest(); }
+    else if (kLower === 'z') { undo(); }
+    else if (e.key === '.' || kLower === 'k') { $('dotBtn').click(); }
+    else if (kLower === 'l') { placeRest(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { deleteSelected(e.shiftKey); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); moveSelection(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(-1); }
@@ -1235,13 +1251,48 @@ export function inicializarControles() {
        de visão do braço) abaixo, senão Ctrl+V também trocaria a visão. */
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copiarSelecao(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); colarNoCursor(); }
-    else if (e.key.toLowerCase() === 'v') {
+    else if (kLower === 'v') {
       const t = document.querySelector(`[data-view="${estado.view === 'player' ? 'teacher' : 'player'}"]`);
       t && t.click();   /* funciona inclusive durante o playback */
     }
-    else if (figs[e.key] !== undefined) {
-      const el = document.querySelector(`.fig[data-dur="${figs[e.key]}"]`);
+    else if (figsLetras[kLower] !== undefined) {
+      const el = document.querySelector(`.fig[data-dur="${figsLetras[kLower]}"]`);
       el && el.click();
+    }
+    /* ---- Digitação por dígitos (disparam o CLIQUE dos botões reais —
+       mesmos pré-requisitos deles: setFinger exige nota selecionada e
+       ignora sozinho quando não há). 0-4 = dedos ME. 5-8 = P/I/M/A.
+       9 muda por instrumento: I-M no Baixo · toggle Alternada em
+       Violão/Guitarra (onde I-M não existe mais). ç = toggle Sweep e
+       setas ↑/↓ = palhetada, só em Violão/Guitarra (no Baixo os botões
+       PLT existem no DOM mas escondidos — o gate por instrumento evita
+       clique fantasma neles). ---- */
+    else if (/^[0-4]$/.test(e.key)) {
+      const b = document.querySelector(`.fbtn[data-lh="${e.key}"]`);
+      b && b.click();
+    }
+    else if (/^[5-8]$/.test(e.key)) {
+      const rh = { 5: 'P', 6: 'I', 7: 'M', 8: 'A' }[e.key];
+      const b = document.querySelector(`.fbtn[data-rh="${rh}"]`);
+      b && b.click();
+    }
+    else if (e.key === '9') {
+      const b = ehCordas ? $('pltAlternadaBtn') : $('altIM');
+      b && b.click();
+    }
+    else if (kLower === 'ç' && ehCordas) {
+      const b = $('pltSweepBtn');
+      b && b.click();
+    }
+    else if (e.key === 'ArrowDown' && ehCordas) {
+      e.preventDefault();
+      const b = document.querySelector('.fc-row-plt .fbtn[data-rh="↓"]');
+      b && b.click();
+    }
+    else if (e.key === 'ArrowUp' && ehCordas) {
+      e.preventDefault();
+      const b = document.querySelector('.fc-row-plt .fbtn[data-rh="↑"]');
+      b && b.click();
     }
   });
 }

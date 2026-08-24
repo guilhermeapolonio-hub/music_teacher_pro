@@ -896,7 +896,17 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
 .tl-panel.modo-tablatura .tl-scroll{background:#ffffff !important; border-radius:8px; height:100%;}
 .tl-panel.modo-tablatura .tl{display:none;}
 .tl-panel:not(.modo-tablatura) .tl-partitura{display:none;}
-.tl-partitura{position:relative; display:flex; align-items:center; justify-content:center;}
+/* justify-content:SAFE center (não center puro): com conteúdo mais
+   largo que a área, center puro estoura pros DOIS lados e o começo da
+   partitura/tab fica INALCANÇÁVEL pelo scroll (bug clássico de
+   flex-center + overflow) — safe cai pra flex-start só quando estoura,
+   destravando o scroll horizontal do .tl-scroll (overflow-x:auto de
+   sempre) nas visões impressas. */
+.tl-partitura{position:relative; display:flex; align-items:center; justify-content:safe center;}
+/* Botões de compasso: só na visão Moderna (edição) — nas impressas a
+   grade nem é editável por compasso. */
+.tl-panel.modo-tablatura #tlAddCompassoBtn,
+.tl-panel.modo-tablatura #tlDelCompassoBtn{display:none;}
 .tl-partitura svg{display:block; width:100%; height:100%;}
 /* Exercício vazio no Modo Tradicional: aviso central em vez de uma pauta
    em branco sem contexto (ver renderPartitura() em partitura.js). */

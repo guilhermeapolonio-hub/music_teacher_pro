@@ -935,6 +935,12 @@
           </div>
           <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
           <button class="btn ghost fc-mini" id="clearBtn">✕ Limpar</button>
+          <!-- Compasso inteiro (modo Moderna só — escondidos nas visões
+               impressas via CSS): inserir vazio no cursor / excluir o do
+               cursor (ver inserirCompassoNoCursor/excluirCompassoNoCursor
+               em edicao.js). -->
+          <button class="btn ghost fc-mini" id="tlAddCompassoBtn" title="Adicionar um compasso vazio na posição do cursor (empurra o resto pra frente)">＋ Compasso</button>
+          <button class="btn ghost fc-mini" id="tlDelCompassoBtn" title="Excluir o compasso onde o cursor está (com confirmação se tiver notas)">－ Compasso</button>
           <div class="tl-zoom" title="Zoom da Linha do Tempo">
             <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomOutBtn" title="Reduzir zoom (visão geral da aula)">−</button>
             <span class="tl-zoom-label" id="tlZoomLabel">100%</span>
