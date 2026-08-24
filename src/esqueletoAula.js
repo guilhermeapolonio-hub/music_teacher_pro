@@ -1,33 +1,29 @@
-/* ================= Mural do Curso (vista Gestor) =================
-   Área central do #gestor: o curso ATIVO (estado.cursoAtivoId, trocado
-   pelo seletor "Curso" da sidebar) inteiro de uma vez — card do Curso
-   no topo + blocos de introdução, cada Módulo em sequência com suas
-   Aulas aninhadas embaixo e os blocos de cada Aula. Tudo visível
-   simultaneamente; só os CAMPOS DE EDIÇÃO de um card ficam escondidos
-   até o clique (estado de expansão único — ver expandidoChave abaixo).
-
-   Módulos e Aulas são reordenáveis por drag-and-drop nativo (dentro do
-   mesmo pai: módulo entre módulos do mesmo curso, aula entre aulas do
-   mesmo módulo) — ver aplicarDragModulo/aplicarDragAula. Curso não
-   arrasta.
+/* ================= Gestor: árvore (sidebar) + painel direito (mural) =================
+   Layout de dois painéis: árvore compacta de navegação (Curso no topo +
+   Módulos expansíveis/recolhíveis por chevron + Aulas clicáveis, SEM
+   botões de editar/excluir — isso fica todo no painel direito) e o
+   painel direito mostra o CONTEÚDO do item selecionado: breadcrumb no
+   topo, ações de criar bloco, lista de itens da aula (editar/excluir/
+   arrastar pra reordenar) e rodapé com contagem + Publicar. Substitui o
+   antigo "mural" (curso+módulos+aulas todos expandidos simultaneamente
+   na área central) — a lógica de CRUD por baixo (biblioteca.js) não
+   muda nada, só a apresentação.
 
    Curso/Módulo/Aula reaproveitam as MESMAS gavetas de sempre
    (#gavetaCurso/#gavetaModulo/#gavetaAula, biblioteca.js) — em vez de
    duplicar formulário, o nó da gaveta é fisicamente relocado
-   (appendChild) pro slot do card expandido a cada render. As 3 gavetas
-   moram permanentemente em #gestorGavetas (sidebar) quando não estão
-   expandidas em nenhum card — nunca são destruídas.
+   (appendChild) pro painel direito a cada render, exatamente como já
+   era relocado pro card expandido do mural antigo. As 3 gavetas moram
+   permanentemente em #gestorGavetas (sidebar) quando não estão
+   expandidas em lugar nenhum — nunca são destruídas.
 
    Blocos de introdução (Curso/Módulo, só Texto/Vídeo) e blocos de Aula
    Texto/Vídeo usam o MESMO mini-form inline (formInlineIntro) — nunca
-   navegam pro Estúdio, então nunca disparam o MutationObserver de
-   data-bloco-tipo do router. Bloco Exercício de Aula é o único que
-   continua abrindo o Estúdio (Criar no estúdio/Usar existente/Abrir no
-   Estúdio) — é o único tipo que realmente precisa do braço/timeline.
+   navegam pro Estúdio. Bloco Exercício de Aula é o único que continua
+   abrindo o Estúdio (Criar no estúdio/Usar existente/Abrir no Estúdio).
 
    Slot de exercício "Pendente" é estado DERIVADO (bloco exercicio com
-   events vazio — nunca um flag: o replace integral de
-   salvarAlteracoesBloco destruiria qualquer campo extra).
+   events vazio — nunca um flag).
 
    Sync: biblioteca.js dispara renderAulasCriadas() após toda mutação →
    callback registrado chama renderSeletoresGestor() → que chama
@@ -36,7 +32,21 @@
    Módulo abre a gaveta Aula em branco — ver biblioteca.js) acontece
    DEPOIS desse render, então controles.js chama
    sincronizarExpansaoMural() logo após cada clique de Salvar pra
-   detectar a gaveta recém-aberta e relocá-la pro card certo. */
+   detectar a gaveta recém-aberta e relocá-la pro lugar certo.
+
+   Estado de navegação (módulo-local, não em estado.js — mesmo padrão já
+   usado pra cursoExpandidoAlunoId em biblioteca.js):
+   - expandidoChave: qual GAVETA/mini-form está aberto no painel direito
+     ('curso' | 'modulo:<id>' | 'novo-modulo' | 'aula:<id>' |
+     'novo-aula:<moduloId>' | 'bloco:<id>' | null). 'bloco:<id>' é
+     diferente dos outros: não troca a VISÃO inteira do painel, só abre
+     o mini-form inline daquele item específico dentro da lista.
+   - aulaBrowseId: qual aula está sendo NAVEGADA (visão padrão do painel
+     direito — breadcrumb+ações+lista+rodapé) quando nenhuma gaveta está
+     aberta.
+   - modulosColapsados: quais módulos estão RECOLHIDOS na árvore (default
+     é expandido — só guarda os recolhidos, sem precisar popular nada ao
+     criar um módulo novo). */
 
 import { $ } from './dom.js';
 import { estado } from './estado.js';
@@ -45,10 +55,10 @@ import {
   salvarAulas, salvarCursos, salvarModulos
 } from './storage.js';
 import {
-  selecionarBlocoProfessor, criarBloco, renomearBloco, excluirBloco, moverBloco,
+  selecionarBlocoProfessor, criarBloco, renomearBloco, excluirBloco, moverBlocoParaPosicao,
   blocosExercicioDaAula, abrirGaveta, fecharTodasGavetas,
   carregarCursoNaGaveta, carregarModuloNaGaveta, editarAula, iniciarNovaAulaNoModuloAtivo,
-  excluirModulo, excluirAula, definirPctExercicio
+  excluirModulo, excluirAula, definirPctExercicio, publicarCursoAtivo
 } from './biblioteca.js';
 import { armarSelecaoExercicio } from './seletoresGestor.js';
 
@@ -71,35 +81,17 @@ function botao(classe, rotulo, titulo, onClick) {
   return el;
 }
 
-/* ---- Estado de expansão único: só um card EDITANDO por vez em toda a
-   tela (mostra a gaveta/região de edição) — 'curso' | 'modulo:<id>' |
-   'aula:<id>' | 'bloco:<id>' | 'novo-modulo' | 'novo-aula:<moduloId>' |
-   null. Continua global de propósito: só existem 3 gavetas físicas
-   (#gavetaCurso/Modulo/Aula), relocadas por appendChild — não dá pra
-   ter duas abertas ao mesmo tempo sem duplicar formulário. ---- */
+/* ---- Estado de navegação (ver comentário do topo do arquivo) ---- */
 let expandidoChave = null;
 const ehExpandido = chave => expandidoChave === chave;
-
-/* ---- Estado de recolhido/expandido POR CARD (Curso/Módulo/Aula) —
-   independente do estado de edição acima: controla só a VISIBILIDADE
-   do conteúdo aninhado (blocos de intro, sub-módulos/aulas/blocos),
-   várias seções podem ficar abertas ao mesmo tempo (chave por card,
-   não um "abrir tudo" global). Guarda só as RECOLHIDAS — default é
-   expandido, sem precisar popular nada ao criar um item novo. Clique
-   no cabeçalho alterna isso; editar (✏️) continua abrindo a gaveta
-   acima, sem depender de estar expandido. */
-const cardsRecolhidos = new Set();
-const ehRecolhido = chave => cardsRecolhidos.has(chave);
-function alternarRecolhido(chave) {
-  if (cardsRecolhidos.has(chave)) cardsRecolhidos.delete(chave); else cardsRecolhidos.add(chave);
-  renderEsqueletoAula();
-}
+let aulaBrowseId = null;
+const modulosColapsados = new Set();
 
 function slotGaveta(nivel) { return $(GAVETA_IDS[nivel]); }
 
-/* Antes de qualquer reconstrução do mural: as 3 gavetas voltam pro
+/* Antes de qualquer reconstrução do painel: as 3 gavetas voltam pro
    holder fixo da sidebar — nunca ficam órfãs no meio de um
-   innerHTML='' de um card que está sendo reconstruído. */
+   innerHTML='' do painel que está sendo reconstruído. */
 function recolherGavetasProHolder() {
   const holder = $('gestorGavetas');
   if (!holder) return;
@@ -147,13 +139,18 @@ function popularGavetaParaChave(chave) {
 export function expandir(chave) {
   if (expandidoChave === chave) { fecharCardExpandido(); return; }
   expandidoChave = chave;
+  /* Selecionar uma aula pra edição (gaveta) também a torna a aula em
+     NAVEGAÇÃO — fechar a gaveta depois cai direto na visão de conteúdo
+     dela, em vez de voltar pro estado vazio. */
+  if (chave.startsWith('aula:')) aulaBrowseId = parseInt(chave.slice(5), 10);
   fecharTodasGavetas();
   popularGavetaParaChave(chave);
   renderEsqueletoAula();
 }
 
-/* Fecha qualquer card aberto — usado pelo "×" nativo das gavetas
-   (controles.js) e por clique fora/Escape (ver inicializarEsqueletoAula). */
+/* Fecha qualquer gaveta/mini-form aberto — usado pelo "×" nativo das
+   gavetas (controles.js) e por clique fora/Escape (ver
+   inicializarEsqueletoAula). */
 export function fecharCardExpandido() {
   if (!expandidoChave) return;
   expandidoChave = null;
@@ -164,7 +161,7 @@ export function fecharCardExpandido() {
 /* Detecta o "de brinde" de auto-avanço de biblioteca.js (salvar Curso
    abre a gaveta Módulo em branco; salvar Módulo abre a gaveta Aula em
    branco) DEPOIS que a gaveta já foi populada/aberta por ela mesma —
-   só reloca a chave de expansão pro card certo, nunca repopula. Chamada
+   só reloca a chave de expansão pro lugar certo, nunca repopula. Chamada
    por controles.js logo após cada clique de Salvar/Publicar. */
 export function sincronizarExpansaoMural() {
   const aberta = Object.entries(GAVETA_IDS).find(([, id]) => {
@@ -230,16 +227,6 @@ function excluirBlocoIntro(tipoContainer, id, blocoId) {
   });
 }
 
-function moverBlocoIntro(tipoContainer, id, blocoId, dir) {
-  mutarIntro(tipoContainer, id, item => {
-    const idx = item.blocos.findIndex(x => x.id === blocoId);
-    const alvo = idx + dir;
-    if (idx === -1 || alvo < 0 || alvo >= item.blocos.length) return;
-    const [b] = item.blocos.splice(idx, 1);
-    item.blocos.splice(alvo, 0, b);
-  });
-}
-
 function salvarConteudoIntro(tipoContainer, id, blocoId, valor) {
   mutarIntro(tipoContainer, id, item => {
     const b = item.blocos.find(x => x.id === blocoId);
@@ -274,130 +261,9 @@ function formInlineIntro(tipoContainer, containerId, bloco) {
   return wrap;
 }
 
-/* ---- Linha de um bloco: cabeçalho recolhido (ícone+nome+badge,
-   clique expande) + mover ⬆️⬇️ sempre visíveis + região expandida
-   (renomear/excluir + CTAs específicas do tipo). ---- */
-function montarLinhaBloco(tipoContainer, containerId, bloco, index, total) {
-  const chave = 'bloco:' + bloco.id;
-  const linha = document.createElement('div');
-  linha.className = `esq-bloco esq-bloco-${bloco.tipo}`;
-
-  const cab = document.createElement('div');
-  cab.className = 'mural-bloco-cab';
-  const icone = document.createElement('span');
-  icone.className = 'esq-bloco-icone icone-mono';
-  icone.textContent = ICONE_TIPO[bloco.tipo] || '▪';
-  cab.appendChild(icone);
-  const nome = document.createElement('span');
-  nome.className = 'esq-bloco-nome';
-  nome.textContent = nomeDoBloco(bloco);
-  nome.title = nomeDoBloco(bloco);
-  cab.appendChild(nome);
-  if (ehSlotPendente(bloco)) {
-    const badge = document.createElement('span');
-    badge.className = 'esq-badge-pendente';
-    badge.textContent = 'Pendente';
-    badge.title = 'Slot reservado — o exercício ainda não foi criado/anexado';
-    cab.appendChild(badge);
-  }
-  /* Chip de percentual do tempo (só bloco-exercício de AULA — a soma da
-     aula fecha sempre em 100, ver definirPctExercicio em biblioteca.js;
-     slots pendentes também entram: já reservam a fatia deles). Com 1
-     exercício só, 100% fixo (sem edição). */
-  if (tipoContainer === 'aula' && bloco.tipo === 'exercicio') {
-    const totalExs = blocosExercicioDaAula(carregarAulas().find(a => a.id === containerId)).length;
-    const wrap = document.createElement('label');
-    wrap.className = 'esq-pct';
-    wrap.title = 'Percentual do tempo de prática da Aula reservado a este exercício — a soma dos exercícios da aula fecha sempre em 100%';
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.min = '1';
-    input.max = totalExs === 1 ? '100' : String(100 - (totalExs - 1));
-    input.value = typeof bloco.pct === 'number' ? bloco.pct : '';
-    if (totalExs === 1) { input.value = '100'; input.disabled = true; }
-    input.addEventListener('change', () => definirPctExercicio(containerId, bloco.id, parseInt(input.value)));
-    wrap.addEventListener('click', ev => ev.stopPropagation());   /* não expande/recolhe a linha ao editar */
-    wrap.appendChild(input);
-    wrap.appendChild(document.createTextNode('%'));
-    cab.appendChild(wrap);
-  }
-  cab.addEventListener('click', () => expandir(chave));
-  linha.appendChild(cab);
-
-  const acoes = document.createElement('span');
-  acoes.className = 'esq-bloco-acoes';
-  const mover = tipoContainer === 'aula'
-    ? dir => () => moverBloco(containerId, bloco.id, dir)
-    : dir => () => moverBlocoIntro(tipoContainer, containerId, bloco.id, dir);
-  if (index > 0) acoes.appendChild(botao('esq-mini', '⬆️', 'Mover para cima', mover(-1)));
-  if (index < total - 1) acoes.appendChild(botao('esq-mini', '⬇️', 'Mover para baixo', mover(1)));
-  linha.appendChild(acoes);
-
-  if (ehExpandido(chave)) {
-    const exp = document.createElement('div');
-    exp.className = 'mural-expandido';
-    if (tipoContainer === 'aula') {
-      exp.appendChild(botao('esq-mini', '✏️', 'Renomear', () => renomearBloco(containerId, bloco.id)));
-      exp.appendChild(botao('esq-mini', '🗑️', 'Excluir bloco', () => excluirBloco(containerId, bloco.id)));
-      if (ehSlotPendente(bloco)) {
-        exp.appendChild(botao('esq-cta esq-cta-criar', '➔ Criar no estúdio',
-          'Abre o Estúdio em branco pra criar o exercício deste slot — ao salvar, volta pro Gestor', () => {
-            sessionStorage.setItem(BTP_SLOT_ORIGEM, String(bloco.id));
-            selecionarBlocoProfessor(containerId, bloco.id);
-          }));
-        exp.appendChild(botao('esq-cta', '📚 Usar existente',
-          'Escolhe um exercício já salvo na Biblioteca da sidebar — uma CÓPIA é anexada a este slot',
-          () => armarSelecaoExercicio(containerId, bloco.id)));
-      } else if (bloco.tipo === 'exercicio') {
-        exp.appendChild(botao('esq-cta', '➔ Abrir no Estúdio', 'Edita o exercício no Estúdio',
-          () => selecionarBlocoProfessor(containerId, bloco.id)));
-      } else {
-        exp.appendChild(formInlineIntro('aula', containerId, bloco));
-      }
-    } else {
-      exp.appendChild(botao('esq-mini', '✏️', 'Renomear', () => renomearBlocoIntro(tipoContainer, containerId, bloco.id)));
-      exp.appendChild(botao('esq-mini', '🗑️', 'Excluir bloco', () => excluirBlocoIntro(tipoContainer, containerId, bloco.id)));
-      exp.appendChild(formInlineIntro(tipoContainer, containerId, bloco));
-    }
-    linha.appendChild(exp);
-  }
-  return linha;
-}
-
-function construirBlocosIntro(tipoContainer, item) {
-  const wrap = document.createElement('div');
-  wrap.className = 'esq-lista mural-intro';
-  const blocos = item.blocos || [];
-  blocos.forEach((bloco, i) => wrap.appendChild(montarLinhaBloco(tipoContainer, item.id, bloco, i, blocos.length)));
-  if (!blocos.length) {
-    const vazio = document.createElement('p');
-    vazio.className = 'esq-vazio';
-    vazio.textContent = 'Sem blocos de introdução ainda — um Texto ou Vídeo de abertura aparece pro aluno antes das aulas.';
-    wrap.appendChild(vazio);
-  }
-  const rodape = document.createElement('div');
-  rodape.className = 'esq-rodape';
-  [['texto', '➕ Texto'], ['video', '➕ Vídeo']].forEach(([t, rotulo]) => {
-    rodape.appendChild(botao('btn ghost esq-add', rotulo, `Adicionar ${t} de introdução`,
-      () => criarBlocoIntro(tipoContainer, item.id, t)));
-  });
-  wrap.appendChild(rodape);
-  return wrap;
-}
-
-function rodapeBlocosAula(aulaId) {
-  const rodape = document.createElement('div');
-  rodape.className = 'esq-rodape';
-  [['texto', '➕ Texto'], ['video', '➕ Vídeo'], ['exercicio', '➕ Exercício']].forEach(([t, rotulo]) => {
-    rodape.appendChild(botao('btn ghost esq-add', rotulo, `Adicionar bloco de ${t} ao fim da aula`,
-      () => criarBloco(aulaId, t, false)));
-  });
-  return rodape;
-}
-
-/* ---- Drag-and-drop nativo de Módulos/Aulas (reordena dentro do mesmo
-   pai — módulo dentro do mesmo curso, aula dentro do mesmo módulo). ---- */
-let arrastando = null;   /* { tipo:'modulo'|'aula', id, moduloId? } */
+/* ---- Drag-and-drop nativo (Módulos/Aulas na árvore, Blocos na lista do
+   painel direito) — reordena dentro do mesmo pai. ---- */
+let arrastando = null;   /* { tipo:'modulo'|'aula'|'bloco', id, moduloId?, aulaId? } */
 
 function reordenarNaLista(carregar, salvar, idOrigem, idDestino) {
   const lista = carregar();
@@ -410,360 +276,434 @@ function reordenarNaLista(carregar, salvar, idOrigem, idDestino) {
   salvar(lista);
 }
 
-function aplicarDragModulo(cab, modulo) {
-  cab.draggable = true;
-  cab.addEventListener('dragstart', ev => {
-    arrastando = { tipo: 'modulo', id: modulo.id };
-    cab.classList.add('arrastando');
+/* Item ARRASTÁVEL (draggable=true) que também aceita drop de outros
+   itens iguais — usado pelas linhas de módulo/aula/bloco. */
+function aplicarDrag(el, info, aceita, aoSoltar) {
+  el.draggable = true;
+  el.addEventListener('dragstart', ev => {
+    arrastando = info;
+    el.classList.add('arrastando');
     ev.dataTransfer.effectAllowed = 'move';
   });
-  cab.addEventListener('dragend', () => { cab.classList.remove('arrastando'); arrastando = null; });
-  cab.addEventListener('dragover', ev => {
-    if (arrastando && arrastando.tipo === 'modulo' && arrastando.id !== modulo.id) {
-      ev.preventDefault();
-      cab.classList.add('drag-over');
-    }
+  el.addEventListener('dragend', () => { el.classList.remove('arrastando'); arrastando = null; });
+  aplicarDropZone(el, aceita, aoSoltar);
+}
+
+/* Zona que só RECEBE drop (não é ela mesma arrastável) — usada pela
+   área da lista abaixo do último item, pra soltar "no fim". */
+function aplicarDropZone(el, aceita, aoSoltar) {
+  el.addEventListener('dragover', ev => {
+    if (arrastando && aceita(arrastando)) { ev.preventDefault(); el.classList.add('drag-over'); }
   });
-  cab.addEventListener('dragleave', () => cab.classList.remove('drag-over'));
-  cab.addEventListener('drop', ev => {
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', ev => {
     ev.preventDefault();
-    cab.classList.remove('drag-over');
-    if (!arrastando || arrastando.tipo !== 'modulo' || arrastando.id === modulo.id) return;
-    reordenarNaLista(carregarModulos, salvarModulos, arrastando.id, modulo.id);
+    el.classList.remove('drag-over');
+    if (!arrastando || !aceita(arrastando)) return;
+    aoSoltar(arrastando);
     arrastando = null;
-    renderEsqueletoAula();
   });
 }
 
-function aplicarDragAula(cab, aula) {
-  cab.draggable = true;
-  cab.addEventListener('dragstart', ev => {
-    arrastando = { tipo: 'aula', id: aula.id, moduloId: aula.moduloId || null };
-    cab.classList.add('arrastando');
-    ev.dataTransfer.effectAllowed = 'move';
-  });
-  cab.addEventListener('dragend', () => { cab.classList.remove('arrastando'); arrastando = null; });
-  cab.addEventListener('dragover', ev => {
-    if (arrastando && arrastando.tipo === 'aula' && arrastando.id !== aula.id
-      && arrastando.moduloId === (aula.moduloId || null)) {
-      ev.preventDefault();
-      cab.classList.add('drag-over');
-    }
-  });
-  cab.addEventListener('dragleave', () => cab.classList.remove('drag-over'));
-  cab.addEventListener('drop', ev => {
-    ev.preventDefault();
-    cab.classList.remove('drag-over');
-    if (!arrastando || arrastando.tipo !== 'aula' || arrastando.id === aula.id
-      || arrastando.moduloId !== (aula.moduloId || null)) return;
-    reordenarNaLista(carregarAulas, salvarAulas, arrastando.id, aula.id);
-    arrastando = null;
-    renderEsqueletoAula();
-  });
-}
+/* ---- Painel direito: visão de conteúdo da AULA (breadcrumb, ações,
+   lista de itens com editar/excluir/arrastar, rodapé) ---- */
 
-/* ---- Cards ---- */
-
-function construirCardCurso(curso, modulos) {
-  const card = document.createElement('div');
-  card.className = 'mural-curso-card';
-  const chave = 'curso';
-  if (ehRecolhido(chave)) card.classList.add('mural-recolhido');
-
-  /* Capa do curso (mesmo campo/dado da Prática — curso.capa, upload no
-     Gestor via gaveta, ver aoEscolherCapaCurso em biblioteca.js): mesmo
-     FORMATO já usado na árvore do Aluno (retângulo 16:9 acima do card
-     de texto, nunca fundo/overlay) — aqui com classe própria
-     (mural-curso-capa) pra herdar o padding âmbar do card em vez do
-     padding-0 da lista da Prática, mas os valores visuais (proporção/
-     cantos) são os mesmos. Sem capa, nada muda (comportamento atual). */
-  if (curso.capa) {
-    const capa = document.createElement('img');
-    capa.className = 'mural-curso-capa';
-    capa.src = curso.capa;
-    capa.alt = '';
-    card.appendChild(capa);
-  }
-
+function breadcrumb(partes, acoes) {
   const cab = document.createElement('div');
-  cab.className = 'mural-card-cab mural-card-cab-curso';
-  const seta = document.createElement('span');
-  seta.className = 'mural-card-seta icone-mono';
-  seta.textContent = '▸';
-  cab.appendChild(seta);
-  const nome = document.createElement('span');
-  nome.className = 'mural-card-nome';
-  nome.textContent = curso.nome || 'Sem nome';
-  cab.appendChild(nome);
-  const badge = document.createElement('span');
-  badge.className = 'mural-card-badge';
-  badge.textContent = `${modulos.length} módulo${modulos.length === 1 ? '' : 's'}`;
-  cab.appendChild(badge);
-  const editarBtn = botao('mural-card-editar esq-mini', '✏️', 'Editar curso', () => expandir('curso'));
-  cab.appendChild(editarBtn);
-  cab.addEventListener('click', ev => {
-    if (ev.target.closest('.mural-card-editar')) return;
-    alternarRecolhido(chave);
+  cab.className = 'gp-breadcrumb';
+  const trilha = document.createElement('div');
+  trilha.className = 'gp-breadcrumb-trilha';
+  partes.forEach((p, i) => {
+    if (i > 0) { const sep = document.createElement('span'); sep.className = 'gp-breadcrumb-sep'; sep.textContent = '·'; trilha.appendChild(sep); }
+    const span = document.createElement('span'); span.textContent = p; trilha.appendChild(span);
   });
-  card.appendChild(cab);
-
-  if (ehExpandido('curso')) {
-    const exp = document.createElement('div');
-    exp.className = 'mural-expandido';
-    const g = slotGaveta('curso'); if (g) exp.appendChild(g);
-    card.appendChild(exp);
+  cab.appendChild(trilha);
+  if (acoes && acoes.length) {
+    const wrap = document.createElement('span');
+    wrap.className = 'gp-breadcrumb-acoes';
+    acoes.forEach(a => wrap.appendChild(botao('esq-mini', a.icone, a.titulo, a.onClick)));
+    cab.appendChild(wrap);
   }
-
-  if (!ehRecolhido(chave)) card.appendChild(construirBlocosIntro('curso', curso));
-  return card;
+  return cab;
 }
 
-function construirCardModulo(modulo, aulasDoModulo) {
-  const card = document.createElement('div');
-  card.className = 'mural-modulo-card';
-  const chave = 'modulo:' + modulo.id;
-  if (ehRecolhido(chave)) card.classList.add('mural-recolhido');
+function linhaItemAula(aula, bloco, index, total) {
+  const chave = 'bloco:' + bloco.id;
+  const linha = document.createElement('div');
+  linha.className = `gp-item gp-item-${bloco.tipo}`;
 
-  const cab = document.createElement('div');
-  cab.className = 'mural-card-cab';
-  const seta = document.createElement('span');
-  seta.className = 'mural-card-seta icone-mono';
-  seta.textContent = '▸';
-  cab.appendChild(seta);
   const handle = document.createElement('span');
-  handle.className = 'mural-drag-handle icone-mono';
+  handle.className = 'gp-item-handle icone-mono';
   handle.textContent = '⠿';
-  handle.title = 'Arraste para reordenar entre os módulos deste curso';
-  cab.appendChild(handle);
+  handle.title = 'Arraste para reordenar';
+  linha.appendChild(handle);
+
+  const cab = document.createElement('div');
+  cab.className = 'gp-item-cab';
+  const icone = document.createElement('span');
+  icone.className = 'gp-item-icone icone-mono';
+  icone.textContent = ICONE_TIPO[bloco.tipo] || '▪';
+  cab.appendChild(icone);
   const nome = document.createElement('span');
-  nome.className = 'mural-card-nome';
-  nome.textContent = modulo.nome || 'Sem nome';
+  nome.className = 'gp-item-nome';
+  nome.textContent = nomeDoBloco(bloco);
+  nome.title = nomeDoBloco(bloco);
   cab.appendChild(nome);
-  const badge = document.createElement('span');
-  badge.className = 'mural-card-badge';
-  badge.textContent = `${aulasDoModulo.length} aula${aulasDoModulo.length === 1 ? '' : 's'}`;
-  cab.appendChild(badge);
-  const editarBtn = botao('mural-card-editar esq-mini', '✏️', 'Editar módulo', () => expandir(chave));
-  cab.appendChild(editarBtn);
-  const excluirBtn = botao('mural-card-excluir esq-mini', '🗑️', 'Excluir módulo', () => excluirModulo(modulo.id));
-  cab.appendChild(excluirBtn);
-  cab.addEventListener('click', ev => {
-    if (ev.target.closest('.mural-drag-handle') || ev.target.closest('.mural-card-excluir')
-      || ev.target.closest('.mural-card-editar')) return;
-    alternarRecolhido(chave);
-  });
-  aplicarDragModulo(cab, modulo);
-  card.appendChild(cab);
+  if (ehSlotPendente(bloco)) {
+    const badge = document.createElement('span');
+    badge.className = 'esq-badge-pendente';
+    badge.textContent = 'Pendente';
+    badge.title = 'Slot reservado — o exercício ainda não foi criado/anexado';
+    cab.appendChild(badge);
+  }
+  /* Chip de percentual do tempo (só bloco-exercício — a soma da aula
+     fecha sempre em 100, ver definirPctExercicio em biblioteca.js). Com
+     1 exercício só, 100% fixo (sem edição). */
+  if (bloco.tipo === 'exercicio') {
+    const totalExs = blocosExercicioDaAula(aula).length;
+    const wrap = document.createElement('label');
+    wrap.className = 'esq-pct';
+    wrap.title = 'Percentual do tempo de prática da Aula reservado a este exercício — a soma dos exercícios da aula fecha sempre em 100%';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.max = totalExs === 1 ? '100' : String(100 - (totalExs - 1));
+    input.value = typeof bloco.pct === 'number' ? bloco.pct : '';
+    if (totalExs === 1) { input.value = '100'; input.disabled = true; }
+    input.addEventListener('change', () => definirPctExercicio(aula.id, bloco.id, parseInt(input.value)));
+    wrap.addEventListener('click', ev => ev.stopPropagation());
+    wrap.appendChild(input);
+    wrap.appendChild(document.createTextNode('%'));
+    cab.appendChild(wrap);
+  }
+  cab.addEventListener('click', () => expandir(chave));
+  linha.appendChild(cab);
+
+  const acoes = document.createElement('span');
+  acoes.className = 'gp-item-acoes';
+  acoes.appendChild(botao('esq-mini', '✏️', 'Renomear', () => renomearBloco(aula.id, bloco.id)));
+  acoes.appendChild(botao('esq-mini', '🗑️', 'Excluir', () => excluirBloco(aula.id, bloco.id)));
+  linha.appendChild(acoes);
+
+  aplicarDrag(linha, { tipo: 'bloco', id: bloco.id, aulaId: aula.id },
+    a => a.tipo === 'bloco' && a.aulaId === aula.id && a.id !== bloco.id,
+    a => { moverBlocoParaPosicao(aula.id, a.id, bloco.id); });
 
   if (ehExpandido(chave)) {
     const exp = document.createElement('div');
-    exp.className = 'mural-expandido';
-    const g = slotGaveta('modulo'); if (g) exp.appendChild(g);
-    card.appendChild(exp);
-  }
-
-  if (!ehRecolhido(chave)) {
-    card.appendChild(construirBlocosIntro('modulo', modulo));
-
-    const aulasWrap = document.createElement('div');
-    aulasWrap.className = 'mural-aulas';
-    aulasDoModulo.forEach(aula => aulasWrap.appendChild(construirCardAula(aula)));
-
-    const chaveNovaAula = 'novo-aula:' + modulo.id;
-    if (ehExpandido(chaveNovaAula)) {
-      const exp = document.createElement('div');
-      exp.className = 'mural-expandido';
-      const g = slotGaveta('aula'); if (g) exp.appendChild(g);
-      aulasWrap.appendChild(exp);
+    exp.className = 'gp-item-expandido';
+    if (ehSlotPendente(bloco)) {
+      exp.appendChild(botao('esq-cta esq-cta-criar', '➔ Criar no estúdio',
+        'Abre o Estúdio em branco pra criar o exercício deste slot — ao salvar, volta pro Gestor', () => {
+          sessionStorage.setItem(BTP_SLOT_ORIGEM, String(bloco.id));
+          selecionarBlocoProfessor(aula.id, bloco.id);
+        }));
+      exp.appendChild(botao('esq-cta', '📚 Usar existente',
+        'Escolhe um exercício já salvo na Biblioteca da sidebar — uma CÓPIA é anexada a este slot',
+        () => armarSelecaoExercicio(aula.id, bloco.id)));
+    } else if (bloco.tipo === 'exercicio') {
+      exp.appendChild(botao('esq-cta', '➔ Abrir no Estúdio', 'Edita o exercício no Estúdio',
+        () => selecionarBlocoProfessor(aula.id, bloco.id)));
     } else {
-      aulasWrap.appendChild(botao('btn ghost esq-add mural-add-aula', '➕ Nova Aula', 'Adicionar uma aula a este módulo',
-        () => expandir(chaveNovaAula)));
+      exp.appendChild(formInlineIntro('aula', aula.id, bloco));
     }
-    card.appendChild(aulasWrap);
+    linha.appendChild(exp);
   }
-
-  return card;
+  return linha;
 }
 
-function construirCardAula(aula) {
-  const card = document.createElement('div');
-  card.className = 'mural-aula-card';
-  const chave = 'aula:' + aula.id;
-  if (ehRecolhido(chave)) card.classList.add('mural-recolhido');
+function rodapeAula(aula) {
+  const rodape = document.createElement('div');
+  rodape.className = 'gp-rodape';
+  const blocos = aula.blocos || [];
+  const contagem = document.createElement('span');
+  contagem.className = 'gp-rodape-contagem';
+  contagem.textContent = `${blocos.length} ite${blocos.length === 1 ? 'm' : 'ns'}`;
+  rodape.appendChild(contagem);
+  const curso = estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null;
+  const publicarBtn = botao('btn play', curso && curso.status === 'publicado' ? '✓ Publicado' : '🚀 Publicar Curso',
+    'Publica o curso inteiro pro Modo Prática', publicarCursoAtivo);
+  rodape.appendChild(publicarBtn);
+  return rodape;
+}
 
-  const cab = document.createElement('div');
-  cab.className = 'mural-card-cab';
-  const seta = document.createElement('span');
-  seta.className = 'mural-card-seta icone-mono';
-  seta.textContent = '▸';
-  cab.appendChild(seta);
-  const handle = document.createElement('span');
-  handle.className = 'mural-drag-handle icone-mono';
-  handle.textContent = '⠿';
-  handle.title = 'Arraste para reordenar entre as aulas deste módulo';
-  cab.appendChild(handle);
-  const nome = document.createElement('span');
-  nome.className = 'mural-card-nome';
-  nome.textContent = aula.nome || 'Sem nome';
-  cab.appendChild(nome);
-  const exs = blocosExercicioDaAula(aula);
-  const totalBlocos = (aula.blocos || []).length;
-  const badge = document.createElement('span');
-  badge.className = 'mural-card-badge';
-  badge.textContent = exs.length
-    ? `${exs.filter(b => !ehSlotPendente(b)).length}/${exs.length} exercícios`
-    : (totalBlocos ? `${totalBlocos} bloco${totalBlocos === 1 ? '' : 's'}` : 'vazia');
-  cab.appendChild(badge);
-  const editarBtn = botao('mural-card-editar esq-mini', '✏️', 'Editar aula', () => expandir(chave));
-  cab.appendChild(editarBtn);
-  const excluirBtn = botao('mural-card-excluir esq-mini', '🗑️', 'Excluir aula', () => excluirAula(aula.id));
-  cab.appendChild(excluirBtn);
-  cab.addEventListener('click', ev => {
-    if (ev.target.closest('.mural-drag-handle') || ev.target.closest('.mural-card-excluir')
-      || ev.target.closest('.mural-card-editar')) return;
-    alternarRecolhido(chave);
+function renderPainelAula(aula) {
+  const modulo = aula.moduloId ? carregarModulos().find(m => m.id === aula.moduloId) : null;
+  const painel = document.createElement('div');
+  painel.className = 'gp-painel-aula';
+  painel.appendChild(breadcrumb([modulo ? modulo.nome : 'Sem módulo', aula.nome || 'Sem nome'], [
+    { icone: '✏️', titulo: 'Editar dados da aula', onClick: () => expandir('aula:' + aula.id) },
+    { icone: '🗑️', titulo: 'Excluir aula', onClick: () => excluirAula(aula.id) }
+  ]));
+
+  const acoes = document.createElement('div');
+  acoes.className = 'gp-acoes';
+  [['exercicio', '➕ Exercício'], ['texto', '➕ Texto'], ['video', '➕ Vídeo']].forEach(([t, rotulo]) => {
+    acoes.appendChild(botao('btn ghost', rotulo, `Adicionar bloco de ${t} ao fim da aula`,
+      () => criarBloco(aula.id, t, false)));
   });
-  aplicarDragAula(cab, aula);
-  card.appendChild(cab);
+  painel.appendChild(acoes);
 
-  if (ehExpandido(chave)) {
-    const exp = document.createElement('div');
-    exp.className = 'mural-expandido';
-    const g = slotGaveta('aula'); if (g) exp.appendChild(g);
-    card.appendChild(exp);
+  const lista = document.createElement('div');
+  lista.className = 'gp-lista';
+  const blocos = aula.blocos || [];
+  blocos.forEach((bloco, i) => lista.appendChild(linhaItemAula(aula, bloco, i, blocos.length)));
+  if (!blocos.length) {
+    const vazio = document.createElement('p');
+    vazio.className = 'esq-vazio';
+    vazio.textContent = 'Aula ainda sem itens — monte o esqueleto adicionando Exercício, Texto e Vídeo acima.';
+    lista.appendChild(vazio);
   }
+  /* solta no FIM da lista (depois do último item) — a área livre abaixo
+     das linhas aceita o drop sem "id vizinho" (moverBlocoParaPosicao
+     com alvo null joga pro fim do array). */
+  aplicarDropZone(lista, a => a && a.tipo === 'bloco' && a.aulaId === aula.id,
+    a => { moverBlocoParaPosicao(aula.id, a.id, null); });
+  painel.appendChild(lista);
 
-  if (!ehRecolhido(chave)) {
-    const blocosWrap = document.createElement('div');
-    blocosWrap.className = 'esq-lista mural-blocos';
-    const blocos = aula.blocos || [];
-    blocos.forEach((bloco, i) => blocosWrap.appendChild(montarLinhaBloco('aula', aula.id, bloco, i, blocos.length)));
-    if (!blocos.length) {
-      const vazio = document.createElement('p');
-      vazio.className = 'esq-vazio';
-      vazio.textContent = 'Aula ainda sem blocos — monte o esqueleto adicionando Texto, Vídeo e Exercícios abaixo.';
-      blocosWrap.appendChild(vazio);
-    }
-    card.appendChild(blocosWrap);
-    card.appendChild(rodapeBlocosAula(aula.id));
-  }
-
-  return card;
+  painel.appendChild(rodapeAula(aula));
+  return painel;
 }
 
-/* ---- Render principal ---- */
+/* Blocos de INTRODUÇÃO (Texto/Vídeo, Curso OU Módulo) — mesmo mini-form
+   inline dos blocos de aula (formInlineIntro), reaproveitado aqui pros
+   dois níveis que têm "abertura" antes do conteúdo principal. */
+function renderIntroBlocos(tipoContainer, item, rotuloContexto) {
+  const wrap = document.createElement('div');
+  const introWrap = document.createElement('div');
+  introWrap.className = 'esq-lista';
+  const blocos = item.blocos || [];
+  blocos.forEach(bloco => {
+    const linha = document.createElement('div');
+    linha.className = `esq-bloco esq-bloco-${bloco.tipo}`;
+    const cab = document.createElement('div');
+    cab.className = 'mural-bloco-cab';
+    const icone = document.createElement('span'); icone.className = 'esq-bloco-icone icone-mono'; icone.textContent = ICONE_TIPO[bloco.tipo] || '▪';
+    const nome = document.createElement('span'); nome.className = 'esq-bloco-nome'; nome.textContent = nomeDoBloco(bloco); nome.title = nomeDoBloco(bloco);
+    cab.append(icone, nome);
+    cab.addEventListener('click', () => expandir('bloco:' + bloco.id));
+    linha.appendChild(cab);
+    const acoes = document.createElement('span'); acoes.className = 'esq-bloco-acoes';
+    acoes.appendChild(botao('esq-mini', '✏️', 'Renomear', () => renomearBlocoIntro(tipoContainer, item.id, bloco.id)));
+    acoes.appendChild(botao('esq-mini', '🗑️', 'Excluir bloco', () => excluirBlocoIntro(tipoContainer, item.id, bloco.id)));
+    linha.appendChild(acoes);
+    if (ehExpandido('bloco:' + bloco.id)) {
+      const exp = document.createElement('div'); exp.className = 'mural-expandido';
+      exp.appendChild(formInlineIntro(tipoContainer, item.id, bloco));
+      linha.appendChild(exp);
+    }
+    introWrap.appendChild(linha);
+  });
+  if (!blocos.length) {
+    const vazio = document.createElement('p'); vazio.className = 'esq-vazio';
+    vazio.textContent = `Sem blocos de introdução ainda — um Texto ou Vídeo de abertura aparece pro aluno antes ${rotuloContexto}.`;
+    introWrap.appendChild(vazio);
+  }
+  wrap.appendChild(introWrap);
+  const rodape = document.createElement('div');
+  rodape.className = 'esq-rodape';
+  [['texto', '➕ Texto'], ['video', '➕ Vídeo']].forEach(([t, rotulo]) => {
+    rodape.appendChild(botao('btn ghost esq-add', rotulo, `Adicionar ${t} de introdução`,
+      () => criarBlocoIntro(tipoContainer, item.id, t)));
+  });
+  wrap.appendChild(rodape);
+  return wrap;
+}
 
-export function renderEsqueletoAula() {
+function renderPainelModulo(modulo) {
+  const painel = document.createElement('div');
+  painel.className = 'gp-painel-modulo';
+  painel.appendChild(breadcrumb([modulo.nome || 'Sem nome'], [
+    { icone: '🗑️', titulo: 'Excluir módulo', onClick: () => excluirModulo(modulo.id) }
+  ]));
+  const g = slotGaveta('modulo');
+  if (g) painel.appendChild(g);
+  painel.appendChild(renderIntroBlocos('modulo', modulo, 'das aulas deste módulo'));
+  return painel;
+}
+
+function renderPainelCurso(curso) {
+  const painel = document.createElement('div');
+  painel.className = 'gp-painel-curso';
+  painel.appendChild(breadcrumb([curso ? curso.nome : '➕ Novo Curso'], []));
+  const g = slotGaveta('curso');
+  if (g) painel.appendChild(g);
+  if (curso) painel.appendChild(renderIntroBlocos('curso', curso, 'dos módulos deste curso'));
+  return painel;
+}
+
+/* ---- Render principal do painel direito ---- */
+
+function renderPainelDireito() {
   const painel = $('esqueletoAulaPanel');
   if (!painel) return;
-  recolherGavetasProHolder();
   painel.innerHTML = '';
 
-  const curso = estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null;
+  /* Blindagem contra estado obsoleto (item selecionado excluído em
+     outro fluxo) — normaliza antes de decidir o que mostrar. */
+  if (aulaBrowseId != null && !carregarAulas().some(a => a.id === aulaBrowseId)) aulaBrowseId = null;
 
-  if (!curso) {
-    /* Sem curso, o card "Novo Curso" nasce (e permanece) expandido —
-       convite direto a criar, sem exigir 1 clique extra pra revelar o
-       formulário. Só nesse estado: força expandidoChave pra 'curso'
-       sempre que nada mais estiver em edição, mesmo que o professor
-       tenha acabado de fechar a gaveta (decisão explícita — aqui não
-       existe "fechar de vez", só editar/criar). Com curso ativo, nada
-       disso roda — o comportamento de abrir/fechar por clique
-       continua exatamente como hoje (ver expandir()/aoEditar em
-       seletoresGestor.js). */
-    if (expandidoChave === null) {
-      expandidoChave = 'curso';
-      fecharTodasGavetas();
-      popularGavetaParaChave('curso');
-    }
-    const vazio = document.createElement('div');
-    vazio.className = 'mural-vazio';
-    const msg = document.createElement('p');
-    msg.className = 'esq-vazio';
-    msg.textContent = 'Nenhum curso selecionado — escolha um na barra lateral ou crie um novo.';
-    vazio.appendChild(msg);
-    if (ehExpandido('curso')) {
-      /* Mesma estrutura de construirCardCurso em modo edição: cabeçalho
-         âmbar no topo + gaveta logo abaixo, os dois dentro do MESMO
-         .mural-curso-card (moldura âmbar única) — em vez da gaveta
-         flutuando solta sobre o fundo. */
-      const card = document.createElement('div');
-      card.className = 'mural-curso-card';
-      const cab = document.createElement('div');
-      cab.className = 'mural-card-cab mural-card-cab-curso';
-      const nome = document.createElement('span');
-      nome.className = 'mural-card-nome';
-      nome.textContent = '➕ Novo Curso';
-      cab.appendChild(nome);
-      card.appendChild(cab);
-      const exp = document.createElement('div');
-      exp.className = 'mural-expandido';
-      const g = slotGaveta('curso'); if (g) exp.appendChild(g);
-      card.appendChild(exp);
-      vazio.appendChild(card);
-    } else {
-      vazio.appendChild(botao('btn mural-novo-curso', '➕ Novo Curso', 'Criar um novo curso',
-        () => { estado.cursoAtivoId = null; expandir('curso'); }));
-    }
-    painel.appendChild(vazio);
+  if (expandidoChave === 'curso') { painel.appendChild(renderPainelCurso(estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null)); return; }
+  if (expandidoChave === 'novo-modulo' || (expandidoChave && expandidoChave.startsWith('modulo:'))) {
+    const id = expandidoChave.startsWith('modulo:') ? parseInt(expandidoChave.slice(7), 10) : null;
+    const modulo = id != null ? carregarModulos().find(m => m.id === id) : { nome: '➕ Novo Módulo', blocos: [] };
+    if (modulo) { painel.appendChild(renderPainelModulo(modulo)); return; }
+  }
+  if (expandidoChave && (expandidoChave.startsWith('novo-aula:') || expandidoChave.startsWith('aula:'))) {
+    const painelGaveta = document.createElement('div');
+    painelGaveta.className = 'gp-painel-aula-edit';
+    const moduloId = expandidoChave.startsWith('aula:')
+      ? (carregarAulas().find(a => a.id === parseInt(expandidoChave.slice(5), 10)) || {}).moduloId
+      : parseInt(expandidoChave.slice(10), 10) || null;
+    const modulo = moduloId ? carregarModulos().find(m => m.id === moduloId) : null;
+    painelGaveta.appendChild(breadcrumb([modulo ? modulo.nome : 'Sem módulo', expandidoChave.startsWith('aula:') ? 'Editar aula' : '➕ Nova Aula'], []));
+    const g = slotGaveta('aula');
+    if (g) painelGaveta.appendChild(g);
+    painel.appendChild(painelGaveta);
     return;
   }
 
+  if (aulaBrowseId != null) {
+    const aula = carregarAulas().find(a => a.id === aulaBrowseId);
+    if (aula) { painel.appendChild(renderPainelAula(aula)); return; }
+  }
+
+  const vazio = document.createElement('div');
+  vazio.className = 'gp-vazio';
+  const msg = document.createElement('p');
+  msg.className = 'esq-vazio';
+  msg.textContent = 'Selecione uma aula na árvore ao lado.';
+  vazio.appendChild(msg);
+  painel.appendChild(vazio);
+}
+
+/* ---- Árvore (sidebar): Módulos expansíveis + Aulas ---- */
+
+function linhaModulo(modulo, aulasDoModulo) {
+  const wrap = document.createElement('div');
+  wrap.className = 'arv-modulo-wrap';
+  const colapsado = modulosColapsados.has(modulo.id);
+
+  const linha = document.createElement('div');
+  linha.className = 'arv-item arv-modulo';
+  const chevron = document.createElement('span');
+  chevron.className = 'arv-chevron icone-mono' + (colapsado ? '' : ' arv-chevron-aberto');
+  chevron.textContent = '▸';
+  chevron.title = colapsado ? 'Expandir módulo' : 'Recolher módulo';
+  chevron.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (modulosColapsados.has(modulo.id)) modulosColapsados.delete(modulo.id); else modulosColapsados.add(modulo.id);
+    renderEsqueletoAula();
+  });
+  linha.appendChild(chevron);
+  const nome = document.createElement('span');
+  nome.className = 'arv-nome';
+  nome.textContent = modulo.nome || 'Sem nome';
+  linha.appendChild(nome);
+  const badge = document.createElement('span');
+  badge.className = 'arv-badge';
+  badge.textContent = String(aulasDoModulo.length);
+  linha.appendChild(badge);
+  linha.addEventListener('click', () => expandir('modulo:' + modulo.id));
+  aplicarDrag(linha, { tipo: 'modulo', id: modulo.id },
+    a => a.tipo === 'modulo' && a.id !== modulo.id,
+    a => { reordenarNaLista(carregarModulos, salvarModulos, a.id, modulo.id); renderEsqueletoAula(); });
+  wrap.appendChild(linha);
+
+  if (!colapsado) {
+    const aulasWrap = document.createElement('div');
+    aulasWrap.className = 'arv-filhos';
+    aulasDoModulo.forEach(aula => {
+      const linhaAula = document.createElement('div');
+      linhaAula.className = 'arv-item arv-aula' + (aulaBrowseId === aula.id ? ' arv-ativo' : '');
+      const nomeAula = document.createElement('span');
+      nomeAula.className = 'arv-nome';
+      nomeAula.textContent = aula.nome || 'Sem nome';
+      linhaAula.appendChild(nomeAula);
+      linhaAula.addEventListener('click', () => { aulaBrowseId = aula.id; if (expandidoChave) fecharTodasGavetas(); expandidoChave = null; renderEsqueletoAula(); });
+      aplicarDrag(linhaAula, { tipo: 'aula', id: aula.id, moduloId: aula.moduloId || null },
+        a => a.tipo === 'aula' && a.id !== aula.id && a.moduloId === (aula.moduloId || null),
+        a => { reordenarNaLista(carregarAulas, salvarAulas, a.id, aula.id); renderEsqueletoAula(); });
+      aulasWrap.appendChild(linhaAula);
+    });
+    aulasWrap.appendChild(botao('btn ghost fc-mini arv-add', '➕ Nova aula', 'Adicionar uma aula a este módulo',
+      () => expandir('novo-aula:' + modulo.id)));
+    wrap.appendChild(aulasWrap);
+  }
+  return wrap;
+}
+
+export function renderArvoreGestor() {
+  const raiz = $('arvoreGestor');
+  if (!raiz) return;
+  raiz.innerHTML = '';
+  const curso = estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null;
+  if (!curso) {
+    const msg = document.createElement('p');
+    msg.className = 'esq-vazio';
+    msg.textContent = 'Escolha ou crie um curso acima pra montar a árvore.';
+    raiz.appendChild(msg);
+    return;
+  }
   const modulos = carregarModulos().filter(m => m.cursoId === curso.id);
   const todasAulas = carregarAulas();
+  const lista = document.createElement('div');
+  lista.className = 'arv-lista';
+  modulos.forEach(modulo => {
+    const aulasDoModulo = todasAulas.filter(a => a.moduloId === modulo.id);
+    lista.appendChild(linhaModulo(modulo, aulasDoModulo));
+  });
+  raiz.appendChild(lista);
+  raiz.appendChild(botao('btn ghost fc-mini arv-add arv-add-modulo', '➕ Novo módulo', 'Adicionar um módulo a este curso',
+    () => expandir('novo-modulo')));
+}
 
-  painel.appendChild(construirCardCurso(curso, modulos));
-
-  /* Módulos (e o "➕ Novo Módulo") são conteúdo ANINHADO do Curso —
-     mesmo cascata dos outros níveis: some junto quando o Curso recolhe
-     (construirCardCurso cuida só dos blocos de introdução dele mesmo;
-     isso aqui é renderizado à parte, então precisa do mesmo guard). */
-  if (!ehRecolhido('curso')) {
-    const modulosWrap = document.createElement('div');
-    modulosWrap.className = 'mural-modulos';
-    modulos.forEach(modulo => {
-      const aulasDoModulo = todasAulas.filter(a => a.moduloId === modulo.id);
-      modulosWrap.appendChild(construirCardModulo(modulo, aulasDoModulo));
-    });
-    painel.appendChild(modulosWrap);
-
-    if (ehExpandido('novo-modulo')) {
-      const exp = document.createElement('div');
-      exp.className = 'mural-expandido';
-      const g = slotGaveta('modulo'); if (g) exp.appendChild(g);
-      painel.appendChild(exp);
-    } else {
-      painel.appendChild(botao('btn ghost esq-add mural-add-modulo', '➕ Novo Módulo', 'Adicionar um módulo a este curso',
-        () => expandir('novo-modulo')));
-    }
+/* ---- Render combinado (mantém o nome exportado de sempre — chamado
+   por biblioteca.js/seletoresGestor.js/controles.js a cada mutação) ---- */
+export function renderEsqueletoAula() {
+  recolherGavetasProHolder();
+  const curso = estado.cursoAtivoId != null ? carregarCursos().find(c => c.id === estado.cursoAtivoId) : null;
+  /* Sem curso ativo: força a gaveta de Curso aberta pra um primeiro
+     convite direto (mesmo comportamento de sempre), só quando nada mais
+     estiver em edição. */
+  if (!curso && expandidoChave === null) {
+    expandidoChave = 'curso';
+    fecharTodasGavetas();
+    popularGavetaParaChave('curso');
   }
+  renderArvoreGestor();
+  renderPainelDireito();
 }
 
 /* Sync residual: a entrada na rota #gestor (inclusive o retorno
    automático do slot vindo do Estúdio) re-renderiza. Clique fora de
-   qualquer card expandido/Escape fecham (ver expandir/fecharCardExpandido). */
+   qualquer gaveta/mini-form aberto ou Escape fecham (ver expandir/
+   fecharCardExpandido). */
 export function inicializarEsqueletoAula() {
   window.addEventListener('hashchange', () => {
     if ((location.hash || '') === '#gestor') setTimeout(renderEsqueletoAula, 0);
   });
+  /* "Clique fora fecha" só deve considerar fora dos DOIS painéis (árvore
+     + painel direito) — qualquer clique DENTRO deles (inclusive nos
+     blocos de introdução do módulo/curso, no "Salvar" da própria
+     gaveta — cujo nó pode já ter sido relocado de volta pro holder da
+     sidebar ANTES desse clique terminar de borbulhar até o document,
+     ver sincronizarExpansaoMural) nunca fecha a visão que acabou de
+     abrir. CAPTURE (não bubble): a maioria dos cliques daqui dentro
+     (módulo/aula/bloco na árvore, "+ Texto"/"+ Vídeo" de introdução)
+     reconstrói a própria árvore/painel (innerHTML='') como reação ao
+     clique — na fase de bubble o alvo original já estaria ÓRFÃO
+     (destacado da árvore reconstruída) quando o evento alcançasse o
+     document, e ev.target.closest(...) falharia mesmo pra um clique
+     genuinamente "de dentro". Em capture a checagem roda ANTES dessa
+     mutação, contra a árvore ainda intacta. Só o botão "✖" nativo de
+     cada gaveta e o Escape fecham de propósito. */
   document.addEventListener('click', ev => {
     if (!expandidoChave) return;
-    /* .fluxo-gaveta cobre também o clique no próprio "Salvar" da gaveta:
-       o auto-avanço de biblioteca.js já pode ter relocado a gaveta de
-       volta pro holder da sidebar ANTES desse clique terminar de
-       borbulhar até o document — sem essa checagem, o clique em
-       "Salvar Módulo"/"Salvar Aula" fecharia o próprio card que acabou
-       de abrir (ver sincronizarExpansaoMural). .mural-vazio cobre o
-       "➕ Novo Curso" do estado vazio (sem curso ativo) pelo mesmo
-       motivo: sem isso, o clique que chama expandir('curso') borbulhava
-       até aqui e fechava a gaveta no mesmo clique que acabou de abrir —
-       o botão parecia simplesmente não responder. */
-    if (ev.target.closest('.mural-expandido') || ev.target.closest('.mural-card-cab')
-      || ev.target.closest('.mural-bloco-cab') || ev.target.closest('.mural-add-modulo')
-      || ev.target.closest('.mural-add-aula') || ev.target.closest('.fluxo-gaveta')
-      || ev.target.closest('.mural-vazio')) return;
+    if (ev.target.closest('#esqueletoAulaPanel') || ev.target.closest('#arvoreGestor')
+      || ev.target.closest('.fluxo-gaveta')) return;
     fecharCardExpandido();
-  });
+  }, true);
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && expandidoChave) fecharCardExpandido();
   });

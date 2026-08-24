@@ -415,6 +415,27 @@ export function moverBloco(aulaId, blocoId, direcao) {
   renderAlunoAulas();
 }
 
+/* Reordenação por ARRASTO da lista de blocos da aula (painel direito do
+   Gestor, layout de dois painéis — ver arvoreGestor.js): blocoId larga
+   IMEDIATAMENTE ANTES de blocoAlvoId na mesma aula; blocoAlvoId=null
+   larga no fim da lista. Mesmo princípio de reordenarNaLista já usado
+   pra Módulo/Aula (esqueletoAula.js), só que sobre aula.blocos. */
+export function moverBlocoParaPosicao(aulaId, blocoId, blocoAlvoId) {
+  if (emModoAluno()) return;
+  const aulas = carregarAulas();
+  const aula = aulas.find(a => a.id === aulaId);
+  if (!aula || !aula.blocos) return;
+  const idx = aula.blocos.findIndex(b => b.id === blocoId);
+  if (idx === -1) return;
+  const [item] = aula.blocos.splice(idx, 1);
+  let destIdx = blocoAlvoId == null ? -1 : aula.blocos.findIndex(b => b.id === blocoAlvoId);
+  if (destIdx === -1) destIdx = aula.blocos.length;
+  aula.blocos.splice(destIdx, 0, item);
+  salvarAulas(aulas);
+  renderAulasCriadas();
+  renderAlunoAulas();
+}
+
 /* ---------------- Editor contextual (Modo Professor) ----------------
    A área central troca de conteúdo conforme o TIPO do bloco selecionado
    — Braço/Duração/Timeline pro Exercício (painéis que já existiam,
@@ -829,6 +850,23 @@ function upsertCurso(status) {
 
 export function salvarRascunhoCurso() { upsertCurso('rascunho'); }
 export function publicarCurso() { upsertCurso('publicado'); }
+
+/* "🚀 Publicar Curso" do RODAPÉ do painel direito (layout de dois
+   painéis do Gestor) — ação standalone sobre o curso ATIVO, sem
+   depender da gaveta #gavetaCurso estar aberta/preenchida (ao
+   contrário de publicarCurso() acima, que lê os campos da gaveta —
+   correto pra quem está DENTRO da edição do curso, mas o botão do
+   rodapé precisa funcionar não importa o que esteja selecionado na
+   árvore no momento). */
+export function publicarCursoAtivo() {
+  if (emModoAluno() || estado.cursoAtivoId == null) return;
+  const cursos = carregarCursos();
+  const curso = cursos.find(c => c.id === estado.cursoAtivoId);
+  if (!curso) return;
+  curso.status = 'publicado';
+  salvarCursos(cursos);
+  renderAulasCriadas();
+}
 
 export function excluirCurso(id) {
   const curso = carregarCursos().find(c => c.id === id);
