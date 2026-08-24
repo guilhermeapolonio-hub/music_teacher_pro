@@ -2352,8 +2352,16 @@ body.mode-student .aluno-notacao-wrap .fret-wrap{flex:0 0 auto;}
    Velocidade agora são 0 0 auto: cada um do tamanho exato do próprio
    conteúdo, nunca inflam além disso. */
 body.mode-student .aluno-desempenho-panel{display:flex; flex-direction:column; gap:8px; flex:0 0 auto;}
-body.mode-student .digitacao-panel{flex:1 1 110px; min-height:110px; overflow-y:auto; display:flex; flex-direction:column;
-  order:-1;}   /* Prática: Digitação no TOPO da sidebar direita (acima de Desempenho/Velocidade), alinhada verticalmente com o braço — encurta a viagem do olho entre "onde toco" e "com que dedo". A coluna é flex; reposicionarDigitacao (controles.js) segue appendando no fim, order resolve a ordem visual. */
+/* Prática: Digitação no TOPO da sidebar direita (order:-1 — acima de
+   Desempenho/Velocidade), alinhada verticalmente com o braço; a coluna
+   é flex e reposicionarDigitacao (controles.js) segue appendando no
+   fim, order resolve a ordem visual. flex SEM grow (0 0 auto): o
+   antigo flex:1 valia quando ela fechava a coluna — no topo, crescer
+   engolia o espaço e espremia os painéis de baixo pra fora da vista.
+   Tamanho por conteúdo; se a coluna não couber, o overflow-y:auto da
+   própria .aluno-col-direita rola. */
+body.mode-student .digitacao-panel{flex:0 0 auto; min-height:110px; overflow-y:auto; display:flex; flex-direction:column;
+  order:-1;}
 
 /* ---- ⏱️ Velocidade — MESMO painel/componente nos dois modos (classe
    .aluno-velocidade-panel ficou pelo histórico, mas hoje serve Prática
