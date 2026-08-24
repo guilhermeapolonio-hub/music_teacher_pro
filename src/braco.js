@@ -502,7 +502,7 @@ const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); 
 
 /* Devolve UMA célula ao estado neutro. */
 function limparCelula(c) {
-  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', ...ART_CLASSES, ...TECNICA_CLASSES);
+  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', 'proxima-imediata', ...ART_CLASSES, ...TECNICA_CLASSES);
   const d = c.querySelector('.dot');
   d.style.opacity = ''; d.style.transform = '';
   d.textContent = noteName(+c.dataset.s, +c.dataset.f);
@@ -765,11 +765,16 @@ export function atualizarBracoPlayback(lt) {
     if (cand.rank === 2) {          /* tocando: neon a 100% */
       if (!cell.classList.contains('playing')) vibrarCorda(cand.e.string, cand.e.fret);   /* só no INSTANTE em que a nota começa a tocar, nunca a cada frame */
       cell.classList.add('playing');
+      cell.classList.remove('proxima-imediata');
       dot.style.opacity = '';
       if (cand.e.art === 'slide') aplicarSlide(cand.e, lt, cell, dot);
       else dot.style.transform = '';
     } else {                        /* janela: gradiente progressivo */
       cell.classList.remove('playing');
+      /* só a PRIMEIRA nota futura (a próxima de verdade a tocar) ganha o
+         pulso sutil de guia do olho — o toggle migra a marcação sozinho
+         conforme o playback avança (ver .proxima-imediata em estilo.css) */
+      cell.classList.toggle('proxima-imediata', cand.e === futuras[0]);
       dot.style.opacity = cand.op;
       dot.style.transform = '';
     }

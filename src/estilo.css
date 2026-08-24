@@ -728,6 +728,14 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
 .cell.marcada.art-tapping:not(.playing):not(.foco) .dot{
   background:var(--accent); border-color:var(--accent-2); color:#fff;
   box-shadow:0 0 10px rgba(124,58,237,.45);}
+/* A nota IMEDIATAMENTE seguinte (a primeira futura — classe aplicada por
+   atualizarBracoPlayback em braco.js): pulso sutil de baixa amplitude,
+   só pra guiar o olho. As demais notas da janela seguem 100% estáticas.
+   Anima SÓ transform (nunca opacity — o gradiente da janela é inline).
+   Depois das animações de articulação de propósito: no empate de
+   especificidade, o guia do olho vence durante o playback. */
+@keyframes proximaPulso{0%,100%{transform:scale(.9);}50%{transform:scale(.97);}}
+.cell.marcada.proxima-imediata .dot{animation:proximaPulso 1.1s ease-in-out infinite;}
 /* Slide: no playback o disco desliza em direção à casa de destino (via JS,
    translateX proporcional ao tempo da nota — ver braco.js). */
 
