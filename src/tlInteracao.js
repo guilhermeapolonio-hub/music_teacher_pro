@@ -12,8 +12,9 @@
 
 import { $ } from './dom.js';
 import { STRINGS, TL_LABEL_W } from './modelo.js';
-import { estado, emModoAluno, pxPerTick } from './estado.js';
+import { estado, emModoAluno, pxPerTick, curDur } from './estado.js';
 import { renderTimeline, LANE_H, TL_TOP } from './linhaDoTempo.js';
+import { snapshot } from './edicao.js';
 
 const LIMIAR_ARRASTO = 5;   /* px de movimento até virar arrasto de verdade — abaixo disso continua sendo o clique normal (cursor) */
 
@@ -42,7 +43,10 @@ function laneDoY(yTl) {
 export function ligarInteracoesTimeline() {
   $('tl').addEventListener('mousedown', ev => {
     if (ev.button !== 0 || emModoAluno()) return;
-    if (ev.target.closest('.ev')) return;   /* bloco de nota tem interações próprias (seleção por clique / alça de duração) */
+    const bloco = ev.target.closest('.ev');
+    /* A alça de duração (.ev-resize-handle) nunca chega aqui: o
+       mousedown dela já para a propagação em linhaDoTempo.js. */
+    if (bloco) { if (!estado.playing) iniciarArrastoMover(ev, +bloco.dataset.i); return; }
     iniciarMarquee(ev);
   });
 }
@@ -73,6 +77,88 @@ function iniciarMarquee(ev0) {
     if (!caixa) return;   /* nem virou arrasto: o click de cursor segue o fluxo de sempre */
     caixa.remove();
     suprimirProximoClick();
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+
+/* ================= Item 3: arrastar nota(s) pra mover =================
+   Horizontal = tempo, com snap na grade da DURAÇÃO ATIVA (curDur() — a
+   figura selecionada no painel Ritmo), então a nota nunca cai numa
+   posição não-representável. Vertical = troca de corda (lanes), presa
+   aos limites de STRINGS. Se o bloco arrastado faz parte da seleção
+   múltipla, o grupo inteiro move junto preservando posições relativas.
+
+   Durante o arrasto o preview é só transform CSS nos blocos (dados
+   intocados, nenhum renderTimeline) — isso evita que o normalize() de
+   um frame intermediário remova a própria nota arrastada ao cruzar
+   outra. Os dados só mudam no mouseup: 1 snapshot() = 1 passo de undo. */
+function iniciarArrastoMover(ev0, i0) {
+  ev0.preventDefault();   /* sem seleção de texto/arrasto nativo no caminho */
+  if (!estado.events[i0]) return;
+  const grupo = (estado.selectedRange && estado.selectedRange.includes(i0))
+    ? estado.selectedRange.slice()
+    : [i0];
+  /* refs aos OBJETOS (índices são frágeis): originais de start/corda */
+  const itens = grupo.map(i => ({ ref: estado.events[i], start0: estado.events[i].start, string0: estado.events[i].string }))
+    .filter(x => x.ref);
+  if (!itens.length) return;
+  const soNotas = itens.filter(x => !x.ref.rest);
+  const menorStart = Math.min(...itens.map(x => x.start0));
+  const x0 = ev0.clientX, y0 = ev0.clientY;
+  let arrastou = false, dTicks = 0, dLanes = 0;
+
+  const onMove = mv => {
+    const dx = mv.clientX - x0, dy = mv.clientY - y0;
+    if (!arrastou) {
+      if (Math.abs(dx) < LIMIAR_ARRASTO && Math.abs(dy) < LIMIAR_ARRASTO) return;
+      arrastou = true;
+      document.body.classList.add('arrastando-ev');
+    }
+    const ppt = pxPerTick();
+    const passo = Math.max(1, curDur());
+    dTicks = Math.round((dx / ppt) / passo) * passo;
+    if (menorStart + dTicks < 0) dTicks = Math.ceil(-menorStart / passo) * passo;   /* nunca antes do tick 0, mantendo o snap */
+    dLanes = Math.round(dy / LANE_H);
+    /* preso aos limites: TODAS as notas do grupo precisam continuar em cordas existentes */
+    if (soNotas.length) {
+      const minS = Math.min(...soNotas.map(x => x.string0)), maxS = Math.max(...soNotas.map(x => x.string0));
+      dLanes = Math.max(-minS, Math.min(STRINGS.length - 1 - maxS, dLanes));
+    } else {
+      dLanes = 0;   /* só pausas: pausa atravessa as cordas, não tem vertical */
+    }
+    itens.forEach(x => {
+      const el = document.querySelector(`.ev[data-i="${estado.events.indexOf(x.ref)}"]`);
+      if (el) el.style.transform = `translate(${dTicks * ppt}px, ${x.ref.rest ? 0 : dLanes * LANE_H}px)`;
+    });
+  };
+
+  const onUp = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.body.classList.remove('arrastando-ev');
+    if (!arrastou) return;   /* clique normal no bloco: seleção de sempre (linhaDoTempo.js) */
+    suprimirProximoClick();
+    if (dTicks === 0 && dLanes === 0) { renderTimeline(); return; }   /* voltou pro lugar: só limpa o transform */
+    snapshot();
+    const movidos = new Set(itens.map(x => x.ref));
+    itens.forEach(x => {
+      x.ref.start = x.start0 + dTicks;
+      if (!x.ref.rest) x.ref.string = x.string0 + dLanes;
+    });
+    /* Nota movida VENCE a que já estava no destino (mesma corda, mesmo
+       instante) — o normalize() decide esse empate por ordem de índice,
+       que aqui é arbitrária, então o perdedor é removido explicitamente. */
+    estado.events = estado.events.filter(e =>
+      movidos.has(e) || e.rest ||
+      !itens.some(x => !x.ref.rest && x.ref.string === e.string && x.ref.start === e.start));
+    renderTimeline();
+    /* re-seleciona os movidos (índices novos pós-normalize) pra permitir
+       ajustar de novo em seguida sem re-selecionar na mão */
+    const idxs = itens.map(x => estado.events.indexOf(x.ref)).filter(i => i >= 0).sort((a, b) => estado.events[a].start - estado.events[b].start);
+    if (idxs.length > 1) { estado.selectedRange = idxs; estado.selectedEv = null; }
+    else { estado.selectedRange = null; estado.selectedEv = idxs.length ? idxs[0] : null; }
+    renderTimeline();
   };
   document.addEventListener('mousemove', onMove);
   document.addEventListener('mouseup', onUp);
