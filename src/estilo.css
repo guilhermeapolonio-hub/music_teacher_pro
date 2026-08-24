@@ -2109,6 +2109,14 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 .tecnica-verbete p{font-size:12.5px; line-height:1.5; color:var(--text); margin:0;}
 
 footer{color:#55555c; font-size:11px; text-align:center; padding:4px;}
+/* No Meu Desempenho a .main-content some e o <footer> (crédito CC-BY do
+   tonejs-instruments, filho direto do .app-container) subia pro topo do
+   fluxo, flutuando solto sob a região da nav. Vira rodapé FIXO discreto
+   da tela, acima do #view-progresso (z-index 30) — pílula escura pra
+   legibilidade sobre qualquer fundo; link/texto intactos. */
+body[data-rota="progresso"] footer{position:fixed; bottom:8px; left:50%; transform:translateX(-50%);
+  z-index:31; background:rgba(11,11,15,.78); border:1px solid rgba(255,255,255,.07);
+  border-radius:14px; padding:4px 14px; white-space:nowrap;}
 
 /* ---------- Modo Aluno (Prática): oculta os controles de montagem/edição
    do exercício, deixando só o que serve para acompanhar e tocar junto —
@@ -3092,8 +3100,17 @@ body[data-rota="progresso"] .sidebar-toggle,
 body[data-rota="progresso"] .aluno-col-direita,
 body[data-rota="progresso"] .aluno-config-toggle,
 body[data-rota="progresso"] .main-content{display:none;}
-.progresso-conteudo{max-width:960px; margin:0 auto; padding:56px 20px 40px;
-  display:flex; flex-direction:column; gap:14px;}
+/* Superfície de trabalho escura do Desempenho — mesmo tom/tratamento da
+   chapa do Gestor (e do scrim central do Estúdio): os cards/gráficos
+   vivem sobre a chapa, a foto vira moldura nas bordas (margens + o
+   max-width centrado). O scroll é o do #view-progresso (a chapa cresce
+   com o conteúdo e rola junto). padding-top interno mantém o respiro
+   da nav flutuante. */
+.progresso-conteudo{max-width:960px; margin:14px auto 44px; padding:48px 28px 28px;
+  display:flex; flex-direction:column; gap:14px;
+  background:linear-gradient(180deg, rgba(11,11,15,.95), rgba(11,11,15,.82));
+  border:1px solid rgba(255,255,255,.08); border-radius:12px;
+  box-shadow:0 14px 44px rgba(0,0,0,.55);}
 .progresso-cab{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
 .progresso-cab h1{font-size:20px; font-weight:800; color:var(--text); margin:0;}
 /* Escopo do dado sempre à vista: perfil local, um por navegador —
@@ -3163,6 +3180,22 @@ body[data-rota="gestor"]{
   background-position:center;
   background-attachment:fixed;
 }
+/* ---- Superfície de trabalho escura do Gestor: a área central (mural/
+   cards/Exportar) vive numa chapa contínua com o MESMO tom do scrim
+   central do Estúdio (rgba(11,11,15,.95→.82) — ver body[data-rota=
+   "estudio"] acima), em vez de os cards flutuarem soltos sobre a foto.
+   A foto segue viva como MOLDURA nas bordas (margens da chapa). O
+   scroll continua o da própria .main-content (overflow-y:auto de
+   sempre — conteúdo grande rola DENTRO da superfície). padding-top:42
+   preservado (a nav flutua sobre o topo, ver regra mais abaixo). ---- */
+body[data-rota="gestor"] .main-content{
+  margin:12px 18px 18px 352px;   /* 340 da sidebar + 12 de moldura */
+  height:calc(100% - 30px);
+  padding:42px 22px 22px;
+  background:linear-gradient(180deg, rgba(11,11,15,.95), rgba(11,11,15,.82));
+  border:1px solid rgba(255,255,255,.08); border-radius:12px;
+  box-shadow:0 14px 44px rgba(0,0,0,.55);}
+body[data-rota="gestor"].sidebar-colapsada .main-content{margin-left:18px;}
 body[data-rota="aluno"]{
   background-image:
     radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
