@@ -11,9 +11,12 @@
    o ataque da nota de DESTINO via a flag `legato` (ver
    ehDestinoDeLigacao em edicao.js e o agendamento em player.js). */
 
-import { freqOf, midiOf } from './modelo.js';
+import { freqOf, midiOf, STRINGS } from './modelo.js';
 import { estado } from './estado.js';
-import { samplesProntos, dispararSample, carregarSamples, pararTudo } from './samples.js';
+import {
+  samplesProntos, dispararSample, carregarSamples, pararTudo,
+  carregarSamplesTecnica, dispararTecnica, dispararHammer, dispararSlideSfx
+} from './samples.js';
 
 let ctx = null;
 let masterGain = null;   /* barramento único de saída — ver ajustarVolumeGeral() */
@@ -82,7 +85,8 @@ export function ajustarVolumeGeral(v) {
    mas decodeAudioData funciona mesmo assim; o resume continua onde
    sempre foi (startPlayback, dentro do clique real). */
 export function prepararSamplesDoInstrumento() {
-  return carregarSamples(estado.instrumentoAtivo || 'baixo', audio());
+  const inst = estado.instrumentoAtivo || 'baixo';
+  return Promise.all([carregarSamples(inst, audio()), carregarSamplesTecnica(inst, audio())]);
 }
 
 /* Corta toda nota de sample soando/agendada (Pause/Stop em player.js) —
@@ -115,26 +119,53 @@ function ruidoBranco(ac, dur) {
      simuladas por DSP no mini-sampler (detune/LFO — ver samples.js).
    - alvoMidi: altura de destino do slide (portamento), ver alvoDeSlide
      em edicao.js/agendamento em player.js.
+   - ligadoAlvoMidi: destino do Hammer-on/Pull-off (art 'ligado'), ver
+     alvoDeLigado em edicao.js — usado só pra achar o sample real de
+     hammer-on (biblioteca de técnica do Baixo, ver samples.js).
 
    SAMPLES REAIS (fase 1): com os buffers do instrumento ativo prontos
    (samples.js), a nota normal/PM/articulada dispara pela AMOSTRA;
    enquanto carregam (ou se a rede falhar), cai no fallback de
    osciladores de sempre — o playback nunca fica mudo. Ghost segue
    SEMPRE na síntese de ruído (percussivo, não deriva do sustain).
-   Slap ('S') e Pop: SEM timbre distinto por enquanto — caem no MESMO
-   caminho da nota normal (sample/fallback), decisão de produto; as
-   vozes playSlap/playPop ficam no arquivo sem chamador, pra reverter
-   fácil (é só restaurar os 2 despachos que existiam aqui). */
+
+   BIBLIOTECA DE TÉCNICA DO BAIXO (Slap/Pop/Hammer-on/Slide — ver
+   samples.js): Slap ('S')/Pop ('Pop') disparam do banco próprio, com
+   variação aleatória por nota (evita "máquina de costura"). Hammer-on
+   ascendente (art 'ligado' com ligadoAlvoMidi mais agudo) tenta o par
+   EXATO origem→destino do banco de hammer antes de qualquer outra
+   coisa — pull-off (descendente) e pares sem sample exato caem no
+   despacho normal de baixo (Slap/Pop se for o caso, senão nota comum),
+   como sempre. Slide (art 'slide') SOMA o SFX de deslizar o dedo da
+   corda certa por cima da nota (que já desliza por detune, ver
+   samples.js) — G não tem SFX próprio, fica só o portamento de sempre.
+   Nenhuma dessas técnicas existe fora do Baixo (dispararTecnica/
+   dispararHammer/dispararSlideSfx sempre devolvem false pros outros
+   instrumentos, sem banco carregado). */
 export function playTone(s, f, when, durSec, opts = {}) {
-  const { ghost = false, tec = '', legato = false, art = '', alvoMidi = null } = opts;
+  const { ghost = false, tec = '', legato = false, art = '', alvoMidi = null, ligadoAlvoMidi = null } = opts;
   const ac = audio();
   if (ghost) { playGhost(ac, when); return; }
   const fr = freqOf(s, f);
   const inst = estado.instrumentoAtivo || 'baixo';
+  const midi = midiOf(s, f);
+
+  if (art === 'slide') {
+    const nomeCorda = STRINGS[s] && STRINGS[s].name;
+    if (nomeCorda) dispararSlideSfx(ac, instrumentoBus, inst, nomeCorda, when);
+  }
+  if (art === 'ligado' && typeof ligadoAlvoMidi === 'number' && ligadoAlvoMidi > midi) {
+    if (dispararHammer(ac, instrumentoBus, inst, midi, ligadoAlvoMidi, when, durSec)) return;
+  }
+  if (tec === 'S' || tec === 'Pop') {
+    /* valor real do campo é 'Pop' (não 'P') — ver setTecnicaAtaque em
+       digitacao.js. */
+    if (dispararTecnica(ac, instrumentoBus, inst, tec === 'S' ? 'slap' : 'pop', midi, when, durSec)) return;
+  }
   if (samplesProntos(inst)) {
     /* destino = instrumentoBus (não o masterGain direto): é entre o bus
        e o master que o Drive entra/sai (ver setDrive acima). */
-    const ok = dispararSample(ac, instrumentoBus, inst, midiOf(s, f), when, durSec,
+    const ok = dispararSample(ac, instrumentoBus, inst, midi, when, durSec,
       { legato, art, alvoMidi, palmMute: tec === 'PM' });
     if (ok) return;
   }

@@ -8,7 +8,7 @@ import { TPB, TL_LABEL_W, midiOf } from './modelo.js';
 import { estado, emModoAluno, pxPerTick } from './estado.js';
 import { audio, playTone, playClick, cortarNotas } from './audio.js';
 import { totalTicks, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
-import { ehDestinoDeLigacao, alvoDeSlide } from './edicao.js';
+import { ehDestinoDeLigacao, alvoDeSlide, alvoDeLigado } from './edicao.js';
 import { resetCellVisuals, atualizarBracoPlayback, limparEscalaNoBraco } from './braco.js';
 import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
 import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } from './gestorEstudos.js';
@@ -209,11 +209,17 @@ export function schedule() {
         if (!e.rest && e.start === loopT) {
           /* alvoMidi: destino do portamento do slide (nota contígua
              seguinte na mesma corda — ver alvoDeSlide em edicao.js);
-             art vai junto pro DSP do mini-sampler (samples.js). */
+             ligadoAlvoMidi: idem pro Hammer-on/Pull-off (alvoDeLigado),
+             usado só pra escolher o sample real de hammer-on quando
+             ascendente (ver playTone em audio.js/dispararHammer em
+             samples.js) — nunca automação de pitch, o sample já tem o
+             glide embutido. art vai junto pro DSP do mini-sampler. */
           const alvo = e.art === 'slide' ? alvoDeSlide(e) : null;
+          const alvoLigado = e.art === 'ligado' ? alvoDeLigado(e) : null;
           playTone(e.string, e.fret, when, e.dur * spt, {
             ghost: e.ghost, tec: e.tec, legato: ehDestinoDeLigacao(e),
-            art: e.art, alvoMidi: alvo ? midiOf(alvo.string, alvo.fret) : null
+            art: e.art, alvoMidi: alvo ? midiOf(alvo.string, alvo.fret) : null,
+            ligadoAlvoMidi: alvoLigado ? midiOf(alvoLigado.string, alvoLigado.fret) : null
           });
         }
       });

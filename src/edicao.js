@@ -128,6 +128,17 @@ export function alvoDeSlide(e) {
   return estado.events.find(x => !x.rest && x.string === e.string && x.start === e.start + e.dur) || null;
 }
 
+/* Mesma busca de alvoDeSlide, pro Hammer-on/Pull-off (art 'ligado') —
+   destino usado pra escolher o sample real de hammer-on (par exato
+   origem→destino, ver dispararHammer em samples.js/playTone em
+   audio.js) quando o intervalo é ascendente. null = ligado sem destino
+   real (nota final/isolada) ou descendente (pull-off, banco não tem
+   sample dedicado — cai na nota normal em legato, como já era). */
+export function alvoDeLigado(e) {
+  if (e.rest || e.art !== 'ligado') return null;
+  return estado.events.find(x => !x.rest && x.string === e.string && x.start === e.start + e.dur) || null;
+}
+
 /* Fidelidade física: cada corda é monofônica. Se uma nota invade a
    seguinte na MESMA corda, ela é cortada no ponto onde a nova começa
    (como no instrumento). Duas notas no mesmo instante e mesma corda:
