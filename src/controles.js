@@ -1086,13 +1086,6 @@ export function inicializarControles() {
   });
   document.addEventListener('click', () => $('sessaoBadge').classList.remove('aberto'));
 
-  /* Badge de instrumento ativo — mesmo padrão de popover do badge de
-     sessão acima (ver telaInstrumento.js pro conteúdo do menu). */
-  $('instrumentoBadgeBtn').addEventListener('click', ev => {
-    ev.stopPropagation();
-    $('instrumentoBadge').classList.toggle('aberto');
-  });
-  document.addEventListener('click', () => $('instrumentoBadge').classList.remove('aberto'));
   $('sessaoSairBtn').addEventListener('click', () => {
     encerrarSessaoDemo();
     renderSessaoUI();

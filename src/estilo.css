@@ -91,6 +91,15 @@ body{
 .logo-bar{position:absolute; top:0; left:0; width:340px; height:88px; z-index:21;
   display:flex; align-items:center; justify-content:center; padding:6px; pointer-events:none;
   transition:transform .3s ease, opacity .3s ease;}
+/* Logo clicável (→ #home, ver index.html) — botão de Início agora que a
+   nav do topo saiu. pointer-events:auto só no link em si (a chapa ao
+   redor, .logo-bar, continua none — sem área morta clicável sobrando
+   fora da arte da logo). Sem popover, clique simples; leve feedback de
+   hover/active pra indicar que é clicável. */
+.logo-link{display:flex; width:100%; height:100%; pointer-events:auto; cursor:pointer;
+  transition:opacity .15s ease;}
+.logo-link:hover{opacity:.85;}
+.logo-link:active{opacity:.7;}
 .logo-bar .logo-img{width:100%; height:100%; object-fit:contain; display:block;}
 
 .sidebar{
@@ -106,7 +115,8 @@ body{
   transition:transform .3s ease, opacity .3s ease;
 }
 /* Área rolável de cima (árvore do Gestor/Biblioteca do Estúdio/Aulas da
-   Prática) + rodapé fixo (Dashboard Pro/Exportar/Importar, Gestor só) —
+   Prática) + rodapé fixo (Dashboard Pro/Exportar/Importar no Gestor;
+   link cross-navegação no Gestor/Estúdio; Meu Desempenho na Prática) —
    ver index.html. flex:1 1 auto + min-height:0 é o que permite o
    overflow-y:auto FUNCIONAR dentro de um pai flex-column (sem
    min-height:0 o item nunca encolhe abaixo do conteúdo, e o scroll
@@ -116,11 +126,12 @@ body{
   display:flex; flex-direction:column; gap:22px;}
 .sidebar-rodape-fixo{flex:0 0 auto; display:flex; flex-direction:column; gap:14px;}
 /* Separação visual (linha + respiro) só quando o rodapé tem algo pra
-   mostrar — mesmo gate de rota/modo dos 3 itens dentro dele (Gestor
-   só); no Estúdio/Prática eles ficam todos display:none e sem esta
-   regra o wrapper renderizaria uma linha solta boiando na base mesmo
-   vazio. */
-body.mode-teacher[data-rota="gestor"] .sidebar-rodape-fixo{
+   mostrar — mesmo gate de rota/modo dos itens dentro dele; nas rotas
+   sem NENHUM item do rodapé, sem esta regra o wrapper renderizaria uma
+   linha solta boiando na base mesmo vazio. */
+body.mode-teacher[data-rota="gestor"] .sidebar-rodape-fixo,
+body.mode-teacher[data-rota="estudio"] .sidebar-rodape-fixo,
+body.mode-student .sidebar-rodape-fixo{
   margin-top:22px; padding-top:18px; border-top:1px solid var(--border);
 }
 /* Recolher a sidebar: só transform (não width:0 — os dois juntos se
@@ -1394,8 +1405,9 @@ body.mode-student .bloco-video-panel-prof{display:none;}
 /* ---- Coluna direita do Estúdio (.estudio-config): Harmonia SEMPRE
    visível no topo + Digitação abaixo (chega via JS) — Card Exercício e
    Ritmo saíram daqui. Placa igual à .sidebar; padding-top abre respiro
-   pro .app-nav (z-index 35 > 20) que flutua no topo direito. 360px pra
-   Digitação em 2 colunas não espremer. ---- */
+   pro #sessaoBadge (z-index 35 > 20 desta coluna), que flutua no topo
+   direito quando há sessão demo ativa. 360px pra Digitação em 2 colunas
+   não espremer. ---- */
 .estudio-config{display:none;}
 /* A sidebar direita da PRÁTICA (.aluno-col-direita, Desempenho +
    Digitação — aside irmão desta no index.html) reaproveita esta mesma
@@ -3047,21 +3059,16 @@ body[data-rota="home"] .logo-bar,
 body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
 body[data-rota="home"] .main-content{display:none;}
-/* Na Home a nav não some inteira (o badge "logado como" vive dentro
-   dela e precisa continuar no canto, ver .sessao-badge): esconde só os
-   LINKS e despe a pílula — sem sessão sobra uma nav vazia e invisível.
-   z-index sobe acima do #view-home (45) pro badge ficar clicável. */
-body[data-rota="home"] .app-nav{background:transparent; border-color:transparent;
-  box-shadow:none; padding:0; top:20px; right:24px; z-index:46;}
-body[data-rota="home"] .app-nav a{display:none;}
-/* O badge de instrumento (dentro da nav) dividia o MESMO canto do botão
-   "Entrar" (que vive dentro de #view-home, right:24px) — ficavam um em
-   cima do outro. Deslogado (Entrar visível): a nav desliza pra esquerda
-   do Entrar (largura da pílula ~94px + respiro). Logado: Entrar some
-   (display:none inline via renderSessaoUI) e os badges voltam pro canto
-   de sempre — mesmo padrão de canto único das outras telas. */
-body[data-rota="home"] .app-nav{right:134px;}
-body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) .app-nav{right:24px;}
+/* #sessaoBadge (a nav do topo saiu — ver mais abaixo neste arquivo)
+   dividia o MESMO canto do botão "Entrar" (que vive dentro de
+   #view-home, right:24px) — ficavam um em cima do outro. Deslogado
+   (Entrar visível): o badge desliza pra esquerda do Entrar (largura da
+   pílula ~94px + respiro). Logado: Entrar some (display:none inline via
+   renderSessaoUI) e o badge volta pro canto de sempre — mesmo padrão de
+   canto único das outras telas. z-index sobe acima do #view-home (45)
+   pra ficar clicável. */
+body[data-rota="home"] #sessaoBadge{top:20px; right:134px; z-index:46;}
+body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:24px;}
 
 /* ---- Vista Instrumento (#instrumento): escolha de instrumento ativo,
    mesmo padrão estrutural da Home acima (landing full-bleed, z-index
@@ -3082,9 +3089,7 @@ body[data-rota="instrumento"] .logo-bar,
 body[data-rota="instrumento"] .sidebar,
 body[data-rota="instrumento"] .sidebar-toggle,
 body[data-rota="instrumento"] .main-content{display:none;}
-body[data-rota="instrumento"] .app-nav{background:transparent; border-color:transparent;
-  box-shadow:none; padding:0; top:20px; right:24px; z-index:46;}
-body[data-rota="instrumento"] .app-nav a{display:none;}
+body[data-rota="instrumento"] #sessaoBadge{top:20px; right:24px; z-index:46;}
 
 /* Substitui "Qual instrumento você toca?" — mesmo padrão responsivo do
    .home-logo (min() trava num teto confortável, encolhe em telas
@@ -3113,33 +3118,15 @@ body[data-rota="instrumento"] .app-nav a{display:none;}
   color:var(--text); padding:2px 8px; border-radius:10px; background:rgba(0,0,0,.65);
   border:1px solid rgba(255,255,255,.15);}
 
-/* ---- Badge de instrumento ativo (nav) — MESMO padrão visual/
-   estrutural do badge "Logado como" (.sessao-badge*, ver abaixo);
-   menu lista as opções de troca em vez de só "Sair". ---- */
-.instrumento-badge{position:relative; margin-left:6px;}
-.instrumento-badge-btn{display:flex; align-items:center; gap:6px;
-  padding:5px 14px; border-radius:20px;
-  background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--text);
-  font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
-  transition:border-color .15s, background .15s;}
-.instrumento-badge-btn:hover, .instrumento-badge.aberto .instrumento-badge-btn{border-color:var(--accent); background:rgba(255,255,255,.1);}
-.instrumento-badge-menu{display:none; position:absolute; top:calc(100% + 6px); right:0; min-width:160px;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border); border-radius:10px;
-  padding:8px; flex-direction:column; gap:4px;
-  box-shadow:0 10px 24px rgba(0,0,0,.5);}
-.instrumento-badge.aberto .instrumento-badge-menu{display:flex;}
-.instrumento-badge-opcao{width:100%; text-align:left; padding:8px 10px; border-radius:7px;
-  background:transparent; border:none; color:var(--text); font-family:inherit; font-size:12.5px;
-  cursor:pointer; transition:background .15s;}
-.instrumento-badge-opcao:hover{background:rgba(255,255,255,.06);}
-.instrumento-badge-opcao.on{color:var(--accent-2); font-weight:700;}
-.instrumento-badge-opcao:disabled{color:var(--muted); cursor:not-allowed; opacity:.6;}
-.instrumento-badge-opcao:disabled:hover{background:transparent;}
+/* Badge de instrumento ativo (vivia na nav do topo, removida) — troca
+   de instrumento agora só pela Home (ver telaInstrumento.js/router.js);
+   CSS morto removido junto. */
 
 /* ---- Vista Progresso (#progresso): painel somente-leitura do registro
-   de prática (ver progresso.js). Seção física como a Home, mas z-index
-   30 — ABAIXO da .app-nav (35), que fica visível pra sair da tela.
-   Chassi/sidebars escondidos; fundo couro do body base aparece. ---- */
+   de prática (ver progresso.js). Seção física como a Home, z-index 30.
+   Chassi/sidebars escondidos; fundo couro do body base aparece. Sem a
+   nav do topo, a tela tem saída própria — ver .progresso-voltar-btn
+   mais abaixo (link "← Voltar" renderizado por progresso.js). ---- */
 #view-progresso{display:none;}
 body[data-rota="progresso"] #view-progresso{display:block; position:absolute; inset:0; z-index:30;
   overflow-y:auto;}   /* sem fundo próprio: o fundo da rota vive no body (regra abaixo, padrão das demais abas) */
@@ -3177,9 +3164,18 @@ body[data-rota="progresso"] .main-content{display:none;}
    Estúdio/Gestor — nada de moldura/borda/raio aqui. max-width mantém só
    a largura de leitura confortável do conteúdo (não é a "moldura de
    foto" que a ticket pede pra tirar); scroll é o do #view-progresso de
-   sempre. padding-top mantém o respiro da nav flutuante. */
-.progresso-conteudo{max-width:960px; margin:0 auto; padding:56px 20px 40px;
+   sempre. padding-top reduzido (56→24px) — não precisa mais do respiro
+   da nav flutuante (removida); o link "← Voltar" já abre um respiro
+   próprio no topo. */
+.progresso-conteudo{max-width:960px; margin:0 auto; padding:24px 20px 40px;
   display:flex; flex-direction:column; gap:14px;}
+/* "← Voltar" (renderizado por progresso.js): única saída da tela agora
+   que não há mais nav do topo — link discreto, mesma linguagem visual
+   ghost/fc-mini do resto do app, sem componente próprio novo. */
+.progresso-voltar-btn{align-self:flex-start; display:inline-flex; align-items:center;
+  color:var(--muted); text-decoration:none; font-size:12.5px; font-weight:600;
+  padding:6px 10px; border-radius:8px; transition:color .15s, background .15s;}
+.progresso-voltar-btn:hover{color:var(--text); background:rgba(255,255,255,.06);}
 .progresso-cab{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
 .progresso-cab h1{font-size:20px; font-weight:800; color:var(--text); margin:0;}
 /* Escopo do dado sempre à vista: perfil local, um por navegador —
@@ -3312,11 +3308,14 @@ a[href="#aluno"] .home-cta-arte{object-fit:contain;}
 .home-entrar-btn:hover{border-color:var(--accent); background:rgba(255,255,255,.1);}
 
 /* ---- "Logado como" (MOCKUP — ver aviso em cadastroDemo.js): mesma
-   pílula do "Entrar" acima, agora como ITEM da .app-nav (fim da linha
-   dos links, alinhado à direita) — aparece em qualquer rota junto com
-   a nav; na Home a nav vira só o badge (ver regra da Home junto ao
-   .app-nav). O menu continua popover absolute relativo ao badge. ---- */
-.sessao-badge{position:relative; margin-left:6px;}
+   pílula do "Entrar" acima. Flutua sozinho no canto superior direito —
+   até um ticket anterior vivia dentro de .app-nav (removida junto com
+   os links de navegação do topo); hoje é o único badge que sobra ali,
+   com posição própria (mesmo canto de sempre: top:8px/right:16px nas
+   vistas normais, ajustado em #home/#instrumento pra não competir com
+   o botão "Entrar" — ver regras dessas 2 rotas). O menu continua
+   popover absolute relativo ao badge. ---- */
+.sessao-badge{position:absolute; top:8px; right:16px; z-index:35;}
 .sessao-badge-btn{display:flex; align-items:center; gap:6px;
   padding:5px 14px; border-radius:20px;
   background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--text);
@@ -3717,6 +3716,17 @@ body.mode-teacher[data-rota="gestor"] #dashboardProItem{display:block;}
    (ver index.html). ---- */
 .importar-panel{display:none;}
 body.mode-teacher[data-rota="gestor"] .importar-panel{display:block;}
+/* ---- Navegação Gestor↔Estúdio + Meu Desempenho (rodapé da sidebar,
+   ver index.html): mesmo gate por rota/modo dos itens acima — "Ir pro
+   Estúdio" só no Gestor, "Ir pro Gestor" só no Estúdio, "Meu Desempenho"
+   só na Prática. Nunca 2 desses 3 visíveis ao mesmo tempo (rotas
+   mutuamente exclusivas). ---- */
+#irEstudioItem{display:none;}
+body.mode-teacher[data-rota="gestor"] #irEstudioItem{display:block;}
+#irGestorItem{display:none;}
+body.mode-teacher[data-rota="estudio"] #irGestorItem{display:block;}
+#meuDesempenhoItem{display:none;}
+body.mode-student #meuDesempenhoItem{display:block;}
 /* ---- Seção recolhível genérica da sidebar (hoje só o Exportar) —
    MESMO padrão visual/comportamental do card Exercício do Estúdio
    (.estudio-card-exercicio, ver src/estilo.css ~1232), sob classes
@@ -3726,7 +3736,8 @@ body.mode-teacher[data-rota="gestor"] .importar-panel{display:block;}
   background:linear-gradient(180deg,#1c1c20,#171719);}
 .sidebar-secao-cab{display:flex; align-items:center; gap:8px; width:100%;
   padding:10px 12px; border:none; background:transparent; cursor:pointer;
-  color:var(--text); font-family:inherit; font-size:13px; font-weight:600; text-align:left;}
+  color:var(--text); font-family:inherit; font-size:13px; font-weight:600; text-align:left;
+  text-decoration:none; box-sizing:border-box;}   /* text-decoration/box-sizing: cobre os 2 novos usos como <a href> (Ir Estúdio/Gestor/Meu Desempenho) além dos <button> de sempre */
 .sidebar-secao-cab:hover{filter:brightness(1.2);}
 .sidebar-secao-seta{flex:0 0 auto; font-size:11px; color:var(--muted); transition:transform .15s;}
 .sidebar-secao-recolhivel.aberto .sidebar-secao-seta{transform:rotate(90deg);}
@@ -3746,43 +3757,24 @@ body[data-rota="estudio"] .estudio-biblioteca{display:flex; flex-direction:colum
 /* ---- Vista Aluno: Modo Prática intocado — só o respiro da nav
    (regra compartilhada abaixo). ---- */
 
-/* ---- Nav principal: pílula de rack discreta no topo direito (nunca
-   --neon — acento indigo padrão do app), visível em todas as vistas
-   exceto #home (escondida lá em cima junto com o resto). O link ativo
-   acende por body[data-rota] — CSS puro, sem JS. ---- */
-.app-nav{position:absolute; top:8px; right:16px; z-index:35; display:flex; gap:2px;
-  padding:3px; border-radius:10px; background:linear-gradient(180deg,#181b22,#101216);
-  border:1px solid rgba(255,255,255,.08); box-shadow:0 4px 14px rgba(0,0,0,.45);}
-.app-nav a{color:var(--muted); text-decoration:none; font-size:11.5px; font-weight:600;
-  padding:5px 10px; border-radius:8px; white-space:nowrap;
-  transition:color .15s, background .15s;}
-.app-nav a:hover{color:var(--text); background:rgba(255,255,255,.04);}
-body[data-rota="gestor"]  .app-nav a[href="#gestor"],
-body[data-rota="estudio"] .app-nav a[href="#estudio"],
-body[data-rota="aluno"]   .app-nav a[href="#aluno"],
-body[data-rota="progresso"] .app-nav a[href="#progresso"]{color:var(--accent-2); background:var(--accent-dim);}
-/* A nav flutua sobre o topo do main-content → respiro pra não cobrir
-   o primeiro painel (único efeito visual novo no #aluno). */
+/* ---- Nav principal do topo: REMOVIDA (ticket) — Início virou o clique
+   na logo (.logo-link), troca de instrumento só pela Home, e Gestor↔
+   Estúdio ganharam link cross-navegação no rodapé da sidebar (ver
+   .ir-outro-lado-item mais abaixo). #sessaoBadge (o único badge que
+   sobrou) tem posição própria agora — ver mais abaixo neste arquivo. ---- */
 body[data-rota="gestor"] .main-content,
 body[data-rota="estudio"] .main-content,
-body[data-rota="aluno"] .main-content{padding-top:42px;}
+body[data-rota="aluno"] .main-content{padding-top:10px;}
 /* Estúdio: coluna central sem rolagem em telas de notebook (1366×768) —
    Braço/Timeline/Ritmo comprimidos ao máximo, priorizando o Braço
-   intocado (ver CLAUDE.md). O .app-nav (pílula, top:8px, termina em
-   y≈41) fica inteiramente à DIREITA da coluna central nesta rota
-   (medido: navLeft > bracoRight sempre) — zerar o respiro aqui não
-   arrisca sobrepor nada, ao contrário do Gestor (mural pode ocupar a
-   largura toda) onde os 42px continuam. gap:0 tira o respiro ENTRE os
-   3 painéis (braço/timeline/ritmo); o rodapé fixo já usa
-   margin-top:auto (ticket anterior) — absorve sozinho o espaço livre
-   quando sobra, e colapsa a 0 quando não sobra (1366×768), sem precisar
-   de gap manual antes dele. */
+   intocado (ver CLAUDE.md). gap:0 tira o respiro ENTRE os 3 painéis
+   (braço/timeline/ritmo); o rodapé fixo já usa margin-top:auto (ticket
+   anterior) — absorve sozinho o espaço livre quando sobra, e colapsa a
+   0 quando não sobra (1366×768), sem precisar de gap manual antes dele. */
 body.mode-teacher[data-rota="estudio"] .main-content{padding-top:10px; gap:0;}
-/* Prática: mesma compactação do Estúdio acima (padding-top 42→10px,
-   gap 0) — com a sidebar direita de 360px, o .app-nav também fica
-   inteiramente à direita da coluna central aqui, mesma garantia de não
-   sobrepor. O gap Braço↔Timeline do Aluno vive em .aluno-notacao-wrap
-   (não no main-content), zerado junto — mesmo seletor da regra base
+/* Prática: mesma compactação do Estúdio acima. O gap Braço↔Timeline do
+   Aluno vive em .aluno-notacao-wrap (não no main-content), zerado junto
+   — mesmo seletor da regra base
    (~linha 1990), vence por vir depois. */
 body.mode-student .main-content{padding-top:10px; gap:0;}
 body.mode-student .aluno-notacao-wrap{gap:0;}

@@ -129,6 +129,7 @@ export function renderProgresso() {
   const semRegistro = ultimaMs == null;
 
   alvo.innerHTML = `
+    <a class="progresso-voltar-btn" href="#home" title="Voltar pra Início">← Voltar</a>
     <header class="progresso-cab">
       <h1>📈 Meu Desempenho</h1>
       <span class="progresso-chip-dispositivo" title="O registro de prática vive neste navegador — ainda não há contas de aluno, então esta tela mostra apenas o perfil local deste dispositivo.">📍 Dados deste dispositivo (perfil local)</span>

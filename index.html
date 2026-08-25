@@ -72,50 +72,31 @@
     </section>
 
     <div class="logo-bar">
-      <img class="logo-img" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
+      <a class="logo-link" href="#home" title="Início">
+        <img class="logo-img" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
+      </a>
     </div>
 
     <button type="button" class="sidebar-toggle" id="sidebarToggleBtn" title="Ocultar/expandir barra lateral">
       <span class="sidebar-toggle-icone">◀</span>
     </button>
 
-    <!-- Navegação principal (todas as vistas exceto #home): links de
-         hash puros — nenhum wiring JS; o router reage a hashchange e o
-         destaque do ativo é CSS por body[data-rota]. -->
-    <nav class="app-nav" aria-label="Navegação principal">
-      <a href="#home" title="Página inicial"><span class="icone-mono">⌂</span> Início</a>
-      <a href="#gestor" title="Gestor de Cursos — biblioteca, módulos e aulas">📚 Gestor</a>
-      <a href="#estudio" title="Estúdio de Exercícios — editor do bloco selecionado">🎸 Estúdio</a>
-      <a href="#aluno" title="Modo Prática — visão do aluno">🎧 Prática</a>
-      <a href="#progresso" title="Meu Desempenho — acompanhamento do tempo de prática registrado neste dispositivo">📈 Meu Desempenho</a>
-      <!-- Badge de instrumento ativo — mesmo padrão visual/estrutural
-           do "Logado como" abaixo (popover .aberto), montado por
-           telaInstrumento.js (renderInstrumentoBadge). Escondido por
-           padrão; JS decide se aparece (sem instrumento ainda) e CSS
-           esconde especificamente na própria rota #instrumento (ver
-           estilo.css). -->
-      <div class="instrumento-badge" id="instrumentoBadge" style="display:none;">
-        <button type="button" class="instrumento-badge-btn" id="instrumentoBadgeBtn">
-          <span class="icone-mono">🎸</span> <span id="instrumentoBadgeNome"></span>
-        </button>
-        <div class="instrumento-badge-menu" id="instrumentoBadgeMenu"></div>
+    <!-- "Logado como" — MOCKUP de demonstração (ver aviso completo no
+         cabeçalho de cadastroDemo.js): badge solto no canto superior
+         direito (posição própria — ver estilo.css; não vive mais dentro
+         de uma <nav>, removida junto com os links de navegação do topo
+         e o badge de instrumento — troca de instrumento agora só pela
+         Home, ver telaInstrumento.js). Escondido por padrão;
+         renderSessaoUI() (boot, login e logout) decide se aparece. -->
+    <div class="sessao-badge" id="sessaoBadge" style="display:none;">
+      <button type="button" class="sessao-badge-btn" id="sessaoBadgeBtn">
+        <span class="icone-mono">👤</span> <span id="sessaoBadgeNome"></span>
+      </button>
+      <div class="sessao-badge-menu" id="sessaoBadgeMenu">
+        <span class="sessao-badge-papel" id="sessaoBadgePapel"></span>
+        <button type="button" class="sessao-badge-sair" id="sessaoSairBtn">🚪 Sair</button>
       </div>
-      <!-- "Logado como" — MOCKUP de demonstração (ver aviso completo no
-           cabeçalho de cadastroDemo.js): badge na MESMA linha da nav,
-           alinhado ao fim da pílula. Na Home (nav sem links, ver regra
-           body[data-rota="home"] .app-nav em estilo.css) sobra só o
-           badge no canto, como antes. Escondido por padrão;
-           renderSessaoUI() (boot, login e logout) decide se aparece. -->
-      <div class="sessao-badge" id="sessaoBadge" style="display:none;">
-        <button type="button" class="sessao-badge-btn" id="sessaoBadgeBtn">
-          <span class="icone-mono">👤</span> <span id="sessaoBadgeNome"></span>
-        </button>
-        <div class="sessao-badge-menu" id="sessaoBadgeMenu">
-          <span class="sessao-badge-papel" id="sessaoBadgePapel"></span>
-          <button type="button" class="sessao-badge-sair" id="sessaoSairBtn">🚪 Sair</button>
-        </div>
-      </div>
-    </nav>
+    </div>
 
     <!-- ==== Vista Progresso (#progresso): painel de acompanhamento
          SOMENTE LEITURA do registro de prática (btp_registro_pratica —
@@ -313,13 +294,42 @@
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
       </div>
-      <!-- ==== Rodapé fixo da sidebar (Dashboard Pro/Exportar/Importar):
-           SEMPRE visível na base, nunca sobe junto com o scroll da árvore
-           acima (.sidebar-scroll) — ver .sidebar-rodape-fixo em
-           estilo.css. Os 3 são exclusivos do Gestor (display gating
-           próprio de cada um, inalterado); fora do Gestor o wrapper fica
-           vazio (0 filhos visíveis, 0 de altura). ==== -->
+      <!-- ==== Rodapé fixo da sidebar: SEMPRE visível na base, nunca sobe
+           junto com o scroll da árvore acima (.sidebar-scroll) — ver
+           .sidebar-rodape-fixo em estilo.css. Cada item tem seu próprio
+           display gating por rota/modo — Dashboard Pro/Exportar/
+           Importar/"Ir Estúdio" só no Gestor, "Ir Gestor" só no Estúdio,
+           "Meu Desempenho" só na Prática — nunca mais de um grupo
+           visível ao mesmo tempo, então o wrapper sempre mostra só o que
+           é relevante pra rota atual (0 filhos visíveis = 0 de altura
+           nas rotas sem rodapé nenhum). ==== -->
       <div class="sidebar-rodape-fixo">
+      <!-- ==== Navegação Gestor↔Estúdio (sem a nav do topo, removida —
+           ver estilo.css/#sessaoBadge): link discreto pro outro lado,
+           mesmo padrão de card de ação única do Dashboard Pro logo
+           abaixo, só que <a href> puro (navegação de hash, sem JS) em
+           vez de <button>. Cada um só aparece na SUA rota (Gestor vê
+           "Ir para o Estúdio"; Estúdio vê "Ir para o Gestor" — nunca os
+           2 juntos). ==== -->
+      <div class="sidebar-secao-recolhivel ir-outro-lado-item" id="irEstudioItem">
+        <a class="sidebar-secao-cab" href="#estudio" title="Ir para o Estúdio de Exercícios">
+          <span class="icone-mono">🎸</span> Ir para o Estúdio
+        </a>
+      </div>
+      <div class="sidebar-secao-recolhivel ir-outro-lado-item" id="irGestorItem">
+        <a class="sidebar-secao-cab" href="#gestor" title="Ir para o Gestor de Cursos">
+          <span class="icone-mono">📚</span> Ir para o Gestor
+        </a>
+      </div>
+      <!-- ==== Meu Desempenho (vista Prática): mesmo padrão de card de
+           ação única, só aparece no Modo Aluno. #progresso já é a rota
+           existente (ver router.js/progresso.js) — só faltava um ponto
+           de entrada na UI depois que a nav do topo saiu. ==== -->
+      <div class="sidebar-secao-recolhivel meu-desempenho-item" id="meuDesempenhoItem">
+        <a class="sidebar-secao-cab" href="#progresso" title="Meu Desempenho — acompanhamento do tempo de prática registrado neste dispositivo">
+          <span class="icone-mono">📈</span> Meu Desempenho
+        </a>
+      </div>
       <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração (ver
            aviso completo em src/dashboardPro.js): mesma chapa
            .sidebar-secao-recolhivel do Exportar (border/fundo do card
