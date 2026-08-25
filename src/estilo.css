@@ -3258,33 +3258,18 @@ body[data-rota="aluno"].foco-video-ativo{
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 .home-acoes{display:flex; gap:28px; flex-wrap:wrap; justify-content:center;}
 /* CTA = a arte inteira (moldura, ícone, título e legenda já embutidos
-   na imagem — ver botao_*.png/index.html), mesmo padrão dos cards de
+   na imagem — ver car_*.png/index.html), mesmo padrão dos cards de
    #instrumento (.instrumento-card): container só recorta e posiciona,
-   sem bg/borda/padding próprios. Tamanho fixo comum às 3 artes
-   (proporções levemente diferentes); object-fit:cover preenche sem
-   distorcer. */
-a.home-cta{position:relative; width:190px; height:340px; padding:0;
+   sem bg/borda/padding próprios. As 3 artes são widescreen (~457×270,
+   razão ~1,7 — vieram no lugar das antigas botao_*.png, que eram
+   portrait ~448×840); container em paisagem (razão ~1,67) pra caber a
+   arte quase inteira, com object-fit:cover só aparando a sobra mínima
+   igual nas 3 (sem precisar de ajuste por imagem como antes). */
+a.home-cta{position:relative; width:300px; height:180px; padding:0;
   text-decoration:none; border-radius:16px; overflow:hidden;
   background:transparent; transition:transform .15s, filter .15s;}
 a.home-cta:hover{transform:translateY(-4px) scale(1.02); filter:brightness(1.12);}
 .home-cta-arte{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none;}
-/* Recorte de origem das 3 artes não é uniforme (moldura/círculo/texto em
-   proporções levemente diferentes dentro de cada imagem — medido por
-   inspeção de pixel, mesma técnica das calibrações de braço desta
-   sessão: perfil de brilho/saturação pra achar o centro do círculo e o
-   bloco de texto em cada uma). object-fit:cover sozinho não resolve
-   isso (só recorta a CAIXA externa, que já era igual nas 3) — o
-   problema é a proporção INTERNA de cada arte. zoom extra (transform:
-   scale) com transform-origin ancorado na posição NATURAL do círculo
-   de cada imagem: escala a moldura pro mesmo tamanho relativo das 3
-   (curso/estúdio ganham o mesmo zoom que a foto de prática já tinha
-   "de graça", por ser a mais larga em relação à caixa) SEM mover o
-   círculo do lugar — resultado: círculo na mesma altura relativa e
-   texto a poucos % de diferença nas 3, confirmado por preview
-   simulado antes de aplicar (crop+escala idêntico ao do navegador).
-   Prática é a referência (zoom 1, sem ajuste). */
-a[href="#estudio"] .home-cta-arte{transform:scale(1.06); transform-origin:50% 66.5%;}
-a[href="#gestor"] .home-cta-arte{transform:scale(1.041); transform-origin:50% 102%;}
 
 /* "Entrar" (canto superior da Home — MOCKUP, ver cadastroDemo.js):
    pílula compacta estilo "conta" (tipo Gmail), fora do grupo dos 3 CTAs
