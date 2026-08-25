@@ -1218,11 +1218,9 @@ body.mode-student .gestor-gavetas{display:none;}
 body.mode-teacher[data-rota="estudio"] .estudio-rodape{
   position:sticky; bottom:0; z-index:30; margin-top:auto; flex:0 0 auto;
   display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
-  padding:12px 18px; border-radius:10px; max-height:100px; overflow:hidden;
-  background:linear-gradient(180deg,#1c1424 0%,#120c18 100%);
-  border:1px solid var(--accent);
-  box-shadow:0 0 0 1px rgba(124,58,237,.25), 0 0 22px rgba(124,58,237,.28), inset 0 1px 0 rgba(255,255,255,.06);
-  transition:max-height .3s ease, opacity .3s ease, padding .3s ease, border-width .3s ease;}
+  padding:12px 0; max-height:100px; overflow:hidden;
+  background:transparent; border:none; border-radius:0; box-shadow:none;
+  transition:max-height .3s ease, opacity .3s ease, padding .3s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-rodape,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape{display:none;}
 .estudio-rodape-transporte{display:flex; align-items:center; gap:10px; grid-column:2; justify-self:center;}
@@ -1291,6 +1289,35 @@ body.estudio-rodape-oculto .estudio-rodape-toggle .rodape-toggle-icone{transform
 body.mode-teacher[data-rota="estudio"] .panel.braco-panel{
   flex-grow:0; flex-shrink:0; display:flex; flex-direction:column;}
 body.mode-teacher[data-rota="estudio"] .panel.tl-panel{flex-shrink:0; flex-grow:0;}
+/* Painéis centrais do Estúdio (Braço/Ritmo/Timeline) sem moldura de
+   card (ticket): background/borda/raio/sombra do .panel genérico
+   removidos, padding lateral zerado — painéis colados nas bordas da
+   coluna central, ocupando a largura toda entre as 2 sidebars. Só o
+   HORIZONTAL do padding vai a 0; o vertical de cada um (respiro
+   título↔conteúdo) fica como já era, e o gap ENTRE os 3 painéis (o
+   que os separa uns dos outros) também não muda — vem do flex da
+   coluna (.aluno-notacao-wrap), não do padding de cada painel. Só
+   dentro do Estúdio — Braço/Timeline compartilhados com a Prática
+   continuam com o visual de card de sempre lá (fora deste seletor de
+   rota). Títulos internos ("Braço do instrumento"/"Ritmo"/"Linha do
+   tempo") ficam — sem cartão ao redor viram só um rótulo de seção,
+   mesmo papel que .sidebar-secao-titulo já cumpre noutro canto do app;
+   optei por manter a orientação em vez de remover (relatado no
+   ticket). */
+body.mode-teacher[data-rota="estudio"] .braco-panel,
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel,
+body.mode-teacher[data-rota="estudio"] #tlPanel{
+  background:transparent; border:none; border-radius:0; box-shadow:none;
+  padding-left:0; padding-right:0;}
+/* ::before/::after são os 2 "parafusos" decorativos da chapa de rack
+   (.panel genérico) — sem cartão ao redor eles ficam 2 pontos soltos
+   boiando; neutralizados, mesmo padrão já usado em .sidebar .panel. */
+body.mode-teacher[data-rota="estudio"] .braco-panel::before,
+body.mode-teacher[data-rota="estudio"] .braco-panel::after,
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel::before,
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel::after,
+body.mode-teacher[data-rota="estudio"] #tlPanel::before,
+body.mode-teacher[data-rota="estudio"] #tlPanel::after{content:none;}
 
 /* Prática: MESMO padrão corrigido no Estúdio (.estudio-rodape-toggle
    acima) — item de flex normal no canto direito, nunca centralizado
@@ -1370,7 +1397,7 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-ritmo-panel{display:none;}
    quando o Ritmo ainda disputava espaço logo abaixo dela (a GRADE em
    si nunca cresce verticalmente — comentário acima —, só o padding em
    volta dela relaxa). */
-body.mode-teacher[data-rota="estudio"] #tlPanel{padding:14px 16px;}
+body.mode-teacher[data-rota="estudio"] #tlPanel{padding:14px 0;}
 body.mode-teacher[data-rota="estudio"] #tlPanel .panel-title{margin-bottom:10px; row-gap:4px;}
 /* ---- Ritmo (vizinho do braço): título → compasso → anacruse →
    figuras/pausa/quiálteras, tudo numa linha única (ticket) — tamanho de
@@ -1383,7 +1410,7 @@ body.mode-teacher[data-rota="estudio"] #tlPanel .panel-title{margin-bottom:10px;
    nunca quebrar, ver overflow-x:auto como saída se não couber mesmo
    assim, igual ao padrão já usado noutro toolbar denso do arquivo). */
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto{
-  padding:6px 8px; display:flex; flex-direction:row; flex-wrap:nowrap;
+  padding:6px 0; display:flex; flex-direction:row; flex-wrap:nowrap;
   align-items:center; gap:6px; overflow-x:auto; overflow-y:visible;
   flex-shrink:0; min-height:48px;}   /* braço e timeline (irmãos na coluna) já são flex-shrink:0 — sem isto SÓ o Ritmo sobrava pra espremer quando a coluna aperta verticalmente (altura de janela pequena), esmagando a linha de botões quase a 0px. min-height é reforço (o conteúdo natural já mede ~44-56px; 48px garante um piso mesmo se algo mudar) */
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title{
@@ -3790,11 +3817,18 @@ body[data-rota="estudio"] .main-content,
 body[data-rota="aluno"] .main-content{padding-top:10px;}
 /* Estúdio: coluna central sem rolagem em telas de notebook (1366×768) —
    Braço/Timeline/Ritmo comprimidos ao máximo, priorizando o Braço
-   intocado (ver CLAUDE.md). gap:0 tira o respiro ENTRE os 3 painéis
-   (braço/timeline/ritmo); o rodapé fixo já usa margin-top:auto (ticket
-   anterior) — absorve sozinho o espaço livre quando sobra, e colapsa a
-   0 quando não sobra (1366×768), sem precisar de gap manual antes dele. */
-body.mode-teacher[data-rota="estudio"] .main-content{padding-top:10px; gap:0;}
+   intocado (ver CLAUDE.md). gap:12px — pequeno respiro ENTRE os 3
+   painéis (braço/timeline/ritmo): era 0 numa ticket anterior (a
+   MOLDURA de cada painel — borda/sombra própria — já diferenciava um
+   do outro mesmo colados); com as molduras removidas numa ticket
+   seguinte (painéis "sem cartão"), 0 grudava os 3 num bloco só, sem
+   separação nenhuma — 12px é o mínimo que ainda distingue um painel do
+   outro sem reabrir muito espaço vertical (testado: cabe em 1366×768
+   sem rolar — 12px estourava por 4px, 10px coube exato). O rodapé fixo
+   já usa margin-top:auto (ticket anterior) — absorve sozinho o espaço
+   livre quando sobra, e colapsa a 0 quando não sobra, sem precisar de
+   gap manual antes dele. */
+body.mode-teacher[data-rota="estudio"] .main-content{padding-top:10px; gap:10px;}
 /* Prática: mesma compactação do Estúdio acima. O gap Braço↔Timeline do
    Aluno vive em .aluno-notacao-wrap (não no main-content), zerado junto
    — mesmo seletor da regra base
