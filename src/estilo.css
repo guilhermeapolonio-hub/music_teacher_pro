@@ -932,17 +932,35 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    ativa — blocos (#tl) ou partitura+tab tradicional (#tlPartitura, ver
    .modo-tablatura abaixo) — sem duplicar a lógica de playhead pra cada
    visão: a matemática de tick->px é a mesma nas duas. */
-.tl-scroll{overflow-x:auto; padding-bottom:6px; position:relative;}
+.tl-scroll{overflow-x:auto; overflow-y:auto; padding-bottom:6px; position:relative;}
 .tl{position:relative; min-width:100%;}
 /* ---- Visões impressas (Partitura OU Tablatura, ver estado.tlView):
    pauta 5 linhas (clave de Fá) ou tab de N linhas (uma por corda do
    instrumento ativo) num fundo claro impresso — puramente visual, ver
    src/partitura.js. Alternar não toca no áudio/estado.events. A classe
-   .modo-tablatura significa "visão impressa visível" (qualquer das 2).
-   Sem min-height fixo: cada visão sozinha é mais baixa que o antigo
-   pauta+tab empilhado (esse é o motivo do split) — a altura vem do
-   próprio SVG (renderPartitura seta width/height do container). ---- */
-.tl-panel.modo-tablatura .tl-scroll{background:#ffffff !important; border-radius:8px; height:100%;}
+   .modo-tablatura significa "visão impressa visível" (qualquer das 2). ---- */
+.tl-panel.modo-tablatura .tl-scroll{background:#ffffff !important; border-radius:8px;}
+/* Altura do CONTAINER (.tl-scroll — o "painel externo", ver ticket)
+   travada num valor fixo por instrumento, igual à altura natural da
+   visão Moderna (TL_TOP + STRINGS.length*LANE_H + 8 — ver
+   linhaDoTempo.js/partitura.js: alturaAlvoModerna() já escala o SVG
+   pra ESSE mesmo valor, então isto não devia mudar nada visualmente em
+   condições normais). Existe pra cobrir o que o JS sozinho não pega:
+   com conteúdo suficiente pra estourar a largura, a barra de scroll
+   horizontal do próprio .tl-scroll (overflow-x:auto) consome uma fatia
+   da altura disponível — sem um piso travado, o container ficava ~10px
+   mais baixo com notas (scrollbar visível) do que vazio (sem
+   scrollbar), mesmo com o SVG interno já na mesma altura nos dois
+   casos. Números batendo com STRINGS.length de cada instrumento (ver
+   instrumentos.js): Baixo 4 cordas, Violão/Guitarra 6. O canvas
+   interno (#tl ou #tlPartitura) continua livre pra crescer/encolher —
+   overflow-y:auto rola se algum dia passar do teto, nunca corta. Extra
+   ".tl-panel" no seletor só pra especificidade bater a regra
+   ".tl-panel.modo-tablatura .tl-scroll" acima (mesmo cuidado já
+   aplicado nos toggles/no display:block de braço-panel). */
+body[data-instrumento="baixo"] .tl-panel .tl-scroll{height:194px;}
+body[data-instrumento="violao"] .tl-panel .tl-scroll,
+body[data-instrumento="guitarra"] .tl-panel .tl-scroll{height:250px;}
 .tl-panel.modo-tablatura .tl{display:none;}
 .tl-panel:not(.modo-tablatura) .tl-partitura{display:none;}
 /* justify-content:SAFE center (não center puro): com conteúdo mais
