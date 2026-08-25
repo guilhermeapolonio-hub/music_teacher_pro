@@ -1373,39 +1373,30 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-ritmo-panel{display:none;}
 body.mode-teacher[data-rota="estudio"] #tlPanel{padding:14px 16px;}
 body.mode-teacher[data-rota="estudio"] #tlPanel .panel-title{margin-bottom:10px; row-gap:4px;}
 /* ---- Ritmo (vizinho do braço): título → compasso → anacruse →
-   figuras/pausa/quiálteras. Botões num tamanho confortável de clicar/
-   ler (~próximo do tamanho original, bem maior que a 1ª tentativa de
-   linha única desta ticket, que espremeu demais) — prioriza isso sobre
-   caber tudo numa linha só (decisão revista de novo: dessa vez o
-   pedido explícito foi "clicável > compacto"). 3 linhas deliberadas
-   (título / compasso+anacruse / figuras) em vez de tentar encaixar
-   título+compasso na mesma linha do jeito antigo — testado e descartado
-   (title com flex:0 0 auto ao lado de .figuras-wrap com flex:1 1 auto
-   deveria dividir uma linha, mas .figures ali dentro com
-   flex-basis:100% pra nunca cortar o grupo de quiálteras no meio
-   contamina o cálculo de tamanho intrínseco do PAI (.figuras-wrap) na
-   visão do avô (#estudioRitmoPanel), que aí prefere quebrar o par
-   título+figuras-wrap em 2 linhas em vez de encolher — undocumented
-   mas reproduzível; virar column resolve de vez, sem lutar contra o
-   motor de flexbox). Com botões grandes as 16 figuras ainda podem não
-   caber numa única linha em telas mais estreitas; flex-wrap:wrap nelas
-   deixa uma linha extra nascer sozinha nesse caso, sem nunca cortar/
-   esconder nenhum botão. */
+   figuras/pausa/quiálteras, tudo numa linha única (ticket) — tamanho de
+   .fig/.tb-select/fontes intocado (mesmos valores da ticket anterior,
+   32px/14px fig, 12px select); só padding do painel e gaps entre
+   elementos encolhidos ao mínimo pra tentar caber. #estudioRitmoPanel
+   vira UM flex row direto (nada de flex-direction:column nem
+   flex-basis:100% forçando quebra — essas duas coisas foram o que
+   produzia 3 linhas na ticket anterior, de propósito; aqui é o oposto:
+   nunca quebrar, ver overflow-x:auto como saída se não couber mesmo
+   assim, igual ao padrão já usado noutro toolbar denso do arquivo). */
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto{
-  padding:10px 14px; display:flex; flex-direction:column; gap:8px;}
+  padding:6px 8px; display:flex; flex-direction:row; flex-wrap:nowrap;
+  align-items:center; gap:6px; overflow-x:auto; overflow-y:visible;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title{
-  margin-bottom:0;}
+  margin-bottom:0; flex:0 0 auto;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title b{font-size:12px; white-space:nowrap;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figuras-wrap{
-  display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:8px 10px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-metrica{flex:0 0 auto; gap:6px;}
+  flex:0 0 auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:6px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-metrica{flex:0 0 auto; gap:4px;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-metrica .tb-select{max-width:66px;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .cab-indicador-pontos{display:none;}   /* indicador redundante com o próprio valor já visível no select — corta pra ganhar espaço */
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figuras-wrap > .rack-divider{display:none;}   /* divisor vertical entre metrica/figuras não faz sentido quando as duas viram linhas separadas */
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figures{flex-basis:100%; gap:6px; flex-wrap:wrap;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig{width:32px; height:32px; border-radius:8px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figures{gap:4px; flex-wrap:nowrap;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig{width:32px; height:32px; border-radius:8px; flex-shrink:0;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig .sym{font-size:14px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .rack-divider{height:24px; margin:0 3px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .rack-divider{height:24px; margin:0 2px; flex-shrink:0;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-select{padding:5px 7px; font-size:12px;}
 
 /* BUG (Correção Urgente): os formulários de edição do bloco acima só
