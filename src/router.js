@@ -1,8 +1,9 @@
 /* ================= Router (hash routing) =================
-   6 vistas navegáveis: #instrumento (seleção de instrumento — aparece
-   só quando falta escolher, disparada pelos 3 botões da Home ou por
-   um deep-link direto sem instrumento salvo ainda; ver guard abaixo)
-   · #home (landing — PORTA DE ENTRADA do app: todo boot pela raiz,
+   6 vistas navegáveis: #instrumento (seleção de instrumento — SEMPRE
+   aparece vindo dos 3 botões da Home, mesmo com instrumento já salvo,
+   permitindo trocar a cada sessão; também aparece por deep-link direto
+   sem instrumento salvo ainda. Nunca aparece em cross-navegação pela
+   sidebar — ver guard abaixo) · #home (landing — PORTA DE ENTRADA do app: todo boot pela raiz,
    sem hash, cai nela) · #gestor (biblioteca/cursos) · #estudio (editor
    autônomo — abre em branco direto ou com o bloco selecionado numa
    aula) · #aluno (Modo Prática) · #progresso (painel de
@@ -28,18 +29,27 @@ import { renderInstrumentoBadge } from './telaInstrumento.js';
 
 const ROTAS = ['instrumento', 'home', 'gestor', 'estudio', 'aluno', 'progresso'];
 
-/* Rota que o professor tentou abrir sem instrumento escolhido ainda
-   (capturada pelo guard abaixo) — consumida uma vez por
+/* Rota que o professor tentou abrir sem instrumento escolhido ainda, OU
+   vindo da Home (capturadas pelo guard abaixo) — consumida uma vez por
    escolherInstrumento() (telaInstrumento.js) pra continuar pro destino
    original em vez de cair sempre em #home. null quando a ida a
    #instrumento não veio de um redirecionamento (ex.: deep-link direto
-   pra #instrumento, ou troca voluntária pelo badge). */
+   pra #instrumento). */
 let destinoPendente = null;
 export function consumirDestinoPendente() {
   const d = destinoPendente;
   destinoPendente = null;
   return d;
 }
+
+/* Rota resolvida na chamada ANTERIOR de aplicarRota() — só existe pra
+   alimentar o guard "veio da Home" abaixo (distingue clique num dos 3
+   botões da Home de um deep-link direto/link da sidebar, que têm o
+   MESMO formato de hashchange — a única diferença observável é de onde
+   se estava um instante atrás). null no boot (1ª chamada, ainda não há
+   "anterior" — deep-link de boot direto continua tratado como sempre). */
+let rotaAnterior = null;
+const DESTINOS_REAIS = ['gestor', 'estudio', 'aluno'];
 
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');
@@ -56,21 +66,28 @@ function aplicarRota() {
     rota = 'home';
     history.replaceState(null, '', '#home');
   }
-  /* Guard de instrumento: sem instrumento escolhido ainda
-     (btp_instrumento_ativo vazio), nenhuma rota REAL abre (#home e a
-     própria #instrumento ficam de fora) — qualquer destino real
-     (deep-link direto pra #estudio/#aluno etc., link da nav, um dos 3
-     botões da Home) redireciona pra #instrumento até o professor
-     escolher, guardando a rota pretendida em destinoPendente pra
-     continuar pra lá depois da escolha. Com instrumento já salvo o
-     guard é neutro (main.js já sincronizou setInstrumento() no boot,
-     antes do router) — qualquer rota, inclusive vinda de um dos
-     botões da Home, abre direto, sem passar por #instrumento. */
-  if (!estado.instrumentoAtivo && rota !== 'instrumento' && rota !== 'home') {
+  /* Guard de instrumento — #instrumento abre em 2 casos, cada um
+     guardando a rota pretendida em destinoPendente pra continuar pra lá
+     depois da escolha:
+     1) sem instrumento escolhido ainda (btp_instrumento_ativo vazio) —
+        qualquer destino real (deep-link direto, link da sidebar) força
+        a escolha primeiro;
+     2) COM instrumento já salvo, mas vindo da Home (rotaAnterior nesta
+        MESMA sessão de JS era 'home' — só assim dá pra distinguir um
+        clique nos 3 botões da Home de um deep-link/link da sidebar, que
+        têm o mesmo formato de hashchange): a Home sempre pede
+        confirmação/troca de instrumento, mesmo já tendo um salvo — é o
+        ÚNICO gatilho que reabre #instrumento com instrumento já ativo
+        (cross-navegação Gestor↔Estúdio pela sidebar continua direta,
+        sem passar por aqui, porque rotaAnterior não é 'home' nesse
+        caso). */
+  const veioDaHomeParaDestino = rotaAnterior === 'home' && DESTINOS_REAIS.includes(rota);
+  if ((!estado.instrumentoAtivo || veioDaHomeParaDestino) && rota !== 'instrumento' && rota !== 'home') {
     destinoPendente = rota;
     rota = 'instrumento';
     history.replaceState(null, '', '#instrumento');
   }
+  rotaAnterior = rota;
   /* Rota manda no modo; setModo já é idempotente (retorna cedo se o
      modo não mudou), então back/forward nunca re-executa snapshot/
      restore à toa. #home/#instrumento não forçam modo — só cobrem

@@ -164,6 +164,15 @@ export function renderSessaoUI() {
   const entrarBtn = $('cadastroAbrirBtn');
   if (!badge) return;
   const sessao = sessaoAtivaDemo();
+  /* Classe no body (não só o display do próprio badge): a sidebar
+     direita do Estúdio/Prática (.estudio-config/.aluno-col-direita, ver
+     estilo.css) precisa saber se o badge está flutuando por cima do seu
+     canto superior direito pra abrir respiro só quando precisa — sem
+     isto, ou o painel Harmonia ficava com um vão vazio permanente
+     acima (padding fixo grande demais, mesmo sem sessão nenhuma), ou
+     encolhia o padding e arriscava o badge sobrepor o título quando a
+     sessão está ativa. */
+  document.body.classList.toggle('sessao-badge-ativa', !!sessao);
   if (!sessao) {
     badge.style.display = 'none';
     if (entrarBtn) entrarBtn.style.display = '';

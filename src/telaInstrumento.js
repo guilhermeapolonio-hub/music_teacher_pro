@@ -1,14 +1,15 @@
 /* ================= Tela de seleção de instrumento =================
    #instrumento: escolha entre Baixo/Violão/Guitarra. O boot pela raiz
-   cai direto em #home; #instrumento só aparece quando falta escolher
-   — disparada pelo guard do router (router.js) ao clicar um dos 3
-   botões da Home (ou um deep-link direto) sem instrumento salvo
-   ainda. Depois de escolher, segue pro destino que o guard guardou
-   (destinoPendente) — ou #home, se a ida pra cá não veio de um
-   redirecionamento (deep-link direto pra #instrumento, ou troca
-   voluntária pelo badge). O badge da nav (montado aqui também, mesmo
-   padrão do "logado como" em cadastroDemo.js) permite trocar a
-   qualquer momento.
+   cai direto em #home; #instrumento aparece SEMPRE que se navega pra
+   Gestor/Estúdio/Prática vindo da Home (mesmo com instrumento já
+   salvo — permite trocar a cada sessão) e também por deep-link direto
+   sem instrumento salvo ainda — disparada pelo guard do router
+   (router.js). O card do instrumento ativo já vem destacado
+   (.instrumento-card.ativo, ver cardInstrumento abaixo) — confirmar
+   sem trocar é só clicar nele de novo. Depois de escolher (ou
+   confirmar), segue pro destino que o guard guardou (destinoPendente)
+   — ou #home, se a ida pra cá não veio de um redirecionamento
+   (deep-link direto pra #instrumento).
 
    Violão/Guitarra aparecem desabilitados — INSTRUMENTS[key].calibracao
    é null pra eles ainda (ver instrumentos.js, sem foto/calibração de
@@ -28,11 +29,16 @@ import { consumirDestinoPendente } from './router.js';
 function escolherInstrumento(key) {
   const inst = INSTRUMENTS[key];
   if (!inst || !inst.calibracao) return;
-  /* Confirmar o instrumento que JÁ está ativo (só acontece pelo badge
-     — #instrumento com instrumento já salvo não é mais alcançável por
-     boot/guard): nada mudou, nada a re-renderizar nem persistir — só
-     segue pro #home. */
-  if (key === estado.instrumentoAtivo) { location.hash = '#home'; return; }
+  /* Confirmar o instrumento que JÁ está ativo (clicar de novo no card
+     destacado, vindo da Home com instrumento já salvo — o caso comum
+     agora): nada mudou, nada a re-renderizar nem persistir — mas ainda
+     precisa seguir pro destino guardado (mesma lógica do fim da função,
+     só sem trocar nada no meio). */
+  if (key === estado.instrumentoAtivo) {
+    const destino = consumirDestinoPendente();
+    location.hash = destino ? '#' + destino : '#home';
+    return;
+  }
   const primeiraEscolha = !estado.instrumentoAtivo;
   setInstrumento(key);
   estado.instrumentoAtivo = key;
@@ -67,11 +73,19 @@ function escolherInstrumento(key) {
        o instrumento antigo (braço, timeline, filtros de Curso/aula...)
        não se re-renderizam sozinhas. Reload é a forma simples e segura
        de garantir que tudo reflita o novo instrumento, sem orquestrar
-       N re-renders manuais pra uma ação rara. O hash vai pra #home
+       N re-renders manuais pra uma ação rara. O hash vai pro destino
        ANTES do reload — recarregar com #instrumento no hash voltaria
-       pra tela de escolha de novo (agora que ela é a raiz de todo
-       boot sem hash, o reload precisa "sair" dela explicitamente). */
-    location.hash = '#home';
+       pra tela de escolha de novo (agora que ela é a raiz de todo boot
+       sem hash, o reload precisa "sair" dela explicitamente). Mesma
+       lógica de destinoPendente do caminho de 1ª escolha acima — troca
+       vinda de um dos 3 botões da Home (agora possível: a Home manda
+       pra #instrumento mesmo com instrumento já salvo, ver router.js)
+       tem que continuar pro destino, não só cair em #home sempre. No
+       boot fresco pós-reload, rotaAnterior (router.js) começa null, e
+       instrumentoAtivo já está setado — o guard de "veio da Home" não
+       re-dispara, o destino abre direto. */
+    const destino = consumirDestinoPendente();
+    location.hash = destino ? '#' + destino : '#home';
     location.reload();
   }
 }
@@ -79,9 +93,10 @@ function escolherInstrumento(key) {
 function cardInstrumento(key) {
   const inst = INSTRUMENTS[key];
   const disponivel = !!inst.calibracao;
+  const ativo = key === estado.instrumentoAtivo;
   const card = document.createElement('button');
   card.type = 'button';
-  card.className = 'instrumento-card' + (disponivel ? '' : ' indisponivel');
+  card.className = 'instrumento-card' + (disponivel ? '' : ' indisponivel') + (ativo ? ' ativo' : '');
   card.disabled = !disponivel;
   card.title = disponivel ? `Escolher ${inst.label}` : `${inst.label} — em breve`;
   /* Arte (cardArt) já é o card inteiro — fundo temático + nome + ícone
@@ -92,6 +107,18 @@ function cardInstrumento(key) {
   arte.src = inst.cardArt;
   arte.alt = inst.label;
   card.appendChild(arte);
+  /* Instrumento já ativo (chegando aqui vindo da Home — ver router.js):
+     destacado com um selo, não borda/glow colorido — a arte já tem o
+     próprio brilho embutido (ver comentário de .instrumento-card-selo
+     em estilo.css) e uma borda por cima brigaria com a cor de cada
+     arte. Clicar de novo no mesmo card confirma sem trocar nada (ver
+     escolherInstrumento acima). */
+  if (ativo) {
+    const selo = document.createElement('span');
+    selo.className = 'instrumento-card-selo instrumento-card-selo-ativo';
+    selo.textContent = '✓ Ativo';
+    card.appendChild(selo);
+  }
   if (!disponivel) {
     const selo = document.createElement('span');
     selo.className = 'instrumento-card-selo';

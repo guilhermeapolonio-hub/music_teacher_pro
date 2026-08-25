@@ -1418,10 +1418,14 @@ body.mode-student .bloco-video-panel-prof{display:none;}
 
 /* ---- Coluna direita do Estúdio (.estudio-config): Harmonia SEMPRE
    visível no topo + Digitação abaixo (chega via JS) — Card Exercício e
-   Ritmo saíram daqui. Placa igual à .sidebar; padding-top abre respiro
-   pro #sessaoBadge (z-index 35 > 20 desta coluna), que flutua no topo
-   direito quando há sessão demo ativa. 360px pra Digitação em 2 colunas
-   não espremer. ---- */
+   Ritmo saíram daqui. Placa igual à .sidebar. 360px pra Digitação em 2
+   colunas não espremer. padding-top NORMAL (20px, igual ao resto) —
+   antes era 56px fixo (respiro "por via das dúvidas" pro #sessaoBadge,
+   que também flutua nesse canto), deixando um vão vazio permanente
+   acima do título Harmonia mesmo sem sessão nenhuma ativa (bug real,
+   não só estética residual da nav removida). O respiro extra agora só
+   entra quando o badge REALMENTE está visível (body.sessao-badge-ativa,
+   ver renderSessaoUI em cadastroDemo.js) — ver regra logo abaixo. ---- */
 .estudio-config{display:none;}
 /* A sidebar direita da PRÁTICA (.aluno-col-direita, Desempenho +
    Digitação — aside irmão desta no index.html) reaproveita esta mesma
@@ -1436,8 +1440,14 @@ body.mode-student .aluno-col-direita{
   background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
   border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-right:none;
   box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
-  overflow-y:auto; overflow-x:hidden; padding:56px 14px 20px; z-index:20;
+  overflow-y:auto; overflow-x:hidden; padding:20px 14px 20px; z-index:20;
   transition:transform .3s ease, opacity .3s ease;}
+/* Respiro extra só quando #sessaoBadge está realmente flutuando nesse
+   canto (56px cobre badge + folga, mesmo valor de antes) — sem isto o
+   badge sobreporia o título "Harmonia" quando uma sessão demo está
+   ativa. */
+body.sessao-badge-ativa.mode-teacher[data-rota="estudio"] .estudio-config,
+body.sessao-badge-ativa.mode-student .aluno-col-direita{padding-top:56px;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-config,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-config{display:none;}
 /* position:relative aqui (era static): containing block correto pro
@@ -3131,6 +3141,13 @@ body[data-rota="instrumento"] #sessaoBadge{top:20px; right:24px; z-index:46;}
   font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
   color:var(--text); padding:2px 8px; border-radius:10px; background:rgba(0,0,0,.65);
   border:1px solid rgba(255,255,255,.15);}
+/* "✓ Ativo" (instrumento já escolhido, card clicado de novo confirma
+   sem trocar): mesmo selo, mas no TOPO — nunca coincide com "Em breve"
+   (indisponível), que fica embaixo; um card nunca é as 2 coisas ao
+   mesmo tempo, mas topo/base deixa a leitura inequívoca mesmo assim.
+   Cor de acento (não cinza neutro) pra se destacar como confirmação. */
+.instrumento-card-selo-ativo{top:16px; bottom:auto; color:var(--accent-2);
+  background:rgba(0,0,0,.75); border-color:var(--accent-dim);}
 
 /* Badge de instrumento ativo (vivia na nav do topo, removida) — troca
    de instrumento agora só pela Home (ver telaInstrumento.js/router.js);
