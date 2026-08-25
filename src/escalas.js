@@ -115,9 +115,155 @@ function inserirTipo(tipo) {
   renderTimeline();
 }
 
-/* Insere o tipo escolhido no select (botão "Inserir no cursor"). */
+/* Insere o tipo escolhido no select (botão "Inserir no cursor") —
+   preset "Escala completa" (padrão ''), único que insere direto sem
+   pedir clique de âncora (ver inserirComAncora abaixo pros outros 3).
+   Comportamento intocado (ticket: "manter como está"). */
 export function insertScale() {
   inserirTipo($('scaleType').value);
+}
+
+/* ================= Presets ancorados (Padrão/Horizontal/Indo e
+   Voltando) =================
+   Ao contrário de scalePositions() acima (1 posição "confortável" fixa,
+   usada por "Escala completa"), estes presets percorrem o braço
+   corda-a-corda a partir de uma âncora REAL — uma ocorrência da tônica
+   que o usuário escolheu clicando no braço (ver escolherAncoraEscala em
+   controles.js) ou, só pro preview passivo (aplicarPadrao, mais
+   abaixo), a ocorrência padrão (corda mais grave com a tônica).
+   Convenção de STRINGS em todo o app: índice 0 = corda mais AGUDA,
+   último índice = mais GRAVE (confirmado em instrumentos.js pros 3
+   instrumentos) — "percorrer do grave pro agudo" = índice decrescente. */
+
+/* Corda mais grave que tem a tônica disponível — âncora padrão do
+   preview passivo (nunca da inserção de verdade, que sempre exige
+   clique explícito). */
+function cordaMaisGraveComTonica(rootPc) {
+  for (let s = STRINGS.length - 1; s >= 0; s--) {
+    for (let f = 0; f <= MAX_FRET; f++) {
+      if ((STRINGS[s].open + f) % 12 === rootPc) return { s, f };
+    }
+  }
+  return { s: STRINGS.length - 1, f: 0 };
+}
+
+/* Baixo — "Padrão": escala completa (todas as notas, grave→agudo) em
+   cada corda, ~1 oitava por corda, começando na âncora (s0,f0) e
+   subindo corda a corda até a corda 0 (mais aguda). midiFloor garante
+   que a corda seguinte só pega notas na altura (ou acima) de onde a
+   anterior parou — nunca um salto pra trás no grave. */
+function sequenciaPadraoBaixo(s0, f0, rootPc, ivs) {
+  const out = [];
+  let midiFloor = STRINGS[s0].open + f0;
+  for (let s = s0; s >= 0; s--) {
+    const doCorda = [];
+    for (let f = 0; f <= MAX_FRET; f++) {
+      const midi = STRINGS[s].open + f;
+      if (midi < midiFloor) continue;
+      const pc = ((midi % 12) + 12) % 12;
+      if (!ivs.includes((pc - rootPc + 12) % 12)) continue;
+      doCorda.push({ s, f, midi });
+    }
+    if (!doCorda.length) continue;
+    const limite = midiFloor + 12;   /* ~1 oitava a partir de onde esta corda começou */
+    let colhidas = doCorda.filter(n => n.midi <= limite);
+    if (!colhidas.length) colhidas = [doCorda[0]];   /* corda sem nenhuma nota dentro da oitava (instrumento/afinação atípica) — pega ao menos a mais grave disponível, nunca pula a corda inteira em silêncio */
+    out.push(...colhidas);
+    midiFloor = colhidas[colhidas.length - 1].midi;
+  }
+  return out.map(({ s, f }) => ({ s, f }));
+}
+
+/* Violão/Guitarra — "Padrão": 3 notas por corda (forma clássica),
+   começando na âncora e subindo corda a corda. Mesma técnica de "piso"
+   que o antigo preset '3nps' já usava (ver histórico) — só generalizada
+   pra partir de uma âncora real em vez de raizPreferida(). */
+function sequenciaPadraoViolao(s0, f0, rootPc, ivs) {
+  const out = [];
+  let pisoFret = f0;
+  for (let s = s0; s >= 0; s--) {
+    const doCorda = [];
+    for (let f = pisoFret; f <= MAX_FRET && doCorda.length < 3; f++) {
+      const pc = ((STRINGS[s].open + f) % 12 + 12) % 12;
+      if (ivs.includes((pc - rootPc + 12) % 12)) doCorda.push({ s, f });
+    }
+    if (!doCorda.length) continue;
+    out.push(...doCorda);
+    pisoFret = Math.max(0, doCorda[doCorda.length - 1].f - 1);
+  }
+  return out;
+}
+
+/* Escolhe o algoritmo certo pelo instrumento ativo — Baixo (escala
+   completa por corda) vs Violão/Guitarra (3 notas por corda). */
+function sequenciaPadrao(s0, f0, rootPc, ivs) {
+  const baixo = (estado.instrumentoAtivo || 'baixo') === 'baixo';
+  return baixo ? sequenciaPadraoBaixo(s0, f0, rootPc, ivs) : sequenciaPadraoViolao(s0, f0, rootPc, ivs);
+}
+
+/* "Horizontal": 1 corda só — a da âncora clicada — da casa mais baixa
+   até a mais alta que tenha nota da escala. */
+function sequenciaHorizontal(s0, rootPc, ivs) {
+  const out = [];
+  for (let f = 0; f <= MAX_FRET; f++) {
+    const pc = ((STRINGS[s0].open + f) % 12 + 12) % 12;
+    if (ivs.includes((pc - rootPc + 12) % 12)) out.push({ s: s0, f });
+  }
+  return out;
+}
+
+/* "Indo e Voltando": Padrão subindo + a MESMA sequência revertida
+   (desce de volta), contínua na timeline — 1 inserção só cobre ida e
+   volta. */
+function sequenciaIdaEVolta(s0, f0, rootPc, ivs) {
+  const subindo = sequenciaPadrao(s0, f0, rootPc, ivs);
+  return subindo.concat(subindo.slice().reverse());
+}
+
+function sequenciaDoPreset(preset, s0, f0, rootPc, ivs) {
+  if (preset === 'horizontal') return sequenciaHorizontal(s0, rootPc, ivs);
+  if (preset === 'idaEVolta') return sequenciaIdaEVolta(s0, f0, rootPc, ivs);
+  return sequenciaPadrao(s0, f0, rootPc, ivs);   /* 'padrao' */
+}
+
+/* Ocorrências da tônica no braço inteiro — usadas por controles.js pra
+   destacar os pontos clicáveis de "escolher de onde parte" (só quando
+   o preset não é "Escala completa", ver escolherAncoraEscala lá). */
+export function ocorrenciasDaTonica(rootPc, ivs) {
+  return todasOcorrencias(rootPc, ivs).filter(o => (STRINGS[o.s].open + o.f) % 12 === rootPc);
+}
+
+/* Constrói e insere a sequência de um preset ancorado numa posição
+   REAL escolhida pelo usuário (s0,f0 — sempre uma ocorrência da
+   tônica). Mesmo padrão de cursor/duração/snapshot de inserirTipo()
+   acima — só a lista de posições muda (vem do preset, não de
+   scalePositions()). lh (dedo) calculado por corda, relativo à casa
+   mais baixa QUE ESTA SEQUÊNCIA usa naquela corda (mesmo espírito da
+   fórmula de construirEventos, sem uma única "região confortável"
+   global — aqui cada corda tem sua própria). */
+export function inserirComAncora(preset, s0, f0) {
+  if (emModoAluno()) return false;
+  const rootPc = parseInt($('scaleRoot').value) || 0;
+  const ivs = getIntervalos($('scaleType').value);
+  if (!ivs) return false;
+  const pos = sequenciaDoPreset(preset, s0, f0, rootPc, ivs);
+  if (!pos.length) return false;
+  const loPorCorda = {};
+  pos.forEach(p => { loPorCorda[p.s] = p.s in loPorCorda ? Math.min(loPorCorda[p.s], p.f) : p.f; });
+  let cursor = estado.cursor;
+  const dur = curDur();
+  const events = pos.map(p => {
+    const lh = p.f === 0 ? '0' : String(Math.min(4, Math.max(1, p.f - loPorCorda[p.s] + 1)));
+    const ev = { string: p.s, fret: p.f, start: cursor, dur, rest: false, lh, rh: '', tec: '' };
+    cursor += dur;
+    return ev;
+  });
+  snapshot();
+  estado.selectedEv = null;
+  estado.events.push(...events);
+  estado.cursor = cursor;
+  renderTimeline();
+  return true;
 }
 
 
@@ -137,25 +283,15 @@ export function todasOcorrencias(rootPc, ivs) {
   return out;
 }
 
-/* Filtra a lista de ocorrências por um padrão de digitação:
-   '' (nenhum) = escala completa; 'vertical' = a mesma posição confortável
-   já usada por scalePositions(); 'horizontal' = uma corda só, casa a casa;
-   '3nps'/'2nps' = uma forma ascendente contínua com N notas por corda,
-   caminhando da corda da tônica até a mais aguda. */
+/* Filtra a lista de ocorrências por um preset (preview passivo — a
+   inserção de verdade usa inserirComAncora acima, com a âncora
+   escolhida pelo clique do usuário, nunca a padrão daqui): '' (nenhum)
+   = escala completa; 'padrao'/'horizontal'/'idaEVolta' = mesmos
+   algoritmos de sequenciaDoPreset, âncora padrão = corda mais grave
+   com a tônica (cordaMaisGraveComTonica) — só pra dar uma referência
+   visual antes do clique real. */
 export function aplicarPadrao(ocorrencias, padrao, rootPc, ivs) {
-  if (padrao === 'vertical') return scalePositions(rootPc, ivs).pos;
-  const { rootString, rootFret } = raizPreferida(rootPc);
-  if (padrao === 'horizontal') return ocorrencias.filter(o => o.s === rootString);
-  if (padrao === '3nps' || padrao === '2nps') {
-    const n = padrao === '3nps' ? 3 : 2;
-    const out = [];
-    let pisoFret = rootFret;
-    for (let s = rootString; s >= 0; s--) {
-      const doCorda = ocorrencias.filter(o => o.s === s && o.f >= pisoFret).sort((a, b) => a.f - b.f).slice(0, n);
-      out.push(...doCorda);
-      if (doCorda.length) pisoFret = doCorda[doCorda.length - 1].f - 1;
-    }
-    return out;
-  }
-  return ocorrencias;
+  if (!padrao) return ocorrencias;
+  const { s: s0, f: f0 } = cordaMaisGraveComTonica(rootPc);
+  return sequenciaDoPreset(padrao, s0, f0, rootPc, ivs);
 }

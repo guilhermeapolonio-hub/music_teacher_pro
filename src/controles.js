@@ -13,10 +13,10 @@ import {
   inserirCompassoNoCursor, excluirCompassoNoCursor
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
-import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco } from './braco.js';
+import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco, cellOf } from './braco.js';
 import { startPlayback, stopPlayback, pausePlayback } from './player.js';
 import { setFinger, setArticulacao, setTecnicaAtaque, toggleGhost, alternateIM, clearFingering } from './digitacao.js';
-import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao, populateScaleTypeEscalas, populateScaleTypeArpejos } from './escalas.js';
+import { insertScale, getIntervalos, todasOcorrencias, aplicarPadrao, populateScaleTypeEscalas, populateScaleTypeArpejos, ocorrenciasDaTonica, inserirComAncora } from './escalas.js';
 import {
   inserirAcorde, qualidadesDisponiveis, resolverAcorde,
   QUALIDADES_BAIXO, resolverDoubleStopBaixo, inserirDoubleStopBaixo
@@ -767,7 +767,7 @@ export function inicializarControles() {
     $('scalePattern').style.display = acordes ? 'none' : '';
     $('acordeDiagramaWrap').style.display = acordes ? 'flex' : 'none';
     $('insertScale').textContent = acordes ? 'Inserir Acorde' : 'Inserir no Braço';
-    if (acordes) { popularQualidadesAcorde(); limparEscalaNoBraco(); atualizarDiagramaAcorde(); }
+    if (acordes) { popularQualidadesAcorde(); limparEscalaNoBraco(); atualizarDiagramaAcorde(); limparAncoraPendente(); }
     else if (modo === 'arpejos') { populateScaleTypeArpejos(); atualizarPreviewEscala(); }
     else { populateScaleTypeEscalas(); atualizarPreviewEscala(); }
   }
@@ -778,6 +778,40 @@ export function inicializarControles() {
     atualizarModoHarmonia();
   });
 
+  /* --- "Escolher de onde parte" (âncora, ver escalas.js): presets
+     Padrão/Horizontal/Indo e Voltando pedem um clique numa ocorrência
+     REAL da tônica no braço antes de inserir — "Escala completa" (preset
+     vazio) insere direto, sem isso, como sempre. Captura o clique em
+     fase de CAPTURA no #fretboard (roda ANTES do listener de placeNote
+     de cada .cell, ver braco.js — arquivo protegido, nunca tocado)
+     pra poder interceptar o clique sem editar nada lá. */
+  let ancoraPendente = null;   /* { preset } | null */
+  function limparAncoraPendente() {
+    ancoraPendente = null;
+    document.querySelectorAll('.cell.escala-ancora-clicavel').forEach(c => c.classList.remove('escala-ancora-clicavel'));
+  }
+  function escolherAncoraEscala(preset) {
+    const rootPc = parseInt($('scaleRoot').value) || 0;
+    const ivs = getIntervalos($('scaleType').value);
+    limparAncoraPendente();
+    if (!ivs) return;
+    ocorrenciasDaTonica(rootPc, ivs).forEach(({ s, f }) => {
+      const cell = cellOf(s, f);
+      if (cell) cell.classList.add('escala-ancora-clicavel');
+    });
+    ancoraPendente = { preset };
+  }
+  $('fretboard').addEventListener('click', ev => {
+    if (!ancoraPendente) return;
+    const cell = ev.target.closest('.cell.escala-ancora-clicavel');
+    const preset = ancoraPendente.preset;
+    limparAncoraPendente();   /* sai do modo âncora de qualquer forma, clique válido ou não */
+    if (!cell) return;        /* clique fora de uma âncora: cai pro comportamento normal da célula (placeNote) */
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    inserirComAncora(preset, parseInt(cell.dataset.s, 10), parseInt(cell.dataset.f, 10));
+  }, true);
+
   $('insertScale').addEventListener('click', ev => {
     if (estado.harmoniaModo === 'acordes') {
       const rootPc = parseInt($('scaleRoot').value) || 0;
@@ -787,8 +821,10 @@ export function inicializarControles() {
       /* seletor de qualidade já filtra o intocável — isto é só rede de
          segurança pra nunca inserir dado incorreto em silêncio */
       if (!inserido) alert('Essa combinação de tônica e tipo não tem posição tocável neste instrumento.');
+    } else if ($('scalePattern').value) {
+      escolherAncoraEscala($('scalePattern').value);   /* Padrão/Horizontal/Indo e Voltando: pede o clique antes de inserir */
     } else {
-      insertScale();   /* Escalas E Arpejos: mesmo mecanismo (inserirTipo/getIntervalos resolve os dois) */
+      insertScale();   /* Escala completa: Escalas E Arpejos, mesmo mecanismo de sempre (inserirTipo/getIntervalos resolve os dois) */
     }
   });
 
@@ -799,6 +835,7 @@ export function inicializarControles() {
      sentido no modo Escalas — no modo Acordes não há preview no braço
      (fora de escopo), #scaleType guarda uma qualidade, não uma escala. */
   function atualizarPreviewEscala() {
+    limparAncoraPendente();
     if (estado.harmoniaModo === 'acordes') return;
     const rootPc = parseInt($('scaleRoot').value) || 0;
     const ivs = getIntervalos($('scaleType').value);
@@ -807,16 +844,16 @@ export function inicializarControles() {
     mostrarEscalaNoBraco(ocorrencias, rootPc);
   }
   $('scaleRoot').addEventListener('change', () => {
-    if (estado.harmoniaModo === 'acordes') { popularQualidadesAcorde(); atualizarDiagramaAcorde(); }
+    if (estado.harmoniaModo === 'acordes') { popularQualidadesAcorde(); atualizarDiagramaAcorde(); limparAncoraPendente(); }
     else atualizarPreviewEscala();
   });
   $('scaleType').addEventListener('change', () => {
-    if (estado.harmoniaModo === 'acordes') atualizarDiagramaAcorde();
+    if (estado.harmoniaModo === 'acordes') { atualizarDiagramaAcorde(); limparAncoraPendente(); }
     else atualizarPreviewEscala();
   });
   $('scalePattern').addEventListener('change', () => {
     estado.scalePattern = $('scalePattern').value;
-    atualizarPreviewEscala();
+    atualizarPreviewEscala();   /* já limpa a âncora pendente (ver acima) */
   });
   /* --- Gavetas de criação (Curso/Módulo/Aula): quem as ABRE é o
      mecanismo de expansão única do mural (expandir(), ver
