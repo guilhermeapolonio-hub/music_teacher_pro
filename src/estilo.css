@@ -1384,7 +1384,8 @@ body.mode-teacher[data-rota="estudio"] #tlPanel .panel-title{margin-bottom:10px;
    assim, igual ao padrão já usado noutro toolbar denso do arquivo). */
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto{
   padding:6px 8px; display:flex; flex-direction:row; flex-wrap:nowrap;
-  align-items:center; gap:6px; overflow-x:auto; overflow-y:visible;}
+  align-items:center; gap:6px; overflow-x:auto; overflow-y:visible;
+  flex-shrink:0; min-height:48px;}   /* braço e timeline (irmãos na coluna) já são flex-shrink:0 — sem isto SÓ o Ritmo sobrava pra espremer quando a coluna aperta verticalmente (altura de janela pequena), esmagando a linha de botões quase a 0px. min-height é reforço (o conteúdo natural já mede ~44-56px; 48px garante um piso mesmo se algo mudar) */
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title{
   margin-bottom:0; flex:0 0 auto;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title b{font-size:12px; white-space:nowrap;}
