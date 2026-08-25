@@ -1,9 +1,14 @@
 /* ================= Tela de seleção de instrumento =================
-   #instrumento: escolha entre Baixo/Violão/Guitarra, mostrada ANTES do
-   #home só na 1ª visita sem instrumento salvo (ver regra de boot em
-   router.js). Depois de escolhido, o badge da nav (montado aqui
-   também, mesmo padrão do "logado como" em cadastroDemo.js) permite
-   trocar a qualquer momento.
+   #instrumento: escolha entre Baixo/Violão/Guitarra. O boot pela raiz
+   cai direto em #home; #instrumento só aparece quando falta escolher
+   — disparada pelo guard do router (router.js) ao clicar um dos 3
+   botões da Home (ou um deep-link direto) sem instrumento salvo
+   ainda. Depois de escolher, segue pro destino que o guard guardou
+   (destinoPendente) — ou #home, se a ida pra cá não veio de um
+   redirecionamento (deep-link direto pra #instrumento, ou troca
+   voluntária pelo badge). O badge da nav (montado aqui também, mesmo
+   padrão do "logado como" em cadastroDemo.js) permite trocar a
+   qualquer momento.
 
    Violão/Guitarra aparecem desabilitados — INSTRUMENTS[key].calibracao
    é null pra eles ainda (ver instrumentos.js, sem foto/calibração de
@@ -18,15 +23,15 @@ import { INSTRUMENTS } from './instrumentos.js';
 import { buildFretboard } from './braco.js';
 import { renderTimeline } from './linhaDoTempo.js';
 import { prepararSamplesDoInstrumento } from './audio.js';
+import { consumirDestinoPendente } from './router.js';
 
 function escolherInstrumento(key) {
   const inst = INSTRUMENTS[key];
   if (!inst || !inst.calibracao) return;
-  /* Confirmar o instrumento que JÁ está ativo (caso comum agora que a
-     tela #instrumento é a porta de entrada de todo boot pela raiz —
-     ver router.js): nada mudou, nada a re-renderizar nem persistir —
-     só segue pro #home. Sem isto, confirmar cairia no reload do else
-     abaixo, um refresh inteiro à toa em todo boot. */
+  /* Confirmar o instrumento que JÁ está ativo (só acontece pelo badge
+     — #instrumento com instrumento já salvo não é mais alcançável por
+     boot/guard): nada mudou, nada a re-renderizar nem persistir — só
+     segue pro #home. */
   if (key === estado.instrumentoAtivo) { location.hash = '#home'; return; }
   const primeiraEscolha = !estado.instrumentoAtivo;
   setInstrumento(key);
@@ -51,7 +56,12 @@ function escolherInstrumento(key) {
     buildFretboard();
     renderTimeline();
     prepararSamplesDoInstrumento();   /* caminho SEM reload: troca o banco de samples também (fire-and-forget; com reload, o boot em main.js cobre) */
-    location.hash = '#home';
+    /* Se a ida pra #instrumento veio de um redirecionamento do guard
+       (clique num dos 3 botões da Home, ou deep-link direto, sem
+       instrumento salvo ainda), segue pro destino original em vez de
+       #home — ver consumirDestinoPendente em router.js. */
+    const destino = consumirDestinoPendente();
+    location.hash = destino ? '#' + destino : '#home';
   } else {
     /* Troca de instrumento depois da 1ª vez: telas já renderizadas com
        o instrumento antigo (braço, timeline, filtros de Curso/aula...)

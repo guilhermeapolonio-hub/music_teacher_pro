@@ -1,8 +1,9 @@
 /* ================= Router (hash routing) =================
-   6 vistas navegáveis: #instrumento (seleção de instrumento — a PORTA
-   DE ENTRADA do app: todo boot pela raiz, sem hash, cai nela, mesmo
-   com instrumento já salvo; ver regra de boot abaixo) ·
-   #home (landing) · #gestor (biblioteca/cursos) · #estudio (editor
+   6 vistas navegáveis: #instrumento (seleção de instrumento — aparece
+   só quando falta escolher, disparada pelos 3 botões da Home ou por
+   um deep-link direto sem instrumento salvo ainda; ver guard abaixo)
+   · #home (landing — PORTA DE ENTRADA do app: todo boot pela raiz,
+   sem hash, cai nela) · #gestor (biblioteca/cursos) · #estudio (editor
    autônomo — abre em branco direto ou com o bloco selecionado numa
    aula) · #aluno (Modo Prática) · #progresso (painel de
    acompanhamento, somente leitura — ver progresso.js; como a Home,
@@ -27,38 +28,46 @@ import { renderInstrumentoBadge } from './telaInstrumento.js';
 
 const ROTAS = ['instrumento', 'home', 'gestor', 'estudio', 'aluno', 'progresso'];
 
+/* Rota que o professor tentou abrir sem instrumento escolhido ainda
+   (capturada pelo guard abaixo) — consumida uma vez por
+   escolherInstrumento() (telaInstrumento.js) pra continuar pro destino
+   original em vez de cair sempre em #home. null quando a ida a
+   #instrumento não veio de um redirecionamento (ex.: deep-link direto
+   pra #instrumento, ou troca voluntária pelo badge). */
+let destinoPendente = null;
+export function consumirDestinoPendente() {
+  const d = destinoPendente;
+  destinoPendente = null;
+  return d;
+}
+
 function aplicarRota() {
   let rota = (location.hash || '').replace(/^#/, '');
   if (!rota) {
-    /* Hash vazio (abrir o app pela RAIZ) → SEMPRE #instrumento, mesmo
-       com instrumento já salvo: a tela de seleção é a porta de entrada
-       do app — a pessoa escolhe/confirma o instrumento toda vez, e só
-       então segue pro #home (ver escolherInstrumento em
-       telaInstrumento.js). Deep-link (hash presente na URL) NÃO passa
-       por aqui — com instrumento salvo vai direto pra rota pedida; sem
-       instrumento salvo, o guard logo abaixo segura em #instrumento.
-       replaceState não dispara hashchange nem fabrica entrada no
-       histórico — aplica em linha. */
-    rota = 'instrumento';
-    history.replaceState(null, '', '#instrumento');
+    /* Hash vazio (abrir o app pela RAIZ) → #home — a Home é a porta de
+       entrada do app; #instrumento só aparece quando falta escolher
+       (guard abaixo), disparado pelos 3 botões da Home, não pelo boot
+       em si. replaceState não dispara hashchange nem fabrica entrada
+       no histórico — aplica em linha. */
+    rota = 'home';
+    history.replaceState(null, '', '#home');
   } else if (!ROTAS.includes(rota)) {
     /* hash desconhecido → #home, como sempre. */
     rota = 'home';
     history.replaceState(null, '', '#home');
   }
-  /* Guard INCONDICIONAL de instrumento: sem instrumento escolhido
-     ainda (btp_instrumento_ativo vazio), NENHUMA rota real abre —
-     qualquer destino (hash vazio, deep-link direto pra #estudio/#aluno
-     etc., link da nav) redireciona pra #instrumento até o professor
-     escolher. Antes esse guard vivia só no branch de hash vazio acima:
-     abrir o app direto numa URL com #hash pulava a checagem inteira e
-     a tela pedida carregava com os dados de fábrica do Baixo
-     (modelo.js) sem nunca passar pela escolha — bug de deep-link
-     corrigido movendo o guard pra cá, depois da resolução do hash e
-     antes de qualquer efeito de rota. Com instrumento já salvo o guard
-     é neutro (main.js já sincronizou setInstrumento() no boot, antes
-     do router). */
-  if (!estado.instrumentoAtivo && rota !== 'instrumento') {
+  /* Guard de instrumento: sem instrumento escolhido ainda
+     (btp_instrumento_ativo vazio), nenhuma rota REAL abre (#home e a
+     própria #instrumento ficam de fora) — qualquer destino real
+     (deep-link direto pra #estudio/#aluno etc., link da nav, um dos 3
+     botões da Home) redireciona pra #instrumento até o professor
+     escolher, guardando a rota pretendida em destinoPendente pra
+     continuar pra lá depois da escolha. Com instrumento já salvo o
+     guard é neutro (main.js já sincronizou setInstrumento() no boot,
+     antes do router) — qualquer rota, inclusive vinda de um dos
+     botões da Home, abre direto, sem passar por #instrumento. */
+  if (!estado.instrumentoAtivo && rota !== 'instrumento' && rota !== 'home') {
+    destinoPendente = rota;
     rota = 'instrumento';
     history.replaceState(null, '', '#instrumento');
   }
