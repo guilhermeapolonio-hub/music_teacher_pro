@@ -28,13 +28,13 @@
 import { $ } from './dom.js';
 import { STRINGS, PX_PER_TICK, TL_LABEL_W, FIGURAS, rhSimbolo, tecSimbolo } from './modelo.js';
 import { estado, tabStringOrder, pxPerTick } from './estado.js';
-import { totalTicks, getMedidas } from './linhaDoTempo.js';
+import { totalTicks, getMedidas, LANE_H, TL_TOP } from './linhaDoTempo.js';
 
 /* ---- Geometria da pauta (clave de Fá) + tab ---- */
-const LINE_GAP = 10;                                   /* distância entre linhas da pauta */
-const STAFF_TOP_Y = 50;                                /* linha mais aguda (A3) */
+const LINE_GAP = 10;                                   /* distância entre linhas da pauta, em escala natural (1x) */
+const STAFF_TOP_Y = 50;                                /* linha mais aguda (A3), escala natural */
 const STAFF_BOTTOM_Y = STAFF_TOP_Y + 4 * LINE_GAP;      /* linha mais grave (G2) — 5 linhas fixas, pauta não muda com o instrumento */
-const TAB_LINE_GAP = 16;
+const TAB_LINE_GAP = 16;                                /* escala natural */
 
 /* Geometria calculada POR CHAMADA, nunca const de módulo: o nº de
    linhas da TAB segue STRINGS.length do instrumento ATIVO na hora do
@@ -45,14 +45,37 @@ const TAB_LINE_GAP = 16;
    Partitura/Tablatura separadas da Linha do Tempo (ver estado.tlView);
    exportação PDF/PNG continua 'ambas' (partitura impressa completa).
    TAB sozinha sobe pro topo (mesmo Y da pauta) em vez de herdar o vão
-   de 115px que existia pra pauta acima dela. */
-function geometria(partes) {
+   de 115px que existia pra pauta acima dela.
+
+   `escala` (novo — uniformizar altura das 3 visões da Linha do Tempo
+   com a Moderna, ticket): multiplica só as distâncias VERTICAIS (altura
+   de linha, tamanho de fonte, offsets em Y) — nunca X, que continua
+   vindo de TL_LABEL_W/ppt/tick, a MESMA régua horizontal do playhead/
+   cursor compartilhado com a visão em blocos (#tl). Escalar X também
+   desalinharia o cursor das notas nas visões impressas. Default 1
+   (tamanho natural) — usado sempre pela exportação PDF/PNG
+   (construirSvgPartituraPaginada, mais abaixo), que nunca escala. */
+function geometria(partes, escala = 1) {
   const comPauta = partes !== 'tab';
   const comTab = partes !== 'pauta';
-  const tabTop = comPauta ? 165 : STAFF_TOP_Y;
-  const tabBottom = tabTop + (STRINGS.length - 1) * TAB_LINE_GAP;
-  return { comPauta, comTab, tabTop, tabBottom, svgH: (comTab ? tabBottom : STAFF_BOTTOM_Y) + 34 };
+  const lineGap = LINE_GAP * escala;
+  const staffTopY = STAFF_TOP_Y * escala;
+  const staffBottomY = staffTopY + 4 * lineGap;
+  const tabLineGap = TAB_LINE_GAP * escala;
+  const tabTop = comPauta ? 165 * escala : staffTopY;
+  const tabBottom = tabTop + (STRINGS.length - 1) * tabLineGap;
+  return {
+    comPauta, comTab, tabTop, tabBottom, escala,
+    lineGap, staffTopY, staffBottomY, tabLineGap,
+    svgH: (comTab ? tabBottom : staffBottomY) + 34 * escala
+  };
 }
+
+/* Altura "alvo" pra escalar Partitura/Tablatura até bater com a Moderna
+   (mesma fórmula de #tl.style.height em linhaDoTempo.js:109 — LANE_H/
+   TL_TOP importados de lá, nunca duplicados aqui como número mágico
+   solto, então continua correto se aquela fórmula mudar). */
+const alturaAlvoModerna = () => TL_TOP + STRINGS.length * LANE_H + 8;
 
 /* Letra diatônica natural (índice 0=C..6=B) de cada classe de altura
    (0-11) e se ela exige sustenido — sem armadura de clave nesta visão
@@ -74,7 +97,7 @@ function passoDiatonico(midi) {
   return { passo: absoluto - absolutoG2, sustenido: SUSTENIDO_POR_PC[pc] };
 }
 
-const yDoPasso = passo => STAFF_BOTTOM_Y - passo * (LINE_GAP / 2);
+const yDoPasso = (geo, passo) => geo.staffBottomY - passo * (geo.lineGap / 2);
 
 /* Linhas suplementares (ledger lines) fora da pauta — uma a cada 2
    passos, começando em ±2 (passo ±1 fica "flutuando" na primeira
@@ -125,38 +148,39 @@ const centroX = (e, ppt) => TL_LABEL_W + e.start * ppt + (e.dur * ppt) / 2;
    pro editor ao vivo; construirSvgPartituraPaginada empilha vários
    embrulhados juntos num <svg> só pra exportação — ver mais abaixo).
    Reaproveitada pelas duas, nunca duplicada. Devolve { conteudo, width }. */
-function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0, partes = 'ambas') {
-  const geo = geometria(partes);
+function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0, partes = 'ambas', escala = 1) {
+  const geo = geometria(partes, escala);
+  const s = escala;   /* atalho — só pra tamanhos/offsets verticais, nunca X (ver comentário de geometria()) */
   const W = TL_LABEL_W + T * ppt;
   let svg = '';
 
   if (geo.comPauta) {
     for (let i = 0; i < 5; i++) {
-      const y = STAFF_TOP_Y + i * LINE_GAP;
+      const y = geo.staffTopY + i * geo.lineGap;
       svg += `<line x1="${TL_LABEL_W}" y1="${y}" x2="${W}" y2="${y}" stroke="#1a1a1a" stroke-width="1"/>`;
     }
-    svg += `<text x="4" y="${STAFF_BOTTOM_Y - 3}" font-size="34" fill="#000000">𝄢</text>`;
+    svg += `<text x="4" y="${geo.staffBottomY - 3 * s}" font-size="${34 * s}" fill="#000000">𝄢</text>`;
   }
   if (geo.comTab) {
     for (let i = 0; i < STRINGS.length; i++) {
-      const y = geo.tabTop + i * TAB_LINE_GAP;
+      const y = geo.tabTop + i * geo.tabLineGap;
       svg += `<line x1="${TL_LABEL_W}" y1="${y}" x2="${W}" y2="${y}" stroke="#1a1a1a" stroke-width="1"/>`;
     }
-    const tabMeioY = geo.tabTop + ((STRINGS.length - 1) * TAB_LINE_GAP) / 2 + 4;
-    svg += `<text x="16" y="${tabMeioY}" font-size="10" font-weight="700" fill="#000000" text-anchor="middle" transform="rotate(-90 16 ${tabMeioY})">TAB</text>`;
+    const tabMeioY = geo.tabTop + ((STRINGS.length - 1) * geo.tabLineGap) / 2 + 4 * s;
+    svg += `<text x="16" y="${tabMeioY}" font-size="${10 * s}" font-weight="700" fill="#000000" text-anchor="middle" transform="rotate(-90 16 ${tabMeioY})">TAB</text>`;
   }
 
   /* Rótulo "Compasso N" ancora no topo do que estiver visível (pauta ou
      TAB — na visão só-TAB a TAB assume o Y da pauta, ver geometria()). */
-  const topoVisivel = geo.comPauta ? STAFF_TOP_Y : geo.tabTop;
+  const topoVisivel = geo.comPauta ? geo.staffTopY : geo.tabTop;
   medidas.forEach((m, mi) => {
     const x = TL_LABEL_W + m.startTick * ppt;
-    if (geo.comPauta) svg += `<line x1="${x}" y1="${STAFF_TOP_Y}" x2="${x}" y2="${STAFF_BOTTOM_Y}" stroke="#1a1a1a" stroke-width="1"/>`;
+    if (geo.comPauta) svg += `<line x1="${x}" y1="${geo.staffTopY}" x2="${x}" y2="${geo.staffBottomY}" stroke="#1a1a1a" stroke-width="1"/>`;
     if (geo.comTab) svg += `<line x1="${x}" y1="${geo.tabTop}" x2="${x}" y2="${geo.tabBottom}" stroke="#1a1a1a" stroke-width="1"/>`;
-    svg += `<text x="${x + 3}" y="${topoVisivel - 8}" font-size="10" fill="#1a1a1a">Compasso ${numeroCompassoBase + mi + 1} · ${m.num}/${m.den}</text>`;
+    svg += `<text x="${x + 3}" y="${topoVisivel - 8 * s}" font-size="${10 * s}" fill="#1a1a1a">Compasso ${numeroCompassoBase + mi + 1} · ${m.num}/${m.den}</text>`;
   });
   const fimX = TL_LABEL_W + T * ppt - 1;
-  if (geo.comPauta) svg += `<line x1="${fimX}" y1="${STAFF_TOP_Y}" x2="${fimX}" y2="${STAFF_BOTTOM_Y}" stroke="#1a1a1a" stroke-width="2"/>`;
+  if (geo.comPauta) svg += `<line x1="${fimX}" y1="${geo.staffTopY}" x2="${fimX}" y2="${geo.staffBottomY}" stroke="#1a1a1a" stroke-width="2"/>`;
   if (geo.comTab) svg += `<line x1="${fimX}" y1="${geo.tabTop}" x2="${fimX}" y2="${geo.tabBottom}" stroke="#1a1a1a" stroke-width="2"/>`;
 
   const notasValidas = (eventos || []).map(lerNota).filter(Boolean);
@@ -167,41 +191,41 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
     if (e.rest) {
       /* Pausa: glifo no pentagrama quando ele existe; na visão só-TAB,
          centralizado entre as linhas da TAB (a TAB é a única pauta). */
-      const yPausa = geo.comPauta ? yDoPasso(4) + 5 : geo.tabTop + ((STRINGS.length - 1) * TAB_LINE_GAP) / 2 + 5;
-      svg += `<text x="${x}" y="${yPausa}" font-size="20" text-anchor="middle" fill="#000000">${REST_SYMS[f.dur] || '𝄽'}</text>`;
+      const yPausa = geo.comPauta ? yDoPasso(geo, 4) + 5 * s : geo.tabTop + ((STRINGS.length - 1) * geo.tabLineGap) / 2 + 5 * s;
+      svg += `<text x="${x}" y="${yPausa}" font-size="${20 * s}" text-anchor="middle" fill="#000000">${REST_SYMS[f.dur] || '𝄽'}</text>`;
       return;
     }
     if (geo.comPauta) {
       /* ---- pauta: cabeça+haste (o glifo unicode já traz os dois juntos) ---- */
       const midi = STRINGS[e.string].open + e.fret;
       const { passo, sustenido } = passoDiatonico(midi);
-      const y = yDoPasso(passo);
+      const y = yDoPasso(geo, passo);
       linhasSuplementares(passo).forEach(p => {
-        const ly = yDoPasso(p);
-        svg += `<line x1="${x - 9}" y1="${ly}" x2="${x + 9}" y2="${ly}" stroke="#1a1a1a" stroke-width="1"/>`;
+        const ly = yDoPasso(geo, p);
+        svg += `<line x1="${x - 9 * s}" y1="${ly}" x2="${x + 9 * s}" y2="${ly}" stroke="#1a1a1a" stroke-width="1"/>`;
       });
-      if (sustenido) svg += `<text x="${x - 13}" y="${y + 5}" font-size="13" fill="#000000">♯</text>`;
-      svg += `<text x="${x}" y="${y + 5}" font-size="20" text-anchor="middle" fill="#000000">${f.sym}</text>`;
+      if (sustenido) svg += `<text x="${x - 13 * s}" y="${y + 5 * s}" font-size="${13 * s}" fill="#000000">♯</text>`;
+      svg += `<text x="${x}" y="${y + 5 * s}" font-size="${20 * s}" text-anchor="middle" fill="#000000">${f.sym}</text>`;
     }
 
     if (geo.comTab) {
       /* ---- tab: número da casa centrado na linha da corda + dedilhado ---- */
       const li = order.indexOf(e.string);
-      const ty = geo.tabTop + li * TAB_LINE_GAP;
+      const ty = geo.tabTop + li * geo.tabLineGap;
       const casa = e.ghost ? 'X' : String(e.fret);
-      svg += `<rect x="${x - 8}" y="${ty - 6}" width="16" height="12" fill="#ffffff"/>`;
-      svg += `<text x="${x}" y="${ty + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="#000000">${esc(casa)}</text>`;
+      svg += `<rect x="${x - 8 * s}" y="${ty - 6 * s}" width="${16 * s}" height="${12 * s}" fill="#ffffff"/>`;
+      svg += `<text x="${x}" y="${ty + 4 * s}" font-size="${11 * s}" font-weight="700" text-anchor="middle" fill="#000000">${esc(casa)}</text>`;
       const dedo = rhSimbolo(e.rh);
-      if (dedo) svg += `<text x="${x}" y="${geo.tabBottom + 14}" font-size="9" text-anchor="middle" fill="#1a1a1a">${esc(dedo)}</text>`;
+      if (dedo) svg += `<text x="${x}" y="${geo.tabBottom + 14 * s}" font-size="${9 * s}" text-anchor="middle" fill="#1a1a1a">${esc(dedo)}</text>`;
 
       /* ---- técnica de ataque: sigla acima do número da TAB (S/P/PM) —
          Ghost já virou 'X' na própria cabeça, sem badge redundante. Palm
          Mute ganha também o pontilhado estendido sob o número, convenção
          de tab pra abafamento sustentado. */
       if (e.tec) {
-        svg += `<text x="${x}" y="${ty - 10}" font-size="8" font-weight="700" text-anchor="middle" fill="#1a1a1a">${esc(tecSimbolo(e.tec))}</text>`;
+        svg += `<text x="${x}" y="${ty - 10 * s}" font-size="${8 * s}" font-weight="700" text-anchor="middle" fill="#1a1a1a">${esc(tecSimbolo(e.tec))}</text>`;
         if (e.tec === 'PM') {
-          svg += `<line x1="${x - 9}" y1="${ty + 9}" x2="${x + 9}" y2="${ty + 9}" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="2,2"/>`;
+          svg += `<line x1="${x - 9 * s}" y1="${ty + 9 * s}" x2="${x + 9 * s}" y2="${ty + 9 * s}" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="2,2"/>`;
         }
       }
     }
@@ -212,8 +236,8 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
      Tempo (sólido=ligado, tracejado=slide), notas realmente contíguas
      na MESMA corda (a anterior termina onde a seguinte começa). Cada
      metade só quando a respectiva pauta está visível. ---- */
-  for (let s = 0; s < STRINGS.length; s++) {
-    const notas = notasValidas.filter(e => !e.rest && e.string === s).sort((a, b) => a.start - b.start);
+  for (let str = 0; str < STRINGS.length; str++) {
+    const notas = notasValidas.filter(e => !e.rest && e.string === str).sort((a, b) => a.start - b.start);
     for (let k = 0; k < notas.length - 1; k++) {
       const a = notas[k], b = notas[k + 1];
       if (a.start + a.dur !== b.start) continue;
@@ -222,14 +246,14 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
       const xa = centroX(a, ppt), xb = centroX(b, ppt);
       if (geo.comPauta) {
         const midiA = STRINGS[a.string].open + a.fret, midiB = STRINGS[b.string].open + b.fret;
-        const ya = yDoPasso(passoDiatonico(midiA).passo), yb = yDoPasso(passoDiatonico(midiB).passo);
-        const topoPauta = Math.min(ya, yb) - 10;
-        svg += `<path d="M ${xa} ${ya - 3} Q ${(xa + xb) / 2} ${topoPauta} ${xb} ${yb - 3}" fill="none" stroke="#1a1a1a" stroke-width="1.2"${tracejado}/>`;
+        const ya = yDoPasso(geo, passoDiatonico(midiA).passo), yb = yDoPasso(geo, passoDiatonico(midiB).passo);
+        const topoPauta = Math.min(ya, yb) - 10 * s;
+        svg += `<path d="M ${xa} ${ya - 3 * s} Q ${(xa + xb) / 2} ${topoPauta} ${xb} ${yb - 3 * s}" fill="none" stroke="#1a1a1a" stroke-width="1.2"${tracejado}/>`;
       }
       if (geo.comTab) {
         const liA = order.indexOf(a.string);
-        const tyA = geo.tabTop + liA * TAB_LINE_GAP;
-        svg += `<path d="M ${xa} ${tyA - 7} Q ${(xa + xb) / 2} ${tyA - 13} ${xb} ${tyA - 7}" fill="none" stroke="#1a1a1a" stroke-width="1.2"${tracejado}/>`;
+        const tyA = geo.tabTop + liA * geo.tabLineGap;
+        svg += `<path d="M ${xa} ${tyA - 7 * s} Q ${(xa + xb) / 2} ${tyA - 13 * s} ${xb} ${tyA - 7 * s}" fill="none" stroke="#1a1a1a" stroke-width="1.2"${tracejado}/>`;
       }
     }
   }
@@ -247,10 +271,22 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
    logo abaixo, que NUNCA aplica esse width:100% (é exatamente essa
    regra, herdada por um container mais estreito na página impressa,
    que comprimia a fonte de exercícios longos até ilegível — corrigido
-   separando as duas responsabilidades). Devolve { svg, width, height }. */
-export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK, partes = 'ambas') {
-  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt, 0, partes);
-  const alturaSvg = geometria(partes).svgH;
+   separando as duas responsabilidades).
+
+   alturaAlvo (novo — uniformizar com a Moderna, ticket): se informada,
+   a pauta/tab escala verticalmente (só Y, ver geometria()) até bater
+   PELO MENOS essa altura — nunca menos que o tamanho natural
+   (Math.max(1, ...) — uma pauta minúscula nunca fica ainda menor,
+   mesmo se alturaAlvo vier menor que o natural por algum motivo, ex.
+   um instrumento hipotético de 1 corda só). Default null (sem
+   escalar) — é o que a exportação usa (construirSvgPartituraPaginada
+   abaixo nunca passa esse argumento pra construirSvgPartitura). Devolve
+   { svg, width, height }. */
+export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK, partes = 'ambas', alturaAlvo = null) {
+  const alturaNatural = geometria(partes).svgH;
+  const escala = alturaAlvo ? Math.max(1, alturaAlvo / alturaNatural) : 1;
+  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt, 0, partes, escala);
+  const alturaSvg = alturaAlvo ? Math.max(alturaNatural, alturaAlvo) : alturaNatural;
   const W = Math.max(1, larguraMinima || 0, larguraNatural);
   const svg = `<svg width="${W}" height="${alturaSvg}" viewBox="0 0 ${W} ${alturaSvg}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif" style="display:block; width:100%; height:100%;">${conteudo}</svg>`;
   return { svg, width: W, height: alturaSvg };
@@ -340,10 +376,12 @@ export function renderPartitura() {
 
   /* Exercício vazio: em vez de uma pauta em branco (que lida sem contexto
      parece uma tela quebrada), mostra um aviso central e claro — a régua
-     de compasso/clave só faz sentido quando há pelo menos uma nota. */
+     de compasso/clave só faz sentido quando há pelo menos uma nota.
+     Altura igual à da Moderna mesmo vazia (ticket) — trocar de visão
+     sem nota nenhuma não deve pular de tamanho também. */
   if (!estado.events || !estado.events.length) {
     cont.style.width = '';
-    cont.style.height = '220px';
+    cont.style.height = alturaAlvoModerna() + 'px';
     const aviso = document.createElement('div');
     aviso.className = 'tl-partitura-vazia';
     aviso.textContent = 'Nenhuma nota no exercício atual';
@@ -359,7 +397,11 @@ export function renderPartitura() {
      do instrumento ativo). A antiga visão "ambas" não existe mais na UI
      ao vivo — segue disponível só na exportação (default 'ambas'). */
   const partes = estado.tlView === 'partitura' ? 'pauta' : 'tab';
-  const { svg, width, height } = construirSvgPartitura(estado.events, medidas, T, order, larguraMinima, pxPerTick(), partes);
+  /* alturaAlvoModerna(): uniformiza a altura do painel com a visão
+     Moderna (ticket) — o conteúdo (linhas/fonte) escala pra preencher
+     esse espaço em vez de sobrar vazio embaixo (ver escala em
+     construirSvgPartitura/desenharSistemaInterno acima). */
+  const { svg, width, height } = construirSvgPartitura(estado.events, medidas, T, order, larguraMinima, pxPerTick(), partes, alturaAlvoModerna());
   cont.style.width = width + 'px';
   cont.style.height = height + 'px';
   cont.innerHTML = svg;
