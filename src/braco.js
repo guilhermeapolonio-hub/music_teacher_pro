@@ -296,15 +296,18 @@ export function aplicarZoomBraco() {
     : ZOOM_PRESETS[estado.zoomFoco];
   const preset = estado.zoomFoco === 'auto' ? limitesAutoFoco(cal)
     : (range ? limitesRegiao(cal, range[0], range[1]) : null);
+  const fb = $('fretboard');
   const limpar = () => {
     stage.style.transform = ''; stage.style.transformOrigin = '';
     if (regua) { regua.style.transform = ''; regua.style.transformOrigin = ''; }
+    aplicarJanelaVertical(fb, stage, cal, corteEfetivo(cal, 1));
   };
   if (!preset) { limpar(); atualizarLigados(); return; }
   const [x0, x1] = preset;
   const largura = x1 - x0;
   if (largura <= 0.001) { limpar(); atualizarLigados(); return; }
   const S = 1 / largura;
+  aplicarJanelaVertical(fb, stage, cal, corteEfetivo(cal, S));
   const Ty = (1 - S) / (2 * S) * 100;   /* recentraliza verticalmente após o scale uniforme */
   stage.style.transformOrigin = '0 0';
   stage.style.transform = `scale(${S.toFixed(4)}) translate(${(-x0 * 100).toFixed(3)}%, ${Ty.toFixed(3)}%)`;
@@ -337,6 +340,43 @@ export function vibrarCorda(s, f) {
   cell.classList.remove('pulse'); void cell.offsetWidth; cell.classList.add('pulse');
 }
 
+/* Fração da ALTURA da foto cortada em cada borda (topo e base) da
+   janela do braço — esconde o corpo do instrumento e aproxima as
+   cordas. Vale pros 3 instrumentos (cordas sempre em Y≈0.37–0.63 das
+   fotos calibradas); se uma foto futura tiver cordas fora dessa banda,
+   reduzir aqui ou tratar por instrumento. */
+const CORTE_VERTICAL = 0.18;
+
+/* Corte efetivo pra um fator de zoom S: o zoom amplia o conteúdo
+   também na vertical (scale uniforme), então a janela cheia de hoje já
+   era JUSTA nos presets mais fechados (ex.: Região Central, S≈3.4) —
+   com o corte fixo as cordas externas sairiam da janela. Afrouxa o
+   corte conforme S cresce, garantindo que a banda das cordas (lida da
+   calibração, + folga pro disco) sempre caiba: (1-2c) ≥ S·banda. */
+function corteEfetivo(cal, S) {
+  const desvios = [...cal.CORDAS_Y_NUT, ...cal.CORDAS_Y_BRIDGE].map(y => Math.abs(y - 0.5));
+  const banda = 2 * (Math.max(...desvios) + 0.03);
+  return Math.max(0, Math.min(CORTE_VERTICAL, (1 - S * banda) / 2));
+}
+
+/* Aplica a geometria da "janela": #fretboard fica mais baixo
+   (aspect-ratio reduzido; overflow:hidden já no CSS) e o stage inteiro
+   (foto + bolinhas + mapa, mesma calibração) mantém a proporção NATIVA
+   da foto — maior que a janela e deslocado pra cima. Recorte simétrico
+   que esconde o corpo do instrumento sem nunca usar
+   background-size:cover (desalinharia a calibração em pixel; ver
+   CLAUDE.md). top+height inline vencem o bottom do inset:0 do CSS
+   (over-constraint do posicionamento absoluto); com o recorte
+   simétrico o centro do stage coincide com o centro da janela, então a
+   recentralização vertical do zoom (Ty em aplicarZoomBraco) continua
+   exata sem mudança na fórmula. */
+function aplicarJanelaVertical(fb, stage, cal, corte) {
+  const visivel = 1 - 2 * corte;
+  fb.style.aspectRatio = `${cal.imgW} / ${cal.imgH * visivel}`;
+  stage.style.height = `${(100 / visivel).toFixed(4)}%`;
+  stage.style.top = `${(-corte / visivel * 100).toFixed(4)}%`;
+}
+
 /* Monta o braço: a foto real (.fb-foto) é o elemento VISÍVEL de verdade
    + bolinhas de notas por cima, todas usando a MESMA calibração
    fracX/fracY, então nunca desalinham entre si.
@@ -350,7 +390,6 @@ export function buildFretboard() {
   const fb = $('fretboard');
   fb.innerHTML = '';
   const cal = calibracaoAtual();
-  fb.style.aspectRatio = `${cal.imgW} / ${cal.imgH}`;
 
   const order = stringOrder();
 
@@ -361,6 +400,10 @@ export function buildFretboard() {
      qualquer cálculo extra por camada). */
   const stage = document.createElement('div');
   stage.className = 'fb-zoom-stage';
+  /* Geometria da janela vertical (recorte do corpo do instrumento):
+     aplicada aqui pro primeiro layout e reaplicada por aplicarZoomBraco
+     (chamado no fim desta função) com o corte efetivo do zoom ativo. */
+  aplicarJanelaVertical(fb, stage, cal, corteEfetivo(cal, 1));
 
   const foto = document.createElement('div');
   foto.className = 'fb-foto';
