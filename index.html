@@ -923,10 +923,11 @@
           <b>Braço do instrumento</b>
           <!-- Controles sempre expostos, em Professor e Aluno (reversão
                da engrenagem ⚙/popover que os escondia na Prática — ver
-               CLAUDE.md/histórico do ticket: mesmos nós/ids de antes). O
-               seletor de Zoom/Foco de Casas que morava aqui foi realocado
-               pra dentro da Linha do Tempo (ver #tlPanel/.tl-acoes
-               abaixo) — não faz mais parte desta barra. -->
+               CLAUDE.md/histórico do ticket). Zoom/Foco de Casas voltou
+               pra cá (ticket) — tinha sido realocado pra dentro da Linha
+               do Tempo numa ticket anterior; #id/wiring intactos em
+               controles.js/aplicarZoomBraco (braco.js, protegido —
+               nunca tocado, só a posição no HTML mudou). -->
           <div class="braco-controles-topo">
             <div class="seg">
               <button data-view="teacher" class="on">Professor de frente</button>
@@ -945,6 +946,18 @@
               </label>
               <span class="braco-toggle-label">Mapa Completo</span>
             </div>
+            <!-- Zoom/Foco de Casas (Professor e Aluno): amplia (transform
+                 CSS) um trecho do braço — ver aplicarZoomBraco em
+                 braco.js. Nunca muda quais casas existem/são clicáveis,
+                 só o enquadramento visual. Sem emoji (ticket) — só o
+                 texto da opção selecionada. -->
+            <select id="zoomFocoSelect" class="tb-select" title="Zoom / Foco de Casas">
+              <option value="completa" selected>Visão Completa</option>
+              <option value="basica">Mão Esquerda (0–5)</option>
+              <option value="central">Região Central (5–12)</option>
+              <option value="agudos">Agudos (12–21)</option>
+              <option value="auto">Automático (exercício ativo)</option>
+            </select>
           </div>
         </div>
         <div class="fret-wrap"><div class="fb-regua" id="fbRegua"></div><div class="fretboard" id="fretboard"></div></div>
@@ -1022,14 +1035,10 @@
       </section>
 
       <section class="panel tl-panel" id="tlPanel">
-        <!-- Ordem da linha única (ticket): toggle de visão → zoom/foco de
-             casas do braço (realocado de #bracoPanel, ver acima — mesmo
-             #id, wiring intacto em controles.js/aplicarZoomBraco) →
-             +/-Compasso → Desfazer → Limpar (vermelho, ação destrutiva).
-             O zoom PERCENTUAL da timeline (-100%+, tlZoomOutBtn/
-             tlZoomInBtn/tlZoomLabel) saiu desta linha — vira atalho de
-             teclado Ctrl+=/Ctrl+- (ver controles.js), função preservada
-             sem ocupar espaço aqui. -->
+        <!-- Ordem da linha única: toggle de visão → zoom percentual da
+             timeline → +/-Compasso → Desfazer → Limpar (vermelho, ação
+             destrutiva). O zoom/foco de casas do BRAÇO voltou pro título
+             do braço (ticket) — não mora mais aqui. -->
         <div class="panel-title"><b>Linha do tempo</b><span class="tl-acoes">
           <div class="seg" id="tlViewSeg" title="Alterna entre partitura impressa, tablatura impressa e a visão em blocos — só visual, o áudio não muda">
             <button data-tl-view="moderno" class="on">
@@ -1045,16 +1054,21 @@
               <span class="seg-rotulo-aluno">Tablatura</span>
             </button>
           </div>
-          <!-- Zoom/Foco de Casas do braço (Professor e Aluno): amplia
-               (transform CSS) um trecho do braço — ver aplicarZoomBraco
-               em braco.js. Nunca muda quais casas existem/são clicáveis,
-               só o enquadramento visual. -->
-          <select id="zoomFocoSelect" class="tb-select" title="Zoom / Foco de Casas">
-            <option value="completa" selected>🔎 Visão Completa</option>
-            <option value="basica">🔎 Mão Esquerda (0–5)</option>
-            <option value="central">🔎 Região Central (5–12)</option>
-            <option value="agudos">🔎 Agudos (12–21)</option>
-            <option value="auto">🔎 Automático (exercício ativo)</option>
+          <!-- Zoom percentual da timeline (voltou como <select>, ticket —
+               era par de botões -100%+, removido numa ticket anterior e
+               mantido só por atalho de teclado Ctrl+=/Ctrl+-). Valores
+               fixos em vez de multiplicador livre — mais compacto ao
+               lado do título. Lê/grava estado.tlZoom, mesma variável dos
+               atalhos (ver controles.js); sincronizado pro valor mais
+               próximo depois de um Ctrl+=/Ctrl+- (o atalho anda em
+               passos multiplicativos, não bate exato num destes 6). -->
+          <select id="tlZoomSelect" class="tb-select" title="Zoom da Linha do Tempo">
+            <option value="50">50%</option>
+            <option value="75">75%</option>
+            <option value="100" selected>100%</option>
+            <option value="125">125%</option>
+            <option value="150">150%</option>
+            <option value="200">200%</option>
           </select>
           <!-- Compasso inteiro (modo Moderna só — escondidos nas visões
                impressas via CSS): inserir vazio no cursor / excluir o do

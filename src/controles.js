@@ -1217,16 +1217,36 @@ export function inicializarControles() {
   /* --- Zoom da Linha do Tempo: escala horizontal só da timeline
      (blocos/régua/playhead/Modo Tradicional — ver pxPerTick() em
      estado.js), nunca do braço ou da exportação PNG/PDF. Multiplicador
-     livre (não passos fixos), com teto/piso pra nunca desaparecer nem
-     virar uma faixa gigante ilegível. */
-  /* Botões dedicados (-100%+) saíram da barra da Linha do Tempo — a
-     função continua só por atalho de teclado (Ctrl+=/Ctrl+-, ver bloco
-     de atalhos abaixo, mesmo aplicarZoomTimeline de sempre). */
+     livre por atalho de teclado (não passos fixos), com teto/piso pra
+     nunca desaparecer nem virar uma faixa gigante ilegível — mas a
+     interface visual (select ao lado do título, ticket) usa valores
+     fixos, mais compacto que o antigo par de botões -100%+. */
   const ZOOM_MIN = 0.4, ZOOM_MAX = 3, ZOOM_PASSO = 1.25;
+  const TL_ZOOM_OPCOES = [50, 75, 100, 125, 150, 200];
+  /* Sincroniza o <select> pro valor mais próximo do zoom atual — só
+     DISPLAY, nunca arredonda estado.tlZoom em si. Precisa disto porque
+     o atalho de teclado anda em passos multiplicativos (×1,25) que
+     quase nunca batem exato numa das 6 opções fixas; sem isto o select
+     ficaria "em branco" (nenhuma option bate) depois de um Ctrl+=. */
+  const sincronizarTlZoomSelect = () => {
+    const sel = $('tlZoomSelect');
+    if (!sel) return;
+    const pctAtual = estado.tlZoom * 100;
+    const maisProximo = TL_ZOOM_OPCOES.reduce((a, b) => Math.abs(b - pctAtual) < Math.abs(a - pctAtual) ? b : a);
+    sel.value = String(maisProximo);
+  };
   const aplicarZoomTimeline = mult => {
     estado.tlZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, estado.tlZoom * mult));
     renderTimeline();
+    sincronizarTlZoomSelect();
   };
+  const tlZoomSelect = $('tlZoomSelect');
+  if (tlZoomSelect) {
+    tlZoomSelect.addEventListener('change', () => {
+      estado.tlZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, parseInt(tlZoomSelect.value, 10) / 100));
+      renderTimeline();
+    });
+  }
 
   /* --- Atalhos de teclado --- */
   const TIPOS_INPUT_TEXTO = ['text', 'email', 'password', 'number', 'search', 'tel', 'url'];

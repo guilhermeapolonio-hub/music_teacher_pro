@@ -1919,29 +1919,30 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
 .fc-mini{font-size:11px; padding:7px 10px;}
 /* Título + ações da Linha do Tempo numa linha única (ticket): sem isto,
    .panel-title{flex-wrap:wrap} (base) empurra .tl-acoes pra uma 2ª
-   linha assim que o total (título + chave de visão + zoom do braço +
+   linha assim que o total (título + chave de visão + zoom da timeline +
    Compasso + Desfazer/Limpar) não cabe mais ao lado do título — a
    coluna central do Estúdio (~612px) é estreita o bastante pra isso
    acontecer facilmente. Título fixo, .tl-acoes absorve o aperto com o
    scroll horizontal próprio dela (ver abaixo) em vez de quebrar linha. */
 #tlPanel .panel-title{flex-wrap:nowrap;}
 #tlPanel .panel-title b{flex:0 0 auto;}
-/* Ações da Linha do Tempo (chave Moderna/Partitura/Tablatura + zoom do
-   braço + Compasso + Desfazer/Limpar), à direita do título — Desfazer/
-   Limpar migraram aqui do Cabeçote; mesmo .fc-mini dos outros dois. A
-   chave reaproveita .seg (mesmo componente da Visão do Braço), sem
-   estilo próprio. flex-wrap:nowrap + overflow-x:auto: nunca quebra
-   linha, rola horizontalmente se não couber tudo (overflow-y:visible
-   explícito — só overflow-x setado promove overflow-y a "auto" também,
-   o que ativaria min-height:auto→0 num item flex e esmagaria a altura
-   do painel; mesmo bug encontrado e corrigido no Ritmo compacto acima). */
+/* Ações da Linha do Tempo (chave Moderna/Partitura/Tablatura + zoom
+   percentual da timeline + Compasso + Desfazer/Limpar), à direita do
+   título — Desfazer/Limpar migraram aqui do Cabeçote; mesmo .fc-mini
+   dos outros dois. A chave reaproveita .seg (mesmo componente da Visão
+   do Braço), sem estilo próprio. flex-wrap:nowrap + overflow-x:auto:
+   nunca quebra linha, rola horizontalmente se não couber tudo
+   (overflow-y:visible explícito — só overflow-x setado promove
+   overflow-y a "auto" também, o que ativaria min-height:auto→0 num
+   item flex e esmagaria a altura do painel; mesmo bug encontrado e
+   corrigido no Ritmo compacto acima). */
 .tl-acoes{display:flex; align-items:center; gap:6px; flex-wrap:nowrap; overflow-x:auto; overflow-y:visible; min-width:0;}
 /* Compactação extra: mesmo com o scroll horizontal acima como rede de
    segurança, encolher primeiro reduz o quanto precisa rolar — coluna
    central do Estúdio (~612px) nunca cabe os ~750px "confortáveis" da
    soma de tudo, então o scroll sempre resta, mas fica bem menor. */
 .tl-acoes #tlViewSeg button{padding:5px 8px; font-size:10.5px;}
-.tl-acoes #zoomFocoSelect{max-width:130px; font-size:10.5px; padding:4px 5px;}
+.tl-acoes #tlZoomSelect{max-width:64px; font-size:10.5px; padding:4px 5px;}
 .tl-acoes .fc-mini{font-size:10px; padding:5px 7px;}
 /* Limpar: destrutivo (apaga o exercício inteiro) — mesmo vermelho já
    usado no Parar do Cabeçote (.cab-btn-parar), pra destacar do resto
