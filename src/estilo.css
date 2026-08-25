@@ -3260,16 +3260,20 @@ body[data-rota="aluno"].foco-video-ativo{
 /* CTA = a arte inteira (moldura, ícone, título e legenda já embutidos
    na imagem — ver car_*.png/index.html), mesmo padrão dos cards de
    #instrumento (.instrumento-card): container só recorta e posiciona,
-   sem bg/borda/padding próprios. As 3 artes são widescreen (~457×270,
-   razão ~1,7 — vieram no lugar das antigas botao_*.png, que eram
-   portrait ~448×840); container em paisagem (razão ~1,67) pra caber a
-   arte quase inteira, com object-fit:cover só aparando a sobra mínima
-   igual nas 3 (sem precisar de ajuste por imagem como antes). */
+   sem bg/borda/padding próprios. Container em paisagem (razão ~1,67,
+   média das 3 artes) pra caber a arte quase inteira. */
 a.home-cta{position:relative; width:300px; height:180px; padding:0;
   text-decoration:none; border-radius:16px; overflow:hidden;
   background:transparent; transition:transform .15s, filter .15s;}
 a.home-cta:hover{transform:translateY(-4px) scale(1.02); filter:brightness(1.12);}
 .home-cta-arte{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none;}
+/* car_pratica.png tem razão bem diferente das outras duas (1,58 contra
+   ~1,70/1,69 de car_exercicio/car_curso_gestor — medido por
+   naturalWidth/naturalHeight) — cover no container de 1,67 cortaria
+   ~5% de topo/base dela sozinha (as outras 2 perdem só ~1-3% de
+   lateral, imperceptível). Só ela usa contain (mostra a arte inteira,
+   pequena folga nas laterais) em vez de mexer no container das 3. */
+a[href="#aluno"] .home-cta-arte{object-fit:contain;}
 
 /* "Entrar" (canto superior da Home — MOCKUP, ver cadastroDemo.js):
    pílula compacta estilo "conta" (tipo Gmail), fora do grupo dos 3 CTAs
