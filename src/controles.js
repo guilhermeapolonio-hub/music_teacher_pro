@@ -249,23 +249,6 @@ export function inicializarControles() {
     document.body.classList.toggle('aluno-config-colapsada');
   });
 
-  /* --- ⚙ Ajustes do braço (Prática): abre/fecha o popover com a barra
-     de toggles do braço (ver .braco-ajustes-btn em estilo.css). Clique
-     fora fecha; clique DENTRO do popover não fecha (o aluno pode mexer
-     em vários toggles em sequência). --- */
-  const bracoAjustesBtn = $('bracoAjustesBtn');
-  if (bracoAjustesBtn) {
-    bracoAjustesBtn.addEventListener('click', ev => {
-      ev.stopPropagation();
-      document.body.classList.toggle('braco-ajustes-abertos');
-    });
-    document.addEventListener('click', ev => {
-      if (!document.body.classList.contains('braco-ajustes-abertos')) return;
-      if (ev.target.closest('.braco-controles-topo') || ev.target.closest('#bracoAjustesBtn')) return;
-      document.body.classList.remove('braco-ajustes-abertos');
-    });
-  }
-
   $('estudioConfigToggleBtn').addEventListener('click', () => {
     document.body.classList.toggle('estudio-config-colapsada');
   });
@@ -1243,14 +1226,14 @@ export function inicializarControles() {
      estado.js), nunca do braço ou da exportação PNG/PDF. Multiplicador
      livre (não passos fixos), com teto/piso pra nunca desaparecer nem
      virar uma faixa gigante ilegível. */
+  /* Botões dedicados (-100%+) saíram da barra da Linha do Tempo — a
+     função continua só por atalho de teclado (Ctrl+=/Ctrl+-, ver bloco
+     de atalhos abaixo, mesmo aplicarZoomTimeline de sempre). */
   const ZOOM_MIN = 0.4, ZOOM_MAX = 3, ZOOM_PASSO = 1.25;
   const aplicarZoomTimeline = mult => {
     estado.tlZoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, estado.tlZoom * mult));
-    const lbl = $('tlZoomLabel'); if (lbl) lbl.textContent = Math.round(estado.tlZoom * 100) + '%';
     renderTimeline();
   };
-  $('tlZoomInBtn').addEventListener('click', () => aplicarZoomTimeline(ZOOM_PASSO));
-  $('tlZoomOutBtn').addEventListener('click', () => aplicarZoomTimeline(1 / ZOOM_PASSO));
 
   /* --- Atalhos de teclado --- */
   const TIPOS_INPUT_TEXTO = ['text', 'email', 'password', 'number', 'search', 'tel', 'url'];
@@ -1292,6 +1275,13 @@ export function inicializarControles() {
        de visão do braço) abaixo, senão Ctrl+V também trocaria a visão. */
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copiarSelecao(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); colarNoCursor(); }
+    /* Ctrl/Cmd+=/Ctrl/Cmd+-: zoom horizontal da Linha do Tempo — mesmo
+       aplicarZoomTimeline dos antigos botões -100%+ (removidos da barra,
+       ver acima); '=' cobre tanto a tecla sem Shift quanto com (a maioria
+       dos teclados manda '+' só com Shift, mas alguns layouts/o numpad
+       mandam '+' direto). */
+    else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); aplicarZoomTimeline(ZOOM_PASSO); }
+    else if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); aplicarZoomTimeline(1 / ZOOM_PASSO); }
     else if (kLower === 'v') {
       const t = document.querySelector(`[data-view="${estado.view === 'player' ? 'teacher' : 'player'}"]`);
       t && t.click();   /* funciona inclusive durante o playback */

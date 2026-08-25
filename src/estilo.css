@@ -101,9 +101,27 @@ body{
     inset 0 1px 0 rgba(255,255,255,.15),
     inset -2px 0 10px rgba(0,0,0,.9),
     4px 0 24px rgba(0,0,0,.6);
-  overflow-y:auto; overflow-x:hidden; padding:88px 20px 32px; z-index:20;
-  display:flex; flex-direction:column; gap:22px;
+  overflow-y:hidden; overflow-x:hidden; padding:88px 20px 32px; z-index:20;
+  display:flex; flex-direction:column; gap:0;
   transition:transform .3s ease, opacity .3s ease;
+}
+/* Área rolável de cima (árvore do Gestor/Biblioteca do Estúdio/Aulas da
+   Prática) + rodapé fixo (Dashboard Pro/Exportar/Importar, Gestor só) —
+   ver index.html. flex:1 1 auto + min-height:0 é o que permite o
+   overflow-y:auto FUNCIONAR dentro de um pai flex-column (sem
+   min-height:0 o item nunca encolhe abaixo do conteúdo, e o scroll
+   nunca ativa). O rodapé (flex:0 0 auto) nunca participa desse scroll —
+   fica sempre visível na base, independente de quanto a árvore cresce. */
+.sidebar-scroll{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+  display:flex; flex-direction:column; gap:22px;}
+.sidebar-rodape-fixo{flex:0 0 auto; display:flex; flex-direction:column; gap:14px;}
+/* Separação visual (linha + respiro) só quando o rodapé tem algo pra
+   mostrar — mesmo gate de rota/modo dos 3 itens dentro dele (Gestor
+   só); no Estúdio/Prática eles ficam todos display:none e sem esta
+   regra o wrapper renderizaria uma linha solta boiando na base mesmo
+   vazio. */
+body.mode-teacher[data-rota="gestor"] .sidebar-rodape-fixo{
+  margin-top:22px; padding-top:18px; border-top:1px solid var(--border);
 }
 /* Recolher a sidebar: só transform (não width:0 — os dois juntos se
    anulariam, já que translateX(-100%) é relativo à LARGURA do próprio
@@ -567,28 +585,12 @@ input[type=range]{padding:0; height:6px;}
    Aluno, sem reposicionamento entre modos (ver modo.js). Região fica
    travada em "Tudo" (estado.fretLo/fretHi default), sem seletor. */
 .braco-panel-title{flex-wrap:wrap; row-gap:8px;}
+/* Controles do braço (Visão/Rótulos/Mapa Completo) SEMPRE expostos, em
+   Professor e Aluno — reversão da engrenagem ⚙/popover (body.mode-student
+   .braco-ajustes-abertos etc.) que os escondia na Prática atrás de um
+   botão; removida (mesmos nós/ids/wiring de sempre, sem mudança de
+   comportamento nenhuma além de nunca mais esconder). */
 .braco-controles-topo{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-left:auto;}
-/* ---- ⚙ Ajustes do braço (SÓ Prática): a barra de toggles (Visão/
-   Rótulos/Mapa/Zoom) é ferramenta de configuração, não de prática —
-   no Modo Aluno ela sai da vista e vira popover atrás da engrenagem
-   (body.braco-ajustes-abertos, wiring em controles.js). Mesmos nós e
-   ids — comportamento dos toggles intacto; no Estúdio nada muda. ---- */
-.braco-ajustes-btn{display:none;}
-body.mode-student .braco-panel-title{position:relative;}
-body.mode-student .braco-ajustes-btn{display:flex; align-items:center; justify-content:center;
-  margin-left:auto; width:26px; height:26px; border-radius:8px; cursor:pointer;
-  background:transparent; border:1px solid var(--border); color:var(--muted);
-  font-size:14px; font-family:inherit; transition:all .15s ease;}
-body.mode-student .braco-ajustes-btn:hover{color:var(--text); border-color:#555d72;}
-body.mode-student.braco-ajustes-abertos .braco-ajustes-btn{color:var(--accent-2); border-color:var(--accent-dim); background:var(--accent-dim);}
-body.mode-student .braco-controles-topo{display:none;}
-body.mode-student.braco-ajustes-abertos .braco-controles-topo{
-  display:flex; flex-direction:column; align-items:stretch; gap:12px;
-  position:absolute; top:calc(100% + 6px); right:0; z-index:40; margin-left:0;
-  min-width:250px; padding:12px 14px; border-radius:10px;
-  background:linear-gradient(180deg,#1c2029,#11141b); border:1px solid #363c4c;
-  box-shadow:0 0 0 1px #000, 0 12px 32px rgba(0,0,0,.6);}
-body.mode-student.braco-ajustes-abertos .braco-controles-topo .seg{justify-content:center;}
 /* .braco-panel: SEM fundo próprio — volta a ser um .panel normal (rack
    metálico escuro padrão), igual antes. A textura fundo_baixo.png fica
    restrita à caixa do braço (#fretboard), não mais ao card inteiro. */
@@ -1354,35 +1356,32 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-ritmo-panel{display:none;}
    volta dela relaxa). */
 body.mode-teacher[data-rota="estudio"] #tlPanel{padding:14px 16px;}
 body.mode-teacher[data-rota="estudio"] #tlPanel .panel-title{margin-bottom:10px; row-gap:4px;}
-/* ---- Ritmo compacto (vizinho do braço): a coluna central do Estúdio
-   é estreita (~612px — sidebar esquerda 340 + direita 360 tomam o
-   resto mesmo em telas largas), então título+seletores+17 figuras
-   nunca cabem todos numa ÚNICA linha em tamanho legível — o compacto
-   real aqui é ALTURA, não largura: título encolhido numa faixa fina
-   própria (não é mais a âncora principal de clique, os atalhos de
-   teclado a-l cobrem a escolha de figura), e a linha de
-   compasso/anacruse/figuras logo abaixo, com wrap natural só se a
-   janela for mais estreita ainda (ver .figuras-wrap base, flex-wrap
-   já herdado). Botões .fig menores (32px, era 40px) e gaps reduzidos
-   — a soma dá uma altura bem menor que a do painel original. */
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto{padding:8px 16px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title{margin-bottom:6px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title b{font-size:11px;}
-/* Coluna central tem só ~612px úteis (sidebars dos dois lados) mesmo em
-   telas largas — tb-metrica (selects de compasso/anacruse) e as 17
-   figuras nunca cabem competindo pela MESMA linha de wrap sem virar uma
-   bagunça de 3-4 fileiras (testado). Duas fileiras PRÓPRIAS e
-   previsíveis em vez disso: compasso/anacruse em cima, figuras embaixo
-   — cada uma organizada por si, sempre 1-2 fileiras claras. */
+/* ---- Ritmo em linha única (vizinho do braço): título → compasso →
+   anacruse → todas as figuras/pausa/quiálteras, tudo numa linha só —
+   economiza altura, não largura (decisão revista: um tratamento
+   anterior espalhava isso em 2-3 fileiras porque testou não caber em
+   tamanho "normal" nos ~612px da coluna central; a saída agora é
+   encolher tudo — padding/fonte/botões — até caber numa linha só, com
+   overflow-x:auto como rede de segurança se a janela for menor ainda).
+   O painel inteiro vira UM flex row (título deixa de ser bloco próprio
+   acima do resto — .panel-title, por padrão, empilha por ser filho
+   irmão de .figuras-wrap num container sem flex). */
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto{
+  padding:5px 10px; display:flex; align-items:center; gap:6px;
+  flex-wrap:nowrap; flex-shrink:0; overflow-x:auto; overflow-y:visible;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title{
+  margin-bottom:0; flex:0 0 auto;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .panel-title b{font-size:10px; white-space:nowrap; gap:5px;}
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figuras-wrap{
-  flex-direction:column; align-items:stretch; gap:6px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-metrica{justify-content:flex-start;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figuras-wrap > .rack-divider{display:none;}   /* divisor vertical entre metrica/figuras não faz sentido empilhado — as próprias fileiras já separam */
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figures{gap:4px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig{width:28px; height:28px; border-radius:7px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig .sym{font-size:13px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .rack-divider{height:22px; margin:0 3px;}
-body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-select{padding:5px 7px; font-size:12px;}
+  flex:1 1 auto; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:4px; min-width:0;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-metrica{flex:0 0 auto; flex-wrap:nowrap; gap:3px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-metrica .tb-select{max-width:40px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .cab-indicador-pontos{display:none;}   /* indicador redundante com o próprio valor já visível no select — corta pra ganhar espaço na linha única */
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .figures{gap:1px; flex-wrap:nowrap;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig{width:19px; height:19px; border-radius:5px; flex-shrink:0;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .fig .sym{font-size:10px;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .rack-divider{height:18px; margin:0 1px; flex-shrink:0;}
+body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel--compacto .tb-select{padding:2px 4px; font-size:10px;}
 
 /* BUG (Correção Urgente): os formulários de edição do bloco acima só
    tinham gating por body.mode-teacher — nada os escondia no Modo Aluno,
@@ -1845,17 +1844,41 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
 .bib-lista{display:flex; flex-direction:column; gap:4px; max-height:230px; overflow-y:auto;}
 .ex-empty{color:#55555c; font-size:12px; padding:8px 2px;}
 .fc-mini{font-size:11px; padding:7px 10px;}
-/* Ações da Linha do Tempo (chave Tradicional/Moderno + Desfazer/Limpar),
-   à direita do título — Desfazer/Limpar migraram aqui do Cabeçote; mesmo
-   .fc-mini dos outros dois. A chave reaproveita .seg (mesmo componente
-   da Visão do Braço), sem estilo próprio. */
-.tl-acoes{display:flex; align-items:center; gap:8px;}
+/* Título + ações da Linha do Tempo numa linha única (ticket): sem isto,
+   .panel-title{flex-wrap:wrap} (base) empurra .tl-acoes pra uma 2ª
+   linha assim que o total (título + chave de visão + zoom do braço +
+   Compasso + Desfazer/Limpar) não cabe mais ao lado do título — a
+   coluna central do Estúdio (~612px) é estreita o bastante pra isso
+   acontecer facilmente. Título fixo, .tl-acoes absorve o aperto com o
+   scroll horizontal próprio dela (ver abaixo) em vez de quebrar linha. */
+#tlPanel .panel-title{flex-wrap:nowrap;}
+#tlPanel .panel-title b{flex:0 0 auto;}
+/* Ações da Linha do Tempo (chave Moderna/Partitura/Tablatura + zoom do
+   braço + Compasso + Desfazer/Limpar), à direita do título — Desfazer/
+   Limpar migraram aqui do Cabeçote; mesmo .fc-mini dos outros dois. A
+   chave reaproveita .seg (mesmo componente da Visão do Braço), sem
+   estilo próprio. flex-wrap:nowrap + overflow-x:auto: nunca quebra
+   linha, rola horizontalmente se não couber tudo (overflow-y:visible
+   explícito — só overflow-x setado promove overflow-y a "auto" também,
+   o que ativaria min-height:auto→0 num item flex e esmagaria a altura
+   do painel; mesmo bug encontrado e corrigido no Ritmo compacto acima). */
+.tl-acoes{display:flex; align-items:center; gap:6px; flex-wrap:nowrap; overflow-x:auto; overflow-y:visible; min-width:0;}
+/* Compactação extra: mesmo com o scroll horizontal acima como rede de
+   segurança, encolher primeiro reduz o quanto precisa rolar — coluna
+   central do Estúdio (~612px) nunca cabe os ~750px "confortáveis" da
+   soma de tudo, então o scroll sempre resta, mas fica bem menor. */
+.tl-acoes #tlViewSeg button{padding:5px 8px; font-size:10.5px;}
+.tl-acoes #zoomFocoSelect{max-width:130px; font-size:10.5px; padding:4px 5px;}
+.tl-acoes .fc-mini{font-size:10px; padding:5px 7px;}
+/* Limpar: destrutivo (apaga o exercício inteiro) — mesmo vermelho já
+   usado no Parar do Cabeçote (.cab-btn-parar), pra destacar do resto
+   dos botões de ação (fc-mini ghost neutros). #clearBtn (id) pra vencer
+   a especificidade de .btn.ghost (que já define color:var(--muted)). */
+#clearBtn.tl-limpar-btn{border-color:#5a2323; color:#ef4444;}
+#clearBtn.tl-limpar-btn:hover{border-color:#ef4444; color:#ef4444; background:rgba(239,68,68,.1);}
 /* Zoom da Linha do Tempo (escala horizontal — ver pxPerTick() em
-   estado.js/controles.js): dois botões compactos + rótulo de porcentagem,
-   mesmo visual .fc-mini dos outros botões de ação do painel. */
-.tl-zoom{display:flex; align-items:center; gap:4px; margin-left:2px;}
-.tl-zoom-btn{padding:7px 11px; font-weight:800; line-height:1;}
-.tl-zoom-label{font-size:10px; color:var(--muted); min-width:32px; text-align:center; font-variant-numeric:tabular-nums;}
+   estado.js/controles.js): os botões -100%+ saíram da barra, função
+   preservada só por atalho de teclado (Ctrl+=/Ctrl+-, ver controles.js). */
 /* Barra de ações flutuante da Linha do Tempo: aparece só com 2+ notas
    no intervalo Shift+clique (ver atualizarBarraSelecaoMultipla em
    linhaDoTempo.js) — fica ACIMA de .tl-scroll (fora da área que rola),
@@ -3689,6 +3712,11 @@ body.mode-teacher[data-rota="gestor"] .exportar-panel{display:block;}
    compartilhando a "casca" genérica com outro que TEM o gate certo). */
 #dashboardProItem{display:none;}
 body.mode-teacher[data-rota="gestor"] #dashboardProItem{display:block;}
+/* ---- Importar Guitar Pro (vista Gestor): mesmo gate do Dashboard Pro/
+   Exportar acima — card próprio, não mais agrupado dentro do Exportar
+   (ver index.html). ---- */
+.importar-panel{display:none;}
+body.mode-teacher[data-rota="gestor"] .importar-panel{display:block;}
 /* ---- Seção recolhível genérica da sidebar (hoje só o Exportar) —
    MESMO padrão visual/comportamental do card Exercício do Estúdio
    (.estudio-card-exercicio, ver src/estilo.css ~1232), sob classes

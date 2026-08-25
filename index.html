@@ -128,6 +128,12 @@
     </section>
 
     <aside class="sidebar">
+      <!-- ==== Área rolável de cima: árvore do Gestor / Biblioteca do
+           Estúdio / Aulas da Prática — tudo que cresce com o conteúdo do
+           curso. Scroll próprio (.sidebar-scroll), independente do
+           rodapé fixo (Dashboard Pro/Exportar/Importar) logo abaixo,
+           que nunca sobe junto com esse scroll. ==== -->
+      <div class="sidebar-scroll">
       <div class="sidebar-aluno" id="sidebarAluno">
         <section class="panel aulas-panel">
           <div class="checklist-card">
@@ -306,7 +312,14 @@
         <span class="sidebar-secao-titulo">Biblioteca de Exercícios</span>
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
       </div>
-
+      </div>
+      <!-- ==== Rodapé fixo da sidebar (Dashboard Pro/Exportar/Importar):
+           SEMPRE visível na base, nunca sobe junto com o scroll da árvore
+           acima (.sidebar-scroll) — ver .sidebar-rodape-fixo em
+           estilo.css. Os 3 são exclusivos do Gestor (display gating
+           próprio de cada um, inalterado); fora do Gestor o wrapper fica
+           vazio (0 filhos visíveis, 0 de altura). ==== -->
+      <div class="sidebar-rodape-fixo">
       <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração (ver
            aviso completo em src/dashboardPro.js): mesma chapa
            .sidebar-secao-recolhivel do Exportar (border/fundo do card
@@ -315,10 +328,7 @@
            central (mural ↔ Dashboard Pro). A classe .aberto (mesma seta/
            rotação de sempre) vira só indicador visual de "ativo",
            alternada manualmente no clique (ver wiring em controles.js,
-           não há acordeão de verdade pra abrir/fechar aqui). Fica no
-           final da sidebar, logo acima do avatar de ajuda, junto do
-           Exportar (mesmo grupo de ações "de saída/consulta" — não faz
-           parte do fluxo de criação de Curso/Módulo/Aula ali em cima). ==== -->
+           não há acordeão de verdade pra abrir/fechar aqui). ==== -->
       <div class="sidebar-secao-recolhivel" id="dashboardProItem">
         <button type="button" class="sidebar-secao-cab" id="dashboardProToggleBtn" title="Dashboard Pro (mockup) — visão geral dos alunos cadastrados">
           <span class="sidebar-secao-seta icone-mono">▸</span>
@@ -331,8 +341,7 @@
            estilo.css). Seção recolhível (fechada por padrão) — mesmo
            PADRÃO visual/comportamental do card Exercício do Estúdio
            (.estudio-card-exercicio), sob classes genéricas próprias
-           (.sidebar-secao-*) pra não acoplar Gestor↔Estúdio. Logo abaixo
-           do Dashboard Pro, no final da sidebar — mesmo motivo. ==== -->
+           (.sidebar-secao-*) pra não acoplar Gestor↔Estúdio. ==== -->
       <section class="sidebar-secao-recolhivel exportar-panel" id="exportarPanel">
         <button type="button" class="sidebar-secao-cab" id="exportarToggleBtn" title="Exportar (PDF/PNG/JSON)">
           <span class="sidebar-secao-seta icone-mono">▸</span>
@@ -350,17 +359,22 @@
             <button type="button" class="btn ghost export-picker-btn" id="exportarAulaBtn" data-tipo="aula" title="Escolher uma aula salva pra exportar (PDF/PNG)"><span class="icone-mono">📚</span> Exportar Aula</button>
             <button type="button" class="btn ghost export-picker-btn" id="exportarExercicioBtn" data-tipo="exercicio" title="Escolher um exercício salvo pra exportar (PDF/PNG)"><span class="icone-mono">🎯</span> Exportar Exercício</button>
           </div>
-          <!-- Importar Guitar Pro (.gp/GP7): mesma família de ação de
-               arquivo do Exportar, mas em linha própria, separada por
-               divisor (.importar-gp-menu) — não mais agrupada visualmente
-               com Exportar Aula/Exercício. Fluxo/parse em importarGp.js;
-               wiring em controles.js; escolha de faixa no #gpImportModal. -->
-          <div class="export-menu importar-gp-menu">
-            <button type="button" class="btn ghost" id="importarGpBtn" title="Importar um arquivo Guitar Pro 7 (.gp) como novo exercício avulso da Biblioteca"><span class="icone-mono">📥</span> Importar Guitar Pro (.gp)</button>
-            <input type="file" id="importarGpInput" accept=".gp" style="display:none;">
-          </div>
         </div>
       </section>
+
+      <!-- ==== Importar Guitar Pro (.gp/GP7): card próprio e independente,
+           não mais agrupado dentro de Exportar — mesma família de ação de
+           arquivo, mas com botão/toggle próprios (mesmo padrão de
+           "card de ação única" do Dashboard Pro acima). Fluxo/parse em
+           importarGp.js; wiring em controles.js; escolha de faixa no
+           #gpImportModal. ==== -->
+      <div class="sidebar-secao-recolhivel importar-panel" id="importarPanel">
+        <button type="button" class="sidebar-secao-cab" id="importarGpBtn" title="Importar um arquivo Guitar Pro 7 (.gp) como novo exercício avulso da Biblioteca">
+          <span class="icone-mono">📥</span> Importar Guitar Pro (.gp)
+        </button>
+        <input type="file" id="importarGpInput" accept=".gp" style="display:none;">
+      </div>
+      </div>
 
     </aside>
 
@@ -897,12 +911,12 @@
       <section class="panel braco-panel">
         <div class="panel-title braco-panel-title">
           <b>Braço do instrumento</b>
-          <!-- ⚙ Ajustes (SÓ na Prática — ver estilo.css): na visão do
-               aluno os controles abaixo são configuração, não prática —
-               ficam recolhidos num popover atrás desta engrenagem
-               (mesmos nós/ids, wiring intacto). No Estúdio a barra segue
-               exposta como sempre. -->
-          <button type="button" class="braco-ajustes-btn" id="bracoAjustesBtn" title="Ajustes de visualização do braço">⚙</button>
+          <!-- Controles sempre expostos, em Professor e Aluno (reversão
+               da engrenagem ⚙/popover que os escondia na Prática — ver
+               CLAUDE.md/histórico do ticket: mesmos nós/ids de antes). O
+               seletor de Zoom/Foco de Casas que morava aqui foi realocado
+               pra dentro da Linha do Tempo (ver #tlPanel/.tl-acoes
+               abaixo) — não faz mais parte desta barra. -->
           <div class="braco-controles-topo">
             <div class="seg">
               <button data-view="teacher" class="on">Professor de frente</button>
@@ -921,17 +935,6 @@
               </label>
               <span class="braco-toggle-label">Mapa Completo</span>
             </div>
-            <!-- Zoom/Foco de Casas (Professor e Aluno): amplia (transform CSS)
-                 um trecho do braço — ver aplicarZoomBraco em braco.js. Nunca
-                 muda quais casas existem/são clicáveis, só o enquadramento
-                 visual. -->
-            <select id="zoomFocoSelect" class="tb-select" title="Zoom / Foco de Casas">
-              <option value="completa" selected>🔎 Visão Completa</option>
-              <option value="basica">🔎 Mão Esquerda (0–5)</option>
-              <option value="central">🔎 Região Central (5–12)</option>
-              <option value="agudos">🔎 Agudos (12–21)</option>
-              <option value="auto">🔎 Automático (exercício ativo)</option>
-            </select>
           </div>
         </div>
         <div class="fret-wrap"><div class="fb-regua" id="fbRegua"></div><div class="fretboard" id="fretboard"></div></div>
@@ -1009,8 +1012,20 @@
       </section>
 
       <section class="panel tl-panel" id="tlPanel">
+        <!-- Ordem da linha única (ticket): toggle de visão → zoom/foco de
+             casas do braço (realocado de #bracoPanel, ver acima — mesmo
+             #id, wiring intacto em controles.js/aplicarZoomBraco) →
+             +/-Compasso → Desfazer → Limpar (vermelho, ação destrutiva).
+             O zoom PERCENTUAL da timeline (-100%+, tlZoomOutBtn/
+             tlZoomInBtn/tlZoomLabel) saiu desta linha — vira atalho de
+             teclado Ctrl+=/Ctrl+- (ver controles.js), função preservada
+             sem ocupar espaço aqui. -->
         <div class="panel-title"><b>Linha do tempo</b><span class="tl-acoes">
           <div class="seg" id="tlViewSeg" title="Alterna entre partitura impressa, tablatura impressa e a visão em blocos — só visual, o áudio não muda">
+            <button data-tl-view="moderno" class="on">
+              <span class="seg-rotulo-prof">Moderna</span>
+              <span class="seg-rotulo-aluno">Moderna</span>
+            </button>
             <button data-tl-view="partitura">
               <span class="seg-rotulo-prof">Partitura</span>
               <span class="seg-rotulo-aluno">Partitura</span>
@@ -1019,24 +1034,26 @@
               <span class="seg-rotulo-prof">Tablatura</span>
               <span class="seg-rotulo-aluno">Tablatura</span>
             </button>
-            <button data-tl-view="moderno" class="on">
-              <span class="seg-rotulo-prof">Moderna - Edição</span>
-              <span class="seg-rotulo-aluno">Moderna</span>
-            </button>
           </div>
-          <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
-          <button class="btn ghost fc-mini" id="clearBtn">✕ Limpar</button>
+          <!-- Zoom/Foco de Casas do braço (Professor e Aluno): amplia
+               (transform CSS) um trecho do braço — ver aplicarZoomBraco
+               em braco.js. Nunca muda quais casas existem/são clicáveis,
+               só o enquadramento visual. -->
+          <select id="zoomFocoSelect" class="tb-select" title="Zoom / Foco de Casas">
+            <option value="completa" selected>🔎 Visão Completa</option>
+            <option value="basica">🔎 Mão Esquerda (0–5)</option>
+            <option value="central">🔎 Região Central (5–12)</option>
+            <option value="agudos">🔎 Agudos (12–21)</option>
+            <option value="auto">🔎 Automático (exercício ativo)</option>
+          </select>
           <!-- Compasso inteiro (modo Moderna só — escondidos nas visões
                impressas via CSS): inserir vazio no cursor / excluir o do
                cursor (ver inserirCompassoNoCursor/excluirCompassoNoCursor
                em edicao.js). -->
           <button class="btn ghost fc-mini" id="tlAddCompassoBtn" title="Adicionar um compasso vazio na posição do cursor (empurra o resto pra frente)">＋ Compasso</button>
           <button class="btn ghost fc-mini" id="tlDelCompassoBtn" title="Excluir o compasso onde o cursor está (com confirmação se tiver notas)">－ Compasso</button>
-          <div class="tl-zoom" title="Zoom da Linha do Tempo">
-            <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomOutBtn" title="Reduzir zoom (visão geral da aula)">−</button>
-            <span class="tl-zoom-label" id="tlZoomLabel">100%</span>
-            <button class="btn ghost fc-mini tl-zoom-btn" id="tlZoomInBtn" title="Aumentar zoom (edição precisa de ritmos rápidos)">+</button>
-          </div>
+          <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
+          <button class="btn ghost fc-mini tl-limpar-btn" id="clearBtn" title="Limpar tudo — ação destrutiva">✕ Limpar</button>
         </span></div>
         <div class="tl-bulk-bar" id="tlBulkBar" style="display:none;">
           <span class="tl-bulk-count" id="tlBulkCount">0 notas selecionadas</span>
