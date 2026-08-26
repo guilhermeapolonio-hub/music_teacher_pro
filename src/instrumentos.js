@@ -29,10 +29,10 @@
 
 import bgInstrumentista from './assets/braço_baixo_instrume.jpg';
 import bgAluno from './assets/braço_baixo_professorfrente.jpg';
-import bgGuitarraPlayer from './assets/braço_preta_instrumentista.png';
-import bgGuitarraTeacher from './assets/braço_preta_frente.png';
-import bgViolaoPlayer from './assets/braço_violão_instrumentista.png';
-import bgViolaoTeacher from './assets/braço_violão_professordefrente.png';
+import bgGuitarraPlayer from './assets/braço_preta_instrumentista_cinza.jpg';
+import bgGuitarraTeacher from './assets/braço_preta_frente_cinza.jpg';
+import bgViolaoPlayer from './assets/braço_violão_instrumentista_cinza.jpg';
+import bgViolaoTeacher from './assets/braço_violão_professordefrente_cinza.jpg';
 
 export const INSTRUMENTS = {
   baixo: {
