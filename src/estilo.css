@@ -127,20 +127,16 @@ body.mode-teacher[data-rota="estudio"] .panel.braco-panel{
    labels de corda) escurecido junto — --text/--muted claros (herdados
    da ilha acima) ficariam invisíveis nesse fundo. Braço segue com o
    --bg mint da regra acima (não re-declarado aqui). */
+/* Linha do Tempo BRANCA em qualquer visão (Moderna/Partitura/
+   Tablatura) — unifica com .tl-scroll, que já forçava #fff só nas 2
+   impressas; o cinza-prata (#D3D5D8) do polimento anterior saiu.
+   --text/--muted continuam escuros (grade, labels de corda, números
+   de compasso) — herdados dos tokens claros do fundo branco, sem
+   mudança adicional necessária aqui. */
 body[data-rota="estudio"] .tl-panel,
 body[data-rota="aluno"] .tl-panel{
-  --bg:#D3D5D8;
-  --text:#222222; --muted:#666666;
-}
-/* Partitura/Tablatura (.modo-tablatura): a página impressa é branca,
-   não cinza — o cinza-prata só faz sentido como fundo da GRADE de
-   edição da Moderna. .tl-scroll já força #fff (regra de sempre, ver
-   abaixo); esta redeclaração cobre o RESTO da ilha (moldura/padding ao
-   redor do .tl-scroll, onde o cinza ainda aparecia — polimento) —
-   mais específica que a regra acima (2 classes), ganha na cascata. */
-body[data-rota="estudio"] .tl-panel.modo-tablatura,
-body[data-rota="aluno"] .tl-panel.modo-tablatura{
   --bg:#ffffff;
+  --text:#222222; --muted:#666666;
 }
 /* Faixa de acordes (cifra, abaixo da TL — só existe no Modo Aluno,
    dentro de .tl-panel): NÃO é área de trabalho musical, é
@@ -283,9 +279,19 @@ body[data-rota="estudio"] ::-webkit-scrollbar-thumb:hover,
 body[data-rota="aluno"] ::-webkit-scrollbar-thumb:hover{
   background: #a8a8a8 !important;
 }
-body[data-rota="home"], body[data-rota="gestor"], body[data-rota="progresso"],
-body[data-rota="estudio"], body[data-rota="aluno"]{
+/* scrollbar-color (propriedade padrão) NÃO herda de fato aqui: a regra
+   global "*{scrollbar-color:...}" casa DIRETO com cada elemento
+   rolável (.tl-scroll/.sidebar/.main-content/etc.) — um valor
+   declarado direto no próprio elemento sempre vence o que seria
+   herdado do body, não importa a especificidade da regra do body. Por
+   isso a versão anterior (só no body) não bastava (item 1, ainda
+   escura): aqui repito com `*` também, escopado por rota, pra bater a
+   ESPECIFICIDADE do `*` global em CADA elemento diretamente (0,1,1 >
+   0,0,0), não só no body. */
+body[data-rota="home"] *, body[data-rota="gestor"] *, body[data-rota="progresso"] *,
+body[data-rota="estudio"] *, body[data-rota="aluno"] *{
   scrollbar-color: #c4c4c4 #e8e8e8 !important;
+  scrollbar-width: thin !important;
 }
 
 /* Fundo escuro NEUTRO em todo o app (redesign — ticket "sem fotos de
@@ -1602,7 +1608,16 @@ body.mode-teacher[data-rota="estudio"] .panel.tl-panel{flex-shrink:0; flex-grow:
 body.mode-teacher[data-rota="estudio"] .braco-panel,
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel,
 body.mode-teacher[data-rota="estudio"] #tlPanel{
-  background:transparent; border:none; border-radius:8px; box-shadow:none;
+  /* Contorno igual ao da Prática (polimento — mesmo padrão nos 2
+     modos): lá, braço/timeline nunca tiveram essa remoção de moldura,
+     então ficaram com o border:1px solid var(--borda-chapa) do
+     .panel base, que DENTRO DA ILHA resolve #363c4c (confirmado
+     medindo o elemento real da Prática) — mas Ritmo NÃO faz parte do
+     escopo da ilha (só .braco-panel/.tl-panel redeclaram
+     --borda-chapa escuro), então var(--borda-chapa) aqui resolveria
+     pro --border CLARO da rota (#e8e8e8) só pra ele. Cor literal
+     #363c4c pros 3 — garante os mesmos, como o ticket pede. */
+  background:transparent; border:1px solid #363c4c; border-radius:8px; box-shadow:none;
   padding-left:0; padding-right:0;}
 /* Braço/Timeline (não Ritmo — sem conteúdo que precise disso):
    overflow:hidden corta qualquer filho de canto reto exatamente no
