@@ -25,6 +25,17 @@
   --mural-video-cor:#fb7185;
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
+  /* "Chapas" — os gradientes escuros que se repetiam hardcoded em
+     dezenas de cards/sidebar/botões viraram tokens (polimento light,
+     item 6): no dark são os mesmos gradientes de sempre; nas rotas
+     light viram superfícies claras chapadas (override no bloco de
+     rotas abaixo — um var pode segurar gradiente OU cor, os dois usos
+     `background:var(--chapa)` e `background:wash, var(--chapa)` são
+     válidos nas duas formas). */
+  --chapa:linear-gradient(180deg, #1c1c20, #171719);          /* card/placa padrão */
+  --chapa-sidebar:linear-gradient(180deg, #1c2029, #11141b);  /* sidebar/toggles/abas */
+  --chapa-btn:linear-gradient(180deg, #191919, #151517);      /* .btn */
+  --borda-chapa:#363c4c;                                      /* borda forte da sidebar/toggles */
 }
 /* ---- Tema LIGHT nas rotas de navegação (Home/Gestor/Meu Desempenho —
    redesign): override das variáveis de superfície/texto escopado por
@@ -41,7 +52,26 @@ body[data-rota="gestor"],
 body[data-rota="progresso"]{
   --bg:#ffffff; --panel:#f7f7f7; --panel2:#f0f0f0; --border:#e8e8e8;
   --text:#111111; --muted:#888888;
+  /* chapas viram superfícies claras (ver tokens no :root) */
+  --chapa:var(--panel2); --chapa-sidebar:var(--panel);
+  --chapa-btn:var(--panel2); --borda-chapa:var(--border);
+  /* trilha das barras de progresso (Meu Desempenho): canaleta clara em
+     vez do gradiente quase-preto do dark (ver .checklist-barra) */
+  --trilha-barra:#e8e8e8; --trilha-sombra:inset 0 1px 2px rgba(0,0,0,.12);
+  /* nome de Aula na árvore/seletores era branco (#f2f2f2) — invisível
+     sobre chapa clara; Curso (âmbar) e Módulo (ciano) seguem legíveis */
+  --aula-cor:#111111;
 }
+
+/* Placeholder "➕ Novo Curso" dos seletores do Gestor: o âmbar a 55%
+   de alpha foi calibrado pro fundo escuro — sobre a chapa clara some.
+   No light, mesma família de cor em tom fechado e opaco (item 6). */
+body[data-rota="gestor"] .seletor-caixa-curso .seletor-valor.vazio .seletor-nome{color:#a07708;}
+
+/* Chip "dados deste dispositivo" do Meu Desempenho: âmbar puro tem a
+   MESMA luminância do fundo claro (texto sumia) — tom âmbar fechado,
+   mantendo a identidade; fundo/borda continuam os washes de sempre. */
+body[data-rota="progresso"] .progresso-chip-dispositivo{color:#8a5f00; border-color:rgba(138,95,0,.45);}
 
 *{box-sizing:border-box; margin:0; padding:0;}
 
@@ -58,7 +88,7 @@ body[data-rota="progresso"]{
 }
 ::-webkit-scrollbar-thumb{
   background: #2a2f3d !important;
-  border: 1px solid #363c4c !important;
+  border: 1px solid var(--borda-chapa) !important;
   border-radius: 4px !important;
 }
 ::-webkit-scrollbar-thumb:hover{
@@ -124,8 +154,8 @@ body{
 
 .sidebar{
   position:absolute; top:0; left:0; bottom:0; width:340px;
-  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
-  border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-left:none;
+  background:var(--chapa-sidebar);
+  border:1px solid var(--borda-chapa); border-top-color:#555d72; border-bottom:none; border-left:none;
   box-shadow:0 0 0 1px #000,
     inset 0 1px 0 rgba(255,255,255,.15),
     inset -2px 0 10px rgba(0,0,0,.9),
@@ -164,7 +194,7 @@ body.sidebar-colapsada .logo-bar{transform:translateX(-100%); opacity:0; pointer
 .sidebar-toggle{position:absolute; top:96px; left:326px; width:28px; height:48px;
   border-radius:0 10px 10px 0; z-index:25; cursor:pointer;
   display:flex; align-items:center; justify-content:center;
-  background:linear-gradient(180deg,#232733,#181b22); border:1px solid #363c4c; border-left:none;
+  background:var(--chapa-sidebar); border:1px solid var(--borda-chapa); border-left:none;
   box-shadow:2px 0 8px rgba(0,0,0,.4); color:var(--muted); font-family:inherit;
   transition:left .3s ease, background .15s ease, color .15s ease;}
 .sidebar-toggle:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
@@ -229,7 +259,7 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
 /* padding/gap enxutos (8px/6px) — cada pixel horizontal conta pros
    níveis mais fundos da árvore, que perdem largura pro recuo. */
 .checklist-item{display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; text-align:left;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  background:var(--chapa); border:1px solid var(--border);
   border-radius:8px; padding:6px 8px; color:var(--text); font-family:inherit; font-size:15px;
   cursor:pointer; transition:border-color .15s, background .15s;}
 .checklist-item:hover{border-color:var(--accent);}
@@ -248,8 +278,12 @@ body.mode-student .aulas-panel .checklist-card{background:none; border:none; pad
    discreto (ghost), largura do card, some junto com a .aulas-panel
    fora do Modo Aluno (gating herdado do container). */
 .aluno-limpar-selecao{width:100%; justify-content:center; margin-top:10px; font-size:12px;}
+/* Trilha da barra de progresso: era um gradiente quase-preto hardcoded
+   — no light (Meu Desempenho, item 6) vira canaleta clara via token de
+   chapa (--panel2 no light, gradiente escuro de sempre no dark). */
 .checklist-barra{height:5px; border-radius:4px; overflow:hidden;
-  background:linear-gradient(180deg,#0c0d11,#131519); box-shadow:inset 0 1px 3px rgba(0,0,0,.8);}
+  background:var(--trilha-barra, linear-gradient(180deg,#0c0d11,#131519));
+  box-shadow:var(--trilha-sombra, inset 0 1px 3px rgba(0,0,0,.8));}
 .checklist-barra-fill{height:100%; width:0; border-radius:4px; transition:width .4s ease;
   background:linear-gradient(90deg,var(--accent),#22c55e); box-shadow:0 0 8px rgba(124,58,237,.5);}
 
@@ -478,7 +512,7 @@ body.mode-student.aluno-foco-exercicio .desemp-exercicio{display:flex;}
 .seletor-topo{display:flex; align-items:center; gap:4px;}
 .seletor-valor{flex:1; min-width:0; display:flex; align-items:center; gap:8px;
   padding:9px 12px; border-radius:9px; cursor:pointer; text-align:left;
-  background:linear-gradient(180deg,#1c1c20,#141416); border:1px solid var(--border);
+  background:var(--chapa); border:1px solid var(--border);
   color:var(--text); font-family:inherit; font-size:12.5px;
   transition:border-color .15s;}
 .seletor-valor:hover{border-color:var(--accent-2);}
@@ -493,7 +527,7 @@ body.mode-student.aluno-foco-exercicio .desemp-exercicio{display:flex;}
 .seletor-mini:hover{opacity:1; background:rgba(255,255,255,.07);}
 .seletor-popover{display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:60;
   max-height:260px; overflow-y:auto; padding:4px; border-radius:10px;
-  background:linear-gradient(180deg,#1c1c20,#131316);
+  background:var(--chapa);
   border:1px solid var(--accent-2); box-shadow:0 14px 34px rgba(0,0,0,.7);}
 .seletor-caixa.aberta .seletor-popover{display:flex; flex-direction:column; gap:2px;}
 .seletor-opcao{display:block; width:100%; text-align:left; padding:8px 10px; border-radius:7px;
@@ -541,7 +575,7 @@ body.mode-student.aluno-foco-exercicio .desemp-exercicio{display:flex;}
   padding:8px 10px 6px;}
 .seletor-caixa-curso .seletor-valor{
   background:linear-gradient(180deg,rgba(234,179,8,.16),rgba(234,179,8,.05)),
-    linear-gradient(180deg,#1c1c20,#171719);
+    var(--chapa);
   border-color:rgba(234,179,8,.4); border-radius:8px;}
 .seletor-caixa-curso .seletor-valor:hover,
 .seletor-caixa-curso.aberta .seletor-valor{border-color:rgba(234,179,8,.6);
@@ -570,7 +604,7 @@ select,input[type=range]{accent-color:var(--accent); background:var(--panel2); c
   border:1px solid var(--border); border-radius:8px; padding:4px 8px; font-family:inherit;}
 input[type=range]{padding:0; height:6px;}
 #bpmVal{color:var(--accent); font-weight:700; min-width:64px; text-align:right; font-variant-numeric:tabular-nums;}
-.btn{background:linear-gradient(180deg,#191919,#151517); border:1px solid var(--border); color:var(--text);
+.btn{background:var(--chapa-btn); border:1px solid var(--border); color:var(--text);
   border-radius:12px; padding:9px 16px; cursor:pointer; font-family:inherit; font-size:13px;
   display:inline-flex; align-items:center; gap:8px; box-shadow:var(--hairline);
   transition:border-color .15s, box-shadow .15s, background .15s, filter .15s;}
@@ -589,8 +623,8 @@ input[type=range]{padding:0; height:6px;}
    dois cantos superiores via ::before/::after (ver também .sidebar,
    que reaproveita a mesma chapa+parafuso). */
 .panel{position:relative;
-  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
-  border:1px solid #363c4c; border-top-color:#555d72; border-bottom-color:#080a0e;
+  background:var(--chapa-sidebar);
+  border:1px solid var(--borda-chapa); border-top-color:#555d72; border-bottom-color:#080a0e;
   border-radius:6px; padding:16px;
   box-shadow:0 0 0 1px #000,
     inset 0 1px 0 rgba(255,255,255,.15),
@@ -941,7 +975,7 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
 
 .figures{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
 .fig{width:40px; height:40px; display:flex; align-items:center; justify-content:center;
-  background:linear-gradient(180deg,#1e1e22,#191919); border:1px solid var(--border); border-radius:10px;
+  background:var(--chapa); border:1px solid var(--border); border-radius:10px;
   padding:0; cursor:pointer; box-shadow:var(--hairline); transition:all .15s;}
 .fig:hover{border-color:#3a3a42;}
 .fig .sym{font-size:18px; line-height:1;}
@@ -1175,7 +1209,7 @@ body.arrastando-ev .ev{transition:none;}
    acima — separa visualmente do grupo Exportar Aula/Exercício, própria
    linha, logo abaixo. */
 .importar-gp-menu{margin-top:14px; padding-top:14px; border-top:1px solid var(--border);}
-.seg{display:flex; align-items:center; background:linear-gradient(180deg,#1c1c20,#171719);
+.seg{display:flex; align-items:center; background:var(--chapa);
   border:1px solid var(--border); border-radius:10px; padding:3px; gap:2px; box-shadow:var(--hairline);}
 .seg .seg-lbl{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; padding:0 8px;}
 .seg button{background:transparent; border:none; color:var(--muted); font-family:inherit; font-size:12px;
@@ -1254,7 +1288,7 @@ body.arrastando-ev .ev{transition:none;}
 .gestor-gavetas{display:flex; flex-direction:column; gap:8px;}
 .fluxo-gaveta{position:relative;
   display:flex; flex-direction:column; gap:8px; padding:16px;
-  border-radius:12px; background:linear-gradient(180deg,#1c1c20,#131316);
+  border-radius:12px; background:var(--chapa);
   border:1px solid var(--accent); box-shadow:0 8px 22px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.4);}
 .fluxo-gaveta-fechar{position:absolute; top:10px; right:10px; width:26px; height:26px; border-radius:50%;
   border:1px solid var(--border); background:var(--panel2); color:var(--muted);
@@ -1307,7 +1341,7 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-rodape{display:none;}
 .rodape-toggle-btn{display:none; align-items:center; justify-content:center;
   width:48px; height:22px; z-index:25; cursor:pointer;
   border-radius:10px 10px 0 0;
-  background:linear-gradient(180deg,#232733,#181b22); border:1px solid #363c4c; border-bottom:none;
+  background:var(--chapa-sidebar); border:1px solid var(--borda-chapa); border-bottom:none;
   box-shadow:0 -2px 8px rgba(0,0,0,.4); color:var(--muted); font-family:inherit;
   transition:bottom .3s ease, background .15s ease, color .15s ease;}
 .rodape-toggle-btn:hover{color:var(--text); background:linear-gradient(180deg,#2a2f3d,#1d212a);}
@@ -1526,8 +1560,8 @@ body.mode-teacher[data-rota="estudio"] .estudio-config,
 body.mode-student .aluno-col-direita{
   display:flex; flex-direction:column; gap:16px;
   position:absolute; top:0; right:0; bottom:0; width:360px;
-  background:linear-gradient(180deg, #1c2029 0%, #11141b 100%);
-  border:1px solid #363c4c; border-top-color:#555d72; border-bottom:none; border-right:none;
+  background:var(--chapa-sidebar);
+  border:1px solid var(--borda-chapa); border-top-color:#555d72; border-bottom:none; border-right:none;
   box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
   overflow-y:auto; overflow-x:hidden; padding:20px 14px 20px; z-index:20;
   transition:transform .3s ease, opacity .3s ease;}
@@ -1565,7 +1599,7 @@ body.mode-student .aluno-config-toggle{
   display:flex; align-items:center; justify-content:center;
   position:absolute; top:96px; right:346px; width:28px; height:48px;
   border-radius:10px 0 0 10px; z-index:25; cursor:pointer;
-  background:linear-gradient(180deg,#232733,#181b22); border:1px solid #363c4c; border-right:none;
+  background:var(--chapa-sidebar); border:1px solid var(--borda-chapa); border-right:none;
   box-shadow:-2px 0 8px rgba(0,0,0,.4); color:var(--muted); font-family:inherit;
   transition:right .3s ease, background .15s ease, color .15s ease;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-config-toggle,
@@ -1600,7 +1634,7 @@ body.mode-student.aluno-config-colapsada .main-content{margin-right:0;}
 .estudio-card-exercicio{border:1px solid var(--border);
   border-left:3px solid var(--bloco-exercicio-cor); border-radius:8px;
   background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(34,197,94,.02)),
-    linear-gradient(180deg,#1c1c20,#171719);
+    var(--chapa);
   flex:0 0 auto;}
 body.mode-teacher[data-bloco-tipo="texto"] .estudio-card-exercicio,
 body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;}
@@ -1685,7 +1719,7 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
    Mesma chapa escura dos demais painéis, só que flutuante e compacta. */
 .var-popover{position:fixed; z-index:60; display:none; flex-direction:column; gap:3px;
   min-width:180px; max-width:220px; padding:6px; border-radius:10px;
-  background:linear-gradient(180deg,#1c2029,#11141b); border:1px solid #363c4c;
+  background:var(--chapa-sidebar); border:1px solid var(--borda-chapa);
   box-shadow:0 0 0 1px #000, 0 12px 28px rgba(0,0,0,.6);}
 .var-popover button{display:flex; flex-direction:column; align-items:flex-start; gap:1px;
   width:100%; text-align:left; background:transparent; border:1px solid transparent; border-radius:7px;
@@ -1716,7 +1750,7 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
    Progresso no Nível — cada uma um "item" com rótulo, trilha e
    preenchimento (largura em %, animada via transition). */
 .barras-progresso{display:flex; flex-direction:column; gap:12px; flex:1; min-width:0;}
-.barra-item{background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+.barra-item{background:var(--chapa); border:1px solid var(--border);
   border-radius:12px; padding:10px 14px; box-shadow:var(--hairline);}
 .barra-cab{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px;}
 .barra-cab span{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
@@ -2282,7 +2316,7 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 .cadastro-lista{display:flex; flex-direction:column; gap:6px; margin-bottom:4px; max-height:150px; overflow-y:auto;}
 .cadastro-lista-vazia{font-size:12px; color:var(--muted); margin:0 0 4px;}
 .cadastro-linha{display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; text-align:left;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border); border-radius:8px;
+  background:var(--chapa); border:1px solid var(--border); border-radius:8px;
   padding:8px 10px; color:var(--text); font-family:inherit; font-size:12.5px; cursor:pointer;
   transition:border-color .15s, background .15s;}
 .cadastro-linha:hover{border-color:var(--accent);}
@@ -2303,7 +2337,7 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
   letter-spacing:.4px; padding:8px 4px 3px;}
 .liberacao-modulo:first-child{padding-top:0;}
 .liberacao-aula{display:flex; align-items:center; gap:8px; padding:7px 10px; box-sizing:border-box;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border); border-radius:8px;
+  background:var(--chapa); border:1px solid var(--border); border-radius:8px;
   color:var(--text); font-size:12.5px; cursor:pointer; transition:border-color .15s;}
 .liberacao-aula:hover{border-color:var(--accent);}
 .liberacao-aula input{accent-color:var(--accent); cursor:pointer; flex:0 0 auto; margin:0;}
@@ -2408,7 +2442,7 @@ body.mode-student .aulas-panel{display:flex;}
   background:
     repeating-linear-gradient(180deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px),
     linear-gradient(180deg, #0a0c12, #05070a);
-  border:1px solid #363c4c; border-top-color:#555d72;
+  border:1px solid var(--borda-chapa); border-top-color:#555d72;
   box-shadow:inset 0 2px 6px rgba(0,0,0,.9), inset 0 0 10px rgba(99,102,241,.1), 0 1px 0 rgba(255,255,255,.08);
   transition:color .2s ease, text-shadow .2s ease;}
 /* Contando: dígitos em verde (mesma leitura de "áudio ativo" do resto do
@@ -3400,7 +3434,7 @@ body[data-rota="home"] .home-entrar-btn:hover{background:#2a2a2a; border-color:#
 /* Menu: mesma linguagem de popover já usada em .seletor-popover —
    escondido por padrão, JS alterna .aberto no wrapper (ver controles.js). */
 .sessao-badge-menu{display:none; position:absolute; top:calc(100% + 6px); right:0; min-width:160px;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border); border-radius:10px;
+  background:var(--chapa); border:1px solid var(--border); border-radius:10px;
   padding:8px; flex-direction:column; gap:6px;
   box-shadow:0 10px 24px rgba(0,0,0,.5);}
 .sessao-badge.aberto .sessao-badge-menu{display:flex;}
@@ -3459,7 +3493,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .dashboard-pro-lista{display:flex; flex-direction:column; gap:8px;}
 .dashboard-pro-vazio{color:var(--muted); font-size:13px; padding:16px 4px;}
 .dashboard-aluno-linha{display:flex; align-items:center; gap:20px; flex-wrap:wrap;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  background:var(--chapa); border:1px solid var(--border);
   border-radius:10px; padding:12px 16px;}
 /* Linha clicável (abre o detalhe do aluno, ver montarDetalheAluno em
    dashboardPro.js) — mesmo affordance de hover já usado nos cards da
@@ -3520,7 +3554,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .btn.mural-novo-curso{align-self:stretch; justify-content:flex-start;
   padding:9px 10px; border-radius:8px;
   background:linear-gradient(180deg,rgba(234,179,8,.16),rgba(234,179,8,.05)),
-    linear-gradient(180deg,#1c1c20,#171719);
+    var(--chapa);
   border:1px solid rgba(234,179,8,.4); box-shadow:none;
   font-size:16.5px; font-weight:700; color:var(--curso-cor);}
 .btn.mural-novo-curso:hover{border-color:rgba(234,179,8,.6);
@@ -3539,7 +3573,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
    independente do fundo da página, cor de identidade preservada. */
 .mural-curso-card{margin-bottom:14px; padding:8px 10px 6px; border-radius:10px;
   background:linear-gradient(180deg,rgba(234,179,8,.09),rgba(234,179,8,.02)),
-    linear-gradient(180deg,#1c1c20,#171719);
+    var(--chapa);
   border-bottom:1px solid rgba(234,179,8,.16);}
 /* Capa do curso (ver construirCardCurso em esqueletoAula.js) — mesmo
    FORMATO da .checklist-curso-capa da Prática (retângulo 16:9,
@@ -3551,11 +3585,11 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
   border-radius:8px; display:block; margin-bottom:8px;
   border:1px solid rgba(234,179,8,.25);}
 .mural-card-cab{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:8px;
-  cursor:pointer; background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  cursor:pointer; background:var(--chapa); border:1px solid var(--border);
   transition:border-color .15s;}
 .mural-card-cab:hover{border-color:var(--accent-2);}
 .mural-card-cab-curso{background:linear-gradient(180deg,rgba(234,179,8,.16),rgba(234,179,8,.05)),
-  linear-gradient(180deg,#1c1c20,#171719); border-color:rgba(234,179,8,.4);}
+  var(--chapa); border-color:rgba(234,179,8,.4);}
 .mural-card-cab-curso:hover{border-color:rgba(234,179,8,.6);}
 .mural-drag-handle{flex:0 0 auto; cursor:grab; opacity:.5; font-size:14px; padding:0 2px;}
 .mural-drag-handle:active{cursor:grabbing;}
@@ -3585,10 +3619,10 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .mural-modulos{display:flex; flex-direction:column; gap:12px; margin:10px 0;}
 .mural-modulo-card{padding:10px 12px; border-radius:10px;
   background:linear-gradient(180deg,rgba(34,211,238,.08),rgba(34,211,238,.02)),
-    linear-gradient(180deg,#1c1c20,#171719);
+    var(--chapa);
   border:1px solid rgba(34,211,238,.18);}
 .mural-modulo-card > .mural-card-cab{background:linear-gradient(180deg,rgba(34,211,238,.13),rgba(34,211,238,.04)),
-  linear-gradient(180deg,#1c1c20,#171719); border-color:rgba(34,211,238,.32);}
+  var(--chapa); border-color:rgba(34,211,238,.32);}
 .mural-modulo-card > .mural-card-cab:hover{border-color:rgba(34,211,238,.55);}
 /* Degrau 2: nome do Módulo — menor que Curso, ainda em negrito. */
 .mural-modulo-card > .mural-card-cab .mural-card-nome{font-size:14px; font-weight:600; color:var(--modulo-cor);}
@@ -3634,7 +3668,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .esq-pct input:disabled{color:var(--muted);}
 .esq-lista{display:flex; flex-direction:column; gap:6px;}
 .esq-bloco{display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:8px;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  background:var(--chapa); border:1px solid var(--border);
   border-left-width:3px;}
 /* Degrau 4 (menor): nome do bloco — wash de fundo BEM sutil (linear-
    gradient escuro de sempre + tinta translúcida por cima) + texto no
@@ -3642,13 +3676,13 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
    Cor do Bloco Vídeo é PRÓPRIA do mural (--mural-video-cor, rosa). */
 .esq-bloco-texto{border-left-color:var(--bloco-texto-cor);
   background:linear-gradient(180deg,rgba(167,139,250,.09),rgba(167,139,250,.02)),
-    linear-gradient(180deg,#1c1c20,#171719);}
+    var(--chapa);}
 .esq-bloco-video{border-left-color:var(--mural-video-cor);
   background:linear-gradient(180deg,rgba(251,113,133,.09),rgba(251,113,133,.02)),
-    linear-gradient(180deg,#1c1c20,#171719);}
+    var(--chapa);}
 .esq-bloco-exercicio{border-left-color:var(--bloco-exercicio-cor);
   background:linear-gradient(180deg,rgba(34,197,94,.09),rgba(34,197,94,.02)),
-    linear-gradient(180deg,#1c1c20,#171719);}
+    var(--chapa);}
 .esq-bloco-icone{flex:0 0 auto; font-size:14px;}
 .esq-bloco-nome{flex:1 1 auto; min-width:0; font-size:12.5px; font-weight:500; color:var(--text);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -3679,7 +3713,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
    .btn.ghost (2 classes) venceria .esq-add sozinho (1 classe) por
    especificidade mesmo vindo depois — ".btn.esq-add" iguala. */
 .esq-add{font-size:12.5px;}
-.btn.esq-add{background:linear-gradient(180deg,#1c1c20,#171719);}
+.btn.esq-add{background:var(--chapa);}
 .btn.esq-add:hover{background:linear-gradient(180deg,#22222a,#1a1a1e);}
 /* Mini-form inline dos blocos de introdução de Curso/Módulo (conteúdo/
    URL editados aqui mesmo — o editor contextual do Estúdio é exclusivo
@@ -3734,7 +3768,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .gp-acoes{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
 .gp-lista{display:flex; flex-direction:column; gap:6px; min-height:24px;}
 .gp-item{display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box;
-  background:linear-gradient(180deg,#1c1c20,#171719); border:1px solid var(--border);
+  background:var(--chapa); border:1px solid var(--border);
   border-radius:8px; padding:8px 10px; flex-wrap:wrap; transition:border-color .12s, opacity .12s;}
 .gp-item:hover{border-color:#3a3a42;}
 .gp-item.arrastando{opacity:.4;}
@@ -3814,7 +3848,7 @@ body.mode-student:not(.aluno-foco-exercicio) #exportarPraticaItem{opacity:.4; po
    próprias pra não acoplar Gestor↔Estúdio nem arriscar regressão no
    card já testado. Fechado por padrão (sem .aberto no HTML). ---- */
 .sidebar-secao-recolhivel{border:1px solid var(--border); border-radius:8px;
-  background:linear-gradient(180deg,#1c1c20,#171719);}
+  background:var(--chapa);}
 .sidebar-secao-cab{display:flex; align-items:center; gap:8px; width:100%;
   padding:10px 12px; border:none; background:transparent; cursor:pointer;
   color:var(--text); font-family:inherit; font-size:13px; font-weight:600; text-align:left;
