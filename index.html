@@ -138,19 +138,14 @@
         </section>
       </div>
 
-      <!-- ==== Navegação do Gestor: layout de dois painéis — árvore
-           compacta aqui na sidebar (Curso no topo, caixa seletora custom
-           de sempre — troca o curso ATIVO; Módulos expansíveis/
-           recolhíveis por chevron + Aulas clicáveis logo abaixo, SEM
-           botões de editar/excluir — isso mora todo no painel direito,
-           #esqueletoAulaPanel, ver esqueletoAula.js) + o CONTEÚDO da
-           aula selecionada no painel direito da área central. ==== -->
+      <!-- ==== Navegação do Gestor: só o seletor de Curso (troca o curso
+           ATIVO — o mural da área central mostra ele inteiro, ver
+           esqueletoAula.js) — caixa seletora custom montada por
+           seletoresGestor.js. A cascata Módulo/Aula saiu daqui: agora é
+           visual no mural central, com cards recolhíveis/arrastáveis. ==== -->
       <div class="gestor-seletores" id="gestorSeletores">
         <span class="sidebar-secao-titulo">Biblioteca de Estudos</span>
         <div class="seletor-caixa-slot" data-seletor="curso"></div>
-        <!-- Árvore Módulos→Aulas do curso ativo — montada por
-             renderArvoreGestor (esqueletoAula.js). -->
-        <div class="arv-tree" id="arvoreGestor"></div>
         <!-- "Atribuir a Aluno": MOCKUP de demonstração (ver aviso em
              cadastroDemo.js) — associação cursoId→alunoId puramente
              visual, não separa progresso entre alunos. Mesmo componente
@@ -159,8 +154,8 @@
         <!-- Exercícios: a Biblioteca "de navegação normal" mora no Estúdio
              agora (ver .estudio-sidebar) — este slot só aparece aqui
              quando armado em MODO SELEÇÃO pelo "Usar existente" de um
-             slot pendente no painel direito (armarSelecaoExercicio em
-             seletoresGestor.js; ver estilo.css — escondido por padrão,
+             slot pendente no mural (armarSelecaoExercicio em
+             esqueletoAula.js; ver estilo.css — escondido por padrão,
              revela por :has(.em-selecao)). Mesmo componente reaproveitado
              nos dois lugares, ver montarCaixa em seletoresGestor.js. -->
         <div class="seletor-caixa-slot" data-seletor="exercicios"></div>
@@ -813,14 +808,12 @@
 
 
     <div class="main-content">
-      <!-- ==== Painel DIREITO do Gestor (layout de dois painéis): o
-           conteúdo do que está selecionado na árvore da sidebar — aula
-           (breadcrumb+ações+lista de itens arrastável+rodapé), módulo
-           (form+blocos de introdução) ou curso (form+blocos de
-           introdução); vazio quando nada está selecionado. 100% montado
-           por esqueletoAula.js (renderEsqueletoAula/renderPainelDireito).
-           Visível em body.mode-teacher[data-rota="gestor"] (ver
-           estilo.css). ==== -->
+      <!-- ==== Mural do Curso (vista Gestor): o curso ativo inteiro —
+           card do Curso + módulos com suas aulas aninhadas, cada um com
+           seus blocos (CRUD, slots de exercício pendentes, drag-and-drop
+           de módulo/aula, cards recolhíveis) — conteúdo 100% montado por
+           esqueletoAula.js (renderEsqueletoAula). Visível em
+           body.mode-teacher[data-rota="gestor"] (ver estilo.css). ==== -->
       <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
 
       <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração, ver

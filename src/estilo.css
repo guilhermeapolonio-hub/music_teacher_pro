@@ -3869,13 +3869,14 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
 .mural-intro{margin:8px 0 4px 34px;}
 .mural-aulas{display:flex; flex-direction:column; gap:8px; margin:10px 0 0 34px;}
 /* Aula: cinza neutro (--aula-cor, igual --text) — é CONTAINER (agrupa
-   blocos), não conteúdo em si, por isso sem tingir de fundo; só um tom
-   levemente destacado do fundo do card pai (Módulo, agora opaco) pra
-   ainda se distinguir. Opaco (não rgba de 1 camada) pelo mesmo motivo
-   dos outros dois níveis acima — legibilidade independente da foto de
-   fundo da página. */
+   blocos), não conteúdo em si, por isso sem tingir de fundo. Usa
+   var(--chapa), a MESMA superfície do Curso/Módulo (antes um tom
+   levemente mais claro hardcoded só pro dark, mas isso nunca foi
+   revisado pro tema light — ver ticket "reverter Gestor pro mural" — a
+   distinção entre níveis já fica clara pela indentação/margin, sem
+   precisar de um degrau de cor a mais). */
 .mural-aula-card{padding:8px 10px; border-radius:8px;
-  background:linear-gradient(180deg,#232328,#1d1d21);
+  background:var(--chapa);
   border:1px solid var(--border);}
 /* Degrau 3: nome da Aula — menor que Módulo, peso médio, cor neutra
    (sem família própria — reforça "é container"). */
@@ -3954,7 +3955,7 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
    especificidade mesmo vindo depois — ".btn.esq-add" iguala. */
 .esq-add{font-size:12.5px;}
 .btn.esq-add{background:var(--chapa);}
-.btn.esq-add:hover{background:linear-gradient(180deg,#22222a,#1a1a1e);}
+.btn.esq-add:hover{border-color:var(--accent-2);}   /* era um gradiente escuro hardcoded (nunca revisado pro tema light) -- troca pro mesmo tratamento de hover já usado em .mural-card-cab:hover, tema-seguro nos dois modos */
 /* Mini-form inline dos blocos de introdução de Curso/Módulo (conteúdo/
    URL editados aqui mesmo — o editor contextual do Estúdio é exclusivo
    de aula.blocos). Ocupa a linha toda abaixo do cabeçalho do card. */
