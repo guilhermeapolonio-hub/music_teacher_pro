@@ -102,6 +102,23 @@ body.mode-teacher[data-rota="estudio"] #tlPanel.tl-panel{
      venceria qualquer seletor só-de-classes, em qualquer ordem. */
   background:var(--bg);
 }
+/* Linha do Tempo: cinza-prata escuro em vez de preto puro (polimento,
+   item 2) — suaviza a ilha mantendo o contraste dos blocos coloridos.
+   Só re-declara o --bg da ilha; a pintura (regras acima) herda. Braço
+   segue no escuro cheio (a foto precisa do fundo mais profundo). */
+body[data-rota="estudio"] .tl-panel,
+body[data-rota="aluno"] .tl-panel{
+  --bg:#1e1e24;
+}
+/* Ancestrais da coluna central SEM fundo próprio herdavam o que
+   houvesse atrás — em viewports largas podia vazar escuro entre os
+   painéis (faixas pretas do print do ticket). Chão claro explícito. */
+body[data-rota="estudio"] .main-content,
+body[data-rota="aluno"] .main-content,
+body[data-rota="estudio"] .app-container,
+body[data-rota="aluno"] .app-container{
+  background:var(--bg);
+}
 /* Ritmo é painel LIGHT (ticket) — o var(--bg) da regra acima resolve
    pro claro do body nele (fora das ilhas, sem override de vars), mas o
    painel deve usar --panel como os demais: */
@@ -120,7 +137,12 @@ body[data-rota="aluno"] .tl-panel > .panel-title{
   --panel:#f7f7f7; --panel2:#f0f0f0; --border:#e8e8e8;
   --text:#111111; --muted:#888888;
   --chapa:#f0f0f0; --chapa-btn:#f0f0f0; --chapa-sidebar:#f7f7f7; --borda-chapa:#e8e8e8;
-  background:#f7f7f7; border-radius:8px 8px 0 0; padding:8px 12px; margin-bottom:8px;
+  background:#f7f7f7; border-radius:8px 8px 0 0; padding:8px 12px;
+  /* COLADO nas bordas da ilha: -16px compensa o padding vertical do
+     .panel base (o horizontal já é 0 pela remoção de moldura) — sem
+     isto o padding-top do painel aparecia como FAIXA PRETA entre o
+     topo da ilha e a placa clara do título (polimento, item 1). */
+  margin:-16px 0 8px;
 }
 /* Rodapé do Estúdio (Tocar/Parar/Loop/Drive/volume): pinta var(--panel)
    light — a regra base deixa transparent (moldura removida), que sobre
@@ -720,14 +742,15 @@ input[type=range]{padding:0; height:6px;}
     inset 0 1px 0 rgba(255,255,255,.15),
     inset 0 -2px 10px rgba(0,0,0,.9),
     0 8px 20px rgba(0,0,0,.7);}
+/* "Parafusos" cromados dos cantos (::before/::after de .panel/.sidebar,
+   estética de rack do tema antigo): REMOVIDOS no redesign light
+   (polimento, item 3) — destoavam nas superfícies claras, e a ilha
+   escura do braço/timeline também não os usa (moldura já removida).
+   As neutralizações pontuais espalhadas (.sidebar .panel, moldura do
+   Estúdio, .aluno-col-direita etc.) ficam como estão — viram no-ops
+   inofensivos. */
 .panel::before, .panel::after,
-.sidebar::before, .sidebar::after{
-  content:''; position:absolute; top:7px; width:9px; height:9px; border-radius:50%;
-  background:radial-gradient(circle at 35% 35%, #ffffff, #94a3b8 60%, #1e293b 100%);
-  box-shadow:1px 1px 3px rgba(0,0,0,.9), inset 0 0 1px #000; z-index:2;}
-.panel::before, .sidebar::before{left:7px;}
-.panel::after, .sidebar::after{right:7px;}
-.sidebar .panel::before, .sidebar .panel::after{content:none;}   /* painéis aninhados na sidebar continuam neutralizados, sem parafuso próprio */
+.sidebar::before, .sidebar::after{content:none;}
 .panel-title{font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);
   margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; row-gap:8px;}
 .panel-title b{color:var(--text); letter-spacing:1px; display:inline-flex; align-items:center; gap:9px;}
