@@ -25,10 +25,11 @@
          existir calibração de braço de verdade pra eles. ==== -->
     <section id="view-instrumento">
       <img class="home-logo" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
-      <!-- Substitui o texto "Qual instrumento você toca?" (+ subtítulo) —
-           a imagem já traz os dois, com estilo próprio. Fundo transparente,
-           sem <p> nem bloco de fundo próprio por baixo (ver estilo.css). -->
-      <img class="instrumento-titulo-img" src="./src/assets/fundo_home.png" alt="Escolha seu instrumento" width="640" height="292">
+      <!-- Título em TEXTO (redesign "sem fotos de fundo"): a antiga
+           imagem fundo_home.png flutuaria sem contexto sobre o fundo
+           neutro — mesmo conteúdo, só CSS/fonte (ver estilo.css). -->
+      <h1 class="instrumento-titulo">Escolha seu Instrumento</h1>
+      <p class="instrumento-subtitulo">Braço, afinação e exercícios se adaptam ao instrumento escolhido — dá pra trocar depois.</p>
       <div class="instrumento-acoes" id="instrumentoAcoes"></div>
     </section>
 
@@ -41,21 +42,26 @@
            (#gestor, ferramenta completa) → Modo Prática (#aluno). Sem
            trava/limite em nenhum — a diferenciação grátis/pago fica pra
            quando houver sistema de contas, ver CLAUDE.md. -->
-      <!-- Arte de cada botão (botao_*.png) já é o botão inteiro — moldura,
-           ícone, texto e brilho de cor próprios embutidos na imagem, mesmo
-           padrão dos cards de #instrumento (ver .instrumento-card em
-           estilo.css) — nada de texto/ícone duplicado por cima, nem glow
-           extra por CSS (lição da tarefa anterior: duplicava o brilho já
-           embutido na arte e ficava poluído). -->
+      <!-- CTAs limpos (redesign "sem fotos de fundo" — as artes
+           car_*.png saíram pra referencia/): superfície escura + borda
+           sutil + ícone/título/legenda em texto, hover com destaque
+           roxo — ver a.home-cta em estilo.css. Ícones = os mesmos
+           emojis que cada ambiente já usa no resto do app. -->
       <div class="home-acoes">
         <a class="home-cta" href="#estudio">
-          <img class="home-cta-arte" src="./src/assets/car_exercicio.png" alt="Estúdio de Criação — monte e teste um exercício na hora, sem estrutura de curso">
+          <span class="home-cta-icone">🎸</span>
+          <span class="home-cta-nome">Estúdio de Criação</span>
+          <span class="home-cta-legenda">Monte e teste um exercício na hora, sem estrutura de curso</span>
         </a>
         <a class="home-cta" href="#gestor">
-          <img class="home-cta-arte" src="./src/assets/car_curso_gestor.png" alt="Criar Meu Curso — organize módulos e aulas completas pros seus alunos">
+          <span class="home-cta-icone">📚</span>
+          <span class="home-cta-nome">Criar Meu Curso</span>
+          <span class="home-cta-legenda">Organize módulos e aulas completas pros seus alunos</span>
         </a>
         <a class="home-cta" href="#aluno">
-          <img class="home-cta-arte" src="./src/assets/car_pratica.png" alt="Modo Prática — veja como fica a experiência do aluno">
+          <span class="home-cta-icone">🎧</span>
+          <span class="home-cta-nome">Modo Prática</span>
+          <span class="home-cta-legenda">Veja como fica a experiência do aluno</span>
         </a>
       </div>
       <!-- "Entrar": MOCKUP de demonstração (ver aviso no cabeçalho de

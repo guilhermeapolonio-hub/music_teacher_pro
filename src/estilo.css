@@ -47,9 +47,11 @@
   scrollbar-color: #2a2f3d #11141b !important;
 }
 
-/* Vintage Amp / Rack Analógico: couro Tolex ladrilhado por trás de todo
-   o app (ver CLAUDE.md — Guia de estilo visual). Textura importada de
-   src/assets/ como módulo ES pro bundler resolver a URL final. */
+/* Fundo escuro NEUTRO em todo o app (redesign — ticket "sem fotos de
+   fundo"): substitui o couro Tolex/fotos por rota que existiam aqui e
+   nas regras body[data-rota=...] (removidas). var(--bg) é a variável
+   canônica de fundo do app — nenhuma cor nova introduzida. As fotos
+   antigas foram movidas pra referencia/ (não deletadas). */
 /* html com height:100% + overflow:hidden é o que efetivamente barra a
    rolagem da página: body só com overflow:hidden não basta, porque
    min-height:100vh deixa o body CRESCER além da viewport quando algo
@@ -57,11 +59,7 @@
    rola, não o body. */
 html{height:100%; overflow:hidden;}
 body{
-  background-image:url('./assets/fundo_couro.jpg');
-  background-repeat:repeat;
-  background-size:300px;
-  background-attachment:fixed;
-  background-color:#0b0b0f;
+  background:var(--bg);
   color:var(--text); font-family:'Inter','Segoe UI',system-ui,sans-serif;
   height:100vh; overflow:hidden;
 }
@@ -3191,29 +3189,15 @@ body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
    body.mode-teacher[data-bloco-tipo="exercicio"] lá de cima — a ordem
    no arquivo decide o empate, e aqui a rota vence. */
 
-/* ---- Vista Home: landing page sobre o couro do body (o
+/* ---- Vista Home: landing page sobre o fundo neutro do body (o
    .app-container é transparente — nenhum fundo novo). z-index 45 =
-   acima da sidebar/main-content. ---- */
+   acima da sidebar/main-content. As fotos que já viveram aqui
+   (fundo_pronto/fundo_aluno/fundo_tela_uma) saíram no redesign "sem
+   fotos de fundo" — movidas pra referencia/. ---- */
 #view-home{display:none;}
-/* Fundo EXCLUSIVO da Home (fundo_pronto.png — já escura o bastante
-   pra dispensar o painel de vidro que existia antes aqui, ver
-   Changelog): cover + centralizado + sem repeat, com um overlay
-   radial leve POR CIMA só escurecendo as bordas (a foto já garante
-   contraste no miolo sozinha) — mantém a legibilidade do logo/tagline/
-   CTAs em qualquer viewport sem precisar de blur/painel extra.
-   fundo_aluno.png (usado antes aqui) e fundo_tela_uma.png (usado antes
-   dele) ficam sem referência — continuam no projeto, só não são mais
-   carregados. A imagem vive NESTA regra de propósito: como #view-home
-   é display:none fora da rota home, o browser só baixa o background
-   quando a Home renderiza de fato — nenhuma pré-carga nas outras
-   rotas. url() relativo, como todo asset de src/assets/ no CSS (ver
-   fundo_couro.jpg no body). */
 body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-index:45;
   flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;
-  background:
-    radial-gradient(ellipse at center, rgba(0,0,0,0) 38%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.6) 100%),
-    url('./assets/fundo_pronto.png') center / cover no-repeat,
-    #0b0b0f;}
+  background:var(--bg);}   /* redesign: fundo neutro sólido — a foto fundo_pronto.png + radial saíram (referencia/) */
 body[data-rota="home"] .logo-bar,
 body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
@@ -3232,44 +3216,46 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 /* ---- Vista Instrumento (#instrumento): escolha de instrumento ativo,
    mesmo padrão estrutural da Home acima (landing full-bleed, z-index
    45, chassi/sidebar escondidos, nav só com os badges) — ver
-   telaInstrumento.js pro conteúdo dos cards. MESMO fundo da Home
-   (fundo_pronto.png + overlay radial, valores idênticos à regra do
-   #view-home acima): agora que esta tela é a porta de entrada de todo
-   boot pela raiz (ver router.js), ela assume a identidade visual que
-   era da tela inicial. ---- */
+   telaInstrumento.js pro conteúdo dos cards. Mesmo fundo neutro da
+   Home (var(--bg), redesign "sem fotos"). ---- */
 #view-instrumento{display:none;}
 body[data-rota="instrumento"] #view-instrumento{display:flex; position:absolute; inset:0; z-index:45;
   flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;
-  background:
-    radial-gradient(ellipse at center, rgba(0,0,0,0) 38%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.6) 100%),
-    url('./assets/fundo_pronto.png') center / cover no-repeat,
-    #0b0b0f;}
+  background:var(--bg);}   /* idem #view-home acima: fundo neutro, sem foto */
 body[data-rota="instrumento"] .logo-bar,
 body[data-rota="instrumento"] .sidebar,
 body[data-rota="instrumento"] .sidebar-toggle,
 body[data-rota="instrumento"] .main-content{display:none;}
 body[data-rota="instrumento"] #sessaoBadge{top:20px; right:24px; z-index:46;}
 
-/* Substitui "Qual instrumento você toca?" — mesmo padrão responsivo do
-   .home-logo (min() trava num teto confortável, encolhe em telas
-   pequenas), proporção nativa preservada via height:auto. */
-.instrumento-titulo-img{width:min(320px, 55vw); height:auto; display:block;}
+/* Título "Escolha seu Instrumento" em TEXTO (redesign — a imagem
+   fundo_home.png flutuaria sem contexto sobre o fundo neutro; saiu
+   pra referencia/). Mesmo conteúdo, só CSS/fonte. */
+.instrumento-titulo{font-size:26px; font-weight:800; color:var(--text);
+  letter-spacing:1.5px; text-transform:uppercase; margin:0;}
+.instrumento-subtitulo{font-size:14px; color:var(--muted); margin:0; max-width:420px;}
 
 .instrumento-acoes{display:flex; gap:44px; flex-wrap:wrap; justify-content:center;}
-/* Card = a arte inteira (fundo temático + nome + ícone já embutidos na
-   imagem, ver instrumentos.js/telaInstrumento.js) — o botão só recorta
-   e posiciona, sem bg/borda/padding próprios que competiriam com a
-   arte. Tamanho fixo comum às 3 artes (proporções ligeiramente
-   diferentes entre si); object-fit:cover na imagem preenche sem
-   distorcer, cortando a sobra em vez de espremer. */
-.instrumento-card{position:relative; width:172px; height:288px; padding:0;
-  border:none; border-radius:14px; overflow:hidden; cursor:pointer;
-  background:transparent; transition:transform .15s, filter .15s;}
-.instrumento-card-arte{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none;}
-/* A arte já tem brilho/anel de "selecionável" embutido — hover só
-   reforça com leve elevação + realce de brilho, sem borda colorida por
-   cima (brigaria com a cor própria de cada arte). */
-.instrumento-card:hover{transform:translateY(-4px) scale(1.02); filter:brightness(1.12);}
+/* Card limpo (redesign — as artes card_*.png saíram, referencia/):
+   mesma linguagem dos CTAs da Home, mesmo 172×288 de antes. A cor de
+   identidade por instrumento (Baixo verde, Violão roxo-claro, Guitarra
+   roxo — herdada das artes originais) entra via --cor-card inline
+   (telaInstrumento.js, lida de corCard em instrumentos.js) na borda do
+   hover e no brilho do ícone. */
+.instrumento-card{position:relative; width:172px; height:288px; padding:20px 14px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  border:1px solid var(--border); border-radius:14px; cursor:pointer;
+  background:var(--panel); font-family:inherit;
+  transition:transform .15s, border-color .15s, box-shadow .15s;}
+.instrumento-card:hover:not(:disabled){transform:translateY(-4px);
+  border-color:var(--cor-card, var(--accent));
+  box-shadow:0 12px 28px -14px rgba(0,0,0,.8);}
+.instrumento-card-icone{font-size:52px; line-height:1;
+  filter:drop-shadow(0 0 14px var(--cor-card, var(--accent)));}
+.instrumento-card-nome{font-size:16px; font-weight:800; color:var(--text); letter-spacing:.4px;}
+/* Instrumento já ativo: borda fixa na cor de identidade (o selo
+   "✓ Ativo" continua por cima, ver telaInstrumento.js). */
+.instrumento-card.ativo{border-color:var(--cor-card, var(--accent));}
 .instrumento-card.indisponivel{cursor:not-allowed; filter:grayscale(.5) brightness(.6);}
 .instrumento-card.indisponivel:hover{transform:none; filter:grayscale(.5) brightness(.6);}
 .instrumento-card-selo{position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
@@ -3296,24 +3282,9 @@ body[data-rota="instrumento"] #sessaoBadge{top:20px; right:24px; z-index:46;}
 #view-progresso{display:none;}
 body[data-rota="progresso"] #view-progresso{display:block; position:absolute; inset:0; z-index:30;
   overflow-y:auto;}   /* sem fundo próprio: o fundo da rota vive no body (regra abaixo, padrão das demais abas) */
-/* Fundo da rota (fundo_progresso.png): SEM overlay de escurecimento —
-   mesmo tratamento "foto pura" do Gestor (ver body[data-rota="gestor"]
-   acima; regras separadas só porque cada rota tem sua imagem): uma
-   camada única, cover/centralizada/fixed. Os cards têm chapa opaca
-   própria — legibilidade não depende do fundo. background-attachment:
-   fixed mantém a foto parada enquanto o conteúdo da vista rola. */
-/* MESMO tratamento "scrim cobrindo tudo" do Estúdio/Gestor (ver
-   body[data-rota="estudio"|"gestor"]) — substitui o "foto pura, sem
-   overlay" de antes por pedido explícito da ticket atual. */
-body[data-rota="progresso"]{
-  background-image:
-    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
-    url('./assets/fundo_progresso.png');
-  background-repeat:no-repeat;
-  background-size:cover;
-  background-position:center;
-  background-attachment:fixed;
-}
+/* Fundo da rota: o var(--bg) neutro do body base (redesign — a foto
+   fundo_progresso.png + scrim que viviam aqui saíram junto com todas
+   as fotos de fundo por rota; ver comentário no body). */
 /* .aluno-col-direita/.aluno-config-toggle entram na lista: são IRMÃOS
    de .main-content (asides absolutos), exibidos por body.mode-student
    SEM condição de rota — vindo da Prática, a sidebar direita inteira
@@ -3376,89 +3347,30 @@ body[data-rota="progresso"] .main-content{display:none;}
 .progresso-aula-barra{flex:1 1 auto; margin-top:0;}
 .progresso-aula-pct{flex:0 0 auto; font-size:11.5px; font-weight:600; color:var(--muted); white-space:nowrap;}
 
-/* Fundos discretos das abas de trabalho — mesmo princípio de cobertura
-   completa via url() relativo gateado por body[data-rota], mas MUITO
-   mais sutil que a Home: aqui sidebar/painéis (opacos, ver .panel/
-   .sidebar) cobrem quase toda a tela sempre, então a foto só apareceria
-   nos vãos entre eles (margem do chassi, gutters) — um overlay radial
-   quase opaco por cima garante que reste só um traço de textura/
-   atmosfera bem no canto, nunca competindo com card/painel/texto.
-   Substitui (por especificidade de atributo) o background-image de
-   couro do body base só nessas 3 rotas; troca de rota troca a foto sem
-   pré-carregar a errada, igual ao #view-home acima. Esse tratamento
-   (overlay + fundo_gestor.png) continua valendo só pro Estúdio — o
-   Gestor tem sua própria regra logo abaixo, sem overlay nenhum. */
-body[data-rota="estudio"]{
-  background-image:
-    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
-    url('./assets/fundo_gestor.png');
-  background-repeat:no-repeat;
-  background-size:cover;
-  background-position:center;
-  background-attachment:fixed;
-}
-/* Gestor: MESMO tratamento "scrim cobrindo tudo" do Estúdio (ver
-   body[data-rota="estudio"] acima) — a superfície escura (radial-
-   gradient rgba(11,11,15,.95→.82)) cobre a tela INTEIRA por trás do
-   conteúdo, foto como textura discreta, sem moldura visível nas
-   bordas. Ajuste sobre uma decisão anterior desta mesma tela ("SEM
-   overlay de escurecimento") — pedido explícito da ticket atual,
-   substitui aquela por completo. */
-body[data-rota="gestor"]{
-  background-image:
-    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
-    url('./assets/fundo_aluno.png');
-  background-repeat:no-repeat;
-  background-size:cover;
-  background-position:center;
-  background-attachment:fixed;
-}
-/* .main-content do Gestor volta a ser transparente/edge-to-edge (base
-   .main-content genérica, mesma da Estúdio) — sem chapa própria, sem
-   margem/borda/raio: quem dá o fundo escuro agora é o body acima. Só a
-   folga de topo (nav flutuante) e o scroll natural continuam (ambos já
-   cobertos pelas regras genéricas .main-content/padding-top:42 mais
-   abaixo) — nada aqui além disso. */
-body[data-rota="aluno"]{
-  background-image:
-    radial-gradient(ellipse at center, rgba(11,11,15,.95) 40%, rgba(11,11,15,.82) 100%),
-    url('./assets/fundo_aluno.png');
-  background-repeat:no-repeat, no-repeat;
-  background-size:cover, cover;
-  background-position:center, center;
-  background-attachment:fixed, fixed;
-}
-/* Tela de Vídeo (foco-video): SEM overlay de escurecimento — só a
-   foto, mesmo padrão "sem tratamento" já usado no Gestor acima. As
-   demais telas do Aluno mantêm o radial da regra base. */
-body[data-rota="aluno"].foco-video-ativo{
-  background-image:url('./assets/fundo_aluno.png');
-  background-repeat:no-repeat;
-  background-size:cover;
-  background-position:center;
-  background-attachment:fixed;
-}
+/* Fundos das abas de trabalho (Estúdio/Gestor/Aluno/foco-vídeo): o
+   var(--bg) neutro do body base — as fotos por rota (fundo_gestor.png/
+   fundo_aluno.png + scrims radiais) que viviam aqui saíram no redesign
+   "sem fotos de fundo" (movidas pra referencia/). Nenhuma regra por
+   rota é mais necessária pra fundo. */
 .home-logo{width:min(440px, 72vw);}
 .home-titulo{color:var(--text); font-size:24px; font-weight:800; max-width:520px; margin:0; line-height:1.25;}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 .home-acoes{display:flex; gap:28px; flex-wrap:wrap; justify-content:center;}
-/* CTA = a arte inteira (moldura, ícone, título e legenda já embutidos
-   na imagem — ver car_*.png/index.html), mesmo padrão dos cards de
-   #instrumento (.instrumento-card): container só recorta e posiciona,
-   sem bg/borda/padding próprios. Container em paisagem (razão ~1,67,
-   média das 3 artes) pra caber a arte quase inteira. */
-a.home-cta{position:relative; width:300px; height:180px; padding:0;
-  text-decoration:none; border-radius:16px; overflow:hidden;
-  background:transparent; transition:transform .15s, filter .15s;}
-a.home-cta:hover{transform:translateY(-4px) scale(1.02); filter:brightness(1.12);}
-.home-cta-arte{display:block; width:100%; height:100%; object-fit:cover; pointer-events:none;}
-/* car_pratica.png tem razão bem diferente das outras duas (1,58 contra
-   ~1,70/1,69 de car_exercicio/car_curso_gestor — medido por
-   naturalWidth/naturalHeight) — cover no container de 1,67 cortaria
-   ~5% de topo/base dela sozinha (as outras 2 perdem só ~1-3% de
-   lateral, imperceptível). Só ela usa contain (mostra a arte inteira,
-   pequena folga nas laterais) em vez de mexer no container das 3. */
-a[href="#aluno"] .home-cta-arte{object-fit:contain;}
+/* CTA limpo (redesign — as artes car_*.png saíram, referencia/):
+   superfície escura um degrau acima do fundo (--panel, a "surface-1"
+   do app), borda sutil, ícone + nome + legenda em texto. Mesmo
+   tamanho/posição de antes (300×180). Hover: leve elevação + borda no
+   roxo padrão do app. */
+a.home-cta{position:relative; width:300px; height:180px; padding:22px 20px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  text-decoration:none; border-radius:16px;
+  background:var(--panel); border:1px solid var(--border);
+  transition:transform .15s, border-color .15s, box-shadow .15s;}
+a.home-cta:hover{transform:translateY(-4px); border-color:var(--accent);
+  box-shadow:0 12px 28px -14px rgba(0,0,0,.8), 0 0 0 1px var(--accent-dim);}
+.home-cta-icone{font-size:38px; line-height:1;}
+.home-cta-nome{font-size:15.5px; font-weight:800; color:var(--text); letter-spacing:.2px;}
+.home-cta-legenda{font-size:11.5px; color:var(--muted); line-height:1.45; max-width:240px;}
 
 /* "Entrar" (canto superior da Home — MOCKUP, ver cadastroDemo.js):
    pílula compacta estilo "conta" (tipo Gmail), fora do grupo dos 3 CTAs
@@ -3598,13 +3510,13 @@ body.mode-teacher[data-rota="gestor"].gestor-dashboard-ativo .esqueleto-aula-pan
    o teto do container mais externo). */
 .esqueleto-aula-panel{max-width:1080px; width:100%; margin-left:auto; margin-right:auto;}
 .mural-vazio{display:flex; flex-direction:column; gap:10px; align-items:flex-start;}
-/* Texto de instrução do estado vazio: fica direto sobre a foto de fundo
-   da rota (clara, sem overlay desde a troca pra fundo_aluno.png) — cor
-   clara de .esq-vazio ficava ilegível ali. Placa própria clara + texto
-   escuro fixo, legível independente da foto. .mural-vazio .esq-vazio
-   (0,2,0) vence .esq-vazio (0,1,0) por especificidade. */
-.mural-vazio .esq-vazio{color:#1a1a1a; background:#e9e7e0; padding:10px 14px;
-  border-radius:8px; border:1px solid rgba(0,0,0,.25);}
+/* Texto de instrução do estado vazio: a placa CLARA que existia aqui
+   compensava a foto clara de fundo da rota — com o fundo neutro escuro
+   do redesign, volta pra linguagem escura padrão do app (placa
+   --panel2 + texto --muted). .mural-vazio .esq-vazio (0,2,0) vence
+   .esq-vazio (0,1,0) por especificidade. */
+.mural-vazio .esq-vazio{color:var(--muted); background:var(--panel2); padding:10px 14px;
+  border-radius:8px; border:1px solid var(--border);}
 /* "➕ Novo Curso" do estado vazio: mesmo formato visual do card do Curso
    preenchido (.mural-card-cab-curso + tipografia do .mural-card-nome de
    curso) — não a pill roxa .btn.play. ".btn.mural-novo-curso" (0,2,0)

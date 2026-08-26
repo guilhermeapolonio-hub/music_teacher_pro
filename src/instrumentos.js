@@ -34,18 +34,18 @@ import bgGuitarraPlayer from './assets/braço_preta_instrumentista.png';
 import bgGuitarraTeacher from './assets/braço_preta_frente.png';
 import bgViolaoPlayer from './assets/braço_violão_instrumentista.png';
 import bgViolaoTeacher from './assets/braço_violão_professordefrente.png';
-import cardBaixo from './assets/card_baixo.png';
-import cardViolao from './assets/card_violao.png';
-import cardGuitarra from './assets/card_guitarra.png';
 
 export const INSTRUMENTS = {
   baixo: {
     label: 'Baixo',
-    /* Arte completa do card de seleção (#instrumento) — já vem com
-       fundo temático, nome e ícone embutidos (ver telaInstrumento.js:
-       cardInstrumento renderiza isso como conteúdo inteiro do botão,
-       não só um ícone). */
-    cardArt: cardBaixo,
+    /* Card de seleção (#instrumento) limpo — redesign "sem fotos":
+       ícone + cor de identidade (herdada das artes card_*.png antigas,
+       movidas pra referencia/). corCard do Baixo = verde --neon por
+       instrução explícita do ticket de redesign — exceção pontual e
+       consciente à regra "neon só na nota ativa do braço" do CLAUDE.md
+       (a identidade verde do Baixo vinha da arte original). */
+    corCard: 'var(--neon)',
+    iconeCard: '🎸',
     /* Afinação padrão do baixo (MIDI). Ordem: da mais aguda para a mais grave. */
     strings: [
       { name: 'G', open: 43 },   /* MIDI 43 = G2 */
@@ -101,8 +101,9 @@ export const INSTRUMENTS = {
   },
   violao: {
     label: 'Violão',
-    /* Arte completa do card de seleção — ver comentário no Baixo acima. */
-    cardArt: cardViolao,
+    /* Card de seleção limpo — ver comentário no Baixo acima. */
+    corCard: 'var(--accent-2)',
+    iconeCard: '🪕',
     /* Afinação padrão (Mi-Lá-Ré-Sol-Si-Mi/EADGBE) — mesma da Guitarra
        abaixo de propósito, não é erro de copiar/colar (violão e
        guitarra padrão usam a mesma afinação; uma afinação alternativa
@@ -191,8 +192,9 @@ export const INSTRUMENTS = {
   },
   guitarra: {
     label: 'Guitarra',
-    /* Arte completa do card de seleção — ver comentário no Baixo acima. */
-    cardArt: cardGuitarra,
+    /* Card de seleção limpo — ver comentário no Baixo acima. */
+    corCard: 'var(--accent)',
+    iconeCard: '🎸',
     /* Mesma afinação padrão do Violão acima — ver comentário lá. */
     /* Mesma textura de fundo do Baixo/Violão — ver comentário no Violão acima. */
     fundoTextura: fundoBraco,

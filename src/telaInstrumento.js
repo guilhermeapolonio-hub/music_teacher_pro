@@ -99,19 +99,22 @@ function cardInstrumento(key) {
   card.className = 'instrumento-card' + (disponivel ? '' : ' indisponivel') + (ativo ? ' ativo' : '');
   card.disabled = !disponivel;
   card.title = disponivel ? `Escolher ${inst.label}` : `${inst.label} — em breve`;
-  /* Arte (cardArt) já é o card inteiro — fundo temático + nome + ícone
-     embutidos (ver instrumentos.js), brilho de cor incluso — nada de
-     texto ou glow duplicado por cima. */
-  const arte = document.createElement('img');
-  arte.className = 'instrumento-card-arte';
-  arte.src = inst.cardArt;
-  arte.alt = inst.label;
-  card.appendChild(arte);
+  /* Card limpo (redesign "sem fotos" — as artes card_*.png saíram):
+     ícone + nome em texto, com a cor de identidade do instrumento
+     (corCard, ver instrumentos.js) entregue por variável CSS inline —
+     borda de hover/ativo e brilho do ícone leem --cor-card no CSS. */
+  card.style.setProperty('--cor-card', inst.corCard || 'var(--accent)');
+  const icone = document.createElement('span');
+  icone.className = 'instrumento-card-icone';
+  icone.textContent = inst.iconeCard || '🎵';
+  card.appendChild(icone);
+  const nome = document.createElement('span');
+  nome.className = 'instrumento-card-nome';
+  nome.textContent = inst.label;
+  card.appendChild(nome);
   /* Instrumento já ativo (chegando aqui vindo da Home — ver router.js):
-     destacado com um selo, não borda/glow colorido — a arte já tem o
-     próprio brilho embutido (ver comentário de .instrumento-card-selo
-     em estilo.css) e uma borda por cima brigaria com a cor de cada
-     arte. Clicar de novo no mesmo card confirma sem trocar nada (ver
+     selo + borda na cor de identidade (.instrumento-card.ativo).
+     Clicar de novo no mesmo card confirma sem trocar nada (ver
      escolherInstrumento acima). */
   if (ativo) {
     const selo = document.createElement('span');
