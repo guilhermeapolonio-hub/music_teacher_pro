@@ -15,24 +15,10 @@
          LÓGICAS via body[data-rota] (os painéis do editor e do Modo
          Prática são os mesmos nós DOM, compartilhados — ver router.js
          e "Roteamento por hash" em estilo.css). ==== -->
-    <!-- ==== Vista Instrumento (#instrumento): escolha do instrumento
-         ativo (Baixo/Violão/Guitarra) — aparece ANTES do #home só na
-         1ª visita, sem instrumento salvo ainda (regra de boot em
-         router.js). Seção física própria, mesmo padrão da Home
-         (landing full-bleed, ver estilo.css). Cards montados por
-         telaInstrumento.js a partir do registro INSTRUMENTS
-         (instrumentos.js) — Violão/Guitarra nascem desabilitados até
-         existir calibração de braço de verdade pra eles. ==== -->
-    <section id="view-instrumento">
-      <img class="home-logo" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
-      <!-- Título em TEXTO (redesign "sem fotos de fundo"): a antiga
-           imagem fundo_home.png flutuaria sem contexto sobre o fundo
-           neutro — mesmo conteúdo, só CSS/fonte (ver estilo.css). -->
-      <h1 class="instrumento-titulo">Escolha seu Instrumento</h1>
-      <p class="instrumento-subtitulo">Braço, afinação e exercícios se adaptam ao instrumento escolhido — dá pra trocar depois.</p>
-      <div class="instrumento-acoes" id="instrumentoAcoes"></div>
-    </section>
-
+    <!-- A antiga <section id="view-instrumento"> (rota #instrumento)
+         foi FUNDIDA na Home abaixo (redesign): a seleção de instrumento
+         virou a 2ª seção do #view-home — sem tela/rota intermediária
+         (ver router.js/telaInstrumento.js). -->
     <section id="view-home">
       <img class="home-logo" src="./src/assets/music_logo_NOVA.png" alt="Music Teacher Pro">
       <h1 class="home-titulo">Treine como se o professor estivesse na sua frente</h1>
@@ -63,6 +49,15 @@
           <span class="home-cta-nome">Modo Prática</span>
           <span class="home-cta-legenda">Veja como fica a experiência do aluno</span>
         </a>
+      </div>
+      <!-- ==== Seção 2 — Instrumento (fusão da antiga #instrumento):
+           chips compactos, clicar TROCA o ativo na hora (sem reload nem
+           navegação — ver escolherInstrumento em telaInstrumento.js);
+           o ativo fica com borda na cor de identidade + fundo tintado.
+           Populada por renderTelaInstrumento() no boot. ==== -->
+      <div class="home-instrumento-secao">
+        <span class="home-instrumento-rotulo">Seu instrumento:</span>
+        <div class="instrumento-acoes" id="instrumentoAcoes"></div>
       </div>
       <!-- "Entrar": MOCKUP de demonstração (ver aviso no cabeçalho de
            cadastroDemo.js) — abre o mesmo modal de cadastro/login local

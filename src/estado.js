@@ -9,12 +9,13 @@ import { lerValor } from './storage.js';
 
 export const estado = {
   /* Instrumento ativo ('baixo'|'violao'|'guitarra' — ver instrumentos.js)
-     — escolhido na tela #instrumento (ou trocado depois pelo badge da
-     nav, ver telaInstrumento.js). null = professor ainda não escolheu
-     (sinal pro router mostrar #instrumento antes do #home, ver
-     router.js). Persistido igual às metas do gestor de estudos abaixo
-     (lerValor/gravarValor, mesmo contrato genérico de sempre). */
-  instrumentoAtivo: lerValor('btp_instrumento_ativo', null),
+     — trocado pelos chips da seção "Seu instrumento:" da Home (ver
+     telaInstrumento.js; a antiga rota #instrumento foi fundida na Home
+     no redesign). Default 'baixo' quando nunca houve escolha — a Home
+     já nasce com o 1º chip selecionado, sem tela intermediária; a
+     persistência acontece na 1ª troca de verdade. Persistido igual às
+     metas do gestor de estudos abaixo (lerValor/gravarValor). */
+  instrumentoAtivo: lerValor('btp_instrumento_ativo', 'baixo'),
 
   events: [],           /* lista de eventos (notas e pausas) */
   acordesFaixa: [],     /* marcações de acorde da faixa de cifra — [{ tick, nome, shape }], PARALELO a events (nunca misturado): gravado ao Inserir Acorde no Harmonia (controles.js), exibido na faixa da Prática (acordesFaixa.js), persistido no exercício (biblioteca.js) e revertido pelo undo junto das notas (snapshot em edicao.js). shape = array de casas por corda já resolvido (mesma convenção `cordas` de resolverAcorde/resolverDoubleStopBaixo em acordes.js) */

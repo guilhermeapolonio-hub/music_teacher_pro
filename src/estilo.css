@@ -1,3 +1,8 @@
+/* DM Sans (Google Fonts) — fonte base de todo o app (redesign light):
+   @import precisa ser a 1ª regra do arquivo pra ser válido. Substitui
+   a Inter auto-hospedada (@fontsource, imports removidos de main.js). */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&display=swap');
+
 :root{
   --bg:#0a0a0b; --panel:#161618; --panel2:#1d1d20; --border:#2a2a2e;
   --text:#f2f2f2; --muted:#9a9aa0; --neon:#39FF14; --neon-dim:rgba(57,255,20,.14);
@@ -21,6 +26,23 @@
   --elev:0 14px 34px -18px rgba(0,0,0,.75);           /* elevação suave dos painéis */
   --hairline:inset 0 1px 0 rgba(255,255,255,.035);    /* brilho fino no topo (vidro) */
 }
+/* ---- Tema LIGHT nas rotas de navegação (Home/Gestor/Meu Desempenho —
+   redesign): override das variáveis de superfície/texto escopado por
+   rota; Estúdio e Prática seguem escuros (nenhum override). --accent/
+   --accent-2/--neon ficam inalterados de propósito (identidade).
+   Adaptação sobre o ticket: as variáveis reais do app são --text/
+   --muted (não existem --text-primary/--text-secondary/--text-muted) —
+   o override cobre as equivalentes; o tom "secondary" #444 não tem
+   variável correspondente. Componentes com cores escuras HARDCODED
+   (gradientes #1c1c20 etc.) não respondem a esta camada — polimento
+   fino por componente fica pro ticket de ajustes do Gestor/Desempenho. */
+body[data-rota="home"],
+body[data-rota="gestor"],
+body[data-rota="progresso"]{
+  --bg:#ffffff; --panel:#f7f7f7; --panel2:#f0f0f0; --border:#e8e8e8;
+  --text:#111111; --muted:#888888;
+}
+
 *{box-sizing:border-box; margin:0; padding:0;}
 
 /* Scrollbar escura global (Firefox + Chromium) — cobre qualquer elemento
@@ -60,7 +82,7 @@
 html{height:100%; overflow:hidden;}
 body{
   background:var(--bg);
-  color:var(--text); font-family:'Inter','Segoe UI',system-ui,sans-serif;
+  color:var(--text); font-family:'DM Sans','Segoe UI',system-ui,sans-serif;
   height:100vh; overflow:hidden;
 }
 
@@ -3213,66 +3235,29 @@ body[data-rota="home"] .main-content{display:none;}
 body[data-rota="home"] #sessaoBadge{top:20px; right:134px; z-index:46;}
 body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:24px;}
 
-/* ---- Vista Instrumento (#instrumento): escolha de instrumento ativo,
-   mesmo padrão estrutural da Home acima (landing full-bleed, z-index
-   45, chassi/sidebar escondidos, nav só com os badges) — ver
-   telaInstrumento.js pro conteúdo dos cards. Mesmo fundo neutro da
-   Home (var(--bg), redesign "sem fotos"). ---- */
-#view-instrumento{display:none;}
-body[data-rota="instrumento"] #view-instrumento{display:flex; position:absolute; inset:0; z-index:45;
-  flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center;
-  background:var(--bg);}   /* idem #view-home acima: fundo neutro, sem foto */
-body[data-rota="instrumento"] .logo-bar,
-body[data-rota="instrumento"] .sidebar,
-body[data-rota="instrumento"] .sidebar-toggle,
-body[data-rota="instrumento"] .main-content{display:none;}
-body[data-rota="instrumento"] #sessaoBadge{top:20px; right:24px; z-index:46;}
-
-/* Título "Escolha seu Instrumento" em TEXTO (redesign — a imagem
-   fundo_home.png flutuaria sem contexto sobre o fundo neutro; saiu
-   pra referencia/). Mesmo conteúdo, só CSS/fonte. */
-.instrumento-titulo{font-size:26px; font-weight:800; color:var(--text);
-  letter-spacing:1.5px; text-transform:uppercase; margin:0;}
-.instrumento-subtitulo{font-size:14px; color:var(--muted); margin:0; max-width:420px;}
-
-.instrumento-acoes{display:flex; gap:44px; flex-wrap:wrap; justify-content:center;}
-/* Card limpo (redesign — as artes card_*.png saíram, referencia/):
-   mesma linguagem dos CTAs da Home, mesmo 172×288 de antes. A cor de
-   identidade por instrumento (Baixo verde, Violão roxo-claro, Guitarra
-   roxo — herdada das artes originais) entra via --cor-card inline
-   (telaInstrumento.js, lida de corCard em instrumentos.js) na borda do
-   hover e no brilho do ícone. */
-.instrumento-card{position:relative; width:172px; height:288px; padding:20px 14px;
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-  border:1px solid var(--border); border-radius:14px; cursor:pointer;
+/* ---- Seção 2 da Home — "Seu instrumento:" (fusão da antiga vista
+   #instrumento, cuja rota/CSS morreram no redesign): chips compactos
+   em linha, abaixo dos cards de ambiente. Clicar troca o instrumento
+   ativo na hora (telaInstrumento.js); o ativo ganha borda na cor de
+   identidade (--cor-card inline, de corCard em instrumentos.js) +
+   fundo levemente tintado na mesma cor. ---- */
+.home-instrumento-secao{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:8px;}
+.home-instrumento-rotulo{font-size:12px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.8px;}
+.instrumento-acoes{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
+.instrumento-chip{display:flex; align-items:center; gap:8px; padding:10px 18px;
+  border:1px solid var(--border); border-radius:8px; cursor:pointer;
   background:var(--panel); font-family:inherit;
-  transition:transform .15s, border-color .15s, box-shadow .15s;}
-.instrumento-card:hover:not(:disabled){transform:translateY(-4px);
-  border-color:var(--cor-card, var(--accent));
-  box-shadow:0 12px 28px -14px rgba(0,0,0,.8);}
-.instrumento-card-icone{font-size:52px; line-height:1;
-  filter:drop-shadow(0 0 14px var(--cor-card, var(--accent)));}
-.instrumento-card-nome{font-size:16px; font-weight:800; color:var(--text); letter-spacing:.4px;}
-/* Instrumento já ativo: borda fixa na cor de identidade (o selo
-   "✓ Ativo" continua por cima, ver telaInstrumento.js). */
-.instrumento-card.ativo{border-color:var(--cor-card, var(--accent));}
-.instrumento-card.indisponivel{cursor:not-allowed; filter:grayscale(.5) brightness(.6);}
-.instrumento-card.indisponivel:hover{transform:none; filter:grayscale(.5) brightness(.6);}
-.instrumento-card-selo{position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
-  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px;
-  color:var(--text); padding:2px 8px; border-radius:10px; background:rgba(0,0,0,.65);
-  border:1px solid rgba(255,255,255,.15);}
-/* "✓ Ativo" (instrumento já escolhido, card clicado de novo confirma
-   sem trocar): mesmo selo, mas no TOPO — nunca coincide com "Em breve"
-   (indisponível), que fica embaixo; um card nunca é as 2 coisas ao
-   mesmo tempo, mas topo/base deixa a leitura inequívoca mesmo assim.
-   Cor de acento (não cinza neutro) pra se destacar como confirmação. */
-.instrumento-card-selo-ativo{top:16px; bottom:auto; color:var(--accent-2);
-  background:rgba(0,0,0,.75); border-color:var(--accent-dim);}
-
-/* Badge de instrumento ativo (vivia na nav do topo, removida) — troca
-   de instrumento agora só pela Home (ver telaInstrumento.js/router.js);
-   CSS morto removido junto. */
+  transition:border-color .15s, box-shadow .15s, background .15s;}
+.instrumento-chip:hover:not(:disabled):not(.ativo){border-color:var(--accent);
+  box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.instrumento-chip-icone{font-size:20px; line-height:1;}
+.instrumento-chip-nome{font-size:13.5px; font-weight:700; color:var(--text); letter-spacing:.2px;}
+/* Ativo: borda na cor de identidade + fundo tintado na mesma cor
+   (color-mix leve — mostra a seleção sem precisar de outra tela). */
+.instrumento-chip.ativo{border-color:var(--cor-card, var(--accent));
+  background:color-mix(in srgb, var(--cor-card, var(--accent)) 12%, var(--panel));}
+.instrumento-chip.indisponivel{cursor:not-allowed; opacity:.5;}
 
 /* ---- Vista Progresso (#progresso): painel somente-leitura do registro
    de prática (ver progresso.js). Seção física como a Home, z-index 30.
@@ -3353,6 +3338,12 @@ body[data-rota="progresso"] .main-content{display:none;}
    "sem fotos de fundo" (movidas pra referencia/). Nenhuma regra por
    rota é mais necessária pra fundo. */
 .home-logo{width:min(440px, 72vw);}
+/* Logo nas telas LIGHT: o wordmark é claro (feito pro dark) — inverte
+   a luminância preservando o matiz do roxo da marca (invert puro
+   deixaria o roxo esverdeado; o hue-rotate(180deg) devolve a cor).
+   Só a logo da Home — a da sidebar do Gestor fica sobre a chapa
+   escura da própria sidebar, que segue dark. */
+body[data-rota="home"] .home-logo{filter:invert(1) hue-rotate(180deg);}
 .home-titulo{color:var(--text); font-size:24px; font-weight:800; max-width:520px; margin:0; line-height:1.25;}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 .home-acoes{display:flex; gap:28px; flex-wrap:wrap; justify-content:center;}
@@ -3363,11 +3354,11 @@ body[data-rota="progresso"] .main-content{display:none;}
    roxo padrão do app. */
 a.home-cta{position:relative; width:300px; height:180px; padding:22px 20px;
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
-  text-decoration:none; border-radius:16px;
+  text-decoration:none; border-radius:8px;   /* padrão Gumroad do redesign light */
   background:var(--panel); border:1px solid var(--border);
-  transition:transform .15s, border-color .15s, box-shadow .15s;}
-a.home-cta:hover{transform:translateY(-4px); border-color:var(--accent);
-  box-shadow:0 12px 28px -14px rgba(0,0,0,.8), 0 0 0 1px var(--accent-dim);}
+  transition:border-color .15s, box-shadow .15s;}
+a.home-cta:hover{border-color:var(--accent);
+  box-shadow:0 2px 8px rgba(0,0,0,.08);}
 .home-cta-icone{font-size:38px; line-height:1;}
 .home-cta-nome{font-size:15.5px; font-weight:800; color:var(--text); letter-spacing:.2px;}
 .home-cta-legenda{font-size:11.5px; color:var(--muted); line-height:1.45; max-width:240px;}
@@ -3384,6 +3375,11 @@ a.home-cta:hover{transform:translateY(-4px); border-color:var(--accent);
   font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
   transition:border-color .15s, background .15s;}
 .home-entrar-btn:hover{border-color:var(--accent); background:rgba(255,255,255,.1);}
+/* Rotas light: "Entrar" vira botão de ação padrão Gumroad — fundo
+   #111, texto branco, radius 6px (ver redesign light). */
+body[data-rota="home"] .home-entrar-btn{background:#111111; border-color:#111111;
+  color:#ffffff; border-radius:6px;}
+body[data-rota="home"] .home-entrar-btn:hover{background:#2a2a2a; border-color:#2a2a2a;}
 
 /* ---- "Logado como" (MOCKUP — ver aviso em cadastroDemo.js): mesma
    pílula do "Entrar" acima. Flutua sozinho no canto superior direito —
