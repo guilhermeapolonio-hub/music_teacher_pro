@@ -330,6 +330,19 @@
           <span class="icone-mono">📈</span> Meu Desempenho
         </a>
       </div>
+      <!-- ==== Exportar Exercício (vista Prática): mesmo card de ação
+           única do Meu Desempenho acima, só no Modo Aluno. Exporta o
+           exercício ABERTO em PDF (aba de impressão, ver exportar.js/
+           exportarExercicioPraticaPDF) na visão ativa da Linha do Tempo
+           (Partitura → partitura; Tablatura/Moderna → TAB). Habilitado
+           só com um exercício em foco — gating 100% por CSS na classe
+           aluno-foco-exercicio do body (biblioteca.js já mantém), com
+           re-guard no handler (controles.js). ==== -->
+      <div class="sidebar-secao-recolhivel exportar-pratica-item" id="exportarPraticaItem">
+        <button type="button" class="sidebar-secao-cab" id="exportarPraticaBtn" title="Exportar o exercício aberto em PDF (partitura ou TAB, conforme a visão ativa)">
+          <span class="icone-mono">📄</span> Exportar Exercício
+        </button>
+      </div>
       <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração (ver
            aviso completo em src/dashboardPro.js): mesma chapa
            .sidebar-secao-recolhivel do Exportar (border/fundo do card

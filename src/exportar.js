@@ -40,7 +40,9 @@
 
 import QRCode from 'qrcode';
 import avatarUrl from './assets/avatar.png';
-import { tabStringOrder } from './estado.js';
+import { estado, tabStringOrder } from './estado.js';
+import { STRINGS } from './modelo.js';
+import { INSTRUMENTS } from './instrumentos.js';
 import { getMedidasDoExercicio, totalTicksDoExercicio } from './linhaDoTempo.js';
 import { rotuloCompasso } from './tablatura.js';
 import { construirSvgPartitura, construirSvgPartituraPaginada } from './partitura.js';
@@ -77,11 +79,12 @@ const LARGURA_PAUTA_EXPORT = LARGURA_DOC - 56;
    nem tem conceito de orientação — ver svgDocExercicio/svgDocAula). */
 const LARGURA_DOC_PNG = 780;
 
-/* Único instrumento suportado hoje (ver CLAUDE.md — número de cordas e
-   afinação não devem ser hardcoded no MODELO, mas a apostila impressa
-   precisa de um rótulo textual fixo até o app ganhar outros
-   instrumentos de verdade). */
-const INSTRUMENTO_PADRAO = 'Baixo Elétrico · 4 cordas';
+/* Rótulo textual do instrumento ATIVO pro cabeçalho da apostila (era a
+   constante fixa "Baixo Elétrico · 4 cordas" de quando só havia baixo —
+   derivado agora do registro central + STRINGS ao vivo, mesmo contexto
+   de instrumento em que Gestor/Prática já filtram cursos/exercícios). */
+const rotuloInstrumento = () =>
+  `${(INSTRUMENTS[estado.instrumentoAtivo] || INSTRUMENTS.baixo).label} · ${STRINGS.length} cordas`;
 
 /* CSS do documento — sempre embutido inline (nunca um <link> externo),
    pra funcionar tanto na aba de impressão quanto na captura via
@@ -196,18 +199,22 @@ function blocoExercicioHtml(ex, numero, total) {
   </section>`;
 }
 
-/* ---- Exportação cirúrgica de UM exercício ---- */
-async function documentoExercicio(ex, aulaNome) {
+/* ---- Exportação cirúrgica de UM exercício ----
+   partes ('ambas'|'pauta'|'tab', tokens de geometria() em partitura.js):
+   o Gestor exporta pauta+tab completas (default, comportamento de
+   sempre); a Prática passa a visão ativa do aluno (ver
+   exportarExercicioPraticaPDF abaixo). */
+async function documentoExercicio(ex, aulaNome, partes = 'ambas') {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT);
+  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT, undefined, partes);
   const qr = await gerarQrDataUrl(ex.videoUrl);
   const meta = [
     ['Aula', aulaNome || 'Exercício avulso'],
     ['BPM', ex.bpm || 80],
     ['Compasso', rotuloCompasso(medidas)],
-    ['Instrumento', INSTRUMENTO_PADRAO]
+    ['Instrumento', rotuloInstrumento()]
   ];
   if (ex.tonalidade) meta.push(['Tonalidade', ex.tonalidade]);
   /* Dica + pauta no MESMO .ex-export (page-break-inside:avoid) — igual
@@ -236,7 +243,7 @@ async function documentoAula(aula) {
   const meta = [
     ['Data', new Date().toLocaleDateString('pt-BR')],
     ['Exercícios', exs.length],
-    ['Instrumento', INSTRUMENTO_PADRAO]
+    ['Instrumento', rotuloInstrumento()]
   ];
   if (aula.nivel) meta.push(['Nível', aula.nivel]);
   return `
@@ -269,7 +276,7 @@ function blocoAulaAgregada(aula) {
 async function documentoModulo(modulo, aulas) {
   const qr = await gerarQrDataUrl(modulo.videoUrl);
   const totalExs = aulas.reduce((n, a) => n + blocosExercicioDaAula(a).length, 0);
-  const meta = [['Aulas', aulas.length], ['Exercícios', totalExs], ['Instrumento', INSTRUMENTO_PADRAO]];
+  const meta = [['Aulas', aulas.length], ['Exercícios', totalExs], ['Instrumento', rotuloInstrumento()]];
   return `
     ${blocoCabecalhoHtml(modulo.nome, meta)}
     ${modulo.textoExplicativo ? `<div class="doc-dicas-gerais"><b>Texto explicativo do módulo</b>${esc(modulo.textoExplicativo)}</div>` : ''}
@@ -297,7 +304,7 @@ async function documentoCurso(curso, modulosComAulas) {
   const totalExs = modulosComAulas.reduce((n, m) => n + m.aulas.reduce((n2, a) => n2 + blocosExercicioDaAula(a).length, 0), 0);
   const meta = [
     ['Módulos', modulosComAulas.length], ['Aulas', totalAulas],
-    ['Exercícios', totalExs], ['Instrumento', INSTRUMENTO_PADRAO]
+    ['Exercícios', totalExs], ['Instrumento', rotuloInstrumento()]
   ];
   return `
     ${blocoCabecalhoHtml(curso.nome, meta)}
@@ -467,7 +474,7 @@ async function svgDocExercicio(ex, aulaNome) {
     ['Aula', aulaNome || 'Exercício avulso'],
     ['BPM', ex.bpm || 80],
     ['Compasso', rotuloCompasso(medidas)],
-    ['Instrumento', INSTRUMENTO_PADRAO]
+    ['Instrumento', rotuloInstrumento()]
   ];
   if (ex.tonalidade) meta.push(['Tonalidade', ex.tonalidade]);
   y += blocoCabecalhoSvg(28, y, W, ex.name, meta, corpo);
@@ -495,7 +502,7 @@ async function svgDocAula(aula) {
   const W = Math.max(LARGURA_DOC_PNG, ...blocos.map(b => b.pauta.width + 56), LARGURA_DOC_PNG);
   const corpo = [];
   let y = 20;
-  const meta = [['Data', new Date().toLocaleDateString('pt-BR')], ['Exercícios', exs.length], ['Instrumento', INSTRUMENTO_PADRAO]];
+  const meta = [['Data', new Date().toLocaleDateString('pt-BR')], ['Exercícios', exs.length], ['Instrumento', rotuloInstrumento()]];
   if (aula.nivel) meta.push(['Nível', aula.nivel]);
   y += blocoCabecalhoSvg(28, y, W, aula.nome, meta, corpo);
   corpo.push(`<text x="28" y="${y}" font-size="11" fill="#333333" font-family="${FONTE_SVG}">Professor: ______________________      Aluno: ______________________</text>`);
@@ -565,6 +572,18 @@ export async function exportarExercicioSalvoPDF(aulaId, exId) {
   const r = resolverExercicioSalvo(aulaId, exId);
   if (!r) { alert('Exercício não encontrado.'); return; }
   await imprimir(await documentoExercicio(r.ex, r.aulaNome), r.ex.name);
+}
+
+/* Exportação da PRÁTICA (botão da sidebar do Aluno, ver controles.js):
+   mesmo exercício salvo/aba de impressão de sempre, mas só a parte da
+   VISÃO ativa do aluno ('pauta' ou 'tab' — a Moderna exporta TAB,
+   fallback mais legível pra compartilhar). O nome do arquivo no
+   "Salvar como PDF" vem do título da aba = nome do exercício
+   (fallback "exercicio"). */
+export async function exportarExercicioPraticaPDF(aulaId, exId, partes) {
+  const r = resolverExercicioSalvo(aulaId, exId);
+  if (!r) { alert('Nenhum exercício aberto pra exportar.'); return; }
+  await imprimir(await documentoExercicio(r.ex, r.aulaNome, partes), r.ex.name || 'exercicio');
 }
 
 export async function exportarExercicioSalvoPNG(aulaId, exId) {

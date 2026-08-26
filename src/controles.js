@@ -38,7 +38,8 @@ import {
   exportarExercicioSalvoPDF, exportarExercicioSalvoPNG, exportarExercicioSalvoJSON,
   exportarAulaSalvaPDF, exportarAulaSalvaPNG, exportarAulaSalvaJSON,
   exportarModuloPDF, exportarModuloJSON,
-  exportarCursoPDF, exportarCursoJSON
+  exportarCursoPDF, exportarCursoJSON,
+  exportarExercicioPraticaPDF
 } from './exportar.js';
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
 import { TL_LABEL_W, duracoesTuplet, FIGURAS, setCapotraste } from './modelo.js';
@@ -921,6 +922,18 @@ export function inicializarControles() {
   if (gestorPlayBtn) gestorPlayBtn.addEventListener('click', () => $('playBtn').click());
   const gestorStopBtn = $('gestorStopBtn');
   if (gestorStopBtn) gestorStopBtn.addEventListener('click', () => $('stopBtn').click());
+  /* Exportar Exercício (rodapé da sidebar da Prática): PDF do exercício
+     ABERTO, na visão ativa — Partitura exporta partitura; Tablatura e
+     Moderna exportam TAB (fallback mais legível pra compartilhar). O
+     habilitado/desabilitado visual é 100% CSS (body.aluno-foco-exercicio,
+     ver .exportar-pratica-item em estilo.css) — aqui só o re-guard. */
+  const exportarPraticaBtn = $('exportarPraticaBtn');
+  if (exportarPraticaBtn) exportarPraticaBtn.addEventListener('click', () => {
+    if (!document.body.classList.contains('aluno-foco-exercicio')) return;
+    if (estado.aulaAtivaId == null || estado.blocoAtivoAlunoId == null) return;
+    const partes = estado.tlView === 'partitura' ? 'pauta' : 'tab';   /* tokens de geometria() em partitura.js */
+    exportarExercicioPraticaPDF(estado.aulaAtivaId, estado.blocoAtivoAlunoId, partes);
+  });
   /* "✕ Limpar seleção" (sidebar esquerda da Prática): desmarca o bloco
      ativo e volta pra tela de Boas-Vindas — selecionarBlocoAluno(null,
      null) limpa estado + progresso persistido e cai no caminho sem

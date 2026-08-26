@@ -301,10 +301,12 @@ export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima,
    só (o bug que esta função corrige). Um exercício curto que já cabe
    numa linha produz exatamente 1 sistema, visualmente idêntico ao que
    construirSvgPartitura já desenhava. Devolve { svg, width, height }. */
-export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK) {
-  /* Exportação sempre imprime pauta+tab completas ('ambas') — a divisão
-     Partitura/Tablatura é só da visão ao vivo (estado.tlView). */
-  const geo = geometria('ambas');
+export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK, partesVisiveis = 'ambas') {
+  /* partesVisiveis ('ambas'|'pauta'|'tab' — mesmos tokens de
+     geometria()/construirSvgPartitura acima): o Gestor exporta
+     pauta+tab completas ('ambas', default — comportamento de sempre);
+     a exportação da Prática passa a visão ativa do aluno (exportar.js). */
+  const geo = geometria(partesVisiveis);
   /* Distância vertical entre o TOPO de dois sistemas consecutivos.
      geo.svgH é a altura pensada pra 1 sistema ISOLADO — já embute folga
      acima (rótulo "Compasso") e abaixo (respiro após a TAB) suficiente
@@ -349,7 +351,7 @@ export function construirSvgPartituraPaginada(eventos, medidas, T, order, largur
       .map(lerNota).filter(Boolean)
       .filter(e => e.start >= inicioTick && e.start < fimTick)
       .map(e => ({ ...e, start: e.start - inicioTick }));
-    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados);
+    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados, partesVisiveis);
     compassosAcumulados += medidasSistema.length;
     return parte;
   });

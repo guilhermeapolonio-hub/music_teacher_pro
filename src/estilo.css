@@ -3861,6 +3861,13 @@ body.mode-teacher[data-rota="gestor"] #irEstudioItem{display:block;}
 body.mode-teacher[data-rota="estudio"] #irGestorItem{display:block;}
 #meuDesempenhoItem{display:none;}
 body.mode-student #meuDesempenhoItem{display:block;}
+/* Exportar Exercício (Prática): mesmo card de ação única do Meu
+   Desempenho; habilitado SÓ com um exercício em foco — o body ganha/
+   perde .aluno-foco-exercicio em biblioteca.js (ativarFocoExercicio/
+   etc.), então o gating é CSS puro, sem sincronização JS de estado. */
+#exportarPraticaItem{display:none;}
+body.mode-student #exportarPraticaItem{display:block;}
+body.mode-student:not(.aluno-foco-exercicio) #exportarPraticaItem{opacity:.4; pointer-events:none;}
 /* ---- Seção recolhível genérica da sidebar (hoje só o Exportar) —
    MESMO padrão visual/comportamental do card Exercício do Estúdio
    (.estudio-card-exercicio, ver src/estilo.css ~1232), sob classes
