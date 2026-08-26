@@ -105,6 +105,22 @@ body.mode-teacher[data-rota="estudio"] #tlPanel.tl-panel{
      venceria qualquer seletor só-de-classes, em qualquer ordem. */
   background:var(--bg);
 }
+/* O mint (--bg) fica CONTIDO na foto (.fretboard, que já tem
+   overflow:hidden + border-radius:6px — ver regra abaixo), não na
+   moldura do painel: sem isto o mint vazava nas bordas do container
+   além da foto (padding do .panel, vão entre régua/foto etc. —
+   polimento). A moldura do braço volta a ser clara — repintando por
+   cima das 2 regras acima (mesma especificidade, ganha por ordem no
+   arquivo). Cor LITERAL (não var(--panel)): dentro da ilha, --panel
+   ainda resolve pro valor ESCURO original (#131316, linha acima —
+   nunca mais usado desde que a ilha ficou clara em tickets
+   anteriores; só --bg foi progressivamente re-declarado). */
+body[data-rota="estudio"] .braco-panel,
+body[data-rota="aluno"] .braco-panel,
+body.mode-teacher[data-rota="estudio"] .panel.braco-panel{
+  background:#f7f7f7;
+}
+.fretboard{background-color:var(--bg);}   /* mint só aqui — a foto (100% 100%) cobre por cima; buracos transparentes dela revelam esta cor, nunca além do próprio retângulo da foto */
 /* Linha do Tempo: cinza-prata CLARO (Pantone 13-4108 TCX) em vez do
    cinza-prata escuro do polimento anterior — mesma ideia (suavizar a
    ilha), tom mais claro agora. Texto interno (números de compasso,
@@ -115,6 +131,16 @@ body[data-rota="estudio"] .tl-panel,
 body[data-rota="aluno"] .tl-panel{
   --bg:#D3D5D8;
   --text:#222222; --muted:#666666;
+}
+/* Partitura/Tablatura (.modo-tablatura): a página impressa é branca,
+   não cinza — o cinza-prata só faz sentido como fundo da GRADE de
+   edição da Moderna. .tl-scroll já força #fff (regra de sempre, ver
+   abaixo); esta redeclaração cobre o RESTO da ilha (moldura/padding ao
+   redor do .tl-scroll, onde o cinza ainda aparecia — polimento) —
+   mais específica que a regra acima (2 classes), ganha na cascata. */
+body[data-rota="estudio"] .tl-panel.modo-tablatura,
+body[data-rota="aluno"] .tl-panel.modo-tablatura{
+  --bg:#ffffff;
 }
 /* Faixa de acordes (cifra, abaixo da TL — só existe no Modo Aluno,
    dentro de .tl-panel): NÃO é área de trabalho musical, é
@@ -226,6 +252,40 @@ body[data-rota="progresso"] .progresso-chip-dispositivo{color:#8a5f00; border-co
 *{
   scrollbar-width: thin !important;
   scrollbar-color: #2a2f3d #11141b !important;
+}
+/* Rotas LIGHT (todas — inclusive dentro das ilhas do Estúdio/Prática,
+   que agora são superfícies claras em qualquer visão: mint/cinza-
+   prata/branco): a trilha escura de sempre lia como uma faixa preta
+   sozinha na lateral/embaixo de qualquer área rolável clara (itens 1 e
+   6 — mesma causa raiz, o rolador vertical e o horizontal da Linha do
+   Tempo). Especificidade extra (seletor por rota) bate o !important
+   global de cima — !important vs !important ainda respeita
+   especificidade entre si. */
+body[data-rota="home"] ::-webkit-scrollbar-track,
+body[data-rota="gestor"] ::-webkit-scrollbar-track,
+body[data-rota="progresso"] ::-webkit-scrollbar-track,
+body[data-rota="estudio"] ::-webkit-scrollbar-track,
+body[data-rota="aluno"] ::-webkit-scrollbar-track{
+  background: #e8e8e8 !important;
+}
+body[data-rota="home"] ::-webkit-scrollbar-thumb,
+body[data-rota="gestor"] ::-webkit-scrollbar-thumb,
+body[data-rota="progresso"] ::-webkit-scrollbar-thumb,
+body[data-rota="estudio"] ::-webkit-scrollbar-thumb,
+body[data-rota="aluno"] ::-webkit-scrollbar-thumb{
+  background: #c4c4c4 !important;
+  border: 1px solid #b0b0b0 !important;
+}
+body[data-rota="home"] ::-webkit-scrollbar-thumb:hover,
+body[data-rota="gestor"] ::-webkit-scrollbar-thumb:hover,
+body[data-rota="progresso"] ::-webkit-scrollbar-thumb:hover,
+body[data-rota="estudio"] ::-webkit-scrollbar-thumb:hover,
+body[data-rota="aluno"] ::-webkit-scrollbar-thumb:hover{
+  background: #a8a8a8 !important;
+}
+body[data-rota="home"], body[data-rota="gestor"], body[data-rota="progresso"],
+body[data-rota="estudio"], body[data-rota="aluno"]{
+  scrollbar-color: #c4c4c4 #e8e8e8 !important;
 }
 
 /* Fundo escuro NEUTRO em todo o app (redesign — ticket "sem fotos de
@@ -799,17 +859,12 @@ input[type=range]{padding:0; height:6px;}
    cada número centralizado sobre o espaço da casa via a mesma fracX()
    de braco.js (nunca posição fixa por casa). Ligada por padrão; some
    por completo (sem herança de layout) quando desligada. */
-.fb-regua{position:relative; height:14px; margin-bottom:3px; overflow:hidden; transition:transform .35s ease;}
+.fb-regua{position:relative; height:14px; margin-bottom:3px; overflow:hidden; transition:transform .35s ease;
+  background:#111111; border-radius:4px;}   /* barra preta própria (polimento) — número branco sempre legível, independente do que houver embaixo (mint/panel) */
 .fret-wrap.sem-regua .fb-regua{display:none;}
 .fb-regua span{position:absolute; top:0; transform:translateX(-50%);
-  font-size:9px; font-weight:600; color:#ffffff; opacity:.6; letter-spacing:.2px;
+  font-size:9px; font-weight:600; color:#ffffff; opacity:1; letter-spacing:.2px;
   pointer-events:none;}
-/* Régua sobre fundo mint claro (item 1): branco a 60% ficava quase
-   invisível — escurecido nas rotas light (Estúdio/Prática), mesmo
-   princípio do --text/--muted da ilha da TL (item 3), mas aqui é
-   cor fixa (não var), então o ajuste é escopado por rota. */
-body[data-rota="estudio"] .fb-regua span,
-body[data-rota="aluno"] .fb-regua span{color:#1a1a1a; opacity:.55;}
 /* ---- "Mapa Completo": camada de referência com todas as posições de
    nota do braço, abaixo das bolinhas reais (.fb-notas, z-index:3) para
    nunca competir com o neon da nota ativa/escala. Desligada por padrão. */
@@ -2301,6 +2356,17 @@ body.mode-student #tlViewSeg .seg-rotulo-aluno{display:inline;}
 .mk-circ{width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
   background:#141518; border:1.5px solid #3a3a44; color:#c8c8d0; font-weight:800; font-size:12px;
   box-shadow:0 2px 6px rgba(0,0,0,.55); transition:border-color .14s, box-shadow .14s, color .14s;}
+/* Rotas light (polimento): preenchimento sólido escuro destoa sobre a
+   foto/painel claros — vira círculo VAZADO (só borda) com número/letra
+   preto. border-color (não o shorthand border) pra não clobbear
+   border-width:3px do tamanho maior da Prática (ver .digitacao-panel
+   .mk-circ mais abaixo) — herda daqui, fundo/cor/borda transparentes.
+   Estado .on (dedo tocando agora) NÃO é tocado — mantém o glow verde
+   de sempre, com o miolo agora transparente (herda o novo background). */
+body[data-rota="estudio"] .mk-circ,
+body[data-rota="aluno"] .mk-circ{
+  background:transparent; border-color:#111111; color:#111111;
+}
 .mk-line{width:0; height:var(--lh,40px); border-left:2px dashed #10b981; opacity:.45;}
 .marcador.on .mk-circ{border-color:var(--neon); color:#eafff0;
   box-shadow:0 0 10px rgba(57,255,20,.55), inset 0 0 4px rgba(57,255,20,.25);}
