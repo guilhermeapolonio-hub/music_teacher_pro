@@ -451,6 +451,18 @@ export function buildFretboard() {
     const barra = document.createElement('div');
     barra.className = 'fb-capo-barra';
     barra.style.left = (xCapo * 100) + '%';
+    /* Altura/posição vertical: da corda mais AGUDA à mais GRAVE (nunca a
+       foto inteira) — CORDAS_Y_NUT é sempre crescente topo→base, em
+       QUALQUER visão (convenção documentada acima), então [0] e [last]
+       já são exatamente topo/base da faixa de cordas. */
+    const yTop = cal.CORDAS_Y_NUT[0], yBot = cal.CORDAS_Y_NUT[cal.CORDAS_Y_NUT.length - 1];
+    barra.style.top = (yTop * 100) + '%';
+    barra.style.height = ((yBot - yTop) * 100) + '%';
+    /* Largura proporcional à casa física onde o capo está (fina, como
+       uma presilha real — nunca um bloco dominante): a mesma distância
+       wireFracX usada pra desenhar a hitbox dessa casa, encolhida. */
+    const larguraCasaFisica = Math.abs(xCapo - wireFracX(cal, -1));
+    barra.style.width = (larguraCasaFisica * 0.22 * 100) + '%';
     barra.title = 'Capotraste — casa física ' + capo;
     stage.appendChild(barra);
   }

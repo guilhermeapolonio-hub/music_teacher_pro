@@ -269,9 +269,16 @@ function aplicarExercicioNoEditor(bloco) {
   $('bpm').dispatchEvent(new Event('input'));   /* sincroniza bpmVal + espelho do aluno */
   /* capotraste do exercício (default 0 pra bloco antigo) — mesmo padrão
      de dispatch do #bpm acima: o handler de 'change' (controles.js)
-     sincroniza estado + modelo (som) e reconstrói o braço se mudou. */
+     sincroniza estado + modelo (som) e reconstrói o braço se mudou.
+     Baixo não tem capo (select nem aparece, ver estilo.css) — um
+     exercício de Baixo salvo com capotraste (de teste anterior à
+     restrição) carrega sempre como 0, nunca herda o valor salvo. */
   const capoEl = $('capoSelect');
-  if (capoEl) { capoEl.value = String(bloco.capotraste || 0); capoEl.dispatchEvent(new Event('change')); }
+  if (capoEl) {
+    const capoValor = estado.instrumentoAtivo === 'baixo' ? 0 : (bloco.capotraste || 0);
+    capoEl.value = String(capoValor);
+    capoEl.dispatchEvent(new Event('change'));
+  }
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
   estado.exercicioAtivoId = bloco.id;
@@ -288,10 +295,12 @@ function aplicarExercicioNoEditor(bloco) {
 }
 
 /* Monta um objeto de bloco-exercício a partir do que está aberto no
-   editor agora. idExistente reaproveita o id (edição in-place). */
+   editor agora. idExistente reaproveita o id (edição in-place). Nome
+   sempre não-vazio aqui — os 2 chamadores (salvarAlteracoesBloco/
+   salvarExercicioAvulso) já barram a persistência sem nome antes de
+   chegar aqui, então não há fallback a gerar. */
 export function criarExercicioDoEditor(idExistente) {
-  const name = $('exName').value.trim() || ('Exercício ' + new Date().toLocaleDateString('pt-BR') + ' ' +
-    new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+  const name = $('exName').value.trim();
   return {
     id: idExistente || Date.now(),
     tipo: 'exercicio',
@@ -574,6 +583,10 @@ export function salvarAlteracoesBloco() {
   const idx = aula.blocos.findIndex(b => b.id === blocoId);
   if (idx === -1) return;
   if (tipo === 'exercicio') {
+    /* Só persiste com nome definido (#exName não-vazio) — sem nome, o
+       estado do editor simplesmente não grava (silencioso, sem alert);
+       o bloco na aula fica como estava no último save válido. */
+    if (!($('exName').value || '').trim()) return;
     /* criarExercicioDoEditor regrava o bloco INTEIRO — preserva o pct
        da aula (pertence à aula, não ao conteúdo musical; sem isso o
        re-save apagaria o campo silenciosamente — mesmo padrão de
@@ -602,6 +615,11 @@ export function salvarAlteracoesBloco() {
    bloco puro). blocoEmEdicaoId dobra como id do próprio avulso —
    salvar de novo faz update-in-place em vez de duplicar. */
 function salvarExercicioAvulso() {
+  /* Idem salvarAlteracoesBloco acima: sem nome definido, não persiste
+     nada — silencioso. Cobre o auto-save de troca de bloco/exercício
+     (abrirExercicioAvulso/selecionarBlocoProfessor chamam esta função
+     ANTES de trocar) e o botão explícito de salvar. */
+  if (!($('exName').value || '').trim()) return;
   const avulsos = carregarExerciciosAvulsos();
   const idExistente = estado.blocoEmEdicaoId;
   const exercicio = criarExercicioDoEditor(idExistente);

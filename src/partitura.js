@@ -148,7 +148,7 @@ const centroX = (e, ppt) => TL_LABEL_W + e.start * ppt + (e.dur * ppt) / 2;
    pro editor ao vivo; construirSvgPartituraPaginada empilha vários
    embrulhados juntos num <svg> só pra exportação — ver mais abaixo).
    Reaproveitada pelas duas, nunca duplicada. Devolve { conteudo, width }. */
-function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0, partes = 'ambas', escala = 1, repeticoes = null) {
+function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0, partes = 'ambas', escala = 1, repeticoes = null, acordesFaixa = null) {
   const geo = geometria(partes, escala);
   const s = escala;   /* atalho — só pra tamanhos/offsets verticais, nunca X (ver comentário de geometria()) */
   const W = TL_LABEL_W + T * ppt;
@@ -218,6 +218,21 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
   const fimX = TL_LABEL_W + T * ppt - 1;
   if (geo.comPauta) svg += `<line x1="${fimX}" y1="${geo.staffTopY}" x2="${fimX}" y2="${geo.staffBottomY}" stroke="#1a1a1a" stroke-width="2"/>`;
   if (geo.comTab) svg += `<line x1="${fimX}" y1="${geo.tabTop}" x2="${fimX}" y2="${geo.tabBottom}" stroke="#1a1a1a" stroke-width="2"/>`;
+
+  /* Faixa de acordes — visões Partitura/TAB: nome do acorde em texto
+     preto simples (sem diagrama colorido, ver acordesFaixa.js — aquele
+     painel é só da visão Moderna) na posição X do seu tick, acima de
+     tudo (inclusive do colchete de volta, quando os dois coincidem no
+     mesmo compasso — ordem de leitura de cima pra baixo: acorde,
+     repetição, "Compasso N", pauta/tab). `acordesFaixa` chega por
+     parâmetro pelo mesmo motivo de `repeticoes` acima. */
+  if (acordesFaixa && acordesFaixa.length) {
+    const yAcorde = topoVisivel - 44 * s;
+    acordesFaixa.forEach(a => {
+      const x = TL_LABEL_W + a.tick * ppt;
+      svg += `<text x="${x + 2}" y="${yAcorde}" font-size="${11 * s}" font-weight="700" fill="#1a1a1a">${a.nome}</text>`;
+    });
+  }
 
   const notasValidas = (eventos || []).map(lerNota).filter(Boolean);
 
@@ -318,10 +333,10 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
    escalar) — é o que a exportação usa (construirSvgPartituraPaginada
    abaixo nunca passa esse argumento pra construirSvgPartitura). Devolve
    { svg, width, height }. */
-export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK, partes = 'ambas', alturaAlvo = null, repeticoes = null) {
+export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK, partes = 'ambas', alturaAlvo = null, repeticoes = null, acordesFaixa = null) {
   const alturaNatural = geometria(partes).svgH;
   const escala = alturaAlvo ? Math.max(1, alturaAlvo / alturaNatural) : 1;
-  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt, 0, partes, escala, repeticoes);
+  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt, 0, partes, escala, repeticoes, acordesFaixa);
   const alturaSvg = alturaAlvo ? Math.max(alturaNatural, alturaAlvo) : alturaNatural;
   const W = Math.max(1, larguraMinima || 0, larguraNatural);
   const svg = `<svg width="${W}" height="${alturaSvg}" viewBox="0 0 ${W} ${alturaSvg}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif" style="display:block; width:100%; height:100%;">${conteudo}</svg>`;
@@ -337,7 +352,7 @@ export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima,
    só (o bug que esta função corrige). Um exercício curto que já cabe
    numa linha produz exatamente 1 sistema, visualmente idêntico ao que
    construirSvgPartitura já desenhava. Devolve { svg, width, height }. */
-export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK, partesVisiveis = 'ambas', repeticoes = null) {
+export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK, partesVisiveis = 'ambas', repeticoes = null, acordesFaixa = null) {
   /* partesVisiveis ('ambas'|'pauta'|'tab' — mesmos tokens de
      geometria()/construirSvgPartitura acima): o Gestor exporta
      pauta+tab completas ('ambas', default — comportamento de sempre);
@@ -388,8 +403,13 @@ export function construirSvgPartituraPaginada(eventos, medidas, T, order, largur
       .filter(e => e.start >= inicioTick && e.start < fimTick)
       .map(e => ({ ...e, start: e.start - inicioTick }));
     /* medidasDeslocadas preservam m.index original ({...m}), então o
-       lookup de sinais de repetição continua certo em qualquer sistema. */
-    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados, partesVisiveis, 1, repeticoes);
+       lookup de sinais de repetição continua certo em qualquer sistema.
+       Acordes (ticks ABSOLUTOS) precisam do MESMO recorte+deslocamento
+       que os eventos recebem 2 linhas acima. */
+    const acordesDoSistema = (acordesFaixa || [])
+      .filter(a => a.tick >= inicioTick && a.tick < fimTick)
+      .map(a => ({ ...a, tick: a.tick - inicioTick }));
+    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados, partesVisiveis, 1, repeticoes, acordesDoSistema);
     compassosAcumulados += medidasSistema.length;
     return parte;
   });
@@ -441,7 +461,7 @@ export function renderPartitura() {
      Moderna (ticket) — o conteúdo (linhas/fonte) escala pra preencher
      esse espaço em vez de sobrar vazio embaixo (ver escala em
      construirSvgPartitura/desenharSistemaInterno acima). */
-  const { svg, width, height } = construirSvgPartitura(estado.events, medidas, T, order, larguraMinima, pxPerTick(), partes, alturaAlvoModerna(), estado.repeticoes);
+  const { svg, width, height } = construirSvgPartitura(estado.events, medidas, T, order, larguraMinima, pxPerTick(), partes, alturaAlvoModerna(), estado.repeticoes, estado.acordesFaixa);
   cont.style.width = width + 'px';
   cont.style.height = height + 'px';
   cont.innerHTML = svg;
