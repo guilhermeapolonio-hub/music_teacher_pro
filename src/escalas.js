@@ -147,43 +147,46 @@ function cordaMaisGraveComTonica(rootPc) {
   return { s: STRINGS.length - 1, f: 0 };
 }
 
-/* Baixo — "Padrão": escala completa (todas as notas, grave→agudo) em
-   cada corda, ~1 oitava por corda, começando na âncora (s0,f0) e
-   subindo corda a corda até a corda 0 (mais aguda). midiFloor garante
-   que a corda seguinte só pega notas na altura (ou acima) de onde a
-   anterior parou — nunca um salto pra trás no grave. */
+/* Baixo — "Padrão": shape FÍSICO fixo de 2 cordas (material pedagógico
+   real — Cifra Club), movível por qualquer tônica. NUNCA calculado por
+   intervalos da escala (ivs/rootPc ficam sem uso de propósito, só
+   mantidos na assinatura pra bater com sequenciaPadraoViolao/
+   sequenciaDoPreset) — a afinação do baixo em quartas garante que o
+   MESMO desenho de casas funciona pra qualquer tonalidade:
+   - corda s0 (âncora, mais grave): tônica, +2, +4 (3 notas)
+   - corda s0-1 (vizinha mais aguda): +0, +2, +4, +5, +7 (5 notas)
+   Total 8 notas = 1 oitava. Verificado nota-a-nota com C maior partindo
+   da corda Lá casa 3: Lá 3(C) 5(D) 7(E), Ré 3(F) 5(G) 7(A) 8(B) 10(C)
+   → C-D-E-F-G-A-B-C. */
 function sequenciaPadraoBaixo(s0, f0, rootPc, ivs) {
+  const OFFSETS_CORDA_ANCORA = [0, 2, 4];
+  const OFFSETS_CORDA_VIZINHA = [0, 2, 4, 5, 7];
   const out = [];
-  let midiFloor = STRINGS[s0].open + f0;
-  for (let s = s0; s >= 0; s--) {
-    const doCorda = [];
-    for (let f = 0; f <= MAX_FRET; f++) {
-      const midi = STRINGS[s].open + f;
-      if (midi < midiFloor) continue;
-      const pc = ((midi % 12) + 12) % 12;
-      if (!ivs.includes((pc - rootPc + 12) % 12)) continue;
-      doCorda.push({ s, f, midi });
-    }
-    if (!doCorda.length) continue;
-    const limite = midiFloor + 12;   /* ~1 oitava a partir de onde esta corda começou */
-    let colhidas = doCorda.filter(n => n.midi <= limite);
-    if (!colhidas.length) colhidas = [doCorda[0]];   /* corda sem nenhuma nota dentro da oitava (instrumento/afinação atípica) — pega ao menos a mais grave disponível, nunca pula a corda inteira em silêncio */
-    out.push(...colhidas);
-    midiFloor = colhidas[colhidas.length - 1].midi;
-  }
-  return out.map(({ s, f }) => ({ s, f }));
+  OFFSETS_CORDA_ANCORA.forEach(o => out.push({ s: s0, f: f0 + o }));
+  if (s0 - 1 >= 0) OFFSETS_CORDA_VIZINHA.forEach(o => out.push({ s: s0 - 1, f: f0 + o }));
+  return out.filter(p => p.f >= 0 && p.f <= MAX_FRET);
 }
 
-/* Violão/Guitarra — "Padrão": 3 notas por corda (forma clássica),
-   começando na âncora e subindo corda a corda. Mesma técnica de "piso"
-   que o antigo preset '3nps' já usava (ver histórico) — só generalizada
-   pra partir de uma âncora real em vez de raizPreferida(). */
+/* Violão/Guitarra — "Padrão": NÃO força um número fixo de notas por
+   corda (era o bug — sempre 3, mesmo pra pentatônica). O número certo
+   varia por escala (diatônicas: 3/corda; pentatônicas: 2/corda; blues:
+   2-3 variável) e sai sozinho de uma regra física, sem hardcodar
+   contagem: em cada corda, a partir do piso (âncora ajustada, mesma
+   técnica de continuidade do antigo '3nps'), pega as notas da escala
+   que caem numa janela de 4 casas (piso..piso+4 — a extensão
+   confortável de uma posição de mão). Escala diatônica tem passos de
+   1-2 semitons — 3 graus cabem numa janela de 4 casas antes do 4º
+   estourar; pentatônica tem passos maiores (2-3 semitons) — só 2 graus
+   cabem. Verificado: C maior → 3/corda nas 6 cordas; Lá pentatônica
+   menor → 2/corda nas 6 cordas. */
 function sequenciaPadraoViolao(s0, f0, rootPc, ivs) {
+  const JANELA = 4;
   const out = [];
   let pisoFret = f0;
   for (let s = s0; s >= 0; s--) {
     const doCorda = [];
-    for (let f = pisoFret; f <= MAX_FRET && doCorda.length < 3; f++) {
+    const teto = Math.min(MAX_FRET, pisoFret + JANELA);
+    for (let f = pisoFret; f <= teto; f++) {
       const pc = ((STRINGS[s].open + f) % 12 + 12) % 12;
       if (ivs.includes((pc - rootPc + 12) % 12)) doCorda.push({ s, f });
     }
