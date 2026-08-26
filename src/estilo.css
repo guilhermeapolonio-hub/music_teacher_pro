@@ -88,7 +88,7 @@ body[data-rota="aluno"] .tl-panel{
   --borda-chapa:#363c4c;
   --aula-cor:#f2f2f2;
   --amber:#f0a832;   /* âmbar claro original — cursor de edição/marcas seguem como sempre na ilha */
-  background:var(--bg); border-radius:8px;
+  background:var(--bg); border-radius:8px; overflow:hidden;
 }
 /* Pintura da ilha no ESTÚDIO precisa de especificidade extra: a regra
    da remoção de moldura (body.mode-teacher[data-rota="estudio"]
@@ -109,6 +109,17 @@ body.mode-teacher[data-rota="estudio"] #tlPanel.tl-panel{
 body[data-rota="estudio"] .tl-panel,
 body[data-rota="aluno"] .tl-panel{
   --bg:#1e1e24;
+}
+/* Faixa de acordes (cifra, abaixo da TL — só existe no Modo Aluno,
+   dentro de .tl-panel): NÃO é área de trabalho musical, é
+   navegação/leitura — fica light mesmo dentro da ilha escura da TL
+   (item 3). Re-declara os tokens light por cima do que a ilha
+   re-declarou escuro logo acima (mesma técnica do .panel-title). */
+body[data-rota="estudio"] .acordes-faixa,
+body[data-rota="aluno"] .acordes-faixa{
+  --bg:#ffffff; --panel:#f7f7f7; --panel2:#f0f0f0; --border:#e8e8e8;
+  --text:#111111; --muted:#888888;
+  background:var(--bg);
 }
 /* Ancestrais da coluna central SEM fundo próprio herdavam o que
    houvesse atrás — em viewports largas podia vazar escuro entre os
@@ -1524,8 +1535,15 @@ body.mode-teacher[data-rota="estudio"] .panel.tl-panel{flex-shrink:0; flex-grow:
 body.mode-teacher[data-rota="estudio"] .braco-panel,
 body.mode-teacher[data-rota="estudio"] .estudio-ritmo-panel,
 body.mode-teacher[data-rota="estudio"] #tlPanel{
-  background:transparent; border:none; border-radius:0; box-shadow:none;
+  background:transparent; border:none; border-radius:8px; box-shadow:none;
   padding-left:0; padding-right:0;}
+/* Braço/Timeline (não Ritmo — sem conteúdo que precise disso):
+   overflow:hidden corta qualquer filho de canto reto exatamente no
+   mesmo raio do corpo — sem isto um filho reto (a foto do braço, a
+   grade da TL) podia expor um triângulo do fundo por trás do corpo já
+   arredondado ("cantos pretos", polimento). */
+body.mode-teacher[data-rota="estudio"] .braco-panel,
+body.mode-teacher[data-rota="estudio"] #tlPanel{overflow:hidden;}
 /* ::before/::after são os 2 "parafusos" decorativos da chapa de rack
    (.panel genérico) — sem cartão ao redor eles ficam 2 pontos soltos
    boiando; neutralizados, mesmo padrão já usado em .sidebar .panel. */
