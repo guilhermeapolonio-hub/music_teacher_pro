@@ -347,6 +347,19 @@ export function inicializarControles() {
   });
   $('stopBtn').addEventListener('click', () => { if (estado.playing) stopPlayback(); });
 
+  /* --- 🔁 Loop (Estúdio + Prática, espelhados): toggle de MODO — repete
+     o trecho selecionado na Linha do Tempo (ou o exercício inteiro, sem
+     seleção) até Parar; desligado, o playback toca uma vez e para no
+     fim. Pode ser ligado/desligado em pleno playback (o scheduler lê
+     estado.loopAtivo ao vivo — ver schedule/trechoDeLoop em player.js);
+     Parar NÃO desliga o toggle (é um modo, não um estado da sessão). */
+  function setLoopAtivo(v) {
+    estado.loopAtivo = !!v;
+    [$('loopBtn'), $('loopBtnAluno')].forEach(b => b && b.classList.toggle('ativo', estado.loopAtivo));
+  }
+  [$('loopBtn'), $('loopBtnAluno')].forEach(b =>
+    b && b.addEventListener('click', () => setLoopAtivo(!estado.loopAtivo)));
+
   /* O cronômetro do painel Evolução não tem controles próprios: é só um
      visor do timer de prática, que já está 100% sincronizado ao playback
      (ver iniciarSessaoPratica/pausarSessaoPratica em gestorEstudos.js,

@@ -1910,6 +1910,21 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
 .cab-play-icone{font-size:17px; line-height:1; text-shadow:0 0 8px rgba(34,197,94,.8), 0 0 16px rgba(34,197,94,.4);}
 .cab-play-texto{text-shadow:0 0 6px rgba(34,197,94,.7);}
 
+/* 🔁 Loop: terceiro botão do transporte (Estúdio e Prática), mesma base
+   de vidro acrílico dos irmãos — apagado (cinza) quando desligado,
+   aceso no roxo padrão do app (--accent, nunca o neon — regra do guia)
+   quando o modo loop está ativo. */
+.cab-btn-loop{border:1px solid #3a3f4e; color:#9a9aa0;
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.1), inset -2px -2px 5px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5);}
+.cab-btn-loop:hover{border-color:#555d72; color:var(--text);
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.15), inset -2px -2px 5px rgba(0,0,0,.7), 0 0 14px rgba(124,58,237,.25);}
+.cab-btn-loop.ativo{border-color:var(--accent); color:var(--accent-2);
+  background:linear-gradient(145deg, #241b3d, #0d0f13);
+  box-shadow:inset -1px -1px 3px rgba(255,255,255,.05), inset 2px 2px 8px rgba(0,0,0,.8), 0 0 20px rgba(124,58,237,.45);}
+.cab-btn-loop.ativo .cab-loop-icone{text-shadow:0 0 8px rgba(124,58,237,.8), 0 0 16px rgba(124,58,237,.4);}
+.cab-btn-loop.ativo .cab-loop-texto{text-shadow:0 0 6px rgba(124,58,237,.7);}
+.cab-loop-icone{font-size:17px; line-height:1;}
+
 /* VU meter: 5 barrinhas independentes, cada uma com seu próprio atraso —
    paradas e discretas quando o botão está no estado padrão; piscam em
    "onda" desalinhada, estilo medidor de nível de rack VST, quando ativo. */

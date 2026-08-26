@@ -84,6 +84,9 @@ export const estado = {
 
   /* --- Player / áudio --- */
   playing: false,       /* true do "Tocar" até o "Parar" — inclui o período pausado (ver pausado abaixo) */
+  loopAtivo: false,     /* toggle 🔁 Loop do transporte (Estúdio/Prática): ligado repete o trecho selecionado na Linha do Tempo (ou o exercício inteiro, sem seleção) até Parar; desligado toca UMA vez e para no fim — ver trechoDeLoop/conteudoDoTick em player.js. É um modo (persiste entre Plays), não um estado da sessão */
+  loopPassada: null,    /* sessão de loop corrente (player.js): { baseLinear, baseConteudo, fimLinear, anterior } — mapeia o tick LINEAR (sempre crescente, eixo do scheduler) pro tick de CONTEÚDO (posição real no exercício), re-lendo a seleção a cada volta; 'anterior' guarda 1 passada de histórico pro visual, que roda ~150ms atrás do scheduler. null fora de playback */
+  sptVigente: 0,        /* secPerTick com que estado.startTime foi ancorado — mudou o BPM no meio do playback, o scheduler/animate re-ancora startTime preservando a posição corrente (rebase, ver sptSincronizado em player.js) */
   metroOnly: false,     /* metrônomo solto, sem tocar o exercício */
   pausado: false,       /* Pausar: agendadores parados, mas a sessão (playing) continua ativa */
   pausadoEmTick: null,  /* tick exato onde pausou — próximo "Tocar" retoma daqui em vez de do zero */

@@ -1160,6 +1160,9 @@
             <button class="cab-btn-transporte cab-btn-parar" id="gestorStopBtn" title="Para e volta pro início do exercício">
               <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
             </button>
+            <button type="button" class="cab-btn-transporte cab-btn-loop" id="loopBtnAluno" title="Loop — repete o exercício até Parar; desligado, toca uma vez e para no fim">
+              <span class="cab-loop-icone">🔁</span><span class="cab-loop-texto">LOOP</span>
+            </button>
           </div>
           <button class="dash-mic-btn aluno-mediabar-mic" id="micToggleBtn" type="button" title="Conectar microfone e acompanhar o nível da sua execução ao vivo">
             <span class="dash-mic-icone">🔴</span><span class="dash-mic-label">Plugged / Mic</span>
@@ -1201,9 +1204,12 @@
           <button class="cab-btn-transporte cab-btn-parar" id="stopBtn" title="Para e volta pro início do exercício (Esc)">
             <span class="cab-parar-icone">⏹</span><span class="cab-parar-texto">PARAR</span>
           </button>
-          <button class="cab-btn-transporte cab-btn-tocar" id="playBtn" title="Tocar/Pausar (Espaço) — loop contínuo até Parar">
+          <button class="cab-btn-transporte cab-btn-tocar" id="playBtn" title="Tocar/Pausar (Espaço)">
             <span class="cab-play-icone">▶</span><span class="cab-play-texto">TOCAR</span>
             <span class="cab-onda" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+          <button type="button" class="cab-btn-transporte cab-btn-loop" id="loopBtn" title="Loop — repete o trecho selecionado na Linha do Tempo (ou o exercício inteiro, sem seleção) até Parar; desligado, toca uma vez e para no fim">
+            <span class="cab-loop-icone">🔁</span><span class="cab-loop-texto">LOOP</span>
           </button>
         </div>
         <!-- Drive leve (Guitarra só — CSS por body[data-instrumento],

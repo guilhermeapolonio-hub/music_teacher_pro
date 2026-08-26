@@ -18,6 +18,63 @@ import { iniciarSessaoPratica, pausarSessaoPratica, atualizarPainelEstudos } fro
    sem alterar o BPM autoral do exercício (ver estado.velocidadePratica). */
 export const secPerTick = () => 60 / (parseInt($('bpm').value) * estado.velocidadePratica) / TPB;
 
+/* Velocidade em TEMPO REAL: secPerTick já lê o BPM ao vivo, mas a
+   posição corrente deriva de uma âncora fixa (t = (agora - startTime) /
+   spt) — trocar o BPM no meio reinterpretaria TODO o tempo já decorrido
+   no andamento novo e a posição saltaria. Aqui, sempre que o spt
+   corrente difere do que ancorou startTime (estado.sptVigente), o
+   startTime é re-ancorado preservando a posição exata daquele instante
+   (rebase) — daí em diante tudo corre no andamento novo. Chamado no
+   topo de schedule() e animate() (idempotente — o primeiro que rodar
+   faz o rebase), o que cobre TODA fonte de mudança (stepper ±1,
+   presets, ±5 da Prática, espelhos do Aluno) sem tocar em cada call
+   site. As notas já agendadas dentro do lookahead de 150ms mantêm o
+   timing antigo — transição ≤150ms, sem corte nem pausa audível. */
+function sptSincronizado(ac) {
+  const spt = secPerTick();
+  if (estado.playing && !estado.pausado && estado.sptVigente && spt !== estado.sptVigente) {
+    const tAtual = (ac.currentTime - estado.startTime) / estado.sptVigente;
+    estado.startTime = ac.currentTime - tAtual * spt;
+    estado.sptVigente = spt;
+  }
+  return spt;
+}
+
+/* Trecho de loop corrente, em ticks [ini, fim) — lido AO VIVO a cada
+   consulta: com o 🔁 Loop ligado e uma seleção na Linha do Tempo
+   (estado.selectedRange, os mesmos índices do Shift+clique/marquee), o
+   trecho vai do menor start ao maior start+dur dos eventos
+   selecionados; sem seleção (ou no Modo Aluno, onde a seleção é
+   travada), o exercício inteiro. Índices podem ficar obsoletos após uma
+   edição em pleno playback — eventos inexistentes são só ignorados. */
+function trechoDeLoop() {
+  const T = Math.max(1, totalTicks());
+  if (estado.loopAtivo && estado.selectedRange && estado.selectedRange.length) {
+    let ini = Infinity, fim = 0;
+    estado.selectedRange.forEach(i => {
+      const e = estado.events[i];
+      if (!e) return;
+      ini = Math.min(ini, e.start);
+      fim = Math.max(fim, e.start + e.dur);
+    });
+    if (isFinite(ini) && fim > ini) return { ini: Math.max(0, ini), fim: Math.min(fim, T) };
+  }
+  return { ini: 0, fim: T };
+}
+
+/* Tick LINEAR (eixo sempre crescente do scheduler/relógio) → tick de
+   CONTEÚDO (posição real no exercício). Fora de uma sessão de loop
+   mapeada é identidade. A passada corrente (estado.loopPassada) é
+   re-baseada pelo scheduler ao cruzar fimLinear (ver schedule()) —
+   'anterior' cobre o visual/pause, que consultam ticks até ~150ms
+   atrás da fronteira de agendamento. Aceita t fracionário (animate). */
+function conteudoDoTick(t) {
+  const p = estado.loopPassada;
+  if (!p) return t;
+  if (p.anterior && t < p.baseLinear) return p.anterior.baseConteudo + (t - p.anterior.baseLinear);
+  return p.baseConteudo + (t - p.baseLinear);
+}
+
 /* Observador de prática (treinoExercicio.js, registrado no boot):
    recebe cada frame do playback de exercício (aoFrame(t, T) — tick
    corrente e tamanho do ciclo, pra detectar o FIM de uma passada) e
@@ -72,8 +129,22 @@ export function startPlayback(onlyMetro) {
   if (ac.state === 'suspended') ac.resume();   /* warm-up do AudioContext: sempre dentro do clique real do usuário, nunca adiado */
   const retomando = !estado.metroOnly && estado.pausado && estado.pausadoEmTick != null;
   const spt = secPerTick();
-  const tickInicial = retomando ? estado.pausadoEmTick
+  let tickInicial = retomando ? estado.pausadoEmTick
     : (estado.metroOnly ? 0 : Math.max(0, estado.cursor) % Math.max(1, totalTicks()));
+  /* 🔁 Loop ligado: começar FORA do trecho (cursor ou retomada) cai no
+     início do trecho — dentro dele, começa de onde estava, normal. */
+  if (!estado.metroOnly && estado.loopAtivo) {
+    const trecho = trechoDeLoop();
+    if (tickInicial < trecho.ini || tickInicial >= trecho.fim) tickInicial = trecho.ini;
+  }
+  /* Sessão de mapeamento linear→conteúdo (ver conteudoDoTick): nasce
+     identidade — a 1ª passada corre do tick inicial até o fim do trecho
+     nos dois eixos; as voltas seguintes divergem via re-base no
+     schedule(). Sem loop, fimLinear = totalTicks marca onde o conteúdo
+     acaba (animate para o playback ao cruzá-lo). */
+  estado.loopPassada = estado.metroOnly ? null
+    : { baseLinear: 0, baseConteudo: 0, fimLinear: trechoDeLoop().fim, anterior: null };
+  estado.sptVigente = spt;
   estado.playing = true;
   estado.pausado = false;
   estado.pausadoEmTick = null;
@@ -120,11 +191,13 @@ export function startPlayback(onlyMetro) {
 export function pausePlayback() {
   if (!estado.playing || estado.metroOnly || estado.pausado) return;
   const ac = audio();
-  const spt = secPerTick();
+  const spt = sptSincronizado(ac);   /* BPM pode ter mudado nos ≤25ms desde o último schedule() — re-ancora antes de medir a posição */
   const T = totalTicks();
   let t = (ac.currentTime - estado.startTime) / spt;
   if (t < 0) t = 0;
-  estado.pausadoEmTick = t % T;   /* loop sempre ativo: retoma sempre dentro do ciclo (ver PARAR/Esc pra reset de verdade) */
+  /* posição de retomada em tick de CONTEÚDO (dentro do trecho de loop,
+     se houver) — ver PARAR/Esc pra reset de verdade */
+  estado.pausadoEmTick = Math.max(0, Math.min(conteudoDoTick(t), T));
   estado.pausado = true;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
@@ -145,6 +218,8 @@ export function stopPlayback() {
   estado.preRollTicks = 0;
   estado.preRollPulso = 0;
   estado.playDesdeTick = 0;
+  estado.loopPassada = null;
+  estado.sptVigente = 0;
   clearInterval(estado.schedTimer);
   cancelAnimationFrame(estado.rafId);
   cortarNotas();   /* idem pausePlayback — corta caudas de sample */
@@ -172,7 +247,7 @@ function medidaEm(medidas, loopT) {
    tempo 1 de cada compasso. */
 export function schedule() {
   const ac = audio();
-  const spt = secPerTick();
+  const spt = sptSincronizado(ac);   /* Velocidade em tempo real: rebase de startTime se o BPM mudou (ver sptSincronizado) */
   const medidas = getMedidas();
   const T = estado.metroOnly ? medidas[0].ticks : totalTicks();   /* solto: gira no 1º compasso */
   /* Observador de prática AQUI (setInterval de 25ms), nunca no animate
@@ -183,6 +258,15 @@ export function schedule() {
      tocando não há passada a concluir). */
   if (!estado.metroOnly && observadorPratica) {
     observadorPratica.aoFrame(Math.max(0, (ac.currentTime - estado.startTime) / spt), T);
+  }
+  /* Fim sem loop AQUI também (não só no animate, pela MESMA razão do
+     observador acima — rAF congela em aba oculta e o playback nunca
+     pararia, inflando o timer de prática): quando o tempo AUDÍVEL
+     cruza o fim do conteúdo, para de verdade. */
+  if (!estado.metroOnly && !estado.loopAtivo &&
+      conteudoDoTick((ac.currentTime - estado.startTime) / spt) >= T) {
+    stopPlayback();
+    return;
   }
   const horizon = ac.currentTime + 0.15;
   while (estado.startTime + estado.scheduledUpTo * spt < horizon) {
@@ -200,7 +284,25 @@ export function schedule() {
       estado.scheduledUpTo++;
       continue;
     }
-    const loopT = t % T;
+    /* 🔁 Fim de passada do loop: ao alcançar a fronteira da passada
+       corrente, re-lê o trecho (a seleção pode ter mudado tocando — a
+       troca vale a partir DAQUI, a próxima repetição, nunca no meio da
+       atual) e re-baseia o mapeamento linear→conteúdo, guardando a
+       passada que acabou em 'anterior' (o visual/pause rodam ~150ms
+       atrás desta fronteira — ver conteudoDoTick). O agendamento nunca
+       para nem pula tick: a volta é matematicamente contínua, sem
+       silêncio entre as repetições. */
+    while (!estado.metroOnly && estado.loopAtivo && estado.loopPassada && t >= estado.loopPassada.fimLinear) {
+      const trecho = trechoDeLoop();
+      const p = estado.loopPassada;
+      estado.loopPassada = {
+        baseLinear: p.fimLinear, baseConteudo: trecho.ini,
+        fimLinear: p.fimLinear + (trecho.fim - trecho.ini),
+        anterior: { baseLinear: p.baseLinear, baseConteudo: p.baseConteudo, fimLinear: p.fimLinear }
+      };
+    }
+    const loopT = estado.metroOnly ? (t % T) : conteudoDoTick(t);   /* metrônomo solto segue girando no 1º compasso, como sempre */
+    if (!estado.metroOnly && !estado.loopAtivo && loopT >= T) { estado.scheduledUpTo++; continue; }   /* sem loop: conteúdo acabou — nada mais a agendar (nem clique); animate() para o playback quando o playhead cruzar o fim */
     const m = estado.metroOnly ? medidas[0] : medidaEm(medidas, loopT);
     const pulso = ticksPorPulso(m.den);
     if ((loopT - m.startTick) % pulso === 0) playClick(when, loopT === m.startTick);
@@ -255,13 +357,18 @@ export function animate() {
   atualizarPainelEstudos();   /* barras do Gestor de Estudos em tempo real, a cada frame */
   if (estado.metroOnly) { estado.rafId = requestAnimationFrame(animate); return; }  /* solto: sem visual do braço/timeline */
   const ac = audio();
-  const spt = secPerTick();
+  const spt = sptSincronizado(ac);   /* Velocidade em tempo real: mesmo rebase do schedule() — o primeiro dos dois que rodar após a mudança de BPM re-ancora */
   const T = totalTicks();
   const since = ac.currentTime - estado.startTime;
   atualizarIndicadorCountIn(since, spt);
   let t = since / spt;
   if (t < estado.playDesdeTick) t = estado.playDesdeTick;   /* cursor da timeline: parado no tick de INÍCIO da sessão durante todo o pré-roll (0 ou o cursor de edição), só desliza depois do último clique da contagem */
-  const lt = t % T;   /* loop sempre ativo (ver pausePlayback acima) */
+  let lt = conteudoDoTick(t);   /* tick de CONTEÚDO — com 🔁 Loop, volta ao início do trecho a cada repetição (ver conteudoDoTick/schedule) */
+  /* Sem loop: o conteúdo acabou quando o playhead (tempo AUDÍVEL, não a
+     fronteira de agendamento) cruza o fim — para de verdade, reset
+     completo (o schedule já tinha parado de agendar clique/nota). */
+  if (!estado.loopAtivo && lt >= T) { stopPlayback(); return; }
+  lt = Math.max(0, Math.min(lt, T));
   const ppt = pxPerTick();
   $('playhead').style.left = (TL_LABEL_W + lt * ppt) + 'px';
   const sc = $('tlScroll');
