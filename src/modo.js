@@ -28,6 +28,7 @@ function salvarSnapshotProfessor() {
   snapshotProfessor = {
     events: JSON.parse(JSON.stringify(estado.events)),
     acordesFaixa: JSON.parse(JSON.stringify(estado.acordesFaixa)),
+    capotraste: estado.capotraste,
     cursor: estado.cursor,
     selectedEv: estado.selectedEv,
     compassos: JSON.parse(JSON.stringify(estado.compassos)),
@@ -63,6 +64,10 @@ function restaurarSnapshotProfessor() {
   estado.exercicioAtivoId = snapshotProfessor.exercicioAtivoId;
   $('bpm').value = snapshotProfessor.bpm;
   $('bpm').dispatchEvent(new Event('input'));
+  /* capotraste do que o professor editava — mesmo dispatch de sempre
+     (o handler em controles.js sincroniza som + braço se mudou) */
+  const capoEl = $('capoSelect');
+  if (capoEl) { capoEl.value = String(snapshotProfessor.capotraste || 0); capoEl.dispatchEvent(new Event('change')); }
   $('timeSig').value = snapshotProfessor.sig;
   const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   definirVisaoBraco(snapshotProfessor.view);
@@ -98,6 +103,9 @@ function entrarModoAluno() {
   estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null;
   estado.acordesFaixa = [];
+  /* sem bloco ativo, o Aluno nunca herda o capo do editor do professor */
+  const capoAlunoEl = $('capoSelect');
+  if (capoAlunoEl) { capoAlunoEl.value = '0'; capoAlunoEl.dispatchEvent(new Event('change')); }
   renderTimeline();
   ativarBoasVindas();
 }

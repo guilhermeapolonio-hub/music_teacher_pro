@@ -264,6 +264,11 @@ function aplicarExercicioNoEditor(bloco) {
   const anEl = $('anacruseSelect'); if (anEl) anEl.value = String(estado.anacrusia);
   $('bpm').value = bloco.bpm || 80;
   $('bpm').dispatchEvent(new Event('input'));   /* sincroniza bpmVal + espelho do aluno */
+  /* capotraste do exercício (default 0 pra bloco antigo) — mesmo padrão
+     de dispatch do #bpm acima: o handler de 'change' (controles.js)
+     sincroniza estado + modelo (som) e reconstrói o braço se mudou. */
+  const capoEl = $('capoSelect');
+  if (capoEl) { capoEl.value = String(bloco.capotraste || 0); capoEl.dispatchEvent(new Event('change')); }
   estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
   estado.exercicioAtivoId = bloco.id;
@@ -295,6 +300,7 @@ export function criarExercicioDoEditor(idExistente) {
     tpb: TPB,
     palhetadaAlternada: !!estado.palhetadaAlternada,   /* configs PLT por exercício (Violão/Guitarra) — ver estado.js */
     sweepAtivo: !!estado.sweepAtivo,
+    capotraste: estado.capotraste || 0,   /* config por exercício, mesma natureza da PLT — ver estado.js/modelo.js */
     events: JSON.parse(JSON.stringify(estado.events)),
     acordesFaixa: JSON.parse(JSON.stringify(estado.acordesFaixa)),   /* marcações da faixa de cifra — paralelo a events, ver estado.js */
     /* Tonalidade AUTO-DERIVADA do painel Harmonia (Tom+Escala ativos no

@@ -42,13 +42,16 @@ function renderFaixa() {
     if (faixa.style.display !== 'none') { faixa.style.display = 'none'; inner.innerHTML = ''; assinaturaRender = null; }
     return;
   }
-  const assinatura = estado.tlZoom + '|' + JSON.stringify(lista);
+  const assinatura = estado.tlZoom + '|' + estado.capotraste + '|' + JSON.stringify(lista);
   if (assinatura === assinaturaRender && faixa.style.display !== 'none') return;
   assinaturaRender = assinatura;
   idxDestacado = -1;
   const ppt = pxPerTick();
   inner.innerHTML = lista.map((a, i) => {
-    const d = svgDiagramaAcorde(a.shape, ESCALA_DIAGRAMA);
+    /* casaBarra (shape de pestana) e capo do exercício vão pro gerador
+       compartilhado — barra de pestana + rótulo "Capo N", mesmo visual
+       do painel Harmonia (ver svgDiagramaAcorde em acordes.js). */
+    const d = svgDiagramaAcorde(a.shape, ESCALA_DIAGRAMA, { casaBarra: a.casaBarra, capo: estado.capotraste });
     const x = TL_LABEL_W + a.tick * ppt;
     return `<div class="acorde-marcacao" data-i="${i}" style="left:${x}px">
       <div class="acorde-marcacao-nome">${a.nome}</div>

@@ -48,6 +48,20 @@ export function setInstrumento(key) {
   MAX_FRET = inst.maxFret;
 }
 
+/* ---- Capotraste (config por exercício — estado.capotraste é a fonte
+   persistida; este módulo NÃO pode importar estado.js, ciclo documentado
+   em main.js, então o valor chega por setCapotraste, mesmo padrão do
+   setInstrumento acima). Convenção adotada (a de cifra/tab impressa com
+   capo): os frets dos EVENTOS são RELATIVOS ao capo — "casa 0" = corda
+   barrada no capo — e o SOM soma capotraste semitons em freqOf/midiOf
+   abaixo (transpõe samples, fallback, preview e alvos de slide/hammer
+   de uma vez — todos os call sites são de som, verificado). noteName/
+   intervaloDe ficam SEM o offset de propósito: rótulos seguem o shape
+   (como o músico lê com capo), só o som real sobe. */
+let CAPO = 0;
+export function setCapotraste(n) { CAPO = Math.max(0, parseInt(n, 10) || 0); }
+export const capotraste = () => CAPO;
+
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
 /* Pixels por tick na linha do tempo (semicolcheia ≈ 24px, como antes —
@@ -149,14 +163,16 @@ export const INTERVALOS = ['T', '2m', '2M', '3m', '3M', '4J', 'TR', '5J', '6m', 
 export const intervaloDe = (s, f, tonicaPc) =>
   INTERVALOS[(((STRINGS[s].open + f) % 12) - tonicaPc + 12) % 12];
 
-/* Frequência (Hz) de uma corda/casa. */
-export const freqOf = (s, f) => 440 * Math.pow(2, (STRINGS[s].open + f - 69) / 12);
+/* Frequência (Hz) de uma corda/casa — já com o capotraste somado (fret
+   relativo ao capo + capo = altura real; ver bloco Capotraste acima). */
+export const freqOf = (s, f) => 440 * Math.pow(2, (STRINGS[s].open + f + CAPO - 69) / 12);
 
 /* Nota MIDI de uma corda/casa (STRINGS[s].open JÁ é MIDI) — usada pelo
    mini-sampler (samples.js) pra escolher/transpor a amostra; freqOf
    acima segue sendo a mesma conta (2^((midi-69)/12)·440), fonte de
-   verdade única de altura. */
-export const midiOf = (s, f) => STRINGS[s].open + f;
+   verdade única de altura. Capotraste somado aqui também — a escolha
+   de amostra transpõe junto do fallback. */
+export const midiOf = (s, f) => STRINGS[s].open + f + CAPO;
 
 /* ---- Figuras rítmicas (duração em ticks, com TPB=960) ---- */
 export const FIGURAS = [

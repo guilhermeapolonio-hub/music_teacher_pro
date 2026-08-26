@@ -39,13 +39,30 @@ const calibracaoAtual = () => dadosInstrumento().calibracao[estado.view] || dado
 const distEscala = n => 1 - Math.pow(2, -n / 12);
 const D21 = distEscala(MAX_FRET);
 
+/* ---- Capotraste (estado.capotraste, config por exercício) ----
+   Convenção do app (a mesma de cifra/tab impressa com capo, ver
+   modelo.js): todo `f` que circula em eventos/células/régua é RELATIVO
+   ao capo — casa física = f + capo. O offset entra UMA vez, aqui nas
+   primitivas de geometria (tDaCasa/wireFracX e os ramos f<=0 de
+   limitesCasaX/fracX), e todas as camadas (células, bolinhas, régua,
+   mapa, zoom, arcos) herdam a posição física certa sem mudar nenhum
+   call site. Sem capo (0), tudo se reduz às fórmulas de sempre. */
+const capoAtivo = () => estado.capotraste || 0;
+
+/* Última casa RELATIVA utilizável — o braço físico não cresce com o
+   capo, então as casas relativas disponíveis encolhem (MAX_FRET-capo). */
+const maxCasaRelativa = () => MAX_FRET - capoAtivo();
+
 /* Posição ao longo do braço (0 = pestana, 1 = casa 21), calculada a
    partir da física real da escala — não é um valor por casa chumbado.
-   Casa 0 fica na própria pestana; as demais, centralizadas entre a
-   casa anterior e a casa f (onde o dedo realmente pisa a corda). */
+   Casa 0 fica na própria pestana (ou na barra do capo, com capotraste);
+   as demais, centralizadas entre a casa anterior e a casa f (onde o
+   dedo realmente pisa a corda). `f` relativo ao capo — ver acima. */
 function tDaCasa(f) {
-  if (f <= 0) return 0;
-  return (distEscala(f - 1) + distEscala(f)) / (2 * D21);
+  const ff = f + capoAtivo();
+  if (ff <= 0) return 0;
+  if (f <= 0) return distEscala(ff) / D21;   /* casa 0 relativa: exatamente na barra do capo */
+  return (distEscala(ff - 1) + distEscala(ff)) / (2 * D21);
 }
 
 /* Posição X (fração da imagem) de um ponto t — interpola entre os dois
@@ -60,9 +77,10 @@ function fracXDoT(cal, t) {
    perfeitamente ortogonal) não bate por causa da perspectiva da foto —
    e cai para a fórmula de escala em todos os outros trastes. */
 function wireFracX(cal, f) {
-  if (f <= 0) return cal.OFFSET_NUT_X;
-  if (cal.customFrets && cal.customFrets[f] != null) return cal.customFrets[f];
-  return fracXDoT(cal, distEscala(f) / D21);
+  const ff = f + capoAtivo();   /* f relativo → traste FÍSICO (customFrets é indexado por traste físico) */
+  if (ff <= 0) return cal.OFFSET_NUT_X;
+  if (cal.customFrets && cal.customFrets[ff] != null) return cal.customFrets[ff];
+  return fracXDoT(cal, distEscala(ff) / D21);
 }
 
 /* Limites [xEsq, xDir] (fração da imagem) da casa f — a barra de metal
@@ -73,8 +91,11 @@ function wireFracX(cal, f) {
    área clicável. */
 function limitesCasaX(cal, f) {
   if (f <= 0) {
-    const largura1 = wireFracX(cal, 1) - cal.OFFSET_NUT_X;
-    return [cal.OFFSET_NUT_X - largura1, cal.OFFSET_NUT_X];
+    /* wireFracX(cal, 0) = pestana OU barra do capo (capo-aware) — sem
+       capo, idêntico ao cal.OFFSET_NUT_X de sempre. */
+    const w0 = wireFracX(cal, 0);
+    const largura1 = wireFracX(cal, 1) - w0;
+    return [w0 - largura1, w0];
   }
   return [wireFracX(cal, f - 1), wireFracX(cal, f)];
 }
@@ -83,7 +104,7 @@ function limitesCasaX(cal, f) {
    entre as barras de metal anterior e seguinte (já com eventual
    correção pontual de cada uma). */
 function fracX(cal, f) {
-  if (f <= 0) return cal.OFFSET_NUT_X;
+  if (f <= 0) return wireFracX(cal, 0);   /* pestana ou barra do capo — capo-aware, idêntico sem capo */
   return (wireFracX(cal, f - 1) + wireFracX(cal, f)) / 2;
 }
 
@@ -160,7 +181,11 @@ function buildRegua(cal) {
   const regua = $('fbRegua');
   if (!regua) return;
   regua.innerHTML = '';
-  for (let f = 1; f <= MAX_FRET; f++) {
+  /* Com capotraste, a numeração é RELATIVA ao capo (fracX já posiciona
+     na casa física certa) e para em maxCasaRelativa — as casas físicas
+     abaixo do capo ficam sem número (região sombreada, ver
+     buildFretboard). Sem capo: 1..MAX_FRET de sempre. */
+  for (let f = 1; f <= maxCasaRelativa(); f++) {
     const lbl = document.createElement('span');
     lbl.style.left = (fracX(cal, f) * 100) + '%';
     lbl.textContent = f;
@@ -186,7 +211,7 @@ function buildMapaCompleto(cal, order) {
   camada.className = 'fb-mapa';
   const fb = $('fretboard');
   const larguraPx = fb.getBoundingClientRect().width || cal.imgW;
-  for (let f = 0; f <= MAX_FRET; f++) {
+  for (let f = 0; f <= maxCasaRelativa(); f++) {
     const [xA, xB] = limitesCasaX(cal, f);
     const larguraCasaPx = Math.abs(xB - xA) * larguraPx;
     const diametro = Math.min(CALC_MAPA.max, Math.max(CALC_MAPA.min, larguraCasaPx * CALC_MAPA.fracLargura));
@@ -266,7 +291,7 @@ const ZOOM_PRESETS = {
    hitboxes; funciona em qualquer visão (X pode estar invertido entre
    player/teacher, daí o min/max no final). */
 function limitesRegiao(cal, fretoStart, fretoEnd) {
-  const x0 = fretoStart <= 0 ? cal.OFFSET_NUT_X : wireFracX(cal, fretoStart - 1);
+  const x0 = fretoStart <= 0 ? wireFracX(cal, 0) : wireFracX(cal, fretoStart - 1);   /* capo-aware, idêntico sem capo */
   const x1 = wireFracX(cal, fretoEnd);
   return [Math.min(x0, x1), Math.max(x0, x1)];
 }
@@ -292,7 +317,7 @@ export function aplicarZoomBraco() {
   if (!stage) return;
   const cal = calibracaoAtual();
   const range = estado.zoomFoco === 'auto' ? null
-    : estado.zoomFoco === 'agudos' ? [12, MAX_FRET]   /* lido ao vivo — ver comentário em ZOOM_PRESETS acima */
+    : estado.zoomFoco === 'agudos' ? [12, maxCasaRelativa()]   /* lido ao vivo — ver comentário em ZOOM_PRESETS acima; teto encolhe com capotraste */
     : ZOOM_PRESETS[estado.zoomFoco];
   const preset = estado.zoomFoco === 'auto' ? limitesAutoFoco(cal)
     : (range ? limitesRegiao(cal, range[0], range[1]) : null);
@@ -410,9 +435,29 @@ export function buildFretboard() {
   foto.style.backgroundImage = `url("${cal.bg}"), url("${dadosInstrumento().fundoTextura}")`;
   stage.appendChild(foto);
 
+  /* Capotraste ativo: região física entre a pestana real e a barra do
+     capo fica sombreada (casas bloqueadas, não-tocáveis) + uma barra
+     visual do capo — camadas logo acima da foto, abaixo das notas.
+     wireFracX(cal, -capo) = pestana física; wireFracX(cal, 0) = capo. */
+  const capo = capoAtivo();
+  if (capo > 0) {
+    const xNut = wireFracX(cal, -capo), xCapo = wireFracX(cal, 0);
+    const lo = Math.min(xNut, xCapo), hi = Math.max(xNut, xCapo);
+    const bloq = document.createElement('div');
+    bloq.className = 'fb-capo-bloqueio';
+    bloq.style.left = (lo * 100) + '%';
+    bloq.style.width = ((hi - lo) * 100) + '%';
+    stage.appendChild(bloq);
+    const barra = document.createElement('div');
+    barra.className = 'fb-capo-barra';
+    barra.style.left = (xCapo * 100) + '%';
+    barra.title = 'Capotraste — casa física ' + capo;
+    stage.appendChild(barra);
+  }
+
   const notas = document.createElement('div');
   notas.className = 'fb-notas';
-  for (let f = estado.fretLo; f <= estado.fretHi; f++) {
+  for (let f = estado.fretLo; f <= Math.min(estado.fretHi, maxCasaRelativa()); f++) {
     const centrosY = order.map((si, rowIdx) => fracY(cal, rowIdx, f));
     order.forEach((si, rowIdx) => notas.appendChild(criarCelula(cal, si, rowIdx, f, centrosY)));
   }
@@ -545,7 +590,7 @@ const cellPorChave = k => { const [s, f] = k.split(':'); return cellOf(+s, +f); 
 
 /* Devolve UMA célula ao estado neutro. */
 function limparCelula(c) {
-  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', 'proxima-imediata', ...ART_CLASSES, ...TECNICA_CLASSES);
+  c.classList.remove('marcada', 'ghost', 'playing', 'foco', 'saindo', 'pulse', 'proxima-imediata', 'pestana-b', ...ART_CLASSES, ...TECNICA_CLASSES);
   const d = c.querySelector('.dot');
   d.style.opacity = ''; d.style.transform = '';
   d.textContent = noteName(+c.dataset.s, +c.dataset.f);
@@ -563,6 +608,7 @@ function limparCelulas() {
 function preencherCelula(cell, e) {
   cell.classList.add('marcada');
   cell.classList.toggle('ghost', !!e.ghost);
+  cell.classList.toggle('pestana-b', e.lh === 'B');   /* dedo "B" (pestana): barra sob o disco, ver .pestana-b em estilo.css */
   ART_CLASSES.forEach(cl => cell.classList.toggle(cl, cl === 'art-' + e.art));
   const tecnica = tecnicaDe(e);
   TECNICA_CLASSES.forEach(cl => cell.classList.toggle(cl, cl === tecnica));

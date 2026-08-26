@@ -41,7 +41,7 @@ import {
   exportarCursoPDF, exportarCursoJSON
 } from './exportar.js';
 import { carregarCursos, carregarModulos, carregarAulas, carregarExerciciosAvulsos } from './storage.js';
-import { TL_LABEL_W, duracoesTuplet, FIGURAS } from './modelo.js';
+import { TL_LABEL_W, duracoesTuplet, FIGURAS, setCapotraste } from './modelo.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 import { ajustarVolumeGeral, setDrive } from './audio.js';
 import { abrirGp, listarFaixas, converterFaixa, criarExercicioImportado, validarFaixa } from './importarGp.js';
@@ -661,6 +661,21 @@ export function inicializarControles() {
     renderTimeline();
     destacarCompasso(0);   /* anacruse sempre afeta o 1º compasso — mesmo feedback */
   });
+
+  /* --- Capotraste (config do exercício, ver estado.js/modelo.js):
+     sincroniza estado + módulo de som (setCapotraste) e reconstrói o
+     braço (renumeração/sombra/posições — braco.js é todo capo-aware
+     pelas primitivas de geometria). biblioteca.js restaura via o mesmo
+     dispatch de 'change' (padrão do #bpm); o guard de valor igual evita
+     rebuilds à toa nesse caminho. */
+  const capoSelect = $('capoSelect');
+  if (capoSelect) capoSelect.addEventListener('change', () => {
+    const novo = parseInt(capoSelect.value, 10) || 0;
+    if (novo === estado.capotraste) return;
+    estado.capotraste = novo;
+    setCapotraste(novo);
+    buildFretboard();
+  });
   /* "Só Metrônomo" existe apenas no Cabeçote do Professor (o rack do
      Aluno virou só Velocidade). Loop é sempre ativo, sem chave própria
      (ver player.js: pausePlayback/animate/schedule usam t % T direto) —
@@ -700,10 +715,12 @@ export function inicializarControles() {
      gerador puro svgDiagramaAcorde em acordes.js (compartilhado com a
      faixa de acordes da Prática — acordesFaixa.js); aqui só escreve o
      markup no <svg> do painel, no tamanho padrão (escala 1 = 100×110). */
-  function renderDiagramaAcorde(cordas) {
+  function renderDiagramaAcorde(resolvido) {
     const svg = $('acordeDiagrama');
     if (!svg) return;
-    const d = svgDiagramaAcorde(cordas, 1);
+    const d = resolvido
+      ? svgDiagramaAcorde(resolvido.cordas, 1, { casaBarra: resolvido.casaBarra, capo: estado.capotraste })
+      : null;
     svg.innerHTML = d ? d.markup : '';
   }
 
@@ -716,7 +733,7 @@ export function inicializarControles() {
     const resolvido = harmoniaEhBaixo()
       ? resolverDoubleStopBaixo(rootPc, qualidade)
       : resolverAcorde(rootPc, qualidade);
-    renderDiagramaAcorde(resolvido ? resolvido.cordas : null);
+    renderDiagramaAcorde(resolvido);
   }
 
   function atualizarModoHarmonia() {
@@ -788,7 +805,9 @@ export function inicializarControles() {
     const anteriores = lista.filter(a => a.tick <= tick);
     const ultimo = anteriores.length ? anteriores.reduce((a, b) => (a.tick > b.tick ? a : b)) : null;
     if (!(ultimo && ultimo.nome === nome)) {
-      lista.push({ tick, nome, shape: resolvido.cordas.slice() });
+      const entrada = { tick, nome, shape: resolvido.cordas.slice() };
+      if (resolvido.casaBarra) entrada.casaBarra = resolvido.casaBarra;   /* shape de pestana: a faixa desenha a barra no diagrama (ver svgDiagramaAcorde) */
+      lista.push(entrada);
       lista.sort((a, b) => a.tick - b.tick);
     }
     estado.acordesFaixa = lista;
@@ -965,6 +984,7 @@ export function inicializarControles() {
     document.body.dataset.sweepAtivo = '';
     $('timeSig').value = '4/4';
     const anEl = $('anacruseSelect'); if (anEl) anEl.value = '0';
+    const capoEl = $('capoSelect'); if (capoEl) { capoEl.value = '0'; capoEl.dispatchEvent(new Event('change')); }   /* exercício em branco nunca herda capotraste */
     $('bpm').value = 80;
     $('bpm').dispatchEvent(new Event('input'));
     $('exName').value = '';

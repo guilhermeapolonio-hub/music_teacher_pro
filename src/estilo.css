@@ -1914,6 +1914,26 @@ body.mode-teacher[data-bloco-tipo="video"] .estudio-card-exercicio{display:none;
    de vidro acrílico dos irmãos — apagado (cinza) quando desligado,
    aceso no roxo padrão do app (--accent, nunca o neon — regra do guia)
    quando o modo loop está ativo. */
+/* ---- Capotraste (braço) — camadas criadas por buildFretboard quando
+   estado.capotraste > 0, dentro da .fb-zoom-stage (escalam com o zoom):
+   região física pestana→capo sombreada (casas bloqueadas, não-tocáveis)
+   e a barra do capo em metal claro sobre o traste. Ordem no DOM (foto →
+   capo → notas/mapa) resolve o empilhamento, sem z-index. ---- */
+.fb-capo-bloqueio{position:absolute; top:0; bottom:0; pointer-events:none;
+  background:rgba(8,9,12,.62);}
+.fb-capo-barra{position:absolute; top:2%; bottom:2%; width:7px; transform:translateX(-50%);
+  pointer-events:none; border-radius:4px;
+  background:linear-gradient(90deg, #6a6d78, #d9dbe2 45%, #7c8090);
+  box-shadow:0 0 6px rgba(0,0,0,.7), inset 0 0 2px rgba(255,255,255,.5);}
+
+/* ---- Pestana (lh "B") — barra curta sob o disco da nota, sinal de
+   "aqui o indicador barra a casa"; roxo padrão (nunca o neon, que é do
+   estado tocando). O ::after ancora na .nota-marca (posicionada por
+   inline style no braco.js), não no .dot. ---- */
+.cell.pestana-b .nota-marca::after{content:''; position:absolute; left:50%; bottom:-5px;
+  transform:translateX(-50%); width:120%; height:3px; border-radius:2px;
+  background:var(--accent-2); box-shadow:0 0 5px rgba(124,58,237,.6);}
+
 /* ---- Faixa de acordes (cifra/lead sheet) — Prática apenas ----
    Tira abaixo da .tl-scroll (irmã, NUNCA dentro — a altura fixa da
    timeline por instrumento fica intocada). Populada por acordesFaixa.js;

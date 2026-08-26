@@ -208,13 +208,24 @@ export function resolverDoubleStopBaixo(tonicaPc, tipo) {
    número da casa inicial (convenção de diagrama impresso). `escala`
    multiplica TODAS as medidas (1 = os 100×110 de sempre do painel
    Harmonia; a faixa usa ~0.5). Devolve { markup, w, h } — markup é o
-   innerHTML do <svg>; null se cordas for null. */
-export function svgDiagramaAcorde(cordas, escala = 1) {
+   innerHTML do <svg>; null se cordas for null.
+   opts:
+   - casaBarra: shape de pestana (resolverAcorde) — desenha a barra
+     horizontal cobrindo as cordas soantes naquela casa (convenção de
+     cifra impressa) e omite as bolinhas individuais dessa casa (a
+     barra já as representa).
+   - capo: capotraste do exercício (>0) — rótulo "Capo N" no canto
+     superior esquerdo; as posições já são relativas ao capo por
+     construção (frets do app são capo-relativos, ver modelo.js). */
+export function svgDiagramaAcorde(cordas, escala = 1, opts = {}) {
   if (!cordas) return null;
   const k = escala;
   const nCordas = cordas.length;
-  const W = 100 * k, H = 110 * k;
-  const marginSide = 14 * k, marginTop = 16 * k, marginBottom = 2 * k;
+  /* com capo, uma banda extra no topo abriga o rótulo "Capo N" sem
+     colidir com os x/bolinhas abertas que vivem acima da grade */
+  const extraCapo = opts.capo > 0 ? 12 : 0;
+  const W = 100 * k, H = (110 + extraCapo) * k;
+  const marginSide = 14 * k, marginTop = (16 + extraCapo) * k, marginBottom = 2 * k;
   const gridW = W - marginSide * 2;
   const stringGap = gridW / (nCordas - 1);
 
@@ -245,6 +256,22 @@ export function svgDiagramaAcorde(cordas, escala = 1) {
   if (!anchorNut) {
     svgParts.push(`<text x="${marginSide - 6 * k}" y="${fretY(0) + rowH * 0.65}" font-size="${9 * k}" fill="var(--muted)" text-anchor="end">${fretStart}</text>`);
   }
+  /* Barra de pestana (shape de pestana, opts.casaBarra): retângulo
+     horizontal cobrindo da corda soante mais grave à mais aguda na casa
+     da barra — as bolinhas individuais dessa casa são omitidas abaixo. */
+  const casaBarra = opts.casaBarra || 0;
+  if (casaBarra > 0) {
+    const colunas = cordas
+      .map((casa, i) => (casa !== 'x' && casa != null) ? (nCordas - 1) - i : null)
+      .filter(c => c !== null);
+    if (colunas.length >= 2) {
+      const rowB = anchorNut ? casaBarra : (casaBarra - fretStart + 1);
+      const yB = fretY(rowB - 1) + rowH / 2;
+      const xMin = stringX(Math.min(...colunas)), xMax = stringX(Math.max(...colunas));
+      const alt = 8 * k;
+      svgParts.push(`<rect x="${xMin - 4 * k}" y="${yB - alt / 2}" width="${xMax - xMin + 8 * k}" height="${alt}" rx="${alt / 2}" fill="var(--accent-2)"/>`);
+    }
+  }
   cordas.forEach((casa, stringIdx) => {
     if (casa == null) return;   /* corda de fora do double-stop: em branco */
     const col = (nCordas - 1) - stringIdx;   /* grave (índice alto) na esquerda, aguda (índice 0) na direita */
@@ -253,12 +280,18 @@ export function svgDiagramaAcorde(cordas, escala = 1) {
       svgParts.push(`<text x="${x}" y="${marginTop - 4 * k}" font-size="${11 * k}" fill="var(--muted)" text-anchor="middle" font-weight="700">x</text>`);
     } else if (casa === 0) {
       svgParts.push(`<circle cx="${x}" cy="${marginTop - 8 * k}" r="${4 * k}" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
-    } else {
+    } else if (casa !== casaBarra) {   /* casa da pestana: a barra acima já representa esses dedos */
       const row = anchorNut ? casa : (casa - fretStart + 1);
       const y = fretY(row - 1) + rowH / 2;
       svgParts.push(`<circle cx="${x}" cy="${y}" r="${5.5 * k}" fill="var(--accent-2)"/>`);
     }
   });
+  /* Rótulo "Capo N" na banda extra do topo (ver extraCapo acima) —
+     convenção de cifra impressa; fonte com piso fixo pra seguir
+     legível na miniatura da faixa. */
+  if (opts.capo > 0) {
+    svgParts.push(`<text x="1" y="${Math.max(8, 9 * k)}" font-size="${Math.max(7.5, 9 * k)}" fill="#f0a832" font-weight="700">Capo ${opts.capo}</text>`);
+  }
   return { markup: svgParts.join(''), w: W, h: H };
 }
 
