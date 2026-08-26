@@ -122,13 +122,15 @@ export const INSTRUMENTS = {
       { name: 'A', open: 45 },   /* Lá2 */
       { name: 'E', open: 40 }    /* Mi2 — 6ª corda, mais grave */
     ],
-    /* 20 = última casa NITIDAMENTE visível na foto antes do braço
-       sumir sob o tampo (confirmado por inspeção visual + overlay: a
-       casa 20 extrapolada pela reta de calibração cai exatamente no
-       último traste real — era 19, uma casa curta do que a foto
-       mostra). Mesma lógica do Baixo: reflete a foto real, não um
-       valor teórico do instrumento. */
-    maxFret: 20,
+    /* 21 = última casa real da foto (uma medição anterior parou na 20:
+       o 21º espaço — entre o traste 20 e o fim da escala, já sobre o
+       tampo — tem o traste final escondido na sombra da boca, sem pico
+       de brilho no scan largo; um scan estreito só na madeira da
+       escala mostra o espaço inteiro da casa 21 terminando na borda
+       real, e os inlays caem exatamente em 3/5/7/9/12/15/17/19 sob
+       este mapeamento, validando os índices). Mesma lógica do Baixo:
+       reflete a foto real, não um valor teórico do instrumento. */
+    maxFret: 21,
     /* Calibração 100% por detecção automática de pixel (ver método no
        comentário do topo do arquivo). Os OFFSET_X também foram
        re-medidos (detecção dos trastes reais + ajuste RANSAC ao modelo
@@ -136,29 +138,54 @@ export const INSTRUMENTS = {
        valores anteriores — "regressão sub-2px" — estavam na verdade
        ERRADOS em até 262px (pestana marcada ~3 casas antes da real),
        provável mapeamento errado de marcador→casa na medição original.
-       OFFSET_FRET21_X/CORDAS_Y_BRIDGE referem-se à casa 20 = maxFret:
-       a MESMA reta ajustada, avaliada em n=20 (extrapolação de 1 casa
-       — que caiu exatamente no traste real, validando o ajuste).
        Validação cruzada: as fotos player/teacher são espelhos exatos
        uma da outra, e as medições espelham com erro <0.0006 de fração.
        Confirmado visualmente com overlay desenhado sobre as fotos
-       (pestana/trastes/6 cordas — tudo cravado nas duas visões). */
+       (pestana/trastes/6 cordas — tudo cravado nas duas visões).
+       RECALIBRAÇÃO (bolinhas sobre os trastes nas casas 13+): braco.js
+       normaliza a fórmula de escala por D21 = distEscala(MAX_FRET)
+       avaliado UMA vez no load do módulo (sempre 21, do Baixo) — com o
+       maxFret 20 de antes, a âncora OFFSET_FRET21_X marcava a casa 20
+       mas era tratada como t=1 de d(21), comprimindo tudo ~2.5% em
+       direção à pestana (erro crescente: ~0 na casa 1, bolinha EM CIMA
+       do traste da casa 14 em diante). Com maxFret=21 real (âncora na
+       casa 21 de verdade) a normalização volta a bater. ATENÇÃO: um
+       instrumento futuro com maxFret ≠ 21 reintroduz esse bug latente
+       de braco.js (D21 nunca é recalculado) — precisa de autorização
+       pra corrigir lá. Além disso, customFrets 1-20 com a posição real
+       medida de cada traste (mesma abordagem aprovada na Guitarra —
+       a foto tem bow de perspectiva de até ~7px que a fórmula de 2
+       pontos não absorve). CORDAS_Y_BRIDGE reescalado da âncora antiga
+       (casa 20) pra nova (casa 21) por extrapolação linear do leque
+       (cordas retas na foto ⇒ Y linear em X). */
     calibracao: {
       player: {
         bg: bgViolaoPlayer,
         imgW: 1884, imgH: 567,
         OFFSET_NUT_X: 0.1497,
-        OFFSET_FRET21_X: 0.8106,   /* casa 20 = maxFret do violão */
+        OFFSET_FRET21_X: 0.8307,   /* casa 21 = maxFret (traste na borda da escala, junto à boca) */
+        customFrets: {
+          1: 0.2049, 2: 0.2558, 3: 0.3036, 4: 0.3487, 5: 0.3917,
+          6: 0.4321, 7: 0.4703, 8: 0.5058, 9: 0.5398, 10: 0.5722,
+          11: 0.6030, 12: 0.6316, 13: 0.6587, 14: 0.6847, 15: 0.7097,
+          16: 0.7320, 17: 0.7537, 18: 0.7744, 19: 0.7941, 20: 0.8121
+        },
         CORDAS_Y_NUT:    [0.4127, 0.4471, 0.4815, 0.5158, 0.5502, 0.5845],  /* linha 0 (topo) → linha 5 (base) na pestana */
-        CORDAS_Y_BRIDGE: [0.3733, 0.4224, 0.4716, 0.5207, 0.5698, 0.6189]   /* idem, na casa 20 */
+        CORDAS_Y_BRIDGE: [0.3721, 0.4216, 0.4713, 0.5208, 0.5704, 0.6199]   /* idem, na casa 21 */
       },
       teacher: {
         bg: bgViolaoTeacher,
         imgW: 1884, imgH: 567,
         OFFSET_NUT_X: 0.8498,
-        OFFSET_FRET21_X: 0.1888,   /* idem, casa 20 */
+        OFFSET_FRET21_X: 0.1693,   /* idem, casa 21 */
+        customFrets: {
+          1: 0.7946, 2: 0.7436, 3: 0.6959, 4: 0.6507, 5: 0.6077,
+          6: 0.5674, 7: 0.5292, 8: 0.4936, 9: 0.4597, 10: 0.4273,
+          11: 0.3965, 12: 0.3678, 13: 0.3408, 14: 0.3148, 15: 0.2898,
+          16: 0.2675, 17: 0.2458, 18: 0.2251, 19: 0.2054, 20: 0.1874
+        },
         CORDAS_Y_NUT:    [0.4134, 0.4478, 0.4823, 0.5167, 0.5512, 0.5856],
-        CORDAS_Y_BRIDGE: [0.3794, 0.4285, 0.4776, 0.5267, 0.5758, 0.6249]
+        CORDAS_Y_BRIDGE: [0.3784, 0.4279, 0.4775, 0.5270, 0.5765, 0.6261]
       }
     }
   },
@@ -195,21 +222,49 @@ export const INSTRUMENTS = {
        confirmado nas duas fotos antes de aplicar. Os valores pré-
        medidos fornecidos no ticket divergiam até 57px da pestana real
        e usavam leque constante — substituídos por estas medições
-       (reportado). */
+       (reportado).
+       OFFSET_NUT_X recalibrado (ticket "casa 0 em cima da casa 1"):
+       a pestana tem um platô claro de ~10px (perfil de luminância); o
+       ponto fisicamente correto pra escala é a borda do platô do lado
+       do braço (onde a corda quebra sobre a pestana), não seu centro —
+       ~8px adiante do valor anterior (que era, na prática, o ponto
+       ótimo de mínimos quadrados pros trastes 1-21, não a pestana
+       real). Mover só a pestana pro ponto real, mantendo a fórmula de
+       2 pontos, joga um viés sistemático (não-ruído — "sorriso"
+       crescendo até ~8px nos trastes 5-10, aos quais inlays 3/5/7/9/12
+       ficariam visivelmente desalinhados) causado por perspectiva da
+       foto que a fórmula pura não absorve. Corrigido com customFrets
+       (mecanismo já existente em braco.js pra exatamente esse caso,
+       ver comentário de wireFracX) nos trastes 1-20 com a posição real
+       medida por traste (RMS 0px nesses trastes, por construção); casa
+       21 dispensa customFrets pois OFFSET_FRET21_X já é a posição real
+       medida (era a âncora antiga também, virtualmente inalterada). */
     calibracao: {
       player: {
         bg: bgGuitarraPlayer,
         imgW: 1964, imgH: 673,
-        OFFSET_NUT_X: 0.1729,
-        OFFSET_FRET21_X: 0.8799,   /* casa 21 = maxFret */
+        OFFSET_NUT_X: 0.1688,
+        OFFSET_FRET21_X: 0.8782,   /* casa 21 = maxFret */
+        customFrets: {
+          1: 0.2266, 2: 0.2811, 3: 0.3325, 4: 0.3809, 5: 0.4262,
+          6: 0.4689, 7: 0.5087, 8: 0.5463, 9: 0.5820, 10: 0.6156,
+          11: 0.6466, 12: 0.6767, 13: 0.7047, 14: 0.7312, 15: 0.7561,
+          16: 0.7795, 17: 0.8019, 18: 0.8223, 19: 0.8422, 20: 0.8610
+        },
         CORDAS_Y_NUT:    [0.4086, 0.4427, 0.4767, 0.5107, 0.5448, 0.5788],  /* linha 0 (topo) → linha 5 (base) na pestana */
         CORDAS_Y_BRIDGE: [0.3878, 0.4302, 0.4725, 0.5149, 0.5572, 0.5996]   /* idem, na casa 21 */
       },
       teacher: {
         bg: bgGuitarraTeacher,
         imgW: 1964, imgH: 673,
-        OFFSET_NUT_X: 0.8266,
-        OFFSET_FRET21_X: 0.1195,   /* casa 21, idem */
+        OFFSET_NUT_X: 0.8304,
+        OFFSET_FRET21_X: 0.1212,   /* casa 21, idem */
+        customFrets: {
+          1: 0.7729, 2: 0.7184, 3: 0.6670, 4: 0.6186, 5: 0.5733,
+          6: 0.5305, 7: 0.4908, 8: 0.4532, 9: 0.4175, 10: 0.3839,
+          11: 0.3529, 12: 0.3228, 13: 0.2948, 14: 0.2683, 15: 0.2434,
+          16: 0.2200, 17: 0.1976, 18: 0.1772, 19: 0.1573, 20: 0.1385
+        },
         CORDAS_Y_NUT:    [0.4129, 0.4489, 0.4847, 0.5207, 0.5565, 0.5925],
         CORDAS_Y_BRIDGE: [0.3956, 0.4384, 0.4810, 0.5238, 0.5664, 0.6092]
       }
