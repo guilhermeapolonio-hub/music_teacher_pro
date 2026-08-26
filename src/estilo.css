@@ -1196,7 +1196,7 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    ativa — blocos (#tl) ou partitura+tab tradicional (#tlPartitura, ver
    .modo-tablatura abaixo) — sem duplicar a lógica de playhead pra cada
    visão: a matemática de tick->px é a mesma nas duas. */
-.tl-scroll{overflow-x:auto; overflow-y:auto; padding-bottom:6px; position:relative;}
+.tl-scroll{overflow-x:auto; overflow-y:hidden; padding-bottom:6px; position:relative;}   /* overflow-y:hidden (não auto — ver ticket "eliminar scroll vertical da timeline"): medido ao vivo que, além do padding-bottom (ver bloco de altura abaixo), a PRÓPRIA scrollbar horizontal consome uma fatia extra de altura quando aparece (compasso extrapolando a largura) -- ~10px neste navegador, valor que varia por navegador/SO e por isso não dá pra travar em CSS estático; como #tl/#tlPartitura nunca crescem além da altura travada logo abaixo (fórmula fixa em linhaDoTempo.js/partitura.js), esconder o vertical é seguro hoje -- se o modelo de dados algum dia permitir conteúdo mais alto que isso, ele seria cortado silenciosamente em vez de rolar (trade-off aceito pelo ticket, não uma omissão) */
 .tl{position:relative; min-width:100%;}
 /* ---- Visões impressas (Partitura OU Tablatura, ver estado.tlView):
    pauta 5 linhas (clave de Fá) ou tab de N linhas (uma por corda do
@@ -1204,27 +1204,28 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    src/partitura.js. Alternar não toca no áudio/estado.events. A classe
    .modo-tablatura significa "visão impressa visível" (qualquer das 2). ---- */
 .tl-panel.modo-tablatura .tl-scroll{background:#ffffff !important; border-radius:8px;}
-/* Altura do CONTAINER (.tl-scroll — o "painel externo", ver ticket)
-   travada num valor fixo por instrumento, igual à altura natural da
-   visão Moderna (TL_TOP + STRINGS.length*LANE_H + 8 — ver
-   linhaDoTempo.js/partitura.js: alturaAlvoModerna() já escala o SVG
-   pra ESSE mesmo valor, então isto não devia mudar nada visualmente em
-   condições normais). Existe pra cobrir o que o JS sozinho não pega:
-   com conteúdo suficiente pra estourar a largura, a barra de scroll
-   horizontal do próprio .tl-scroll (overflow-x:auto) consome uma fatia
-   da altura disponível — sem um piso travado, o container ficava ~10px
-   mais baixo com notas (scrollbar visível) do que vazio (sem
-   scrollbar), mesmo com o SVG interno já na mesma altura nos dois
-   casos. Números batendo com STRINGS.length de cada instrumento (ver
-   instrumentos.js): Baixo 4 cordas, Violão/Guitarra 6. O canvas
-   interno (#tl ou #tlPartitura) continua livre pra crescer/encolher —
-   overflow-y:auto rola se algum dia passar do teto, nunca corta. Extra
-   ".tl-panel" no seletor só pra especificidade bater a regra
+/* Altura do CONTAINER (.tl-scroll — o "painel externo", ver ticket
+   "eliminar scroll vertical da timeline") travada num valor fixo por
+   instrumento, igual à altura natural da visão Moderna
+   (TL_TOP + STRINGS.length*LANE_H + 8 — ver linhaDoTempo.js/
+   partitura.js: alturaAlvoModerna() já escala o SVG pra ESSE mesmo
+   valor) MAIS os 6px do padding-bottom logo acima: com
+   box-sizing:border-box (regra global), esse padding é DESCONTADO da
+   área de conteúdo em vez de somado à altura total — sem essa folga,
+   o conteúdo interno (194/250px) sempre estourava os 6px do próprio
+   padding-bottom contra a altura do container (medido ao vivo: causa
+   #1 da scrollbar vertical falsa). Números batendo com
+   STRINGS.length de cada instrumento (ver instrumentos.js): Baixo 4
+   cordas (194+6=200), Violão/Guitarra 6 cordas (250+6=256). Com essa
+   folga o conteúdo NUNCA estoura o container por conta própria — o
+   overflow-y:hidden acima cobre só a causa #2 (footprint da própria
+   scrollbar horizontal, ver comentário ali). Extra ".tl-panel" no
+   seletor só pra especificidade bater a regra
    ".tl-panel.modo-tablatura .tl-scroll" acima (mesmo cuidado já
    aplicado nos toggles/no display:block de braço-panel). */
-body[data-instrumento="baixo"] .tl-panel .tl-scroll{height:194px;}
+body[data-instrumento="baixo"] .tl-panel .tl-scroll{height:200px;}
 body[data-instrumento="violao"] .tl-panel .tl-scroll,
-body[data-instrumento="guitarra"] .tl-panel .tl-scroll{height:250px;}
+body[data-instrumento="guitarra"] .tl-panel .tl-scroll{height:256px;}
 .tl-panel.modo-tablatura .tl{display:none;}
 .tl-panel:not(.modo-tablatura) .tl-partitura{display:none;}
 /* justify-content:SAFE center (não center puro): com conteúdo mais
