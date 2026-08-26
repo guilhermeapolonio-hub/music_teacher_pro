@@ -28,6 +28,7 @@ function salvarSnapshotProfessor() {
   snapshotProfessor = {
     events: JSON.parse(JSON.stringify(estado.events)),
     acordesFaixa: JSON.parse(JSON.stringify(estado.acordesFaixa)),
+    repeticoes: JSON.parse(JSON.stringify(estado.repeticoes)),
     capotraste: estado.capotraste,
     cursor: estado.cursor,
     selectedEv: estado.selectedEv,
@@ -57,6 +58,7 @@ function restaurarSnapshotProfessor() {
   if (!snapshotProfessor) return;
   estado.events = snapshotProfessor.events;
   estado.acordesFaixa = snapshotProfessor.acordesFaixa || [];
+  estado.repeticoes = snapshotProfessor.repeticoes || {};
   estado.cursor = snapshotProfessor.cursor;
   estado.selectedEv = snapshotProfessor.selectedEv;
   estado.compassos = snapshotProfessor.compassos;
@@ -103,6 +105,7 @@ function entrarModoAluno() {
   estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null;
   estado.acordesFaixa = [];
+  estado.repeticoes = {};
   /* sem bloco ativo, o Aluno nunca herda o capo do editor do professor */
   const capoAlunoEl = $('capoSelect');
   if (capoAlunoEl) { capoAlunoEl.value = '0'; capoAlunoEl.dispatchEvent(new Event('change')); }

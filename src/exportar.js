@@ -187,7 +187,7 @@ function blocoExercicioHtml(ex, numero, total) {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT);
+  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT, undefined, 'ambas', ex.repeticoes || null);
   const titulo = total > 1 ? `${numero}. ${esc(ex.name)}` : esc(ex.name);
   return `<section class="ex-export">
     <div class="ex-cabecalho">
@@ -208,7 +208,7 @@ async function documentoExercicio(ex, aulaNome, partes = 'ambas') {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT, undefined, partes);
+  const { svg } = construirSvgPartituraPaginada(ex.events, medidas, T, order, LARGURA_PAUTA_EXPORT, undefined, partes, ex.repeticoes || null);
   const qr = await gerarQrDataUrl(ex.videoUrl);
   const meta = [
     ['Aula', aulaNome || 'Exercício avulso'],
@@ -465,7 +465,7 @@ async function svgDocExercicio(ex, aulaNome) {
   const medidas = getMedidasDoExercicio(ex);
   const T = totalTicksDoExercicio(ex);
   const order = tabStringOrder();
-  const pauta = construirSvgPartitura(ex.events, medidas, T, order, 0);
+  const pauta = construirSvgPartitura(ex.events, medidas, T, order, 0, undefined, 'ambas', null, ex.repeticoes || null);
   const qr = await gerarQrDataUrl(ex.videoUrl);
   const W = Math.max(LARGURA_DOC_PNG, pauta.width + 56);
   const corpo = [];
@@ -493,7 +493,7 @@ async function svgDocAula(aula) {
   const blocos = exs.map(ex => {
     const medidas = getMedidasDoExercicio(ex);
     const T = totalTicksDoExercicio(ex);
-    const pauta = construirSvgPartitura(ex.events, medidas, T, tabStringOrder(), 0);
+    const pauta = construirSvgPartitura(ex.events, medidas, T, tabStringOrder(), 0, undefined, 'ambas', null, ex.repeticoes || null);
     return { ex, medidas, pauta };
   });
   const videoUrl = (blocoVideoDaAula(aula) || {}).videoUrl || '';

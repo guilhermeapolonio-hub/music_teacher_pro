@@ -241,6 +241,9 @@ function aplicarExercicioNoEditor(bloco) {
      existir (mesmo padrão preguiçoso dos outros campos) — e os ticks
      migram pelo MESMO fator de tpb dos events logo abaixo. */
   estado.acordesFaixa = JSON.parse(JSON.stringify(bloco.acordesFaixa || []));
+  /* sinais de repetição (índices de compasso — imunes à migração de tpb
+     logo abaixo, que só escala ticks): default {} pra bloco antigo. */
+  estado.repeticoes = JSON.parse(JSON.stringify(bloco.repeticoes || {}));
   const fator = TPB / (bloco.tpb || TPB);
   if (fator !== 1) {
     estado.events.forEach(e => { e.start *= fator; e.dur *= fator; });
@@ -303,6 +306,7 @@ export function criarExercicioDoEditor(idExistente) {
     capotraste: estado.capotraste || 0,   /* config por exercício, mesma natureza da PLT — ver estado.js/modelo.js */
     events: JSON.parse(JSON.stringify(estado.events)),
     acordesFaixa: JSON.parse(JSON.stringify(estado.acordesFaixa)),   /* marcações da faixa de cifra — paralelo a events, ver estado.js */
+    repeticoes: JSON.parse(JSON.stringify(estado.repeticoes)),   /* sinais de repetição por índice de compasso — ver estado.js */
     /* Tonalidade AUTO-DERIVADA do painel Harmonia (Tom+Escala ativos no
        momento do salvamento) — sem campo manual; só exibida no cabeçalho
        da exportação (ver exportar.js), que continua lendo `tonalidade`. */
@@ -547,6 +551,7 @@ function limparEditorContextual() {
   estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   estado.acordesFaixa = [];
+  estado.repeticoes = {};
   renderTimeline();
   atualizarPainelEstudos();
 }

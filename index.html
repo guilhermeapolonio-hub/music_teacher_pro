@@ -1099,6 +1099,13 @@
                em edicao.js). -->
           <button class="btn ghost fc-mini" id="tlAddCompassoBtn" title="Adicionar um compasso vazio na posição do cursor (empurra o resto pra frente)">＋ Compasso</button>
           <button class="btn ghost fc-mini" id="tlDelCompassoBtn" title="Excluir o compasso onde o cursor está (com confirmação se tiver notas)">－ Compasso</button>
+          <!-- Sinais de repetição no compasso do cursor (modo Moderna só,
+               mesma regra dos +/-Compasso — ver alternarRepeticao em
+               edicao.js e o motor em player.js): clique alterna. -->
+          <button class="btn ghost fc-mini" id="tlRepStartBtn" title="Início de repetição (‖:) no compasso do cursor — clique de novo pra remover">‖:</button>
+          <button class="btn ghost fc-mini" id="tlRepEndBtn" title="Fim de repetição (:‖) no compasso do cursor — o playback volta pro ‖: mais recente (ou pro início) e repete o trecho uma vez">:‖</button>
+          <button class="btn ghost fc-mini" id="tlVolta1Btn" title="1ª casa (volta) no compasso do cursor — toca só na 1ª passagem do trecho repetido">1ª</button>
+          <button class="btn ghost fc-mini" id="tlVolta2Btn" title="2ª casa (volta) no compasso do cursor — toca só na 2ª passagem">2ª</button>
           <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
           <button class="btn ghost fc-mini tl-limpar-btn" id="clearBtn" title="Limpar tudo — ação destrutiva">✕ Limpar</button>
         </span></div>
@@ -1123,6 +1130,15 @@
           <div class="cursor-line" id="cursorLine"></div>
           <div class="playhead" id="playhead"></div>
           <div class="count-in-indicador" id="countInIndicador"></div>
+          <!-- ==== Overlay dos sinais de repetição (visão Moderna):
+               ‖:/:‖/1ª/2ª acima dos números de compasso, posicionados
+               por tick na mesma régua do playhead — populado por
+               repeticoesOverlay.js SEM tocar linhaDoTempo.js
+               (renderTimeline só mexe em #tl/#tlGrid; este nó estático
+               sobrevive a todo re-render). Oculto nas visões
+               Partitura/TAB (os sinais lá são desenhados no próprio
+               SVG — ver partitura.js). ==== -->
+          <div class="repeticoes-overlay" id="repeticoesOverlay"></div>
         </div>
         <!-- ==== Faixa de acordes (cifra/lead sheet) — SÓ na Prática
              (body.mode-student, ver estilo.css) e só quando o exercício

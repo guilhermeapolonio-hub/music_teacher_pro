@@ -10,7 +10,7 @@ import {
   applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao,
   aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor,
   snapshot, recalcularPalhetada, contarPalhetadasSobrescritas,
-  inserirCompassoNoCursor, excluirCompassoNoCursor
+  inserirCompassoNoCursor, excluirCompassoNoCursor, alternarRepeticao
 } from './edicao.js';
 import { renderTimeline, getMedidas } from './linhaDoTempo.js';
 import { buildFretboard, setLabelMode, mostrarEscalaNoBraco, limparEscalaNoBraco, atualizarMapaCompleto, atualizarZoomBraco, cellOf } from './braco.js';
@@ -396,6 +396,17 @@ export function inicializarControles() {
     if (idx != null) destacarCompasso(idx);
   });
   $('tlDelCompassoBtn').addEventListener('click', excluirCompassoNoCursor);
+  /* Sinais de repetição no compasso do cursor (‖:/:‖/1ª/2ª — ver
+     alternarRepeticao em edicao.js): mesmo feedback de flash dos irmãos
+     de compasso acima; símbolos aparecem na régua via overlay
+     (repeticoesOverlay.js) e nas visões Partitura/TAB (partitura.js). */
+  [['tlRepStartBtn', 'start'], ['tlRepEndBtn', 'end'], ['tlVolta1Btn', 1], ['tlVolta2Btn', 2]].forEach(([id, campo]) => {
+    const b = $(id);
+    if (b) b.addEventListener('click', () => {
+      const idx = alternarRepeticao(campo);
+      if (idx != null) destacarCompasso(idx);
+    });
+  });
 
   /* --- Linha do Tempo: chave Partitura/Tablatura/Moderna (mesmo padrão
      visual e de wiring do seg de Visão do Braço acima — ver [data-view])

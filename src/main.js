@@ -33,6 +33,7 @@ import { inicializarSeletoresGestor } from './seletoresGestor.js';
 import { renderSessaoUI } from './cadastroDemo.js';
 import { renderTelaInstrumento } from './telaInstrumento.js';
 import { inicializarAcordesFaixa } from './acordesFaixa.js';
+import { inicializarRepeticoesOverlay } from './repeticoesOverlay.js';
 
 /* Sincroniza STRINGS/MAX_FRET (modelo.js) com o instrumento já salvo
    ANTES de qualquer coisa que leia isso (buildFretboard logo abaixo,
@@ -92,3 +93,4 @@ inicializarProgresso();        /* depois do router: cobre o boot já em #progres
 inicializarEsqueletoAula();    /* depois do router: o 1º render já lê body[data-rota] correto */
 inicializarSeletoresGestor();  /* registra o callback de navegação e faz o 1º render das caixas */
 inicializarAcordesFaixa();     /* faixa de cifra da Prática: polling leve auto-atualiza render + destaque do playback */
+inicializarRepeticoesOverlay(); /* sinais ‖:/:‖/1ª/2ª na régua da Moderna: mesmo padrão de polling por assinatura */

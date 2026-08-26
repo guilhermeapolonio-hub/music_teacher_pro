@@ -16,7 +16,7 @@ import { atualizarPainelEstudos } from './gestorEstudos.js';
    notas) é desfeita junto das notas num único Ctrl+Z — operação
    atômica, sem passo extra. */
 export function snapshot() {
-  estado.undoStack.push(JSON.stringify({ events: estado.events, cursor: estado.cursor, acordesFaixa: estado.acordesFaixa }));
+  estado.undoStack.push(JSON.stringify({ events: estado.events, cursor: estado.cursor, acordesFaixa: estado.acordesFaixa, repeticoes: estado.repeticoes }));
   if (estado.undoStack.length > 60) estado.undoStack.shift();
   estado.lastNoteStart = null;   /* qualquer edição invalida a âncora de acorde; placeNote redefine */
 }
@@ -74,10 +74,46 @@ export function inserirCompassoNoCursor() {
   estado.compassos = estado.compassos.map(c => c.atCompasso >= m.index ? { ...c, atCompasso: c.atCompasso + 1 } : c);
   if (haviaMudancaAqui) estado.compassos.push({ atCompasso: m.index, num: m.num, den: m.den });
   estado.compassos.sort((a, b) => a.atCompasso - b.atCompasso);
+  estado.repeticoes = deslocarRepeticoes(estado.repeticoes, idx => idx >= m.index ? idx + 1 : idx);   /* sinais de repetição acompanham os compassos empurrados */
   estado.selectedEv = null;
   estado.selectedRange = null;
   renderTimeline();
   return m.index;
+}
+
+/* Alterna um sinal de repetição no compasso do CURSOR (botões ‖:/:‖/
+   1ª/2ª da Linha do Tempo, ver controles.js). campo: 'start' | 'end' |
+   1 | 2 (voltas são mutuamente exclusivas — marcar a outra troca,
+   marcar a mesma desmarca). Entrada some do mapa quando fica vazia.
+   snapshot() = 1 passo de Desfazer, igual aos irmãos de compasso.
+   Devolve o índice do compasso marcado (feedback do chamador). */
+export function alternarRepeticao(campo) {
+  if (emModoAluno()) return null;
+  const m = compassoDoCursor();
+  snapshot();
+  const rep = { ...(estado.repeticoes[m.index] || {}) };
+  if (campo === 'start') rep.start = !rep.start;
+  else if (campo === 'end') rep.end = !rep.end;
+  else rep.volta = rep.volta === campo ? 0 : campo;
+  const novo = { ...estado.repeticoes };
+  if (rep.start || rep.end || rep.volta) novo[m.index] = rep;
+  else delete novo[m.index];
+  estado.repeticoes = novo;
+  renderTimeline();
+  return m.index;
+}
+
+/* Re-indexa o mapa esparso de sinais de repetição (estado.repeticoes)
+   quando compassos são inseridos/excluídos — mesma disciplina de
+   deslocamento que compassos/events recebem acima. mapear devolve o
+   índice novo, ou null pra descartar a marca (compasso excluído). */
+function deslocarRepeticoes(rep, mapear) {
+  const novo = {};
+  Object.keys(rep || {}).forEach(k => {
+    const idx = mapear(parseInt(k, 10));
+    if (idx != null) novo[idx] = rep[k];
+  });
+  return novo;
 }
 
 /* Exclui o compasso do cursor com todas as notas dele; o resto recua e
@@ -109,6 +145,8 @@ export function excluirCompassoNoCursor() {
     estado.compassos.push({ atCompasso: 0, num: m.num, den: m.den });   /* nunca ficar sem fórmula base */
   }
   estado.compassos.sort((a, b) => a.atCompasso - b.atCompasso);
+  estado.repeticoes = deslocarRepeticoes(estado.repeticoes,
+    idx => idx === m.index ? null : (idx > m.index ? idx - 1 : idx));   /* marca do compasso excluído vai junto; o resto recua */
   if (m.index === 0 && estado.anacrusia > 0) {
     estado.anacrusia = 0;
     const anEl = $('anacruseSelect'); if (anEl) anEl.value = '0';
@@ -441,6 +479,7 @@ export function undo() {
   estado.events = st.events; estado.cursor = st.cursor; estado.selectedEv = null;
   estado.selectedRange = null;
   estado.acordesFaixa = st.acordesFaixa || [];
+  estado.repeticoes = st.repeticoes || {};
   renderTimeline();
 }
 
@@ -456,6 +495,7 @@ export function clearAll() {
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   estado.selectedRange = null;
   estado.acordesFaixa = [];
+  estado.repeticoes = {};
   estado.exercicioAtivoId = null;
   renderTimeline();
   atualizarPainelEstudos();

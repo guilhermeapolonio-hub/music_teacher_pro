@@ -62,6 +62,65 @@ function trechoDeLoop() {
   return { ini: 0, fim: T };
 }
 
+/* ---- Sinais de repetição (‖: / :‖ / 1ª e 2ª casa — estado.repeticoes,
+   ver estado.js/edicao.js) expandidos num PLANO de segmentos de
+   conteúdo [ini, fim), na ordem em que devem TOCAR. Pareamento: cada
+   :‖ fecha com o ‖: mais recente depois do bloco anterior (sem ‖:,
+   volta pro início do trecho livre); repetição simples = 2 passagens;
+   compasso de volta toca só na passagem do seu número (1ª/2ª casa).
+   Sem nenhum :‖, degenera em 1 segmento [0, T) — o plano vira
+   exatamente o comportamento linear de sempre. ---- */
+function expandirRepeticoes(medidas) {
+  const rep = estado.repeticoes || {};
+  const marca = i => rep[i] || {};
+  const blocos = [];
+  let prevEnd = -1;
+  for (let e = 0; e < medidas.length; e++) {
+    if (!marca(e).end) continue;
+    let s = prevEnd + 1;
+    for (let i = e; i > prevEnd; i--) if (marca(i).start) { s = i; break; }
+    blocos.push({ s, e });
+    prevEnd = e;
+  }
+  /* playlist de índices de compasso, já com passagens/voltas resolvidas */
+  const playlist = [];
+  let cursorIdx = 0;
+  blocos.forEach(b => {
+    for (let i = cursorIdx; i < b.s; i++) playlist.push(i);
+    for (const passagem of [1, 2]) {
+      for (let i = b.s; i <= b.e; i++) {
+        const v = marca(i).volta || 0;
+        if (v === 0 || v === passagem) playlist.push(i);
+      }
+    }
+    cursorIdx = b.e + 1;
+  });
+  for (let i = cursorIdx; i < medidas.length; i++) playlist.push(i);
+  /* índices contíguos fundem num segmento só (menos re-bases no scheduler) */
+  const segs = [];
+  playlist.forEach(i => {
+    const m = medidas[i];
+    const ult = segs[segs.length - 1];
+    if (ult && ult.fim === m.startTick) ult.fim = m.startTick + m.ticks;
+    else segs.push({ ini: m.startTick, fim: m.startTick + m.ticks });
+  });
+  return segs.length ? segs : [{ ini: 0, fim: Math.max(1, totalTicks()) }];
+}
+
+/* Plano de reprodução da sessão: repetições expandidas e, com o 🔁
+   Loop de seção ativo, cada segmento RECORTADO pelo trecho selecionado
+   (a estrutura de repetição continua valendo DENTRO do loop — segmentos
+   fora da seleção somem). Re-lido a cada volta completa do plano (loop
+   ativo), então trocar seleção/sinais tocando vale na próxima volta. */
+function planoDeReproducao() {
+  const segs = expandirRepeticoes(getMedidas());
+  const trecho = trechoDeLoop();   /* [0,T) sem loop/seleção — recorte vira no-op */
+  const recortado = segs
+    .map(s => ({ ini: Math.max(s.ini, trecho.ini), fim: Math.min(s.fim, trecho.fim) }))
+    .filter(s => s.fim > s.ini);
+  return recortado.length ? recortado : [trecho];
+}
+
 /* Tick LINEAR (eixo sempre crescente do scheduler/relógio) → tick de
    CONTEÚDO (posição real no exercício). Fora de uma sessão de loop
    mapeada é identidade. A passada corrente (estado.loopPassada) é
@@ -131,19 +190,21 @@ export function startPlayback(onlyMetro) {
   const spt = secPerTick();
   let tickInicial = retomando ? estado.pausadoEmTick
     : (estado.metroOnly ? 0 : Math.max(0, estado.cursor) % Math.max(1, totalTicks()));
-  /* 🔁 Loop ligado: começar FORA do trecho (cursor ou retomada) cai no
-     início do trecho — dentro dele, começa de onde estava, normal. */
-  if (!estado.metroOnly && estado.loopAtivo) {
-    const trecho = trechoDeLoop();
-    if (tickInicial < trecho.ini || tickInicial >= trecho.fim) tickInicial = trecho.ini;
+  /* Plano de reprodução da sessão (sinais de repetição expandidos +
+     recorte do 🔁 Loop, ver planoDeReproducao): o Play começa no 1º
+     segmento do plano que CONTÉM o tick inicial (cursor/retomada) — a
+     1ª ocorrência musical daquele ponto; tick fora do plano (compasso
+     de volta pulado, fora da seleção do loop) cai no início do plano.
+     O mapeamento nasce identidade (no 1º segmento conteúdo == linear);
+     as fronteiras seguintes re-baseiam no schedule() (conteudoDoTick). */
+  if (estado.metroOnly) {
+    estado.loopPassada = null;
+  } else {
+    const plano = planoDeReproducao();
+    let idx = plano.findIndex(s => tickInicial >= s.ini && tickInicial < s.fim);
+    if (idx < 0) { idx = 0; tickInicial = plano[0].ini; }
+    estado.loopPassada = { baseLinear: 0, baseConteudo: 0, fimLinear: plano[idx].fim, plano, idx, anterior: null };
   }
-  /* Sessão de mapeamento linear→conteúdo (ver conteudoDoTick): nasce
-     identidade — a 1ª passada corre do tick inicial até o fim do trecho
-     nos dois eixos; as voltas seguintes divergem via re-base no
-     schedule(). Sem loop, fimLinear = totalTicks marca onde o conteúdo
-     acaba (animate para o playback ao cruzá-lo). */
-  estado.loopPassada = estado.metroOnly ? null
-    : { baseLinear: 0, baseConteudo: 0, fimLinear: trechoDeLoop().fim, anterior: null };
   estado.sptVigente = spt;
   estado.playing = true;
   estado.pausado = false;
@@ -284,21 +345,33 @@ export function schedule() {
       estado.scheduledUpTo++;
       continue;
     }
-    /* 🔁 Fim de passada do loop: ao alcançar a fronteira da passada
-       corrente, re-lê o trecho (a seleção pode ter mudado tocando — a
-       troca vale a partir DAQUI, a próxima repetição, nunca no meio da
-       atual) e re-baseia o mapeamento linear→conteúdo, guardando a
-       passada que acabou em 'anterior' (o visual/pause rodam ~150ms
-       atrás desta fronteira — ver conteudoDoTick). O agendamento nunca
-       para nem pula tick: a volta é matematicamente contínua, sem
-       silêncio entre as repetições. */
-    while (!estado.metroOnly && estado.loopAtivo && estado.loopPassada && t >= estado.loopPassada.fimLinear) {
-      const trecho = trechoDeLoop();
+    /* Fronteira de segmento do plano (fim de trecho de repetição, de
+       passada do 🔁 Loop ou do conteúdo): avança pro próximo segmento
+       re-baseando o mapeamento linear→conteúdo, guardando o segmento
+       que acabou em 'anterior' (o visual/pause rodam ~150ms atrás desta
+       fronteira — ver conteudoDoTick). O agendamento nunca para nem
+       pula tick: todo salto (volta de ‖:…:‖, pulo de 1ª casa, volta do
+       loop) é matematicamente contínuo, sem silêncio. Plano esgotado:
+       com loop, recomeça re-lendo seleção/sinais (mudanças em pleno
+       playback valem daqui); sem loop, entra um segmento TERMINAL além
+       do conteúdo (fimLinear infinito) — os detectores de fim (audível,
+       aqui em cima e no animate) param o playback. */
+    while (!estado.metroOnly && estado.loopPassada && t >= estado.loopPassada.fimLinear) {
       const p = estado.loopPassada;
+      let plano = p.plano, idx = p.idx + 1;
+      const anterior = { baseLinear: p.baseLinear, baseConteudo: p.baseConteudo, fimLinear: p.fimLinear };
+      if (idx >= plano.length) {
+        if (!estado.loopAtivo) {
+          estado.loopPassada = { baseLinear: p.fimLinear, baseConteudo: T, fimLinear: Infinity, plano, idx, anterior };
+          break;
+        }
+        plano = planoDeReproducao();
+        idx = 0;
+      }
+      const seg = plano[idx];
       estado.loopPassada = {
-        baseLinear: p.fimLinear, baseConteudo: trecho.ini,
-        fimLinear: p.fimLinear + (trecho.fim - trecho.ini),
-        anterior: { baseLinear: p.baseLinear, baseConteudo: p.baseConteudo, fimLinear: p.fimLinear }
+        baseLinear: p.fimLinear, baseConteudo: seg.ini,
+        fimLinear: p.fimLinear + (seg.fim - seg.ini), plano, idx, anterior
       };
     }
     const loopT = estado.metroOnly ? (t % T) : conteudoDoTick(t);   /* metrônomo solto segue girando no 1º compasso, como sempre */

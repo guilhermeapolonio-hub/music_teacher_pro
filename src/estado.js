@@ -31,6 +31,17 @@ export const estado = {
      (ver src/linhaDoTempo.js/getMedidas). */
   compassos: [{ atCompasso: 0, num: 4, den: 4 }],
   anacrusia: 0,          /* ticks do compasso de anacruse (pickup); 0 = sem anacruse */
+  /* Sinais de repetição (Nível 2: ‖: / :‖ / 1ª e 2ª casa): mapa
+     ESPARSO índiceDoCompasso → { start, end, volta } — paralelo a
+     `compassos` de propósito (aquela lista é SÓ de trocas de fórmula,
+     ver CLAUDE.md/modelo de dados; misturar flags lá mudaria sua
+     semântica). Índices no mesmo espaço de getMedidas()/atCompasso —
+     deslocados por inserir/excluirCompassoNoCursor (edicao.js), no
+     undo (snapshot) e persistidos no exercício (biblioteca.js). O
+     playback compila isto num plano de segmentos (ver
+     planoDeReproducao em player.js); volta: 0 = sem, 1 = 1ª casa
+     (toca só na 1ª passagem), 2 = 2ª casa (só na 2ª). */
+  repeticoes: {},
   tupletArmado: null,    /* { n, m, unidade, restantes, grupo } — grupo de quiáltera em andamento (ver edicao.js) */
   view: 'teacher',      /* 'player' = instrumentista · 'teacher' = professor de frente (padrão inicial) */
   fretLo: 0,            /* janela de casas visíveis: início */

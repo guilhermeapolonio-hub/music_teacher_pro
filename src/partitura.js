@@ -148,7 +148,7 @@ const centroX = (e, ppt) => TL_LABEL_W + e.start * ppt + (e.dur * ppt) / 2;
    pro editor ao vivo; construirSvgPartituraPaginada empilha vários
    embrulhados juntos num <svg> só pra exportação — ver mais abaixo).
    Reaproveitada pelas duas, nunca duplicada. Devolve { conteudo, width }. */
-function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0, partes = 'ambas', escala = 1) {
+function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoBase = 0, partes = 'ambas', escala = 1, repeticoes = null) {
   const geo = geometria(partes, escala);
   const s = escala;   /* atalho — só pra tamanhos/offsets verticais, nunca X (ver comentário de geometria()) */
   const W = TL_LABEL_W + T * ppt;
@@ -173,11 +173,47 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
   /* Rótulo "Compasso N" ancora no topo do que estiver visível (pauta ou
      TAB — na visão só-TAB a TAB assume o Y da pauta, ver geometria()). */
   const topoVisivel = geo.comPauta ? geo.staffTopY : geo.tabTop;
+  /* Barras de repetição no estilo de notação impressa (traço grosso +
+     fino + 2 pontos), desenhadas em cada pauta visível (pentagrama e/ou
+     TAB) na borda do compasso marcado — ver estado.repeticoes/edicao.js;
+     `repeticoes` chega por parâmetro porque a exportação desenha
+     exercícios SALVOS (ex.repeticoes), não o estado vivo. */
+  const barraRepeticao = (x, y0, y1, tipo) => {
+    const dir = tipo === 'start' ? 1 : -1;   /* pontos pra DENTRO do trecho repetido */
+    const meio = (y0 + y1) / 2, dr = 2.2 * s;
+    let out = `<line x1="${x + dir * 1.5}" y1="${y0}" x2="${x + dir * 1.5}" y2="${y1}" stroke="#1a1a1a" stroke-width="3"/>`;
+    out += `<line x1="${x + dir * 6}" y1="${y0}" x2="${x + dir * 6}" y2="${y1}" stroke="#1a1a1a" stroke-width="1"/>`;
+    out += `<circle cx="${x + dir * 11}" cy="${meio - (y1 - y0) * 0.18}" r="${dr}" fill="#1a1a1a"/>`;
+    out += `<circle cx="${x + dir * 11}" cy="${meio + (y1 - y0) * 0.18}" r="${dr}" fill="#1a1a1a"/>`;
+    return out;
+  };
   medidas.forEach((m, mi) => {
     const x = TL_LABEL_W + m.startTick * ppt;
     if (geo.comPauta) svg += `<line x1="${x}" y1="${geo.staffTopY}" x2="${x}" y2="${geo.staffBottomY}" stroke="#1a1a1a" stroke-width="1"/>`;
     if (geo.comTab) svg += `<line x1="${x}" y1="${geo.tabTop}" x2="${x}" y2="${geo.tabBottom}" stroke="#1a1a1a" stroke-width="1"/>`;
     svg += `<text x="${x + 3}" y="${topoVisivel - 8 * s}" font-size="${10 * s}" fill="#1a1a1a">Compasso ${numeroCompassoBase + mi + 1} · ${m.num}/${m.den}</text>`;
+    const mk = repeticoes ? repeticoes[m.index] : null;
+    if (mk) {
+      const xF = TL_LABEL_W + (m.startTick + m.ticks) * ppt;
+      if (mk.start) {
+        if (geo.comPauta) svg += barraRepeticao(x, geo.staffTopY, geo.staffBottomY, 'start');
+        if (geo.comTab) svg += barraRepeticao(x, geo.tabTop, geo.tabBottom, 'start');
+      }
+      if (mk.end) {
+        if (geo.comPauta) svg += barraRepeticao(xF, geo.staffTopY, geo.staffBottomY, 'end');
+        if (geo.comTab) svg += barraRepeticao(xF, geo.tabTop, geo.tabBottom, 'end');
+      }
+      if (mk.volta) {
+        /* colchete de volta (1./2.): linha horizontal acima do compasso
+           com perninha à esquerda, número dentro — convenção impressa.
+           Acima do rótulo "Compasso N" (baseline topoVisivel-8s), sem
+           colidir com ele. */
+        const yV = topoVisivel - 34 * s;
+        svg += `<line x1="${x + 2}" y1="${yV}" x2="${xF - 2}" y2="${yV}" stroke="#1a1a1a" stroke-width="1.2"/>`;
+        svg += `<line x1="${x + 2}" y1="${yV}" x2="${x + 2}" y2="${yV + 8 * s}" stroke="#1a1a1a" stroke-width="1.2"/>`;
+        svg += `<text x="${x + 7}" y="${yV + 9 * s}" font-size="${9 * s}" font-weight="700" fill="#1a1a1a">${mk.volta}.</text>`;
+      }
+    }
   });
   const fimX = TL_LABEL_W + T * ppt - 1;
   if (geo.comPauta) svg += `<line x1="${fimX}" y1="${geo.staffTopY}" x2="${fimX}" y2="${geo.staffBottomY}" stroke="#1a1a1a" stroke-width="2"/>`;
@@ -282,10 +318,10 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
    escalar) — é o que a exportação usa (construirSvgPartituraPaginada
    abaixo nunca passa esse argumento pra construirSvgPartitura). Devolve
    { svg, width, height }. */
-export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK, partes = 'ambas', alturaAlvo = null) {
+export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima, ppt = PX_PER_TICK, partes = 'ambas', alturaAlvo = null, repeticoes = null) {
   const alturaNatural = geometria(partes).svgH;
   const escala = alturaAlvo ? Math.max(1, alturaAlvo / alturaNatural) : 1;
-  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt, 0, partes, escala);
+  const { conteudo, width: larguraNatural } = desenharSistemaInterno(eventos, medidas, T, order, ppt, 0, partes, escala, repeticoes);
   const alturaSvg = alturaAlvo ? Math.max(alturaNatural, alturaAlvo) : alturaNatural;
   const W = Math.max(1, larguraMinima || 0, larguraNatural);
   const svg = `<svg width="${W}" height="${alturaSvg}" viewBox="0 0 ${W} ${alturaSvg}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" font-family="Georgia, 'Times New Roman', serif" style="display:block; width:100%; height:100%;">${conteudo}</svg>`;
@@ -301,7 +337,7 @@ export function construirSvgPartitura(eventos, medidas, T, order, larguraMinima,
    só (o bug que esta função corrige). Um exercício curto que já cabe
    numa linha produz exatamente 1 sistema, visualmente idêntico ao que
    construirSvgPartitura já desenhava. Devolve { svg, width, height }. */
-export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK, partesVisiveis = 'ambas') {
+export function construirSvgPartituraPaginada(eventos, medidas, T, order, larguraMaxima, ppt = PX_PER_TICK, partesVisiveis = 'ambas', repeticoes = null) {
   /* partesVisiveis ('ambas'|'pauta'|'tab' — mesmos tokens de
      geometria()/construirSvgPartitura acima): o Gestor exporta
      pauta+tab completas ('ambas', default — comportamento de sempre);
@@ -351,7 +387,9 @@ export function construirSvgPartituraPaginada(eventos, medidas, T, order, largur
       .map(lerNota).filter(Boolean)
       .filter(e => e.start >= inicioTick && e.start < fimTick)
       .map(e => ({ ...e, start: e.start - inicioTick }));
-    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados, partesVisiveis);
+    /* medidasDeslocadas preservam m.index original ({...m}), então o
+       lookup de sinais de repetição continua certo em qualquer sistema. */
+    const parte = desenharSistemaInterno(eventosDoSistema, medidasDeslocadas, fimTick - inicioTick, order, ppt, compassosAcumulados, partesVisiveis, 1, repeticoes);
     compassosAcumulados += medidasSistema.length;
     return parte;
   });
@@ -403,7 +441,7 @@ export function renderPartitura() {
      Moderna (ticket) — o conteúdo (linhas/fonte) escala pra preencher
      esse espaço em vez de sobrar vazio embaixo (ver escala em
      construirSvgPartitura/desenharSistemaInterno acima). */
-  const { svg, width, height } = construirSvgPartitura(estado.events, medidas, T, order, larguraMinima, pxPerTick(), partes, alturaAlvoModerna());
+  const { svg, width, height } = construirSvgPartitura(estado.events, medidas, T, order, larguraMinima, pxPerTick(), partes, alturaAlvoModerna(), estado.repeticoes);
   cont.style.width = width + 'px';
   cont.style.height = height + 'px';
   cont.innerHTML = svg;
