@@ -49,7 +49,9 @@
    fino por componente fica pro ticket de ajustes do Gestor/Desempenho. */
 body[data-rota="home"],
 body[data-rota="gestor"],
-body[data-rota="progresso"]{
+body[data-rota="progresso"],
+body[data-rota="estudio"],
+body[data-rota="aluno"]{
   --bg:#ffffff; --panel:#f7f7f7; --panel2:#f0f0f0; --border:#e8e8e8;
   --text:#111111; --muted:#888888;
   /* chapas viram superfícies claras (ver tokens no :root) */
@@ -61,6 +63,94 @@ body[data-rota="progresso"]{
   /* nome de Aula na árvore/seletores era branco (#f2f2f2) — invisível
      sobre chapa clara; Curso (âmbar) e Módulo (ciano) seguem legíveis */
   --aula-cor:#111111;
+  /* âmbar de alerta/rótulo: o tom claro (#f0a832) tem quase a MESMA
+     luminância das superfícies light — texto sumia; tom fechado da
+     mesma família. As ilhas escuras re-declaram o original. */
+  --amber:#b07708;
+}
+
+/* ---- Ilhas ESCURAS dentro do Estúdio/Prática light: braço do
+   instrumento e Linha do Tempo são áreas de trabalho visual — mantêm
+   os tokens escuros (re-declarados aqui pro subtree inteiro) e ganham
+   pintura própria (os painéis centrais ficaram sem moldura num ticket
+   anterior — transparentes; sobre a página branca a ilha precisa
+   pintar o próprio escuro). .tl-panel cobre o mesmo nó nas 2 rotas
+   (Estúdio e Prática compartilham braço/timeline). ---- */
+body[data-rota="estudio"] .braco-panel,
+body[data-rota="estudio"] .tl-panel,
+body[data-rota="aluno"] .braco-panel,
+body[data-rota="aluno"] .tl-panel{
+  --bg:#0a0a0b; --panel:#131316; --panel2:#1c1c20; --border:#2a2a2f;
+  --text:#e8e8e8; --muted:#888888;
+  --chapa:linear-gradient(180deg, #1c1c20, #171719);
+  --chapa-btn:linear-gradient(180deg, #191919, #151517);
+  --chapa-sidebar:linear-gradient(180deg, #1c2029, #11141b);
+  --borda-chapa:#363c4c;
+  --aula-cor:#f2f2f2;
+  --amber:#f0a832;   /* âmbar claro original — cursor de edição/marcas seguem como sempre na ilha */
+  background:var(--bg); border-radius:8px;
+}
+/* Pintura da ilha no ESTÚDIO precisa de especificidade extra: a regra
+   da remoção de moldura (body.mode-teacher[data-rota="estudio"]
+   .panel.braco-panel etc.) zera background com seletor mais forte que
+   o de cima — re-pinta aqui com força equivalente + cascata. Na
+   Prática o .panel base (var(--chapa-sidebar), que dentro da ilha
+   resolve escuro) já pinta sozinho. */
+body.mode-teacher[data-rota="estudio"] .panel.braco-panel,
+body.mode-teacher[data-rota="estudio"] #tlPanel.tl-panel{
+  /* #tlPanel com id+classe: a remoção de moldura usa #tlPanel (ID) e
+     venceria qualquer seletor só-de-classes, em qualquer ordem. */
+  background:var(--bg);
+}
+/* Ritmo é painel LIGHT (ticket) — o var(--bg) da regra acima resolve
+   pro claro do body nele (fora das ilhas, sem override de vars), mas o
+   painel deve usar --panel como os demais: */
+body.mode-teacher[data-rota="estudio"] .panel.estudio-ritmo-panel{
+  background:var(--panel); border-radius:8px;
+}
+/* Cabeçalho de cada ilha ("BRAÇO DO INSTRUMENTO"/"LINHA DO TEMPO",
+   com seus controles — visão/rótulos/zoom/compasso/desfazer): fica
+   CLARO como os demais painéis (ticket) — placa light própria com os
+   tokens light re-declarados (os valores espelham o bloco light acima;
+   dentro da ilha os herdados são os escuros). */
+body[data-rota="estudio"] .braco-panel > .panel-title,
+body[data-rota="estudio"] .tl-panel > .panel-title,
+body[data-rota="aluno"] .braco-panel > .panel-title,
+body[data-rota="aluno"] .tl-panel > .panel-title{
+  --panel:#f7f7f7; --panel2:#f0f0f0; --border:#e8e8e8;
+  --text:#111111; --muted:#888888;
+  --chapa:#f0f0f0; --chapa-btn:#f0f0f0; --chapa-sidebar:#f7f7f7; --borda-chapa:#e8e8e8;
+  background:#f7f7f7; border-radius:8px 8px 0 0; padding:8px 12px; margin-bottom:8px;
+}
+/* Rodapé do Estúdio (Tocar/Parar/Loop/Drive/volume): pinta var(--panel)
+   light — a regra base deixa transparent (moldura removida), que sobre
+   a página branca ficava sem chão. Mesmo seletor da base, declarado
+   DEPOIS (vence na cascata). */
+body.mode-teacher[data-rota="estudio"] #estudioRodape{
+  /* id: a regra base (background:transparent) tem o mesmo seletor de
+     classes e vem DEPOIS no arquivo — o id vence em qualquer ordem. */
+  background:var(--panel); border-top:1px solid var(--border);}
+/* Rodapé da Prática (mediabar): a chapa roxa-escura de vidro vira
+   painel light neutro (fundo var(--panel), sem glow). */
+body[data-rota="aluno"] .aluno-mediabar-container{
+  background:var(--panel); border:1px solid var(--border); box-shadow:none;}
+body[data-rota="aluno"] .aluno-mediabar{border-top-color:var(--border);}
+/* Biséis/anéis escuros hardcoded de .panel/sidebars (box-shadow preto,
+   border-top #555d72 etc.) — neutralizados em TODAS as rotas light
+   (o Gestor também tinha o anel preto, só não media sombra na
+   auditoria do item 6). As ilhas escuras acima não têm sombra própria
+   (moldura já removida), então zerar aqui não as afeta. */
+body[data-rota="home"] .panel, body[data-rota="gestor"] .panel,
+body[data-rota="progresso"] .panel, body[data-rota="estudio"] .panel,
+body[data-rota="aluno"] .panel,
+body[data-rota="gestor"] .sidebar, body[data-rota="estudio"] .sidebar,
+body[data-rota="aluno"] .sidebar,
+body[data-rota="estudio"] .sidebar-toggle, body[data-rota="aluno"] .sidebar-toggle,
+body[data-rota="gestor"] .sidebar-toggle,
+body.mode-teacher[data-rota="estudio"] .estudio-config,
+body.mode-student[data-rota="aluno"] .aluno-col-direita{
+  box-shadow:none;
+  border-top-color:var(--borda-chapa); border-bottom-color:var(--borda-chapa);
 }
 
 /* Placeholder "➕ Novo Curso" dos seletores do Gestor: o âmbar a 55%
