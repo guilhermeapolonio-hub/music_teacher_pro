@@ -80,7 +80,10 @@ body[data-rota="estudio"] .braco-panel,
 body[data-rota="estudio"] .tl-panel,
 body[data-rota="aluno"] .braco-panel,
 body[data-rota="aluno"] .tl-panel{
-  --bg:#0a0a0b; --panel:#131316; --panel2:#1c1c20; --border:#2a2a2f;
+  /* Verde menta claro (Pantone 12-5504 TCX) — fundo do braço (item 1).
+     A ilha da TL re-declara --bg de novo logo abaixo (cinza-prata,
+     item 2); esta é a base que .braco-panel efetivamente usa. */
+  --bg:#C8E3D4; --panel:#131316; --panel2:#1c1c20; --border:#2a2a2f;
   --text:#e8e8e8; --muted:#888888;
   --chapa:linear-gradient(180deg, #1c1c20, #171719);
   --chapa-btn:linear-gradient(180deg, #191919, #151517);
@@ -102,13 +105,16 @@ body.mode-teacher[data-rota="estudio"] #tlPanel.tl-panel{
      venceria qualquer seletor só-de-classes, em qualquer ordem. */
   background:var(--bg);
 }
-/* Linha do Tempo: cinza-prata escuro em vez de preto puro (polimento,
-   item 2) — suaviza a ilha mantendo o contraste dos blocos coloridos.
-   Só re-declara o --bg da ilha; a pintura (regras acima) herda. Braço
-   segue no escuro cheio (a foto precisa do fundo mais profundo). */
+/* Linha do Tempo: cinza-prata CLARO (Pantone 13-4108 TCX) em vez do
+   cinza-prata escuro do polimento anterior — mesma ideia (suavizar a
+   ilha), tom mais claro agora. Texto interno (números de compasso,
+   labels de corda) escurecido junto — --text/--muted claros (herdados
+   da ilha acima) ficariam invisíveis nesse fundo. Braço segue com o
+   --bg mint da regra acima (não re-declarado aqui). */
 body[data-rota="estudio"] .tl-panel,
 body[data-rota="aluno"] .tl-panel{
-  --bg:#1e1e24;
+  --bg:#D3D5D8;
+  --text:#222222; --muted:#666666;
 }
 /* Faixa de acordes (cifra, abaixo da TL — só existe no Modo Aluno,
    dentro de .tl-panel): NÃO é área de trabalho musical, é
@@ -798,6 +804,12 @@ input[type=range]{padding:0; height:6px;}
 .fb-regua span{position:absolute; top:0; transform:translateX(-50%);
   font-size:9px; font-weight:600; color:#ffffff; opacity:.6; letter-spacing:.2px;
   pointer-events:none;}
+/* Régua sobre fundo mint claro (item 1): branco a 60% ficava quase
+   invisível — escurecido nas rotas light (Estúdio/Prática), mesmo
+   princípio do --text/--muted da ilha da TL (item 3), mas aqui é
+   cor fixa (não var), então o ajuste é escopado por rota. */
+body[data-rota="estudio"] .fb-regua span,
+body[data-rota="aluno"] .fb-regua span{color:#1a1a1a; opacity:.55;}
 /* ---- "Mapa Completo": camada de referência com todas as posições de
    nota do braço, abaixo das bolinhas reais (.fb-notas, z-index:3) para
    nunca competir com o neon da nota ativa/escala. Desligada por padrão. */
@@ -839,9 +851,9 @@ input[type=range]{padding:0; height:6px;}
    comentário em buildFretboard()/braco.js. */
 .fb-zoom-stage{position:absolute; inset:0; transition:transform .35s ease;}
 .fb-foto{position:absolute; inset:0; z-index:0; pointer-events:none;
-  background-size:100% 100%, cover !important;
-  background-position:center, center !important;
-  background-repeat:no-repeat, no-repeat !important;}
+  background-size:100% 100% !important;
+  background-position:center !important;
+  background-repeat:no-repeat !important;}
 /* Bolinhas de notas — sobre a foto, sem grade própria (a posição já é
    a mesma calibração usada pra medir a foto). .cell é a HITBOX (área
    clicável): cobre a casa inteira (da barra de metal anterior até a

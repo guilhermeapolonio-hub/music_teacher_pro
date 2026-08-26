@@ -29,7 +29,6 @@
 
 import bgInstrumentista from './assets/baixo_instrumentista_espelhado.png';
 import bgAluno from './assets/baixo_braço_aluno_2.0.png';
-import fundoBraco from './assets/fundo_baixo.png';
 import bgGuitarraPlayer from './assets/braço_preta_instrumentista.png';
 import bgGuitarraTeacher from './assets/braço_preta_frente.png';
 import bgViolaoPlayer from './assets/braço_violão_instrumentista.png';
@@ -54,9 +53,6 @@ export const INSTRUMENTS = {
       { name: 'E', open: 28 }
     ],
     maxFret: 21,
-    /* Textura de fundo atrás da foto (transparente nas bordas) — não é
-       por-view, mesma imagem nas duas visões. */
-    fundoTextura: fundoBraco,
     /* ================= Calibração da foto (inspeção de pixel) =================
        Coordenadas em FRAÇÃO (0–1) da largura/altura NATURAL de cada foto.
        As fotos são importadas como módulo ES (src/assets/) — não como string
@@ -110,11 +106,6 @@ export const INSTRUMENTS = {
        — rebaixada, 7 cordas etc. — é decisão de produto separada,
        ainda não tomada). Ordem: da mais aguda para a mais grave, mesma
        convenção do STRINGS do Baixo. */
-    /* Mesma textura de fundo do Baixo — braco.js já lê
-       dadosInstrumento().fundoTextura genericamente (nenhum código
-       novo lá), só faltava o dado aqui. Não é por-view, igual ao
-       Baixo. */
-    fundoTextura: fundoBraco,
     strings: [
       { name: 'E', open: 64 },   /* Mi4 — 1ª corda, mais aguda */
       { name: 'B', open: 59 },   /* Si3 */
@@ -196,8 +187,6 @@ export const INSTRUMENTS = {
     corCard: 'var(--accent)',
     iconeCard: '🎸',
     /* Mesma afinação padrão do Violão acima — ver comentário lá. */
-    /* Mesma textura de fundo do Baixo/Violão — ver comentário no Violão acima. */
-    fundoTextura: fundoBraco,
     strings: [
       { name: 'E', open: 64 },
       { name: 'B', open: 59 },

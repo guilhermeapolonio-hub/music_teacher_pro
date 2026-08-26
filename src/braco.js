@@ -405,12 +405,14 @@ function aplicarJanelaVertical(fb, stage, cal, corte) {
 /* Monta o braço: a foto real (.fb-foto) é o elemento VISÍVEL de verdade
    + bolinhas de notas por cima, todas usando a MESMA calibração
    fracX/fracY, então nunca desalinham entre si.
-   Duas camadas de background na .fb-foto: a foto da visão ativa na
-   frente (100% 100% — precisa preencher a caixa de ponta a ponta, é o
-   que a calibração em pixel pressupõe) e a textura fundo_baixo.png
-   atrás dela (cover — ver background-size/position em estilo.css, que
-   já declara os 2 valores por camada), visível onde a foto tiver
-   transparência (visão Instrumentista). */
+   UMA camada de background na .fb-foto: a foto da visão ativa (100%
+   100% — precisa preencher a caixa de ponta a ponta, é o que a
+   calibração em pixel pressupõe). A textura fundo_baixo.png que
+   vivia numa 2ª camada atrás dela saiu (redesign — cor sólida da
+   ilha, ver .braco-panel em estilo.css): onde a foto tiver
+   transparência (visão Instrumentista), agora aparece a cor sólida
+   da ilha por trás (nenhum elemento entre .fb-foto e .braco-panel
+   pinta fundo próprio — ver #fretboard/.fb-zoom-stage em estilo.css). */
 export function buildFretboard() {
   const fb = $('fretboard');
   fb.innerHTML = '';
@@ -432,7 +434,7 @@ export function buildFretboard() {
 
   const foto = document.createElement('div');
   foto.className = 'fb-foto';
-  foto.style.backgroundImage = `url("${cal.bg}"), url("${dadosInstrumento().fundoTextura}")`;
+  foto.style.backgroundImage = `url("${cal.bg}")`;
   stage.appendChild(foto);
 
   /* Capotraste ativo: região física entre a pestana real e a barra do
