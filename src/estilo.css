@@ -866,10 +866,10 @@ input[type=range]{padding:0; height:6px;}
    de braco.js (nunca posição fixa por casa). Ligada por padrão; some
    por completo (sem herança de layout) quando desligada. */
 .fb-regua{position:relative; height:14px; margin-bottom:3px; overflow:hidden; transition:transform .35s ease;
-  background:#111111; border-radius:4px;}   /* barra preta própria (polimento) — número branco sempre legível, independente do que houver embaixo (mint/panel) */
+  background:#ffffff; border-radius:4px;}   /* barra branca própria (revertido — ticket pede fundo claro/número escuro) */
 .fret-wrap.sem-regua .fb-regua{display:none;}
 .fb-regua span{position:absolute; top:0; transform:translateX(-50%);
-  font-size:9px; font-weight:600; color:#ffffff; opacity:1; letter-spacing:.2px;
+  font-size:9px; font-weight:600; color:#111111; opacity:1; letter-spacing:.2px;
   pointer-events:none;}
 /* ---- "Mapa Completo": camada de referência com todas as posições de
    nota do braço, abaixo das bolinhas reais (.fb-notas, z-index:3) para
@@ -2184,6 +2184,16 @@ body[data-instrumento="baixo"] #capoSelect{display:none;}
   background:linear-gradient(145deg, #22262f, #0d0f13); border-radius:10px;
   cursor:pointer; font-family:inherit; font-weight:800; font-size:10.5px; letter-spacing:.4px;
   overflow:hidden; transition:all .15s ease;}
+/* Rotas light (polimento): fundo escuro (era o vidro acrílico do tema
+   dark) destoa nos rodapés claros — vira var(--panel), mesma
+   superfície dos outros cards. Ícone/texto continuam na cor de cada
+   ação (vermelho Parar/verde Tocar/roxo Loop — bordas/color das 3
+   classes-filhas abaixo, nenhuma tocada). Cobre Parar/Tocar/Loop de
+   uma vez (as 3 compartilham esta classe base). */
+body[data-rota="estudio"] .cab-btn-transporte,
+body[data-rota="aluno"] .cab-btn-transporte{
+  background:var(--panel);
+}
 
 .cab-btn-parar{border:1px solid #5a2323; color:#ef4444;
   box-shadow:inset 1px 1px 2px rgba(255,255,255,.1), inset -2px -2px 5px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5);}
@@ -2197,6 +2207,11 @@ body[data-instrumento="baixo"] #capoSelect{display:none;}
 .cab-btn-tocar:hover{box-shadow:inset 1px 1px 2px rgba(255,255,255,.15), inset -2px -2px 5px rgba(0,0,0,.7), 0 0 14px rgba(34,197,94,.35);}
 .cab-btn-tocar.ativo{background:linear-gradient(145deg, #163d20, #0d0f13);
   box-shadow:inset -1px -1px 3px rgba(255,255,255,.05), inset 2px 2px 8px rgba(0,0,0,.8), 0 0 20px rgba(34,197,94,.5);}
+/* Idem acima — estado "tocando" também tinha gradiente escuro próprio. */
+body[data-rota="estudio"] .cab-btn-tocar.ativo,
+body[data-rota="aluno"] .cab-btn-tocar.ativo{
+  background:#e8f5ec;
+}
 .cab-play-icone{font-size:17px; line-height:1; text-shadow:0 0 8px rgba(34,197,94,.8), 0 0 16px rgba(34,197,94,.4);}
 .cab-play-texto{text-shadow:0 0 6px rgba(34,197,94,.7);}
 
