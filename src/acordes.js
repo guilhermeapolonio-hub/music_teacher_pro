@@ -195,6 +195,73 @@ export function resolverDoubleStopBaixo(tonicaPc, tipo) {
   return null;
 }
 
+/* ---- Diagrama de acorde (SVG) — gerador PURO compartilhado ----
+   Extraído do renderDiagramaAcorde de controles.js (que agora só
+   escreve o retorno daqui no #acordeDiagrama) pra faixa de acordes da
+   Prática (acordesFaixa.js) usar o MESMO desenho em miniatura, sem
+   duplicar código. cordas[] na convenção de resolverAcorde/
+   resolverDoubleStopBaixo: [mais aguda → mais grave], número = casa
+   (0 = corda solta, bolinha vazada), 'x' = abafada, null = corda de
+   fora (double-stop — fica em branco). Grave à esquerda/aguda à
+   direita (leitura de cifra); ancora na pestana quando há corda solta
+   ou o acorde cabe até a casa 4, senão desliza a janela e mostra o
+   número da casa inicial (convenção de diagrama impresso). `escala`
+   multiplica TODAS as medidas (1 = os 100×110 de sempre do painel
+   Harmonia; a faixa usa ~0.5). Devolve { markup, w, h } — markup é o
+   innerHTML do <svg>; null se cordas for null. */
+export function svgDiagramaAcorde(cordas, escala = 1) {
+  if (!cordas) return null;
+  const k = escala;
+  const nCordas = cordas.length;
+  const W = 100 * k, H = 110 * k;
+  const marginSide = 14 * k, marginTop = 16 * k, marginBottom = 2 * k;
+  const gridW = W - marginSide * 2;
+  const stringGap = gridW / (nCordas - 1);
+
+  const frets = cordas.filter(c => typeof c === 'number');
+  const maxFret = frets.length ? Math.max(...frets) : 0;
+  const fretados = frets.filter(f => f > 0);
+  const minFretado = fretados.length ? Math.min(...fretados) : 0;
+  const temAberta = cordas.some(c => c === 0);
+  const anchorNut = temAberta || maxFret <= 4;
+  const fretStart = anchorNut ? 0 : minFretado;
+  const rows = anchorNut ? Math.max(4, maxFret) : Math.max(4, maxFret - fretStart + 1);
+
+  const gridH = H - marginTop - marginBottom;
+  const rowH = gridH / rows;
+  const stringX = col => marginSide + col * stringGap;
+  const fretY = row => marginTop + row * rowH;
+
+  const svgParts = [];
+  for (let col = 0; col < nCordas; col++) {
+    const x = stringX(col);
+    svgParts.push(`<line x1="${x}" y1="${marginTop}" x2="${x}" y2="${marginTop + rows * rowH}" stroke="var(--muted)" stroke-width="1"/>`);
+  }
+  for (let r = 0; r <= rows; r++) {
+    const y = fretY(r);
+    const pestana = anchorNut && r === 0;
+    svgParts.push(`<line x1="${marginSide}" y1="${y}" x2="${marginSide + gridW}" y2="${y}" stroke="var(--text)" stroke-width="${pestana ? 3 * k : 1}"/>`);
+  }
+  if (!anchorNut) {
+    svgParts.push(`<text x="${marginSide - 6 * k}" y="${fretY(0) + rowH * 0.65}" font-size="${9 * k}" fill="var(--muted)" text-anchor="end">${fretStart}</text>`);
+  }
+  cordas.forEach((casa, stringIdx) => {
+    if (casa == null) return;   /* corda de fora do double-stop: em branco */
+    const col = (nCordas - 1) - stringIdx;   /* grave (índice alto) na esquerda, aguda (índice 0) na direita */
+    const x = stringX(col);
+    if (casa === 'x') {
+      svgParts.push(`<text x="${x}" y="${marginTop - 4 * k}" font-size="${11 * k}" fill="var(--muted)" text-anchor="middle" font-weight="700">x</text>`);
+    } else if (casa === 0) {
+      svgParts.push(`<circle cx="${x}" cy="${marginTop - 8 * k}" r="${4 * k}" fill="none" stroke="var(--text)" stroke-width="1.4"/>`);
+    } else {
+      const row = anchorNut ? casa : (casa - fretStart + 1);
+      const y = fretY(row - 1) + rowH / 2;
+      svgParts.push(`<circle cx="${x}" cy="${y}" r="${5.5 * k}" fill="var(--accent-2)"/>`);
+    }
+  });
+  return { markup: svgParts.join(''), w: W, h: H };
+}
+
 /* Resolve e escreve no cursor — mesmo placeChord/undo dos acordes de
    Violão/Guitarra (2 notas na mesma batida). */
 export function inserirDoubleStopBaixo(tonicaPc, tipo, chord) {

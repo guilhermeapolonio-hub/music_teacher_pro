@@ -32,6 +32,7 @@ import { inicializarEsqueletoAula } from './esqueletoAula.js';
 import { inicializarSeletoresGestor } from './seletoresGestor.js';
 import { renderSessaoUI } from './cadastroDemo.js';
 import { renderTelaInstrumento } from './telaInstrumento.js';
+import { inicializarAcordesFaixa } from './acordesFaixa.js';
 
 /* Sincroniza STRINGS/MAX_FRET (modelo.js) com o instrumento já salvo
    ANTES de qualquer coisa que leia isso (buildFretboard logo abaixo,
@@ -90,3 +91,4 @@ inicializarRouter();           /* por último: as rotas pressupõem modo/estado/
 inicializarProgresso();        /* depois do router: cobre o boot já em #progresso (o observer pega as trocas) */
 inicializarEsqueletoAula();    /* depois do router: o 1º render já lê body[data-rota] correto */
 inicializarSeletoresGestor();  /* registra o callback de navegação e faz o 1º render das caixas */
+inicializarAcordesFaixa();     /* faixa de cifra da Prática: polling leve auto-atualiza render + destaque do playback */

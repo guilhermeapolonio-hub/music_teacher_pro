@@ -27,6 +27,7 @@ let snapshotProfessor = null;
 function salvarSnapshotProfessor() {
   snapshotProfessor = {
     events: JSON.parse(JSON.stringify(estado.events)),
+    acordesFaixa: JSON.parse(JSON.stringify(estado.acordesFaixa)),
     cursor: estado.cursor,
     selectedEv: estado.selectedEv,
     compassos: JSON.parse(JSON.stringify(estado.compassos)),
@@ -54,6 +55,7 @@ function aplicarModoTablaturaUI() {
 function restaurarSnapshotProfessor() {
   if (!snapshotProfessor) return;
   estado.events = snapshotProfessor.events;
+  estado.acordesFaixa = snapshotProfessor.acordesFaixa || [];
   estado.cursor = snapshotProfessor.cursor;
   estado.selectedEv = snapshotProfessor.selectedEv;
   estado.compassos = snapshotProfessor.compassos;
@@ -95,6 +97,7 @@ function entrarModoAluno() {
   }
   estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.exercicioAtivoId = null;
+  estado.acordesFaixa = [];
   renderTimeline();
   ativarBoasVindas();
 }

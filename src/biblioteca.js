@@ -237,8 +237,15 @@ function aplicarExercicioNoEditor(bloco) {
   if (estado.playing) stopPlayback();
   estado.labelMode = 'vazio';   /* bloco carregado: braço sempre começa em Vazio, ver CLAUDE.md/estado.js */
   estado.events = JSON.parse(JSON.stringify(bloco.events || []));
+  /* faixa de acordes: default [] pra exercício salvo antes do campo
+     existir (mesmo padrão preguiçoso dos outros campos) — e os ticks
+     migram pelo MESMO fator de tpb dos events logo abaixo. */
+  estado.acordesFaixa = JSON.parse(JSON.stringify(bloco.acordesFaixa || []));
   const fator = TPB / (bloco.tpb || TPB);
-  if (fator !== 1) estado.events.forEach(e => { e.start *= fator; e.dur *= fator; });
+  if (fator !== 1) {
+    estado.events.forEach(e => { e.start *= fator; e.dur *= fator; });
+    estado.acordesFaixa.forEach(a => { a.tick *= fator; });
+  }
   /* migração: blocos salvos antes da separação técnica/dedo guardavam o
      ataque (S/Pop/PM) dentro de rh — move pra tec, deixando rh livre
      pro dedo da mão direita (ver CLAUDE.md, modelo de dados). */
@@ -289,6 +296,7 @@ export function criarExercicioDoEditor(idExistente) {
     palhetadaAlternada: !!estado.palhetadaAlternada,   /* configs PLT por exercício (Violão/Guitarra) — ver estado.js */
     sweepAtivo: !!estado.sweepAtivo,
     events: JSON.parse(JSON.stringify(estado.events)),
+    acordesFaixa: JSON.parse(JSON.stringify(estado.acordesFaixa)),   /* marcações da faixa de cifra — paralelo a events, ver estado.js */
     /* Tonalidade AUTO-DERIVADA do painel Harmonia (Tom+Escala ativos no
        momento do salvamento) — sem campo manual; só exibida no cabeçalho
        da exportação (ver exportar.js), que continua lendo `tonalidade`. */
@@ -532,6 +540,7 @@ function limparEditorContextual() {
   delete document.body.dataset.blocoTipo;
   estado.labelMode = 'vazio';
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
+  estado.acordesFaixa = [];
   renderTimeline();
   atualizarPainelEstudos();
 }

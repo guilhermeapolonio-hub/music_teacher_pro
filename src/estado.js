@@ -17,6 +17,7 @@ export const estado = {
   instrumentoAtivo: lerValor('btp_instrumento_ativo', null),
 
   events: [],           /* lista de eventos (notas e pausas) */
+  acordesFaixa: [],     /* marcações de acorde da faixa de cifra — [{ tick, nome, shape }], PARALELO a events (nunca misturado): gravado ao Inserir Acorde no Harmonia (controles.js), exibido na faixa da Prática (acordesFaixa.js), persistido no exercício (biblioteca.js) e revertido pelo undo junto das notas (snapshot em edicao.js). shape = array de casas por corda já resolvido (mesma convenção `cordas` de resolverAcorde/resolverDoubleStopBaixo em acordes.js) */
   cursor: 0,            /* posição de escrita, em ticks */
   selDur: TPB,           /* duração selecionada (ticks) da próxima nota (semínima) */
   dotted: false,        /* figura pontuada (×1,5) */

@@ -1100,6 +1100,15 @@
           <div class="playhead" id="playhead"></div>
           <div class="count-in-indicador" id="countInIndicador"></div>
         </div>
+        <!-- ==== Faixa de acordes (cifra/lead sheet) — SÓ na Prática
+             (body.mode-student, ver estilo.css) e só quando o exercício
+             tem marcações de acorde (senão display:none, sem ocupar
+             espaço). Populada/sincronizada por acordesFaixa.js: cada
+             marcação na posição X do seu tick, scroll espelhado do
+             #tlScroll, destaque acompanha o playhead. ==== -->
+        <div class="acordes-faixa" id="acordesFaixa" style="display:none;">
+          <div class="acordes-faixa-inner" id="acordesFaixaInner"></div>
+        </div>
       </section>
       </div>
 

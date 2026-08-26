@@ -10,9 +10,13 @@ import { renderTimeline, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
 import { flashNota, vibrarCorda } from './braco.js';
 import { atualizarPainelEstudos } from './gestorEstudos.js';
 
-/* Guarda um ponto de desfazer e invalida a âncora de acorde. */
+/* Guarda um ponto de desfazer e invalida a âncora de acorde.
+   acordesFaixa entra no MESMO snapshot de events: a marcação de acorde
+   da faixa (gravada logo após o placeChord, que snapshotou antes das
+   notas) é desfeita junto das notas num único Ctrl+Z — operação
+   atômica, sem passo extra. */
 export function snapshot() {
-  estado.undoStack.push(JSON.stringify({ events: estado.events, cursor: estado.cursor }));
+  estado.undoStack.push(JSON.stringify({ events: estado.events, cursor: estado.cursor, acordesFaixa: estado.acordesFaixa }));
   if (estado.undoStack.length > 60) estado.undoStack.shift();
   estado.lastNoteStart = null;   /* qualquer edição invalida a âncora de acorde; placeNote redefine */
 }
@@ -436,6 +440,7 @@ export function undo() {
   const st = JSON.parse(estado.undoStack.pop());
   estado.events = st.events; estado.cursor = st.cursor; estado.selectedEv = null;
   estado.selectedRange = null;
+  estado.acordesFaixa = st.acordesFaixa || [];
   renderTimeline();
 }
 
@@ -444,12 +449,13 @@ export function undo() {
    professor comece a montar do zero em seguida. */
 export function clearAll() {
   if (emModoAluno()) return;
-  const nadaParaLimpar = !estado.events.length && estado.cursor === 0;
+  const nadaParaLimpar = !estado.events.length && estado.cursor === 0 && !estado.acordesFaixa.length;
   estado.labelMode = 'vazio';   /* Limpar sempre reseta o braço pro modo Vazio, mesmo sem nada pra apagar — ver CLAUDE.md/estado.js */
   if (nadaParaLimpar) { renderTimeline(); return; }
   snapshot();
   estado.events = []; estado.cursor = 0; estado.selectedEv = null;
   estado.selectedRange = null;
+  estado.acordesFaixa = [];
   estado.exercicioAtivoId = null;
   renderTimeline();
   atualizarPainelEstudos();
