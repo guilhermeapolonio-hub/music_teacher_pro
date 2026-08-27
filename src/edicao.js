@@ -650,33 +650,70 @@ function indicesSelecionados() {
   return [];
 }
 
+/* Notas (sem pausas) da seleção múltipla atual — miolo comum das ações
+   de digitação em massa abaixo. Vazio se a seleção tiver só pausas. */
+function notasDaSelecao() {
+  return indicesSelecionados().map(i => estado.events[i]).filter(e => e && !e.rest);
+}
+
+/* Aplica um campo de digitação (lh/rh/art) a TODAS as notas
+   selecionadas de uma vez — mesma semântica de TOGGLE do setFinger
+   single (digitacao.js): se todas já têm exatamente esse valor, limpa;
+   senão aplica em todas (inclusive nas que tinham outro valor). Usada
+   pela barra lateral de Digitação em modo "aplicar à seleção" (ver
+   wiring em controles.js + updateFingerUI em digitacao.js). */
+export function aplicarDigitacaoEmMassa(kind, val) {
+  if (emModoAluno()) return;
+  if (indicesSelecionados().length < 2) return;
+  const notas = notasDaSelecao();
+  if (!notas.length) return;
+  snapshot();
+  const todasJa = notas.every(e => e[kind] === val);
+  notas.forEach(e => { e[kind] = todasJa ? '' : val; });
+  renderTimeline();
+}
+
 /* Aplica uma técnica de ataque (S/Pop/PM) a TODAS as notas selecionadas
-   de uma vez — pausas são ignoradas, sem erro. */
+   de uma vez — pausas são ignoradas, sem erro. Mesmo toggle e mesmos
+   efeitos colaterais do setTecnicaAtaque single (digitacao.js): ao
+   LIGAR, zera ghost e sugere o dedo MD padrão (Slap = polegar,
+   Pop = indicador) nas notas ainda sem dedo; todas já com a técnica →
+   limpa. */
 export function aplicarTecnicaEmMassa(tec) {
   if (emModoAluno()) return;
-  const idxs = indicesSelecionados();
-  if (idxs.length < 2) return;
+  if (indicesSelecionados().length < 2) return;
+  const notas = notasDaSelecao();
+  if (!notas.length) return;
   snapshot();
-  idxs.forEach(i => {
-    const e = estado.events[i];
-    if (!e || e.rest) return;
-    e.tec = tec; e.ghost = false;
+  const todasJa = notas.every(e => e.tec === tec);
+  notas.forEach(e => {
+    e.tec = todasJa ? '' : tec;
+    if (!todasJa) {
+      e.ghost = false;
+      if (!e.rh) {
+        if (tec === 'S') e.rh = 'P';
+        else if (tec === 'Pop') e.rh = 'I';
+      }
+    }
   });
   renderTimeline();
 }
 
-/* Transforma todas as notas selecionadas em ghost note — zera a técnica
-   de ataque de cada uma (o ghost domina visualmente sobre ela, ver
-   tecnicaDe em braco.js; manter os dois juntos só confundiria). */
+/* Alterna ghost note em todas as notas selecionadas — toggle igual ao
+   toggleGhost single (digitacao.js): todas já ghost → desmarca; senão
+   marca todas (zerando a técnica de ataque de cada uma — o ghost
+   domina visualmente sobre ela, ver tecnicaDe em braco.js; manter os
+   dois juntos só confundiria). */
 export function marcarGhostEmMassa() {
   if (emModoAluno()) return;
-  const idxs = indicesSelecionados();
-  if (idxs.length < 2) return;
+  if (indicesSelecionados().length < 2) return;
+  const notas = notasDaSelecao();
+  if (!notas.length) return;
   snapshot();
-  idxs.forEach(i => {
-    const e = estado.events[i];
-    if (!e || e.rest) return;
-    e.ghost = true; e.tec = '';
+  const todasJa = notas.every(e => e.ghost);
+  notas.forEach(e => {
+    e.ghost = !todasJa;
+    if (!todasJa) e.tec = '';
   });
   renderTimeline();
 }

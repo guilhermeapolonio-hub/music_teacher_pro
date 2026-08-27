@@ -1277,13 +1277,14 @@
           <button class="btn ghost fc-mini" id="undoBtn" title="Desfazer (Z)">↩ Desfazer</button>
           <button class="btn ghost fc-mini tl-limpar-btn" id="clearBtn" title="Limpar tudo — ação destrutiva">✕ Limpar</button>
         </span></div>
+        <!-- Barra de seleção múltipla: SÓ Copiar/Colar/Excluir — os
+             botões de técnica soltos (S/Pop/Ghost) saíram (ticket da
+             edição em massa): técnica/dedo/articulação em massa agora
+             são aplicados pela barra lateral de Digitação, que entra em
+             modo "aplicar à seleção" com 2+ notas selecionadas (ver
+             updateFingerUI em digitacao.js + wiring em controles.js). -->
         <div class="tl-bulk-bar" id="tlBulkBar" style="display:none;">
           <span class="tl-bulk-count" id="tlBulkCount">0 notas selecionadas</span>
-          <span class="tl-bulk-grupo">
-            <button type="button" class="btn fc-mini ghost" id="bulkSlapBtn" title="Transforma todas as notas selecionadas em Slap">S</button>
-            <button type="button" class="btn fc-mini ghost" id="bulkPopBtn" title="Transforma todas as notas selecionadas em Pop">Pop</button>
-            <button type="button" class="btn fc-mini ghost" id="bulkGhostBtn" title="Transforma todas as notas selecionadas em Ghost">X Ghost</button>
-          </span>
           <span class="tl-bulk-grupo">
             <button type="button" class="btn fc-mini ghost" id="bulkCopyBtn" title="Copiar seleção (Ctrl+C)">⧉ Copiar</button>
             <button type="button" class="btn fc-mini ghost" id="bulkPasteBtn" title="Colar no cursor (Ctrl+V)">📋 Colar</button>

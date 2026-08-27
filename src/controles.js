@@ -8,7 +8,7 @@ import { estado, emModoAluno, curDur, pxPerTick } from './estado.js';
 import {
   undo, clearAll, placeRest, deleteSelected, moveSelection,
   applyDurToSelected, insertRestAfterSelected, preencherPausas, aplicarTupletNaSelecao,
-  aplicarTecnicaEmMassa, marcarGhostEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor,
+  aplicarTecnicaEmMassa, marcarGhostEmMassa, aplicarDigitacaoEmMassa, excluirSelecaoEmMassa, copiarSelecao, colarNoCursor,
   snapshot, recalcularPalhetada, contarPalhetadasSobrescritas,
   inserirCompassoNoCursor, excluirCompassoNoCursor, alternarRepeticao
 } from './edicao.js';
@@ -912,10 +912,12 @@ export function inicializarControles() {
   });
 
   /* --- Barra de ações flutuante da Linha do Tempo (seleção múltipla,
-     Shift+clique — ver atualizarBarraSelecaoMultipla em linhaDoTempo.js) --- */
-  $('bulkSlapBtn').addEventListener('click', () => aplicarTecnicaEmMassa('S'));
-  $('bulkPopBtn').addEventListener('click', () => aplicarTecnicaEmMassa('Pop'));
-  $('bulkGhostBtn').addEventListener('click', () => marcarGhostEmMassa());
+     Shift+clique — ver atualizarBarraSelecaoMultipla em linhaDoTempo.js).
+     Só Copiar/Colar/Excluir: os botões de TÉCNICA soltos (S/Pop/Ghost)
+     saíram (ticket da edição em massa) — técnica/dedo/articulação em
+     massa agora se aplicam pela barra lateral de Digitação, que opera
+     em modo "aplicar à seleção" com 2+ notas selecionadas (ver o
+     wiring dos .fbtn mais abaixo). --- */
   $('bulkDeleteBtn').addEventListener('click', () => excluirSelecaoEmMassa());
   $('bulkCopyBtn').addEventListener('click', () => copiarSelecao());
   $('bulkPasteBtn').addEventListener('click', () => colarNoCursor());
@@ -1046,14 +1048,30 @@ export function inicializarControles() {
   $('salvarBlocoTextoBtn').addEventListener('click', () => $('salvarAlteracoesBlocoBtn').click());
   $('salvarBlocoVideoBtn').addEventListener('click', () => $('salvarAlteracoesBlocoBtn').click());
 
-  /* --- Digitação --- */
+  /* --- Digitação ---
+     Modo "aplicar à seleção" (ticket da edição em massa): com 2+ notas
+     selecionadas na Linha do Tempo (estado.selectedRange), cada
+     controle do painel delega pras funções de massa de edicao.js
+     (aplicarDigitacaoEmMassa e irmãs — mesma base já usada pela antiga
+     barra de seleção); sem seleção múltipla, o fluxo single-note de
+     digitacao.js de sempre. A delegação vive AQUI de propósito:
+     digitacao.js continua single-note puro (só updateFingerUI conhece
+     o modo massa, pra destravar o painel/hint/estados .on). Os atalhos
+     de teclado (dígitos 0-8, mais abaixo) disparam .click() nos botões
+     reais — herdam a delegação de graça. */
+  const emSelecaoMultipla = () => estado.selectedRange && estado.selectedRange.length >= 2;
   $('altIM').addEventListener('click', alternateIM);
   $('clearFing').addEventListener('click', clearFingering);
-  document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.addEventListener('click', () => setFinger('lh', b.dataset.lh)));
-  document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.addEventListener('click', () => setFinger('rh', b.dataset.rh)));
-  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.addEventListener('click', () => setTecnicaAtaque(b.dataset.tec)));
-  document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () => setArticulacao(b.dataset.art)));
-  $('ghostBtn').addEventListener('click', toggleGhost);
+  document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.addEventListener('click', () =>
+    emSelecaoMultipla() ? aplicarDigitacaoEmMassa('lh', b.dataset.lh) : setFinger('lh', b.dataset.lh)));
+  document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.addEventListener('click', () =>
+    emSelecaoMultipla() ? aplicarDigitacaoEmMassa('rh', b.dataset.rh) : setFinger('rh', b.dataset.rh)));
+  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.addEventListener('click', () =>
+    emSelecaoMultipla() ? aplicarTecnicaEmMassa(b.dataset.tec) : setTecnicaAtaque(b.dataset.tec)));
+  document.querySelectorAll('.fbtn[data-art]').forEach(b => b.addEventListener('click', () =>
+    emSelecaoMultipla() ? aplicarDigitacaoEmMassa('art', b.dataset.art) : setArticulacao(b.dataset.art)));
+  $('ghostBtn').addEventListener('click', () =>
+    emSelecaoMultipla() ? marcarGhostEmMassa() : toggleGhost());
 
   /* --- "A" (Alternada) e "S" (Sweep) da coluna PLT (Violão/Guitarra):
      configs do EXERCÍCIO inteiro, não da nota selecionada — toggles

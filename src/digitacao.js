@@ -78,21 +78,41 @@ export function toggleGhost() {
 /* Sincroniza o painel de digitação com a nota selecionada. No Modo
    Aluno o painel nunca fica "desabilitado" (opacidade reduzida): vira
    glossário sempre legível, aceso por highlightGlossario() a cada
-   clique na TAB ou nota tocando (ver linhaDoTempo.js/player.js). */
+   clique na TAB ou nota tocando (ver linhaDoTempo.js/player.js).
+   MODO "APLICAR À SELEÇÃO" (2+ notas em estado.selectedRange — ticket
+   da edição em massa pela Digitação): o painel fica DESTRAVADO (sem
+   .dis, que tem pointer-events:none e bloquearia os cliques), o hint
+   avisa que os controles valem pra todas, e cada botão acende .on só
+   quando TODAS as notas selecionadas compartilham aquele valor (senão
+   apagado — o clique então aplica a todas, ver aplicarDigitacaoEmMassa
+   e irmãs em edicao.js, delegadas pelo wiring em controles.js; este
+   arquivo continua só single-note nas funções de edição acima). */
 export function updateFingerUI() {
+  const massa = !emModoAluno() && !!(estado.selectedRange && estado.selectedRange.length >= 2);
+  const notasMassa = massa
+    ? estado.selectedRange.map(i => estado.events[i]).filter(ev => ev && !ev.rest)
+    : [];
+  const todasTem = pred => notasMassa.length > 0 && notasMassa.every(pred);
   const e = estado.selectedEv !== null ? estado.events[estado.selectedEv] : null;
   const active = !!(e && !e.rest);
-  $('perNote').classList.toggle('dis', !active && !emModoAluno());
-  document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.classList.toggle('on', active && e.lh === b.dataset.lh));
-  document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.classList.toggle('on', active && e.rh === b.dataset.rh));
-  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.classList.toggle('on', active && e.tec === b.dataset.tec));
-  document.querySelectorAll('.fbtn[data-art]').forEach(b => b.classList.toggle('on', active && e.art === b.dataset.art));
-  const gb = $('ghostBtn'); if (gb) gb.classList.toggle('on', active && !!e.ghost);
-  $('fingerHint').textContent = active
-    ? `editando a nota ${noteName(e.string, e.fret)} (${STRINGS[e.string].name} · casa ${e.fret}) — dedos, articulação, mão direita e ghost · ← → percorre a sequência`
-    : (emModoAluno()
-        ? 'clique num bloco da linha do tempo (TAB) para ver a digitação daquela nota'
-        : 'selecione um bloco na linha do tempo para definir os dedos daquela nota');
+  $('perNote').classList.toggle('dis', !active && !massa && !emModoAluno());
+  document.querySelectorAll('.fbtn[data-lh]').forEach(b => b.classList.toggle('on',
+    massa ? todasTem(ev => ev.lh === b.dataset.lh) : (active && e.lh === b.dataset.lh)));
+  document.querySelectorAll('.fbtn[data-rh]').forEach(b => b.classList.toggle('on',
+    massa ? todasTem(ev => ev.rh === b.dataset.rh) : (active && e.rh === b.dataset.rh)));
+  document.querySelectorAll('.fbtn[data-tec]').forEach(b => b.classList.toggle('on',
+    massa ? todasTem(ev => ev.tec === b.dataset.tec) : (active && e.tec === b.dataset.tec)));
+  document.querySelectorAll('.fbtn[data-art]').forEach(b => b.classList.toggle('on',
+    massa ? todasTem(ev => ev.art === b.dataset.art) : (active && e.art === b.dataset.art)));
+  const gb = $('ghostBtn'); if (gb) gb.classList.toggle('on',
+    massa ? todasTem(ev => !!ev.ghost) : (active && !!e.ghost));
+  $('fingerHint').textContent = massa
+    ? `editando ${notasMassa.length} nota${notasMassa.length === 1 ? '' : 's'} selecionada${notasMassa.length === 1 ? '' : 's'} — dedos, técnica, articulação e ghost aplicam a TODAS de uma vez`
+    : active
+      ? `editando a nota ${noteName(e.string, e.fret)} (${STRINGS[e.string].name} · casa ${e.fret}) — dedos, articulação, mão direita e ghost · ← → percorre a sequência`
+      : (emModoAluno()
+          ? 'clique num bloco da linha do tempo (TAB) para ver a digitação daquela nota'
+          : 'selecione um bloco na linha do tempo para definir os dedos daquela nota');
   if (!estado.playing) highlightFingers(active ? e.lh : '', active ? e.rh : '');
 }
 
