@@ -2,11 +2,16 @@
    @import precisa ser a 1ª regra do arquivo pra ser válido. Substitui
    a Inter auto-hospedada (@fontsource, imports removidos de main.js). */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&display=swap');
-/* Fredoka — SÓ a tela Home (redesign do hero estilo gumroad.com/features,
-   ver #view-home): arredondada/geométrica/amigável, a mais próxima da
-   referência entre as 3 candidatas da ticket (Baloo 2 = mais gorda/
-   cartunesca, Quicksand = mais fina). DM Sans segue em todo o resto. */
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+/* Sora — SÓ a tela Home (ver #view-home), substituindo a Fredoka
+   (arredondada/fofa) de uma ticket anterior: a referência da faixa
+   roxa usa uma grotesca moderna, reta (sem arredondamento nos
+   terminais), bold, x-height alto — Sora bate mais com essa descrição
+   que a alternativa testada (Space Grotesk, que tem detalhes mais
+   "quirky"/peculiares em letras e números, lendo mais como grotesca
+   estilizada do que limpa-moderna). DM Sans segue em todo o resto do
+   app — troca escopada só na Home (decisão confirmada com o usuário:
+   substitui a Fredoka por completo, não só nos 2 textos da faixa). */
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap');
 
 :root{
   --bg:#0a0a0b; --panel:#161618; --panel2:#1d1d20; --border:#2a2a2e;
@@ -3534,6 +3539,16 @@ body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
    layout exato de antes (coluna centrada, gap 18px) ocupando no mínimo
    1 viewport — o hero fica visualmente IDÊNTICO, as seções .lp-*
    novas aparecem rolando. */
+/* --hero-tb-pad-y/--hero-tb-logo-h em body[data-rota="home"] (não em
+   #view-home): #sessaoBadge vive FORA de #view-home no DOM (é irmão,
+   ver index.html) — precisa de um ancestral comum de verdade pras
+   variáveis chegarem nos dois por herança normal de custom property.
+   Fonte única da altura da .hero-topbar, lida por ela E pelo
+   #sessaoBadge (ver os 2 mais abaixo): muda só aqui, se a logo crescer
+   de novo — sem isso as 2 regras driftam em silêncio (var() indefinida
+   invalida o calc() inteiro, sem erro visível — foi exatamente o que
+   aconteceu aqui: medido ao vivo, badge caiu pra top:0 sem avisar). */
+body[data-rota="home"]{--hero-tb-pad-y:8px; --hero-tb-logo-h:72px;}
 body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-index:45;
   flex-direction:column; align-items:center; text-align:center;
   overflow-y:auto;
@@ -3543,18 +3558,25 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    início da seção branca, sem centralização forçada de viewport. */
 .home-hero{flex-shrink:0; width:100%;
   display:flex; flex-direction:column; align-items:center;}
-/* Fonte da Home (ticket item 7): Fredoka em TODA a tela — escopada no
-   #view-home, DM Sans intacta no resto do app. Os controles (botões/
-   inputs) já usam font-family:inherit no padrão do app, então herdam. */
-#view-home{font-family:'Fredoka', 'DM Sans', sans-serif;}
-/* Barra branca fina do topo (ticket "logo de volta, barra dedicada"):
-   logo à esquerda + Entrar à direita, mesma linha, fluxo normal (a
-   faixa roxa começa logo depois dela, não mais no topo absoluto da
-   página). Altura por padding (não min-height fixo) — acomoda a logo
-   confortavelmente sem número mágico de altura total. */
+/* Fonte da Home: Sora em TODA a tela — escopada no #view-home, DM Sans
+   intacta no resto do app. Os controles (botões/inputs) já usam
+   font-family:inherit no padrão do app, então herdam. */
+#view-home{font-family:'Sora', 'DM Sans', sans-serif;}
+/* Barra branca fina do topo (ticket "logo de volta, barra dedicada" +
+   ajuste "barra mais enxuta"): logo à esquerda + Entrar à direita,
+   mesma linha, fluxo normal (a faixa roxa começa logo depois dela).
+   --hero-tb-pad-y/--hero-tb-logo-h em variáveis (escopo body[data-
+   rota="home"], mais abaixo) — únicas 2 fontes de verdade da altura da
+   barra, lidas tanto aqui quanto pelo #sessaoBadge (ver comentário
+   dele): a barra já foi recalibrada à mão umas 3 vezes só porque a
+   logo cresceu de novo a cada ticket — com a var, só se muda o número
+   AQUI e o badge se realinha sozinho, nunca mais precisa de outra
+   passada de recálculo manual. Padding vertical mínimo (8px, era
+   14px): logo "rente" ao topo da página e à borda que encosta na
+   faixa roxa, como pedido — sem virar 0 puro pra não parecer cortado. */
 .hero-topbar{width:100%; display:flex; align-items:center; justify-content:space-between;
-  gap:16px; padding:14px 24px; box-sizing:border-box; background:#ffffff;}
-.hero-topbar-logo{height:56px; width:auto; display:block;}   /* 1.65x da anterior (34px) — align-items:center absorve a diferença sem esmagar o Entrar ao lado, que mantém sua própria altura natural */
+  gap:16px; padding:var(--hero-tb-pad-y) 24px; box-sizing:border-box; background:#ffffff;}
+.hero-topbar-logo{height:var(--hero-tb-logo-h); width:auto; display:block;}
 /* Faixa full-bleed roxo-escuro da marca (#441898 — média dos pixels
    opacos da própria wordmark, medida por canvas; ver ticket). */
 .hero-faixa{position:relative; width:100%; overflow:hidden;
@@ -3563,8 +3585,11 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
   gap:16px; padding:88px 16px 56px; box-sizing:border-box;}
 /* Textos sobre o roxo: branco no título, menta na tagline (mesmo verde
    #C8E3D4 da ilha do braço — cor já da paleta, ver braco-panel). */
-.hero-faixa .home-titulo{color:#ffffff; max-width:560px; font-size:30px;}
-.hero-faixa .home-tagline{color:#C8E3D4; font-size:16px;}
+.hero-faixa .home-titulo{color:#ffffff; max-width:560px; font-size:30px; font-weight:700;}
+/* max-width mais largo que o padrão da Home (420px, texto curto de
+   sempre): o parágrafo novo é bem mais longo (ticket, ~4 linhas) —
+   medido ao vivo, 680px dava 6 linhas; 920px fecha em 4. */
+.hero-faixa .home-tagline{color:#C8E3D4; font-size:16px; max-width:920px; line-height:1.55;}
 /* Notas musicais decorativas soltas (ticket item 3): flat, branco/
    menta, espalhadas ASSIMETRICAMENTE pelos cantos (nunca espelhadas) —
    rotações e tamanhos variados, como os recibos soltos da referência.
@@ -3601,11 +3626,17 @@ body[data-rota="home"] .main-content{display:none;}
    Entrar (largura da pílula ~94px + respiro). Logado: Entrar some
    (display:none inline via renderSessaoUI) e o badge volta pro canto
    de sempre — mesmo padrão de canto único das outras telas. z-index
-   sobe acima do #view-home (45) pra ficar clicável. top recalibrado
-   pra centralizar na .hero-topbar (padding 14px + logo 56px de altura
-   ⇒ ~84px de barra); right:24px continua batendo com o Entrar porque
-   os dois herdam o MESMO padding-right:24px da barra flex. */
-body[data-rota="home"] #sessaoBadge{top:25px; right:134px; z-index:46;}
+   sobe acima do #view-home (45) pra ficar clicável. top por calc() a
+   partir das MESMAS --hero-tb-pad-y/--hero-tb-logo-h que a
+   .hero-topbar usa (ver body[data-rota="home"]) — centraliza na barra
+   automaticamente; só o 29px (altura própria do badge, medida ao vivo)
+   fica hardcoded, e só muda se o badge em si mudar de tamanho, não
+   quando a logo crescer de novo. right:24px continua batendo com o
+   Entrar porque os dois herdam o MESMO padding-right:24px da barra
+   flex. */
+body[data-rota="home"] #sessaoBadge{
+  top:calc(var(--hero-tb-pad-y) + (var(--hero-tb-logo-h) - 29px) / 2);
+  right:134px; z-index:46;}
 body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:24px;}
 
 /* ---- Seção 2 da Home — "Seu instrumento:" (fusão da antiga vista
