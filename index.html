@@ -59,10 +59,15 @@
         </div>
       </div>
       <div class="hero-abaixo">
-      <!-- 3 caminhos: Estúdio de Criação (#estudio, atalho rápido — monta
-           e testa 1 exercício sem estrutura de curso) → Criar Meu Curso
-           (#gestor, ferramenta completa) → Modo Prática (#aluno). Sem
-           trava/limite em nenhum — a diferenciação grátis/pago fica pra
+      <!-- ==== Seleção em 2 LINHAS NUMERADAS (ticket): mesma largura de
+           container nas duas (.selecao-linha) pra alinharem entre si,
+           cada uma com badge de ordem ("1º"/"2º") + label acima do
+           conteúdo. ==== -->
+      <!-- LINHA 1 — "O que vou fazer hoje?": os 3 caminhos. Estúdio de
+           Criação (#estudio, atalho rápido — monta e testa 1 exercício
+           sem estrutura de curso) → Criar Meu Curso (#gestor,
+           ferramenta completa) → Modo Prática (#aluno). Sem trava/
+           limite em nenhum — a diferenciação grátis/pago fica pra
            quando houver sistema de contas, ver CLAUDE.md. -->
       <!-- Cards estilo Gumroad blog (redesign): imagem ilustrada no
            topo + tag de categoria sobreposta no canto inferior esquerdo
@@ -70,6 +75,11 @@
            identidade de cada ambiente via --cor-ambiente inline (mesmo
            padrão de --cor-card dos chips de instrumento) — pinta a tag
            e o "Abrir →". Ver a.home-cta em estilo.css. -->
+      <section class="selecao-linha">
+        <div class="selecao-cab">
+          <span class="selecao-num">1º</span>
+          <span class="selecao-label">O que vou fazer hoje?</span>
+        </div>
       <div class="home-acoes">
         <a class="home-cta" href="#estudio" style="--cor-ambiente:var(--accent);">
           <span class="home-cta-imagem-wrap">
@@ -105,15 +115,21 @@
           </span>
         </a>
       </div>
-      <!-- ==== Seção 2 — Instrumento (fusão da antiga #instrumento):
-           chips compactos, clicar TROCA o ativo na hora (sem reload nem
-           navegação — ver escolherInstrumento em telaInstrumento.js);
-           o ativo fica com borda na cor de identidade + fundo tintado.
-           Populada por renderTelaInstrumento() no boot. ==== -->
-      <div class="home-instrumento-secao">
-        <span class="home-instrumento-rotulo">Seu instrumento:</span>
+      </section><!-- /.selecao-linha 1 -->
+      <!-- LINHA 2 — "Qual vou tocar hoje?" (fusão da antiga vista
+           #instrumento): cards ILUSTRADOS por instrumento (artes
+           *card_00.png com o nome embutido — ver chipInstrumento em
+           telaInstrumento.js), clicar TROCA o ativo na hora (sem
+           reload nem navegação — escolherInstrumento); o ativo ganha
+           anel roxo de destaque. Populada por renderTelaInstrumento()
+           no boot. ==== -->
+      <section class="selecao-linha">
+        <div class="selecao-cab">
+          <span class="selecao-num">2º</span>
+          <span class="selecao-label">Qual vou tocar hoje?</span>
+        </div>
         <div class="instrumento-acoes" id="instrumentoAcoes"></div>
-      </div>
+      </section><!-- /.selecao-linha 2 -->
       </div><!-- /.hero-abaixo -->
       </div><!-- /.home-hero -->
 

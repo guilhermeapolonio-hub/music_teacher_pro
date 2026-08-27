@@ -33,6 +33,13 @@ import bgGuitarraPlayer from './assets/braço_preta_instrumentista_cinza.jpg';
 import bgGuitarraTeacher from './assets/braço_preta_frente_cinza.jpg';
 import bgViolaoPlayer from './assets/braço_violão_instrumentista_cinza.jpg';
 import bgViolaoTeacher from './assets/braço_violão_professordefrente_cinza.jpg';
+/* Cards ilustrados de seleção de instrumento (Home, linha "Qual vou
+   tocar hoje?" — ver telaInstrumento.js/chipInstrumento): cada arte já
+   traz o nome do instrumento embutido. Import de módulo (nunca string
+   de caminho — regra do CLAUDE.md pra assets de src/assets/). */
+import imgCardBaixo from './assets/baixocard_00.png';
+import imgCardViolao from './assets/violão_card00.png';
+import imgCardGuitarra from './assets/guitarracard_00.png';
 
 export const INSTRUMENTS = {
   baixo: {
@@ -45,6 +52,7 @@ export const INSTRUMENTS = {
        (a identidade verde do Baixo vinha da arte original). */
     corCard: 'var(--neon)',
     iconeCard: '🎸',
+    imgCard: imgCardBaixo,
     /* Afinação padrão do baixo (MIDI). Ordem: da mais aguda para a mais grave. */
     strings: [
       { name: 'G', open: 43 },   /* MIDI 43 = G2 */
@@ -120,6 +128,7 @@ export const INSTRUMENTS = {
     /* Card de seleção limpo — ver comentário no Baixo acima. */
     corCard: 'var(--accent-2)',
     iconeCard: '🪕',
+    imgCard: imgCardViolao,
     /* Afinação padrão (Mi-Lá-Ré-Sol-Si-Mi/EADGBE) — mesma da Guitarra
        abaixo de propósito, não é erro de copiar/colar (violão e
        guitarra padrão usam a mesma afinação; uma afinação alternativa
@@ -206,6 +215,7 @@ export const INSTRUMENTS = {
     /* Card de seleção limpo — ver comentário no Baixo acima. */
     corCard: 'var(--accent)',
     iconeCard: '🎸',
+    imgCard: imgCardGuitarra,
     /* Mesma afinação padrão do Violão acima — ver comentário lá. */
     strings: [
       { name: 'E', open: 64 },

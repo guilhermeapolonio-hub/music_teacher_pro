@@ -88,21 +88,39 @@ function chipInstrumento(key) {
   const chip = document.createElement('button');
   chip.type = 'button';
   chip.className = 'instrumento-chip' + (disponivel ? '' : ' indisponivel') + (ativo ? ' ativo' : '');
+  chip.dataset.inst = key;   /* CSS de crop por-instrumento lê isto — ver .instrumento-chip[data-inst=...] em estilo.css */
   chip.disabled = !disponivel;
   chip.title = disponivel
     ? (ativo ? `${inst.label} — instrumento ativo` : `Trocar para ${inst.label}`)
     : `${inst.label} — em breve`;
   /* Cor de identidade (corCard, ver instrumentos.js) por variável CSS
-     inline — borda/fundo tintado do estado ativo leem --cor-card. */
+     inline — mantida disponível pro CSS mesmo com o visual novo. */
   chip.style.setProperty('--cor-card', inst.corCard || 'var(--accent)');
-  const icone = document.createElement('span');
-  icone.className = 'instrumento-chip-icone';
-  icone.textContent = inst.iconeCard || '🎵';
-  chip.appendChild(icone);
-  const nome = document.createElement('span');
-  nome.className = 'instrumento-chip-nome';
-  nome.textContent = inst.label + (disponivel ? '' : ' (em breve)');
-  chip.appendChild(nome);
+  /* Visual novo (ticket "2 linhas numeradas"): card ILUSTRADO
+     (inst.imgCard — o nome do instrumento já vem embutido na arte) no
+     lugar do ícone+texto. O CSS croppa a moldura pintada de cada arte
+     e aplica uma moldura uniforme por cima (decisão da ticket:
+     normalizar via CSS). alt preserva a acessibilidade do nome que
+     saiu do texto. Fallback: instrumento sem imgCard (futuro) volta
+     pro chip de texto antigo. */
+  if (inst.imgCard) {
+    const img = document.createElement('img');
+    img.className = 'instrumento-card-img';
+    img.src = inst.imgCard;
+    img.alt = inst.label + (disponivel ? '' : ' (em breve)');
+    img.draggable = false;
+    chip.appendChild(img);
+  } else {
+    const icone = document.createElement('span');
+    icone.className = 'instrumento-chip-icone';
+    icone.textContent = inst.iconeCard || '🎵';
+    chip.appendChild(icone);
+    const nome = document.createElement('span');
+    nome.className = 'instrumento-chip-nome';
+    nome.textContent = inst.label + (disponivel ? '' : ' (em breve)');
+    chip.appendChild(nome);
+    chip.classList.add('instrumento-chip--texto');
+  }
   if (disponivel) chip.addEventListener('click', () => escolherInstrumento(key));
   return chip;
 }

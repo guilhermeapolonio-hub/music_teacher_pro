@@ -3615,7 +3615,7 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    instrumento de sempre — a logo saiu daqui, agora mora só na
    .hero-topbar do topo (ticket). */
 .hero-abaixo{width:100%; display:flex; flex-direction:column; align-items:center;
-  gap:18px; padding:44px 16px 24px; box-sizing:border-box; background:var(--bg);}
+  gap:36px; padding:44px 16px 24px; box-sizing:border-box; background:var(--bg);}   /* gap maior (era 18px): respiro entre as 2 linhas numeradas */
 body[data-rota="home"] .logo-bar,
 body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
@@ -3639,29 +3639,53 @@ body[data-rota="home"] #sessaoBadge{
   right:134px; z-index:46;}
 body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:24px;}
 
-/* ---- Seção 2 da Home — "Seu instrumento:" (fusão da antiga vista
-   #instrumento, cuja rota/CSS morreram no redesign): chips compactos
-   em linha, abaixo dos cards de ambiente. Clicar troca o instrumento
-   ativo na hora (telaInstrumento.js); o ativo ganha borda na cor de
-   identidade (--cor-card inline, de corCard em instrumentos.js) +
-   fundo levemente tintado na mesma cor. ---- */
-.home-instrumento-secao{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:8px;}
-.home-instrumento-rotulo{font-size:12px; font-weight:700; color:var(--muted);
-  text-transform:uppercase; letter-spacing:.8px;}
-.instrumento-acoes{display:flex; gap:12px; flex-wrap:wrap; justify-content:center;}
-.instrumento-chip{display:flex; align-items:center; gap:8px; padding:10px 18px;
-  border:1px solid var(--border); border-radius:8px; cursor:pointer;
+/* ---- Seleção da Home em 2 LINHAS NUMERADAS (ticket): cada linha tem
+   cabeçalho próprio (badge "1º"/"2º" + label) e o MESMO container de
+   largura (min(1000px, 92vw)) — é isso que garante o alinhamento
+   horizontal entre as linhas, independente do tamanho dos cards
+   internos (320px na linha 1, 210px na linha 2). ---- */
+.selecao-linha{width:min(1000px, 92vw);
+  display:flex; flex-direction:column; align-items:center; gap:16px;}
+.selecao-cab{width:100%; display:flex; align-items:center; gap:10px; text-align:left;}
+.selecao-num{flex:0 0 auto; width:36px; height:36px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:#441898; color:#ffffff; font-size:13px; font-weight:700;}
+.selecao-label{font-size:19px; font-weight:700; color:var(--text);}
+/* Linha 2 — cards ILUSTRADOS de instrumento (artes *card_00.png, nome
+   embutido — ver chipInstrumento em telaInstrumento.js). Clicar troca
+   o instrumento ativo na hora, mesma lógica de sempre.
+   NORMALIZAÇÃO VIA CSS (decisão da ticket): as 3 artes têm molduras
+   pintadas diferentes entre si (roxa fina/sem borda/amarela grossa) e
+   margens transparentes diferentes — o botão croppa cada arte pro
+   miolo do card dela (bounding box opaco MEDIDO por canvas por
+   imagem + ~6% pra dentro por lado, o suficiente pra engolir a
+   moldura pintada mais grossa) e aplica uma moldura CSS única por
+   cima (mesma espessura/cor pros 3). Os percentuais por instrumento
+   abaixo vêm dessa medição — se alguma arte for reexportada com outro
+   enquadramento, re-medir. ---- */
+.instrumento-acoes{display:flex; gap:20px; flex-wrap:wrap; justify-content:center; width:100%;}
+.instrumento-chip{position:relative; width:210px; aspect-ratio:1.18; overflow:hidden;
+  padding:0; border:3px solid var(--border); border-radius:16px; cursor:pointer;
   background:var(--panel); font-family:inherit;
-  transition:border-color .15s, box-shadow .15s, background .15s;}
+  transition:border-color .15s, box-shadow .15s, transform .15s;}
 .instrumento-chip:hover:not(:disabled):not(.ativo){border-color:var(--accent);
-  box-shadow:0 2px 8px rgba(0,0,0,.08);}
+  box-shadow:0 2px 10px rgba(0,0,0,.1); transform:translateY(-2px);}
+.instrumento-card-img{position:absolute; height:auto; display:block; pointer-events:none;}
+.instrumento-chip[data-inst="baixo"] .instrumento-card-img{width:144.4%; left:-29.3%; top:-24.4%;}
+.instrumento-chip[data-inst="violao"] .instrumento-card-img{width:128.4%; left:-15.2%; top:-27.7%;}
+.instrumento-chip[data-inst="guitarra"] .instrumento-card-img{width:136.2%; left:-16.8%; top:-27.1%;}
+/* Ativo: anel roxo uniforme (--accent — não a --cor-card por
+   instrumento: a normalização das molduras perderia sentido se o
+   destaque reintroduzisse uma cor diferente por card). */
+.instrumento-chip.ativo{border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(124,58,237,.25);}
+.instrumento-chip.indisponivel{cursor:not-allowed; opacity:.5;}
+/* Fallback: instrumento futuro SEM imgCard renderiza o chip de texto
+   antigo (ícone+nome — ver o else de chipInstrumento). */
+.instrumento-chip--texto{display:flex; align-items:center; gap:8px; padding:10px 18px;
+  width:auto; aspect-ratio:auto; border-width:1px; border-radius:8px;}
 .instrumento-chip-icone{font-size:20px; line-height:1;}
 .instrumento-chip-nome{font-size:13.5px; font-weight:700; color:var(--text); letter-spacing:.2px;}
-/* Ativo: borda na cor de identidade + fundo tintado na mesma cor
-   (color-mix leve — mostra a seleção sem precisar de outra tela). */
-.instrumento-chip.ativo{border-color:var(--cor-card, var(--accent));
-  background:color-mix(in srgb, var(--cor-card, var(--accent)) 12%, var(--panel));}
-.instrumento-chip.indisponivel{cursor:not-allowed; opacity:.5;}
 
 /* ---- Landing page da Home (.lp-*, ticket) — seções abaixo do hero,
    estrutura gumroad.com/features: eyebrow label uppercase + título +
@@ -3806,11 +3830,12 @@ body[data-rota="progresso"] .main-content{display:none;}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 /* Grid de 3 colunas (padrão Gumroad blog): repeat(auto-fit) em vez de
    repeat(3) pra quebrar em coluna única em telas estreitas sem media
-   query; o max-width limita a exatamente 3 colunas no desktop
-   (3×300 + 2×20 = 940). */
-.home-acoes{display:grid; grid-template-columns:repeat(auto-fit, 300px);
-  gap:20px; justify-content:center; max-width:960px;
-  width:100%;}   /* largura DEFINIDA (não shrink-to-fit de item flex centrado): sem ela, repeat(auto-fit) não tem base pra contar colunas e gera sempre as 3 (940px), estourando viewports estreitos — overflow pré-existente que ficou visível quando a Home virou rolável (overflow-y:auto faz overflow-x computar auto, spec) — com largura real o grid quebra pra 2/1 colunas; em telas normais (>=1000px) nada muda: 3 colunas centradas como sempre */
+   query. Cards um degrau maiores (300→320px, ticket "2 linhas
+   numeradas") — 3×320 + 2×20 = 1000, exatamente a largura da
+   .selecao-linha que envolve o grid. */
+.home-acoes{display:grid; grid-template-columns:repeat(auto-fit, 320px);
+  gap:20px; justify-content:center;
+  width:100%;}   /* largura DEFINIDA (não shrink-to-fit de item flex centrado): sem ela, repeat(auto-fit) não tem base pra contar colunas e gera sempre as 3, estourando viewports estreitos — overflow pré-existente que ficou visível quando a Home virou rolável (overflow-y:auto faz overflow-x computar auto, spec) — com largura real o grid quebra pra 2/1 colunas; em telas normais nada muda: 3 colunas centradas como sempre. O teto de largura agora vem da .selecao-linha pai (min(1000px, 92vw)) */
 /* Card estilo Gumroad blog (redesign): imagem ilustrada no topo (~60%
    da altura), tag de categoria sobreposta no canto inferior esquerdo
    da imagem, título/descrição abaixo e "Abrir →" no rodapé.
@@ -3819,15 +3844,15 @@ body[data-rota="progresso"] .main-content{display:none;}
    as variáveis reais do app são --panel/--text/--muted (não existem
    --surface-2/--text-primary/--text-secondary — mesma adaptação já
    documentada no override light no topo do arquivo). */
-a.home-cta{--cor-ambiente:var(--accent); position:relative; width:300px;
+a.home-cta{--cor-ambiente:var(--accent); position:relative; width:320px;   /* acompanha a coluna do grid (320px, ticket) */
   display:flex; flex-direction:column;
   text-decoration:none; border-radius:12px; overflow:hidden;
   background:var(--panel); border:0.5px solid var(--border);
   transition:border-color .15s, box-shadow .15s;}
 a.home-cta:hover{border-color:var(--cor-ambiente);
   box-shadow:0 2px 8px rgba(0,0,0,.08);}
-.home-cta-imagem-wrap{position:relative; display:block; width:100%; height:160px;}
-.home-cta-imagem{display:block; width:100%; height:160px; object-fit:cover;}
+.home-cta-imagem-wrap{position:relative; display:block; width:100%; height:172px;}   /* acompanha o card maior (era 160px com card de 300px — mesma proporção ~53% */
+.home-cta-imagem{display:block; width:100%; height:172px; object-fit:cover;}
 .home-cta-tag{position:absolute; left:10px; bottom:10px;
   background:var(--cor-ambiente); color:#ffffff;
   font-size:11px; font-weight:600; border-radius:4px; padding:3px 8px;}
