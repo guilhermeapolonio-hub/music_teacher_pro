@@ -214,14 +214,30 @@ body[data-rota="aluno"] .aluno-mediabar{border-top-color:var(--border);}
 body[data-rota="home"] .panel, body[data-rota="gestor"] .panel,
 body[data-rota="progresso"] .panel, body[data-rota="estudio"] .panel,
 body[data-rota="aluno"] .panel,
-body[data-rota="gestor"] .sidebar, body[data-rota="estudio"] .sidebar,
-body[data-rota="aluno"] .sidebar,
 body[data-rota="estudio"] .sidebar-toggle, body[data-rota="aluno"] .sidebar-toggle,
-body[data-rota="gestor"] .sidebar-toggle,
-body.mode-teacher[data-rota="estudio"] .estudio-config,
-body.mode-student[data-rota="aluno"] .aluno-col-direita{
+body[data-rota="gestor"] .sidebar-toggle{
   box-shadow:none;
   border-top-color:var(--borda-chapa); border-bottom-color:var(--borda-chapa);
+}
+/* ---- Chrome ÚNICO das barras laterais (ticket de padronização): as 3
+   barras do app (.sidebar esquerda de Gestor/Estúdio/Prática +
+   .estudio-config direita do Estúdio + .aluno-col-direita direita da
+   Prática) usam o MESMO anel preto + sombra da barra de Harmonia — o
+   visual de referência. Antes, o zerador de sombra acima cobria as 3,
+   mas só VENCIA na .sidebar (na .estudio-config a regra base, mais
+   adiante no arquivo com especificidade igual, ganhava de volta — e na
+   .aluno-col-direita o zerador ganhava por especificidade maior):
+   três resultados diferentes do mesmo par de regras. Agora as 3 saem
+   do zerador e recebem o chrome da referência explicitamente — a
+   .sidebar também perde aqui o inset -2px 0 10px pesado da regra base
+   dela (mancha escura que a referência não tem; a sombra é substituída
+   por inteiro). Conteúdo interno de cada barra: intocado. ---- */
+body[data-rota="gestor"] .sidebar, body[data-rota="estudio"] .sidebar,
+body[data-rota="aluno"] .sidebar,
+body.mode-teacher[data-rota="estudio"] .estudio-config,
+body.mode-student[data-rota="aluno"] .aluno-col-direita{
+  border-top-color:var(--borda-chapa); border-bottom-color:var(--borda-chapa);
+  box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
 }
 
 /* Placeholder "➕ Novo Curso" dos seletores do Gestor: o âmbar a 55%
