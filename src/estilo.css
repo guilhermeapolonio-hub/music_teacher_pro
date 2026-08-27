@@ -3590,16 +3590,32 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    sempre): o parágrafo novo é bem mais longo (ticket, ~4 linhas) —
    medido ao vivo, 680px dava 6 linhas; 920px fecha em 4. */
 .hero-faixa .home-tagline{color:#C8E3D4; font-size:16px; max-width:920px; line-height:1.55;}
-/* Notas musicais decorativas soltas (ticket item 3): flat, branco/
-   menta, espalhadas ASSIMETRICAMENTE pelos cantos (nunca espelhadas) —
-   rotações e tamanhos variados, como os recibos soltos da referência.
+/* Notas musicais decorativas soltas: espalhadas ASSIMETRICAMENTE pelos
+   cantos (nunca espelhadas) — rotações e tamanhos variados, como os
+   recibos soltos da referência. Ticket "notas maiores": tamanhos
+   DOBRADOS (44/58/34/40/26 → 88/116/68/80/52 — variação relativa
+   preservada), todas em BRANCO SÓLIDO (as que eram menta saíram; as
+   opacidades parciais também — "sólido" pede opacity 1) com contorno
+   preto fino: -webkit-text-stroke 2px (proporcional ao novo tamanho) +
+   fallback de text-shadow em 4 direções pra navegador sem suporte —
+   o @supports desliga o shadow onde o stroke real existe, senão os
+   dois somariam e engrossariam o contorno.
    pointer-events:none: são só decoração, nunca interceptam clique. */
-.hero-nota{position:absolute; line-height:1; pointer-events:none; user-select:none; opacity:.9;}
-.hero-nota-1{top:34px; left:6%; font-size:44px; color:#ffffff; transform:rotate(-14deg);}
-.hero-nota-2{top:96px; right:9%; font-size:58px; color:#C8E3D4; transform:rotate(11deg);}
-.hero-nota-3{bottom:120px; left:11%; font-size:34px; color:#C8E3D4; transform:rotate(8deg); opacity:.7;}
-.hero-nota-4{bottom:40px; right:17%; font-size:40px; color:#ffffff; transform:rotate(-9deg); opacity:.8;}
-.hero-nota-5{top:52%; left:3%; font-size:26px; color:#ffffff; transform:rotate(19deg); opacity:.55;}
+.hero-nota{position:absolute; line-height:1; pointer-events:none; user-select:none;
+  color:#ffffff;
+  text-shadow:-2px 0 #000000, 2px 0 #000000, 0 -2px #000000, 0 2px #000000;}
+@supports (-webkit-text-stroke: 2px black) {
+  .hero-nota{-webkit-text-stroke:2px #000000; text-shadow:none;}
+}
+.hero-nota-1{top:34px; left:6%; font-size:88px; transform:rotate(-14deg);}
+/* notas 2 e 4: reposicionadas pra mais perto da borda (ticket) — com o
+   dobro do tamanho, nas posições antigas a 2 invadia o parágrafo
+   (max-width 920px) e a 4 invadia a imagem do fluxo (760px), medido ao
+   vivo em 1280px; as outras 3 ficam onde estavam. */
+.hero-nota-2{top:60px; right:2.5%; font-size:116px; transform:rotate(11deg);}
+.hero-nota-3{bottom:120px; left:11%; font-size:68px; transform:rotate(8deg);}
+.hero-nota-4{bottom:40px; right:6%; font-size:80px; transform:rotate(-9deg);}
+.hero-nota-5{top:52%; left:3%; font-size:52px; transform:rotate(19deg);}
 /* Arte central da faixa (fluxo_imagem.png — diagrama "Monte seu curso
    → add vídeos → crie seu exercício → aluno pratica → monitore o
    desempenho", fundo laranja arredondado JÁ NA PRÓPRIA IMAGEM, PNG com
