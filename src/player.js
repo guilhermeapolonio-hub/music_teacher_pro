@@ -7,7 +7,7 @@ import { $ } from './dom.js';
 import { TPB, TL_LABEL_W, midiOf } from './modelo.js';
 import { estado, emModoAluno, pxPerTick } from './estado.js';
 import { audio, playTone, playClick, cortarNotas } from './audio.js';
-import { totalTicks, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
+import { totalTicks, getMedidas, ticksPorPulso, renderTimeline } from './linhaDoTempo.js';
 import { ehDestinoDeLigacao, alvoDeSlide, alvoDeLigado } from './edicao.js';
 import { resetCellVisuals, atualizarBracoPlayback, limparEscalaNoBraco } from './braco.js';
 import { highlightFingers, updateFingerUI, highlightGlossario } from './digitacao.js';
@@ -270,12 +270,20 @@ export function pausePlayback() {
 }
 
 /* "⏹ Parar": reset completo — próxima reprodução sempre começa do zero
-   (ao contrário de Pausar, que guarda a posição pra retomar). */
+   (ao contrário de Pausar, que guarda a posição pra retomar). estado.cursor
+   PRECISA ser zerado aqui — sem isso, um seek manual na timeline (clique
+   na régua, ver #tl no controles.js) deixava o cursor "preso" naquela
+   posição mesmo depois de Parar, e o próximo Tocar retomava dali em vez
+   do início (bug real, confirmado ao vivo — ver ticket "regras de Parar/
+   Tocar/Pausar"). estado.cursor é compartilhado com a posição de INSERÇÃO
+   de nota no editor (Estúdio) — Parar reseta os dois juntos de propósito,
+   mesma leitura de "reset completo" que este comentário já descrevia. */
 export function stopPlayback() {
   estado.playing = false;
   estado.metroOnly = false;
   estado.pausado = false;
   estado.pausadoEmTick = null;
+  estado.cursor = 0;
   estado.preRollTicks = 0;
   estado.preRollPulso = 0;
   estado.playDesdeTick = 0;
@@ -291,6 +299,7 @@ export function stopPlayback() {
   resetCellVisuals();
   document.querySelectorAll('.ev.playing-ev').forEach(e => e.classList.remove('playing-ev'));
   updateFingerUI();
+  renderTimeline();   /* redesenha a agulha de edição (#cursorLine) na posição 0 — sem isto, estado.cursor zerava por dentro mas a linha visual ficava "presa" onde o seek tinha deixado até o próximo redesenho por outro motivo */
   pausarSessaoPratica();   /* gestor de estudos: acumula o trecho tocado */
   if (observadorPratica) observadorPratica.aoParar();   /* idem pausePlayback — ver treinoExercicio.js */
 }
