@@ -88,7 +88,7 @@ function chipInstrumento(key) {
   const chip = document.createElement('button');
   chip.type = 'button';
   chip.className = 'instrumento-chip' + (disponivel ? '' : ' indisponivel') + (ativo ? ' ativo' : '');
-  chip.dataset.inst = key;   /* CSS de crop por-instrumento lê isto — ver .instrumento-chip[data-inst=...] em estilo.css */
+  chip.dataset.inst = key;   /* identificação por-instrumento pro CSS/testes (o crop por-instrumento que lia isto saiu junto com as artes antigas — série *_000 é exibida inteira) */
   chip.disabled = !disponivel;
   chip.title = disponivel
     ? (ativo ? `${inst.label} — instrumento ativo` : `Trocar para ${inst.label}`)
@@ -96,13 +96,13 @@ function chipInstrumento(key) {
   /* Cor de identidade (corCard, ver instrumentos.js) por variável CSS
      inline — mantida disponível pro CSS mesmo com o visual novo. */
   chip.style.setProperty('--cor-card', inst.corCard || 'var(--accent)');
-  /* Visual novo (ticket "2 linhas numeradas"): card ILUSTRADO
-     (inst.imgCard — o nome do instrumento já vem embutido na arte) no
-     lugar do ícone+texto. O CSS croppa a moldura pintada de cada arte
-     e aplica uma moldura uniforme por cima (decisão da ticket:
-     normalizar via CSS). alt preserva a acessibilidade do nome que
-     saiu do texto. Fallback: instrumento sem imgCard (futuro) volta
-     pro chip de texto antigo. */
+  /* Visual: card ILUSTRADO (inst.imgCard — o nome do instrumento já
+     vem embutido na arte) no lugar do ícone+texto. A arte é exibida
+     INTEIRA (série *_000, molduras já uniformes entre si — o crop de
+     normalização das artes anteriores saiu, ver .instrumento-chip em
+     estilo.css). alt preserva a acessibilidade do nome que saiu do
+     texto. Fallback: instrumento sem imgCard (futuro) volta pro chip
+     de texto antigo. */
   if (inst.imgCard) {
     const img = document.createElement('img');
     img.className = 'instrumento-card-img';

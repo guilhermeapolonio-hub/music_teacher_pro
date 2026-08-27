@@ -3693,39 +3693,38 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
   display:flex; align-items:center; justify-content:center;
   background:#441898; color:#ffffff; font-size:13px; font-weight:700;}
 .selecao-label{font-size:19px; font-weight:700; color:var(--text);}
-/* Linha 2 — cards ILUSTRADOS de instrumento (artes *card_00.png, nome
+/* Linha 2 — cards ILUSTRADOS de instrumento (artes *_000.png, nome
    embutido — ver chipInstrumento em telaInstrumento.js). Clicar troca
    o instrumento ativo na hora, mesma lógica de sempre.
-   NORMALIZAÇÃO VIA CSS (decisão da ticket): as 3 artes têm molduras
-   pintadas diferentes entre si (roxa fina/sem borda/amarela grossa) e
-   margens transparentes diferentes — o botão croppa cada arte pro
-   miolo do card dela (bounding box opaco MEDIDO por canvas por
-   imagem + ~6% pra dentro por lado, o suficiente pra engolir a
-   moldura pintada mais grossa) e aplica uma moldura CSS única por
-   cima (mesma espessura/cor pros 3). Os percentuais por instrumento
-   abaixo vêm dessa medição — se alguma arte for reexportada com outro
-   enquadramento, re-medir. ---- */
-.instrumento-acoes{display:flex; gap:20px; flex-wrap:wrap; justify-content:center; width:100%;}
-.instrumento-chip{position:relative; width:210px; aspect-ratio:1.18; overflow:hidden;
-  padding:0; border:3px solid var(--border); border-radius:16px; cursor:pointer;
-  background:var(--panel); font-family:inherit;
-  transition:border-color .15s, box-shadow .15s, transform .15s;}
-.instrumento-chip:hover:not(:disabled):not(.ativo){border-color:var(--accent);
-  box-shadow:0 2px 10px rgba(0,0,0,.1); transform:translateY(-2px);}
-.instrumento-card-img{position:absolute; height:auto; display:block; pointer-events:none;}
-.instrumento-chip[data-inst="baixo"] .instrumento-card-img{width:144.4%; left:-29.3%; top:-24.4%;}
-.instrumento-chip[data-inst="violao"] .instrumento-card-img{width:128.4%; left:-15.2%; top:-27.7%;}
-.instrumento-chip[data-inst="guitarra"] .instrumento-card-img{width:136.2%; left:-16.8%; top:-27.1%;}
-/* Ativo: anel roxo uniforme (--accent — não a --cor-card por
-   instrumento: a normalização das molduras perderia sentido se o
-   destaque reintroduzisse uma cor diferente por card). */
-.instrumento-chip.ativo{border-color:var(--accent);
-  box-shadow:0 0 0 3px rgba(124,58,237,.25);}
+   SEM CROP/BORDA CSS (ticket da troca das artes): as 3 artes novas já
+   têm o MESMO estilo de moldura entre si (borda escura uniforme,
+   mesmo arredondamento, mesmas notas/folhas decorativas) e bounding
+   boxes medidos praticamente idênticos (conteúdo ~550×550 nos 3,
+   ratio 0.996-1.011) — a inconsistência que motivou o crop de
+   normalização das artes anteriores não existe mais. Exibidas
+   INTEIRAS (instrumento/folhas vazam da moldura por design — cropar
+   cortaria isso). O destaque de ativo/hover segue o CONTORNO ALPHA
+   da arte via drop-shadow em 4 direções (um box-shadow desenharia um
+   retângulo em volta das margens transparentes, flutuando longe da
+   moldura arredondada da arte). */
+.instrumento-acoes{display:flex; gap:20px; flex-wrap:wrap; justify-content:center;
+  align-items:center; width:100%;}
+.instrumento-chip{position:relative; width:210px; padding:0; border:none;
+  background:transparent; cursor:pointer; font-family:inherit;
+  transition:transform .15s, filter .15s;}
+.instrumento-card-img{display:block; width:100%; height:auto; pointer-events:none;}
+.instrumento-chip:hover:not(:disabled):not(.ativo){transform:translateY(-3px);
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.18));}
+/* Ativo: contorno roxo --accent abraçando a silhueta da arte (4
+   drop-shadows de 2.5px = anel contínuo seguindo o alpha). */
+.instrumento-chip.ativo{filter:
+  drop-shadow(2.5px 0 0 var(--accent)) drop-shadow(-2.5px 0 0 var(--accent))
+  drop-shadow(0 2.5px 0 var(--accent)) drop-shadow(0 -2.5px 0 var(--accent));}
 .instrumento-chip.indisponivel{cursor:not-allowed; opacity:.5;}
 /* Fallback: instrumento futuro SEM imgCard renderiza o chip de texto
    antigo (ícone+nome — ver o else de chipInstrumento). */
 .instrumento-chip--texto{display:flex; align-items:center; gap:8px; padding:10px 18px;
-  width:auto; aspect-ratio:auto; border-width:1px; border-radius:8px;}
+  width:auto; border:1px solid var(--border); border-radius:8px; background:var(--panel);}
 .instrumento-chip-icone{font-size:20px; line-height:1;}
 .instrumento-chip-nome{font-size:13.5px; font-weight:700; color:var(--text); letter-spacing:.2px;}
 

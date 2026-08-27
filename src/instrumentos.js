@@ -35,11 +35,13 @@ import bgViolaoPlayer from './assets/braço_violão_instrumentista_cinza.jpg';
 import bgViolaoTeacher from './assets/braço_violão_professordefrente_cinza.jpg';
 /* Cards ilustrados de seleção de instrumento (Home, linha "Qual vou
    tocar hoje?" — ver telaInstrumento.js/chipInstrumento): cada arte já
-   traz o nome do instrumento embutido. Import de módulo (nunca string
+   traz o nome do instrumento embutido e a MESMA moldura/decoração
+   entre si (série *_000 — exibidas inteiras, sem crop; ver
+   .instrumento-chip em estilo.css). Import de módulo (nunca string
    de caminho — regra do CLAUDE.md pra assets de src/assets/). */
-import imgCardBaixo from './assets/baixocard_00.png';
-import imgCardViolao from './assets/violão_card00.png';
-import imgCardGuitarra from './assets/guitarracard_00.png';
+import imgCardBaixo from './assets/baixo_000.png';
+import imgCardViolao from './assets/violão_000.png';
+import imgCardGuitarra from './assets/guitarra_000.png';
 
 export const INSTRUMENTS = {
   baixo: {
