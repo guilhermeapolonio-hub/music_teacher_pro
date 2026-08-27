@@ -1096,31 +1096,44 @@ export function renderAlunoAulas() {
   if (!lista) return;
   const aulas = carregarAulas().slice().sort((a, b) => a.id - b.id);
   const modulos = carregarModulos();
-  const cursos = carregarCursos().filter(c => c.status === 'publicado' && (c.instrumento || 'baixo') === estado.instrumentoAtivo);
+  const cursosTodos = carregarCursos();
+  const cursos = cursosTodos.filter(c => c.status === 'publicado' && (c.instrumento || 'baixo') === estado.instrumentoAtivo);
   lista.innerHTML = '';
-  if (!aulas.length) {
-    lista.innerHTML = '<div class="ex-empty">Nenhuma aula disponível ainda.</div>';
-  } else {
-    /* Filtro de liberação por aluno (ver liberadasDoCursoPraSessao):
-       aula não liberada simplesmente NÃO aparece (nunca um estado
-       "bloqueada"); módulo que ficar sem nenhuma aula liberada é
-       ocultado junto, e a numeração 01, 02… segue as aulas visíveis.
-       Sem sessão de aluno (uso livre ou professor logado), nada muda. */
-    cursos.forEach(curso => {
-      let modulosDoCurso = modulos.filter(m => m.cursoId === curso.id);
-      let aulasVisiveis = aulas;
-      const liberadas = liberadasDoCursoPraSessao(curso.id);
-      if (liberadas) {
-        aulasVisiveis = aulas.filter(a => liberadas.includes(a.id));
-        modulosDoCurso = modulosDoCurso.filter(m => aulasVisiveis.some(a => a.moduloId === m.id));
-      }
-      renderGrupoCursoAluno(lista, curso, modulosDoCurso, aulasVisiveis);
-    });
-    const modulosSemCurso = modulos.filter(m => !m.cursoId || !cursos.some(c => c.id === m.cursoId));
-    const aulasSemModulo = aulas.filter(a => !a.moduloId || !modulos.some(m => m.id === a.moduloId));
-    if (modulosSemCurso.length || aulasSemModulo.length || !cursos.length) {
-      renderGrupoCursoAluno(lista, null, modulosSemCurso, aulas);
+  /* Filtro de liberação por aluno (ver liberadasDoCursoPraSessao):
+     aula não liberada simplesmente NÃO aparece (nunca um estado
+     "bloqueada"); módulo que ficar sem nenhuma aula liberada é
+     ocultado junto, e a numeração 01, 02… segue as aulas visíveis.
+     Sem sessão de aluno (uso livre ou professor logado), nada muda. */
+  cursos.forEach(curso => {
+    let modulosDoCurso = modulos.filter(m => m.cursoId === curso.id);
+    let aulasVisiveis = aulas;
+    const liberadas = liberadasDoCursoPraSessao(curso.id);
+    if (liberadas) {
+      aulasVisiveis = aulas.filter(a => liberadas.includes(a.id));
+      modulosDoCurso = modulosDoCurso.filter(m => aulasVisiveis.some(a => a.moduloId === m.id));
     }
+    renderGrupoCursoAluno(lista, curso, modulosDoCurso, aulasVisiveis);
+  });
+  /* Órfão de verdade = módulo cujo curso NÃO EXISTE mais (checado
+     contra cursosTodos, a lista COMPLETA) — nunca contra a lista
+     filtrada acima: módulo de curso que existe mas está oculto da
+     Prática (rascunho não publicado, ou de outro instrumento) some da
+     tela INTEIRO, com as aulas junto (bug corrigido: o fallback "Sem
+     curso" engolia o conteúdo de curso rascunho, vazando pro aluno o
+     que o professor ainda não publicou — regra 1 do ticket de
+     visibilidade). O grupo só renderiza se houver órfão real (o
+     gatilho antigo "|| !cursos.length" desenhava o grupo vazio). */
+  const modulosSemCurso = modulos.filter(m => !m.cursoId || !cursosTodos.some(c => c.id === m.cursoId));
+  const aulasSemModulo = aulas.filter(a => !a.moduloId || !modulos.some(m => m.id === a.moduloId));
+  if (modulosSemCurso.length || aulasSemModulo.length) {
+    renderGrupoCursoAluno(lista, null, modulosSemCurso, aulas);
+  }
+  /* Estado vazio por RENDERIZAÇÃO (não por storage): cobre tanto "zero
+     aulas cadastradas" quanto "só existe conteúdo oculto" (ex.: um
+     único curso, ainda rascunho) — antes a mensagem só aparecia no 1º
+     caso, e o 2º ficava com a lista em branco sem explicação. */
+  if (!lista.children.length) {
+    lista.innerHTML = '<div class="ex-empty">Nenhuma aula disponível ainda.</div>';
   }
   atualizarStatusAulas();
 }
