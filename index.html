@@ -21,19 +21,30 @@
          (ver router.js/telaInstrumento.js). -->
     <section id="view-home">
       <!-- ==== HERO redesenhado (ticket "faixa roxa" estilo
-           gumroad.com/features): faixa FULL-BLEED roxo-escuro da marca
-           (#441898, tom medido por pixel da própria wordmark) com o
-           headline/tagline de sempre (conteúdo intocado, cor invertida
-           pra branco/menta via CSS), notas musicais decorativas soltas
-           nos cantos (assimétricas, como os recibos da referência) e um
-           placeholder [SUBSTITUIR-ARTE] em proporção banner. Cards de
-           ambiente + chips de instrumento saíram da faixa: moram na
-           seção BRANCA logo abaixo (.hero-abaixo), com a logo roxa
-           centrada no topo dela (decisão da ticket: logo FORA da faixa
-           — roxo sobre roxo ficaria invisível e filtro CSS é proibido).
-           "Entrar" continua absoluto no canto sup. direito (mesma linha
-           do topo da faixa), reestilizado branco pra contrastar. ==== -->
+           gumroad.com/features): barra BRANCA fina no topo absoluto da
+           página (.hero-topbar — logo à esquerda, "Entrar" à direita,
+           mesma linha) + faixa FULL-BLEED roxo-escuro da marca (#441898,
+           tom medido por pixel da própria wordmark) logo abaixo dela,
+           com headline/tagline de sempre (conteúdo intocado, cor
+           invertida pra branco/menta via CSS), notas musicais
+           decorativas soltas nos cantos (assimétricas, como os recibos
+           da referência) e um placeholder [SUBSTITUIR-ARTE] em
+           proporção banner. Cards de ambiente + chips de instrumento
+           ficam na seção BRANCA logo abaixo da faixa (.hero-abaixo) —
+           a logo SAIU de lá (ticket: agora vive só na barra do topo). ==== -->
       <div class="home-hero">
+      <!-- "Entrar": MOCKUP de demonstração (ver aviso no cabeçalho de
+           cadastroDemo.js) — abre o mesmo modal de cadastro/login local
+           de sempre. Volta ao padrão normal do app (fundo escuro/texto
+           claro — não precisa mais do branco-sobre-roxo de quando
+           flutuava sobre a faixa) porque agora vive DENTRO da barra
+           branca, em fluxo normal (não mais position:absolute). -->
+      <div class="hero-topbar">
+        <img class="hero-topbar-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
+        <button type="button" class="home-entrar-btn" id="cadastroAbrirBtn" title="Entrar / Criar conta — demonstração local">
+          <span class="icone-mono">🔑</span> Entrar
+        </button>
+      </div>
       <div class="hero-faixa">
         <span class="hero-nota hero-nota-1" aria-hidden="true">♪</span>
         <span class="hero-nota hero-nota-2" aria-hidden="true">♬</span>
@@ -47,7 +58,6 @@
         </div>
       </div>
       <div class="hero-abaixo">
-      <img class="home-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
       <!-- 3 caminhos: Estúdio de Criação (#estudio, atalho rápido — monta
            e testa 1 exercício sem estrutura de curso) → Criar Meu Curso
            (#gestor, ferramenta completa) → Modo Prática (#aluno). Sem
@@ -217,17 +227,6 @@
         <img class="lp-footer-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
         <a class="lp-footer-link" href="#gestor">Ir para o Gestor</a>
       </footer>
-      <!-- "Entrar": MOCKUP de demonstração (ver aviso no cabeçalho de
-           cadastroDemo.js) — abre o mesmo modal de cadastro/login local
-           de sempre, só que fora do grupo dos 3 CTAs principais: pílula
-           compacta no canto superior (estilo "conta" tipo Gmail),
-           sempre visível, sem competir visualmente com eles. Fica
-           DENTRO de #view-home (não em .app-nav, escondida na Home) —
-           position:absolute contra a própria section, some/aparece
-           junto com ela, sem CSS de rota extra. -->
-      <button type="button" class="home-entrar-btn" id="cadastroAbrirBtn" title="Entrar / Criar conta — demonstração local">
-        <span class="icone-mono">🔑</span> Entrar
-      </button>
     </section>
 
     <div class="logo-bar">

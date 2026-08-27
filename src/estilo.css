@@ -3547,6 +3547,14 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    #view-home, DM Sans intacta no resto do app. Os controles (botões/
    inputs) já usam font-family:inherit no padrão do app, então herdam. */
 #view-home{font-family:'Fredoka', 'DM Sans', sans-serif;}
+/* Barra branca fina do topo (ticket "logo de volta, barra dedicada"):
+   logo à esquerda + Entrar à direita, mesma linha, fluxo normal (a
+   faixa roxa começa logo depois dela, não mais no topo absoluto da
+   página). Altura por padding (não min-height fixo) — acomoda a logo
+   confortavelmente sem número mágico de altura total. */
+.hero-topbar{width:100%; display:flex; align-items:center; justify-content:space-between;
+  gap:16px; padding:14px 24px; box-sizing:border-box; background:#ffffff;}
+.hero-topbar-logo{height:34px; width:auto; display:block;}
 /* Faixa full-bleed roxo-escuro da marca (#441898 — média dos pixels
    opacos da própria wordmark, medida por canvas; ver ticket). */
 .hero-faixa{position:relative; width:100%; overflow:hidden;
@@ -3573,9 +3581,9 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
   border:1px dashed rgba(255,255,255,.45); background:rgba(255,255,255,.06);
   display:flex; align-items:center; justify-content:center; margin-top:14px;}
 .hero-arte-placeholder .lp-placeholder-nota{color:rgba(255,255,255,.75);}
-/* Seção branca abaixo da faixa: logo (fora da faixa — decisão da
-   ticket: roxo sobre roxo ficaria invisível, e filtro é proibido) +
-   os cards de ambiente e chips de instrumento de sempre. */
+/* Seção branca abaixo da faixa: só os cards de ambiente e chips de
+   instrumento de sempre — a logo saiu daqui, agora mora só na
+   .hero-topbar do topo (ticket). */
 .hero-abaixo{width:100%; display:flex; flex-direction:column; align-items:center;
   gap:18px; padding:44px 16px 24px; box-sizing:border-box; background:var(--bg);}
 body[data-rota="home"] .logo-bar,
@@ -3583,14 +3591,16 @@ body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
 body[data-rota="home"] .main-content{display:none;}
 /* #sessaoBadge (a nav do topo saiu — ver mais abaixo neste arquivo)
-   dividia o MESMO canto do botão "Entrar" (que vive dentro de
-   #view-home, right:24px) — ficavam um em cima do outro. Deslogado
-   (Entrar visível): o badge desliza pra esquerda do Entrar (largura da
-   pílula ~94px + respiro). Logado: Entrar some (display:none inline via
-   renderSessaoUI) e o badge volta pro canto de sempre — mesmo padrão de
-   canto único das outras telas. z-index sobe acima do #view-home (45)
-   pra ficar clicável. */
-body[data-rota="home"] #sessaoBadge{top:20px; right:134px; z-index:46;}
+   dividia o MESMO canto do botão "Entrar" — ficavam um em cima do
+   outro. Deslogado (Entrar visível): o badge desliza pra esquerda do
+   Entrar (largura da pílula ~94px + respiro). Logado: Entrar some
+   (display:none inline via renderSessaoUI) e o badge volta pro canto
+   de sempre — mesmo padrão de canto único das outras telas. z-index
+   sobe acima do #view-home (45) pra ficar clicável. top recalibrado
+   pra centralizar na .hero-topbar (padding 14px + logo 34px de altura
+   ⇒ ~62px de barra); right:24px continua batendo com o Entrar porque
+   os dois herdam o MESMO padding-right:24px da barra flex. */
+body[data-rota="home"] #sessaoBadge{top:14px; right:134px; z-index:46;}
 body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:24px;}
 
 /* ---- Seção 2 da Home — "Seu instrumento:" (fusão da antiga vista
@@ -3749,14 +3759,13 @@ body[data-rota="progresso"] .main-content{display:none;}
    fundo_aluno.png + scrims radiais) que viviam aqui saíram no redesign
    "sem fotos de fundo" (movidas pra referencia/). Nenhuma regra por
    rota é mais necessária pra fundo. */
-.home-logo{width:min(320px, 60vw);}   /* reduzida (era 440px como masthead do hero antigo): agora vive na seção branca acima dos cards, papel de assinatura — não de headline */
 /* Sem filtro na logo (rebrand MusicPract): a arte nova
    (logo_musicpract.png) já é escura/roxa sobre transparente, feita pra
-   fundo claro — e TODAS as superfícies sob as duas logos (Home e
-   .logo-bar da sidebar) são claras hoje (medido ao vivo: sidebar
-   #f7f7f7 em todas as rotas). O invert(1) hue-rotate(180deg) que
-   compensava o wordmark claro antigo saiu — com a arte nova ele é que
-   estragaria a cor. */
+   fundo claro — e TODAS as superfícies sob as duas logos (.hero-topbar-
+   logo da Home e .logo-bar da sidebar) são claras hoje (medido ao vivo:
+   sidebar #f7f7f7 em todas as rotas; barra do topo da Home #ffffff). O
+   invert(1) hue-rotate(180deg) que compensava o wordmark claro antigo
+   saiu — com a arte nova ele é que estragaria a cor. */
 .home-titulo{color:var(--text); font-size:24px; font-weight:800; max-width:520px; margin:0; line-height:1.25;}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 /* Grid de 3 colunas (padrão Gumroad blog): repeat(auto-fit) em vez de
@@ -3792,25 +3801,24 @@ a.home-cta:hover{border-color:var(--cor-ambiente);
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
 .home-cta-abrir{font-size:12px; font-weight:600; color:var(--cor-ambiente); margin-top:12px;}
 
-/* "Entrar" (canto superior da Home — MOCKUP, ver cadastroDemo.js):
-   pílula compacta estilo "conta" (tipo Gmail), fora do grupo dos 3 CTAs
-   principais, pra nunca competir com eles visualmente. #view-home já é
-   position:absolute/inset:0 — containing block pronto, sem CSS de rota
-   extra (a section some/aparece junto, o botão vai junto). */
-.home-entrar-btn{position:absolute; top:20px; right:24px; z-index:1;
-  display:flex; align-items:center; gap:6px;
+/* "Entrar" (dentro da .hero-topbar — MOCKUP, ver cadastroDemo.js):
+   pílula compacta estilo "conta" (tipo Gmail). Fluxo NORMAL agora (não
+   mais position:absolute) — a barra branca já posiciona os 2 filhos
+   (logo/Entrar) nas pontas via justify-content:space-between, sem
+   coordenadas mágicas. */
+.home-entrar-btn{display:flex; align-items:center; gap:6px; flex-shrink:0;
   padding:7px 16px; border-radius:20px;
   background:rgba(255,255,255,.06); border:1px solid var(--border); color:var(--text);
   font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
   transition:border-color .15s, background .15s;}
 .home-entrar-btn:hover{border-color:var(--accent); background:rgba(255,255,255,.1);}
-/* "Entrar" agora flutua sobre a FAIXA ROXA do hero (mesma linha do
-   topo, canto direito — posição absolute de sempre): branco sobre
-   roxo, texto no roxo da marca (o preto #111 do padrão Gumroad light
-   sumia contra o #441898). */
-body[data-rota="home"] .home-entrar-btn{background:#ffffff; border-color:#ffffff;
-  color:#441898; border-radius:6px;}
-body[data-rota="home"] .home-entrar-btn:hover{background:#C8E3D4; border-color:#C8E3D4;}
+/* Rotas light: "Entrar" no padrão de botão de ação padrão Gumroad —
+   fundo #111, texto branco, radius 6px (volta ao padrão normal do app;
+   o branco-sobre-roxo só existia pra contrastar com a faixa, quando o
+   botão flutuava por cima dela — não é mais o caso). */
+body[data-rota="home"] .home-entrar-btn{background:#111111; border-color:#111111;
+  color:#ffffff; border-radius:6px;}
+body[data-rota="home"] .home-entrar-btn:hover{background:#2a2a2a; border-color:#2a2a2a;}
 
 /* ---- "Logado como" (MOCKUP — ver aviso em cadastroDemo.js): mesma
    pílula do "Entrar" acima. Flutua sozinho no canto superior direito —
