@@ -65,46 +65,44 @@ export const INSTRUMENTS = {
        enquadramento de uma foto nova mudar, ajuste só os números abaixo —
        o resto (posição de cada casa 1–21 e o leque das cordas) é sempre
        recalculado pela física real da escala, nunca chumbado por casa. */
-    /* Fotos NOVAS (braço_baixo_instrume.jpg / braço_baixo_professorfrente.jpg,
-       2021×745, fundo cinza claro — não mais transparente): substituem as
-       antigas (1634×440, player = teacher espelhada). Agora são 2 fotos
-       reais INDEPENDENTES (mesmo padrão de Violão/Guitarra), não mais
-       espelho uma da outra — recalibradas do zero por detecção automática:
-       perfil de luminância por coluna na faixa das cordas, picos = trastes
-       (~21 no teacher, limpo e completo; no player só 0-11 têm sinal
-       periódico limpo — a partir da casa 12 a foto "Instrumentista" perde
-       o padrão claro de traste, provável oclusão/perspectiva da própria
-       mão/proximidade da câmera — SEM pico de traste individual
-       aproveitável ali). OFFSET_NUT_X/FRET21_X por ajuste de mínimos
-       quadrados X(n)=X0+L·d(n) (mesma fórmula de escala do app) sobre os
-       pontos limpos — no player, isso inclui EXTRAPOLAR matematicamente
-       a casa 21 a partir do fit sobre casa 0-11 (RMS 1.39px, resíduo
-       máx 3.67px sobre os 12 pontos reais — ajuste muito fechado, dá
-       confiança na extrapolação; a fórmula é lei física exata de escala
-       de luthieria, não uma curva empírica que degrada extrapolando).
-       Teacher usa os 21 pontos reais direto (RMS 1.18px, sem
-       extrapolação). CORDAS_Y (Y de cada corda na pestana/casa21): as 4
-       cordas ficam coladas demais na pestana pra medir individualmente
-       ali — medidas em 2 pontos X afastados (onde já abriram o leque) e
-       extrapoladas linearmente até a pestana/casa21 real (Y é linear em
-       X pro mesmo motivo de X ser linear em t — mesmo parâmetro da
-       fórmula de escala, ver fracYDoT/fracXDoT em braco.js). Confirmado
-       visualmente no app (Mapa Completo) antes de aplicar — ver relatório
-       da tarefa. */
+    /* Fotos (braço_baixo_instrume.jpg / braço_baixo_professorfrente.jpg,
+       2021×745, fundo cinza claro): confirmado por medição de pixel que
+       são ESPELHO horizontal uma da outra (as bolinhas de madrepérola de
+       uma estão em 2021−x na outra, batendo a 0-3px nas casas 7/9/12/17).
+       ANCORAGEM ATUAL (ticket de recalibração): ajuste de mínimos
+       quadrados da fórmula de escala X(n)=X0+L·d(n) sobre as BOLINHAS
+       reais (inlays das casas 3/5/7/9/12/15/17/19 — cada bolinha fica no
+       PONTO MÉDIO entre os trastes n−1 e n, mesmo modelo do fracX de
+       braco.js), medidas diretamente na foto — não mais sobre picos de
+       luminância de traste, cuja detecção no teacher havia pego features
+       erradas (nut estimada ~130px além da real; era a causa do
+       desalinhamento visível reportado). Teacher: nut x=1718.05,
+       casa21 x=171.23 (RMS 0.64px, resíduo máx 1.21px nos 8 inlays).
+       Player: calibração anterior CONFERIDA contra as bolinhas reais da
+       própria foto (diferenças 0-3px nas casas de contraste forte) —
+       mantida sem mudança; nut espelhada do teacher (2021−300.7≈1720 vs
+       1718) fecha a 2-3px, coerente com fotos espelhadas. CORDAS_Y (Y de
+       cada corda na pestana/casa21): medidas em 2 pontos X afastados
+       (onde o leque das cordas já abriu) e extrapoladas linearmente até
+       os X de âncora (Y é linear em X — mesmo parâmetro t da fórmula de
+       escala, ver fracYDoT/fracXDoT em braco.js). No teacher os arrays
+       foram avaliados nos X de âncora ANTIGOS (erro residual estimado
+       ~2-3px de foto, sub-pixel na tela) — reavaliar só se aparecer
+       desvio vertical visível. */
     calibracao: {
       player: {
         bg: bgInstrumentista,
         imgW: 2021, imgH: 745,
         OFFSET_NUT_X: 0.1488,
-        OFFSET_FRET21_X: 0.9140,   /* EXTRAPOLADO (sem traste real medido ali — ver comentário acima) */
+        OFFSET_FRET21_X: 0.9140,
         CORDAS_Y_NUT:    [0.4228, 0.4631, 0.5007, 0.5369],
         CORDAS_Y_BRIDGE: [0.3917, 0.4423, 0.5007, 0.5681]
       },
       teacher: {
         bg: bgAluno,
         imgW: 2021, imgH: 745,
-        OFFSET_NUT_X: 0.9156,
-        OFFSET_FRET21_X: 0.1039,
+        OFFSET_NUT_X: 0.8501,      /* 1718.05/2021 — fit dos inlays reais */
+        OFFSET_FRET21_X: 0.0847,   /* 171.23/2021 — idem */
         CORDAS_Y_NUT:    [0.4173, 0.4954, 0.5413, 0.5702],
         CORDAS_Y_BRIDGE: [0.4577, 0.4991, 0.5523, 0.6069]
       }
