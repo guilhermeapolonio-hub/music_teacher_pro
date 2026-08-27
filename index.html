@@ -989,6 +989,11 @@
            esqueletoAula.js (renderEsqueletoAula). Visível em
            body.mode-teacher[data-rota="gestor"] (ver estilo.css). ==== -->
       <section class="panel esqueleto-aula-panel" id="esqueletoAulaPanel"></section>
+      <!-- Banner de rodapé da tela do Gestor (só na vista do mural —
+           gating por rota/dashboard em .gestor-banner-rodape,
+           estilo.css; mesma base .tela-banner-rodape do banner das
+           boas-vindas da Prática). -->
+      <img class="tela-banner-rodape gestor-banner-rodape" src="./src/assets/gestor_fundo00.png" alt="">
 
       <!-- ==== Dashboard Pro (vista Gestor) — MOCKUP de demonstração, ver
            aviso completo em src/dashboardPro.js: visão geral dos alunos
@@ -1018,7 +1023,7 @@
           <h2 class="boas-vindas-titulo">Seja bem-vindo</h2>
           <p class="boas-vindas-msg">Bem-vindo ao MusicPract! Selecione um curso ou aula na barra lateral ao lado para começar sua prática.</p>
         </div>
-        <img class="boas-vindas-banner" src="./src/assets/fundo_pratica00.png" alt="">
+        <img class="tela-banner-rodape boas-vindas-banner" src="./src/assets/fundo_pratica00.png" alt="">
       </div>
 
       <!-- ==== Modo Aluno: All-in-One — Coluna esquerda (vídeo + notação) ==== -->

@@ -3187,17 +3187,30 @@ body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
   align-items:center; justify-content:center; gap:22px; padding:0 40px;}
 .boas-vindas-titulo{font-size:32px; font-weight:800; color:var(--text); margin:0; line-height:1.2;}
 .boas-vindas-msg{max-width:440px; font-size:16px; line-height:1.6; color:var(--text); font-weight:500;}
-/* Faixa do rodapé: borda a borda, altura limitada. CONTAIN ancorado à
-   direita (não cover, ticket da troca pra fundo_pratica00.png): a arte
-   nova é 1983×793 (2.5:1) com o músico na metade DIREITA — numa faixa
-   de ~5:1, cover cortaria ~metade da altura e decapitaria o
-   personagem; como o PNG é 75% TRANSPARENTE (medido — não fundo
-   branco), contain não gera letterbox visível: o personagem fica
-   inteiro encostado na borda direita e a pauta/notas da arte entram
-   pela esquerda até onde a largura alcançar, sobre o fundo branco da
-   própria página. */
-.boas-vindas-banner{width:100%; height:min(220px, 28vh); object-fit:contain;
-  object-position:right center; display:block; flex-shrink:0;}
+/* Base COMPARTILHADA dos banners de rodapé de tela (Prática e Gestor —
+   generalizada no ticket do banner do Gestor): faixa full-width com a
+   arte INTEIRA via contain (nunca corta), sem moldura/caixa — as artes
+   são PNG transparente sobre página branca, então o "letterbox" do
+   contain é invisível. Altura e object-position ficam por-tela, porque
+   cada arte tem composição própria (ver as 2 classes abaixo). */
+.tela-banner-rodape{width:100%; object-fit:contain; display:block; flex-shrink:0;}
+/* Prática (fundo_pratica00.png, 1983×793/2.5:1, 75% transparente):
+   músico concentrado na metade DIREITA — ancorado na borda direita, a
+   pauta/notas entram pela esquerda até onde a largura alcançar. Cover
+   cortaria ~metade da altura e decapitaria o personagem (numa faixa de
+   ~5:1). */
+.boas-vindas-banner{height:min(220px, 28vh); object-position:right center;}
+/* Gestor (gestor_fundo00.png, 863×277/3.12:1, 48% transparente):
+   conteúdo nas DUAS pontas (cards à esquerda, livros à direita, vão no
+   centro) — centralizado pra manter as duas pontas visíveis
+   simetricamente; contain garante a arte inteira em qualquer largura.
+   Só na tela do mural (não no Dashboard Pro, que substitui o mural).
+   margin-top:auto: o .main-content é flex column — com conteúdo curto
+   o banner cola no rodapé da tela; com mural longo, rola após o
+   conteúdo, comportamento natural de rodapé. */
+.gestor-banner-rodape{display:none;}
+body.mode-teacher[data-rota="gestor"]:not(.gestor-dashboard-ativo) .gestor-banner-rodape{
+  display:block; height:min(200px, 26vh); object-position:center center; margin-top:auto;}
 
 /* ---- Modo Vídeo 100% Exclusivo (.foco-video-ativo): versão mais
    estrita do 🎬 Foco Vídeo acima — some por completo com Desempenho,
