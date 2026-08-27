@@ -3794,23 +3794,35 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
   background:#f0f0f0; border:1px dashed #c9c9ce;
   display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;}
 .lp-placeholder-nota{font-size:13px; font-weight:600; color:var(--muted); letter-spacing:.3px;}
-/* Faixa laranja da seção "Braço interativo" (ticket): mesmo padrão da
-   .hero-faixa roxa (full-bleed, coluna centrada), na cor laranja padrão
-   do app (#ea580c — card Modo Prática/.home-cta e botão Drive). Textos
-   adaptados pro laranja: título branco, eyebrow/frase em creme #ffedd5
-   (papel do menta da faixa roxa). A imagem real do braço ganha moldura
-   arredondada (12px, raio padrão dos cards) + borda branca sutil +
-   sombra leve pra destacar do laranja chapado. */
-.lp-faixa-laranja{width:100%; overflow:hidden; background:#ea580c;
+/* Faixas coloridas das seções de feature (tickets "faixa laranja" e
+   "faixa verde"): mesmo padrão da .hero-faixa roxa (full-bleed, coluna
+   centrada) — base .lp-faixa GENERALIZADA, parametrizada por 2
+   variáveis (--lp-faixa-cor = fundo, --lp-faixa-texto-suave = cor do
+   eyebrow/frases, papel do menta da faixa roxa); cada cor é só um
+   modificador de 1 linha. Título sempre branco. A imagem real de cada
+   seção ganha moldura arredondada (12px, raio padrão dos cards) +
+   borda branca sutil + sombra leve pra destacar da cor chapada. */
+.lp-faixa{width:100%; overflow:hidden; background:var(--lp-faixa-cor);
   display:flex; flex-direction:column; align-items:center; gap:14px;
   padding:56px 16px 48px; box-sizing:border-box; flex-shrink:0; margin-top:48px;}
-.lp-faixa-laranja .lp-eyebrow{color:#ffedd5;}
-.lp-faixa-laranja .lp-titulo{color:#ffffff;}
+.lp-faixa .lp-eyebrow{color:var(--lp-faixa-texto-suave);}
+.lp-faixa .lp-titulo{color:#ffffff;}
+/* laranja = #ea580c (card Modo Prática/.home-cta e botão Drive);
+   verde = #059669 (emerald do card "Criar meu curso"/tag Professor). */
+.lp-faixa-laranja{--lp-faixa-cor:#ea580c; --lp-faixa-texto-suave:#ffedd5;}
+.lp-faixa-verde{--lp-faixa-cor:#059669; --lp-faixa-texto-suave:#d1fae5;}
 .lp-faixa-img{width:min(920px, 92vw); height:auto; display:block; margin-top:8px;
   border-radius:12px; border:1px solid rgba(255,255,255,.4);
   box-shadow:0 8px 24px rgba(0,0,0,.18);}
-.lp-faixa-frase{color:#ffedd5; font-size:15px; line-height:1.55;
+.lp-faixa-frase{color:var(--lp-faixa-texto-suave); font-size:15px; line-height:1.55;
   max-width:640px; margin:0;}
+/* Blocos textuais DENTRO de faixa (seção Linha do tempo): 2 colunas
+   sob a imagem, empilhando no estreito; cores adaptadas ao fundo. */
+.lp-faixa-blocos{width:min(920px, 92vw); display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px 40px; margin-top:6px;}
+@media (max-width:760px){ .lp-faixa-blocos{grid-template-columns:1fr;} }
+.lp-faixa .lp-bloco-titulo{color:#ffffff;}
+.lp-faixa .lp-bloco-frase{color:var(--lp-faixa-texto-suave);}
 /* Seção dos 3 blocos logo abaixo da faixa: padding-top padrão (72px)
    afastaria demais — os blocos pertencem visualmente à faixa. */
 .lp-secao.lp-secao-pos-faixa{padding-top:36px;}
@@ -3820,13 +3832,8 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 .lp-bloco-icone{font-size:26px; line-height:1;}
 .lp-bloco-titulo{font-size:15px; font-weight:700; color:var(--text);}
 .lp-bloco-frase{font-size:13px; color:var(--muted); line-height:1.5; margin:0; max-width:280px;}
-/* Seção invertida (texto à esquerda, imagem à direita) — grid de 2
-   colunas; no estreito empilha (texto primeiro, ordem natural do DOM). */
-.lp-secao.lp-invertida{display:grid; grid-template-columns:5fr 7fr; gap:36px; align-items:center;}
-@media (max-width:860px){ .lp-secao.lp-invertida{grid-template-columns:1fr;} }
-.lp-invertida-texto{display:flex; flex-direction:column; align-items:flex-start; gap:14px; text-align:left;}
-.lp-invertida-texto .lp-bloco{align-items:flex-start; text-align:left;}
-.lp-invertida-texto .lp-bloco-frase{max-width:none;}
+/* (As regras .lp-invertida saíram junto com a única seção que as usava
+   — Linha do tempo, hoje uma .lp-faixa verde, ver acima.) */
 /* Casos de uso: cards com a borda fina padrão dos cards do redesign —
    sem foto/nome de pessoa (nunca depoimento inventado, ver ticket). */
 .lp-caso-card{display:flex; flex-direction:column; align-items:center; gap:10px;
