@@ -2,6 +2,11 @@
    @import precisa ser a 1ª regra do arquivo pra ser válido. Substitui
    a Inter auto-hospedada (@fontsource, imports removidos de main.js). */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&display=swap');
+/* Fredoka — SÓ a tela Home (redesign do hero estilo gumroad.com/features,
+   ver #view-home): arredondada/geométrica/amigável, a mais próxima da
+   referência entre as 3 candidatas da ticket (Baloo 2 = mais gorda/
+   cartunesca, Quicksand = mais fina). DM Sans segue em todo o resto. */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
 
 :root{
   --bg:#0a0a0b; --panel:#161618; --panel2:#1d1d20; --border:#2a2a2e;
@@ -3533,9 +3538,46 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
   flex-direction:column; align-items:center; text-align:center;
   overflow-y:auto;
   background:var(--bg);}   /* redesign: fundo neutro sólido — a foto fundo_pronto.png + radial saíram (referencia/) */
-.home-hero{min-height:100%; flex-shrink:0; width:100%;
+/* Hero redesenhado (ticket "faixa roxa"): o wrapper vira um bloco
+   simples de largura total — a dobra 1 agora é a soma faixa roxa +
+   início da seção branca, sem centralização forçada de viewport. */
+.home-hero{flex-shrink:0; width:100%;
+  display:flex; flex-direction:column; align-items:center;}
+/* Fonte da Home (ticket item 7): Fredoka em TODA a tela — escopada no
+   #view-home, DM Sans intacta no resto do app. Os controles (botões/
+   inputs) já usam font-family:inherit no padrão do app, então herdam. */
+#view-home{font-family:'Fredoka', 'DM Sans', sans-serif;}
+/* Faixa full-bleed roxo-escuro da marca (#441898 — média dos pixels
+   opacos da própria wordmark, medida por canvas; ver ticket). */
+.hero-faixa{position:relative; width:100%; overflow:hidden;
+  background:#441898;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:18px; padding:24px 16px; box-sizing:border-box;}
+  gap:16px; padding:88px 16px 56px; box-sizing:border-box;}
+/* Textos sobre o roxo: branco no título, menta na tagline (mesmo verde
+   #C8E3D4 da ilha do braço — cor já da paleta, ver braco-panel). */
+.hero-faixa .home-titulo{color:#ffffff; max-width:560px; font-size:30px;}
+.hero-faixa .home-tagline{color:#C8E3D4; font-size:16px;}
+/* Notas musicais decorativas soltas (ticket item 3): flat, branco/
+   menta, espalhadas ASSIMETRICAMENTE pelos cantos (nunca espelhadas) —
+   rotações e tamanhos variados, como os recibos soltos da referência.
+   pointer-events:none: são só decoração, nunca interceptam clique. */
+.hero-nota{position:absolute; line-height:1; pointer-events:none; user-select:none; opacity:.9;}
+.hero-nota-1{top:34px; left:6%; font-size:44px; color:#ffffff; transform:rotate(-14deg);}
+.hero-nota-2{top:96px; right:9%; font-size:58px; color:#C8E3D4; transform:rotate(11deg);}
+.hero-nota-3{bottom:120px; left:11%; font-size:34px; color:#C8E3D4; transform:rotate(8deg); opacity:.7;}
+.hero-nota-4{bottom:40px; right:17%; font-size:40px; color:#ffffff; transform:rotate(-9deg); opacity:.8;}
+.hero-nota-5{top:52%; left:3%; font-size:26px; color:#ffffff; transform:rotate(19deg); opacity:.55;}
+/* Placeholder da arte central (ticket item 5 — [SUBSTITUIR-ARTE]):
+   banner largo vazio dentro da faixa, tracejado claro sobre o roxo. */
+.hero-arte-placeholder{width:min(760px, 92vw); aspect-ratio:3/1; border-radius:12px;
+  border:1px dashed rgba(255,255,255,.45); background:rgba(255,255,255,.06);
+  display:flex; align-items:center; justify-content:center; margin-top:14px;}
+.hero-arte-placeholder .lp-placeholder-nota{color:rgba(255,255,255,.75);}
+/* Seção branca abaixo da faixa: logo (fora da faixa — decisão da
+   ticket: roxo sobre roxo ficaria invisível, e filtro é proibido) +
+   os cards de ambiente e chips de instrumento de sempre. */
+.hero-abaixo{width:100%; display:flex; flex-direction:column; align-items:center;
+  gap:18px; padding:44px 16px 24px; box-sizing:border-box; background:var(--bg);}
 body[data-rota="home"] .logo-bar,
 body[data-rota="home"] .sidebar,
 body[data-rota="home"] .sidebar-toggle,
@@ -3707,7 +3749,7 @@ body[data-rota="progresso"] .main-content{display:none;}
    fundo_aluno.png + scrims radiais) que viviam aqui saíram no redesign
    "sem fotos de fundo" (movidas pra referencia/). Nenhuma regra por
    rota é mais necessária pra fundo. */
-.home-logo{width:min(440px, 72vw);}
+.home-logo{width:min(320px, 60vw);}   /* reduzida (era 440px como masthead do hero antigo): agora vive na seção branca acima dos cards, papel de assinatura — não de headline */
 /* Sem filtro na logo (rebrand MusicPract): a arte nova
    (logo_musicpract.png) já é escura/roxa sobre transparente, feita pra
    fundo claro — e TODAS as superfícies sob as duas logos (Home e
@@ -3762,11 +3804,13 @@ a.home-cta:hover{border-color:var(--cor-ambiente);
   font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
   transition:border-color .15s, background .15s;}
 .home-entrar-btn:hover{border-color:var(--accent); background:rgba(255,255,255,.1);}
-/* Rotas light: "Entrar" vira botão de ação padrão Gumroad — fundo
-   #111, texto branco, radius 6px (ver redesign light). */
-body[data-rota="home"] .home-entrar-btn{background:#111111; border-color:#111111;
-  color:#ffffff; border-radius:6px;}
-body[data-rota="home"] .home-entrar-btn:hover{background:#2a2a2a; border-color:#2a2a2a;}
+/* "Entrar" agora flutua sobre a FAIXA ROXA do hero (mesma linha do
+   topo, canto direito — posição absolute de sempre): branco sobre
+   roxo, texto no roxo da marca (o preto #111 do padrão Gumroad light
+   sumia contra o #441898). */
+body[data-rota="home"] .home-entrar-btn{background:#ffffff; border-color:#ffffff;
+  color:#441898; border-radius:6px;}
+body[data-rota="home"] .home-entrar-btn:hover{background:#C8E3D4; border-color:#C8E3D4;}
 
 /* ---- "Logado como" (MOCKUP — ver aviso em cadastroDemo.js): mesma
    pílula do "Entrar" acima. Flutua sozinho no canto superior direito —

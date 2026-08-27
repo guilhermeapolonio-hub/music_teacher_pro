@@ -20,17 +20,34 @@
          virou a 2ª seção do #view-home — sem tela/rota intermediária
          (ver router.js/telaInstrumento.js). -->
     <section id="view-home">
-      <!-- ==== Dobra 1 — HERO (conteúdo/visual INTOCADOS na ticket da
-           landing page; só ganhou este wrapper .home-hero porque a
-           section virou ROLÁVEL: sem ele, o flex-center + overflow do
-           #view-home cortaria o topo do conteúdo — bug clássico já
-           documentado no "safe center" da timeline. O wrapper reassume
-           o min-height de 1 dobra + a centralização de sempre; ver
-           .home-hero em estilo.css). ==== -->
+      <!-- ==== HERO redesenhado (ticket "faixa roxa" estilo
+           gumroad.com/features): faixa FULL-BLEED roxo-escuro da marca
+           (#441898, tom medido por pixel da própria wordmark) com o
+           headline/tagline de sempre (conteúdo intocado, cor invertida
+           pra branco/menta via CSS), notas musicais decorativas soltas
+           nos cantos (assimétricas, como os recibos da referência) e um
+           placeholder [SUBSTITUIR-ARTE] em proporção banner. Cards de
+           ambiente + chips de instrumento saíram da faixa: moram na
+           seção BRANCA logo abaixo (.hero-abaixo), com a logo roxa
+           centrada no topo dela (decisão da ticket: logo FORA da faixa
+           — roxo sobre roxo ficaria invisível e filtro CSS é proibido).
+           "Entrar" continua absoluto no canto sup. direito (mesma linha
+           do topo da faixa), reestilizado branco pra contrastar. ==== -->
       <div class="home-hero">
+      <div class="hero-faixa">
+        <span class="hero-nota hero-nota-1" aria-hidden="true">♪</span>
+        <span class="hero-nota hero-nota-2" aria-hidden="true">♬</span>
+        <span class="hero-nota hero-nota-3" aria-hidden="true">♩</span>
+        <span class="hero-nota hero-nota-4" aria-hidden="true">♫</span>
+        <span class="hero-nota hero-nota-5" aria-hidden="true">♪</span>
+        <h1 class="home-titulo">Treine como se o professor estivesse na sua frente</h1>
+        <p class="home-tagline">Exercícios visuais para baixo, guitarra e violão, como em uma aula ao vivo.</p>
+        <div class="hero-arte-placeholder" title="[SUBSTITUIR-ARTE]">
+          <span class="lp-placeholder-nota">[SUBSTITUIR-ARTE]</span>
+        </div>
+      </div>
+      <div class="hero-abaixo">
       <img class="home-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
-      <h1 class="home-titulo">Treine como se o professor estivesse na sua frente</h1>
-      <p class="home-tagline">Exercícios visuais para baixo, guitarra e violão, como em uma aula ao vivo.</p>
       <!-- 3 caminhos: Estúdio de Criação (#estudio, atalho rápido — monta
            e testa 1 exercício sem estrutura de curso) → Criar Meu Curso
            (#gestor, ferramenta completa) → Modo Prática (#aluno). Sem
@@ -86,6 +103,7 @@
         <span class="home-instrumento-rotulo">Seu instrumento:</span>
         <div class="instrumento-acoes" id="instrumentoAcoes"></div>
       </div>
+      </div><!-- /.hero-abaixo -->
       </div><!-- /.home-hero -->
 
       <!-- ==== Landing page (ticket): seções de feature abaixo do hero,
