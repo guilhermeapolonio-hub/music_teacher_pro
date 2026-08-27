@@ -3174,22 +3174,23 @@ body.mode-student.aluno-sem-selecao .aluno-config-toggle,
 body.mode-student.foco-video-ativo .aluno-config-toggle{display:none;}
 body.mode-student.aluno-sem-selecao .main-content,
 body.mode-student.foco-video-ativo .main-content{margin-right:0;}
+/* Redesign (ticket): o avatar/mascote circular saiu — miolo com título
+   "Seja bem-vindo" + mensagem centralizados no espaço restante, e a
+   arte do card "Modo prática" da Home (pratica_imagem.png) como BANNER
+   de largura total colado no rodapé da tela. O padding horizontal que
+   era do container migrou pro miolo — o banner precisa encostar nas
+   duas bordas. */
 body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:22px; flex:1 1 auto; text-align:center; padding:0 40px;}
-.boas-vindas-avatar-wrap{position:relative; width:220px; height:220px; border-radius:50%; overflow:hidden;
-  background:radial-gradient(circle at 50% 40%, rgba(124,58,237,.35), rgba(10,10,14,0) 70%);
-  border:2px solid var(--accent-2);
-  box-shadow:0 0 24px rgba(124,58,237,.55), 0 0 46px rgba(99,102,241,.3), inset 0 0 20px rgba(0,0,0,.4);}
-.boas-vindas-avatar{width:100%; height:100%; object-fit:cover; object-position:center 15%; display:block;}
-/* Se logomina_imagem.jpeg não carregar (onerror em index.html remove o
-   <img> e marca .sem-imagem no wrap), este ícone ocupa o círculo
-   inteiro no lugar dela — nunca um "buraco"/ícone de imagem quebrada
-   do navegador, nunca layout quebrado. */
-.boas-vindas-avatar-fallback{display:none;}
-.boas-vindas-avatar-wrap.sem-imagem .boas-vindas-avatar-fallback{
-  display:flex; align-items:center; justify-content:center; width:100%; height:100%; font-size:76px;}
+  display:flex; flex-direction:column; align-items:stretch;
+  flex:1 1 auto; text-align:center; padding:0; min-height:0;}
+.boas-vindas-miolo{flex:1 1 auto; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:22px; padding:0 40px;}
+.boas-vindas-titulo{font-size:32px; font-weight:800; color:var(--text); margin:0; line-height:1.2;}
 .boas-vindas-msg{max-width:440px; font-size:16px; line-height:1.6; color:var(--text); font-weight:500;}
+/* Faixa do rodapé: borda a borda, altura limitada + cover pra ler como
+   banner horizontal (a arte é 807×282 — esticada em largura total, o
+   cover corta simetricamente o excesso vertical sem distorcer). */
+.boas-vindas-banner{width:100%; height:min(220px, 28vh); object-fit:cover; display:block; flex-shrink:0;}
 
 /* ---- Modo Vídeo 100% Exclusivo (.foco-video-ativo): versão mais
    estrita do 🎬 Foco Vídeo acima — some por completo com Desempenho,

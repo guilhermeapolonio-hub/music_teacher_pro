@@ -1010,12 +1010,15 @@
            árvore (ver ativarBoasVindas em biblioteca.js). Some assim que o
            aluno escolhe qualquer Curso/Módulo/Aula/Exercício. ==== -->
       <div class="aluno-boas-vindas">
-        <div class="boas-vindas-avatar-wrap">
-          <img class="boas-vindas-avatar" src="./src/assets/logomina_imagem.jpeg" alt="MusicPract"
-            onerror="this.closest('.boas-vindas-avatar-wrap').classList.add('sem-imagem'); this.remove();">
-          <span class="boas-vindas-avatar-fallback" aria-hidden="true">🎸</span>
+        <!-- Redesign (ticket): avatar/mascote circular saiu — título
+             "Seja bem-vindo" + mensagem centralizados no miolo, e a
+             mesma arte do card "Modo prática" da Home como banner de
+             largura total no rodapé da tela. -->
+        <div class="boas-vindas-miolo">
+          <h2 class="boas-vindas-titulo">Seja bem-vindo</h2>
+          <p class="boas-vindas-msg">Bem-vindo ao MusicPract! Selecione um curso ou aula na barra lateral ao lado para começar sua prática.</p>
         </div>
-        <p class="boas-vindas-msg">Bem-vindo ao MusicPract! Selecione um curso ou aula na barra lateral ao lado para começar sua prática.</p>
+        <img class="boas-vindas-banner" src="./src/assets/pratica_imagem.png" alt="">
       </div>
 
       <!-- ==== Modo Aluno: All-in-One — Coluna esquerda (vídeo + notação) ==== -->
