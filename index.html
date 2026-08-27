@@ -20,6 +20,14 @@
          virou a 2ª seção do #view-home — sem tela/rota intermediária
          (ver router.js/telaInstrumento.js). -->
     <section id="view-home">
+      <!-- ==== Dobra 1 — HERO (conteúdo/visual INTOCADOS na ticket da
+           landing page; só ganhou este wrapper .home-hero porque a
+           section virou ROLÁVEL: sem ele, o flex-center + overflow do
+           #view-home cortaria o topo do conteúdo — bug clássico já
+           documentado no "safe center" da timeline. O wrapper reassume
+           o min-height de 1 dobra + a centralização de sempre; ver
+           .home-hero em estilo.css). ==== -->
+      <div class="home-hero">
       <img class="home-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
       <h1 class="home-titulo">Treine como se o professor estivesse na sua frente</h1>
       <p class="home-tagline">Exercícios visuais para baixo, guitarra e violão, como em uma aula ao vivo.</p>
@@ -78,6 +86,119 @@
         <span class="home-instrumento-rotulo">Seu instrumento:</span>
         <div class="instrumento-acoes" id="instrumentoAcoes"></div>
       </div>
+      </div><!-- /.home-hero -->
+
+      <!-- ==== Landing page (ticket): seções de feature abaixo do hero,
+           estrutura inspirada em gumroad.com/features — eyebrow label +
+           título + imagem central (ou grid invertido texto|imagem) +
+           blocos de 3 itens ícone/título/frase. Tudo HTML estático +
+           classes .lp-* (estilo.css) — zero JS novo. As imagens de
+           seção são PLACEHOLDERS cinza (não existem screenshots reais
+           do app em src/assets/ ainda) — o rótulo [SUBSTITUIR] em cada
+           uma marca onde trocar depois. ==== -->
+
+      <!-- 1. Braço interativo -->
+      <section class="lp-secao">
+        <span class="lp-eyebrow">Multi-instrumento</span>
+        <h2 class="lp-titulo">Braço interativo</h2>
+        <div class="lp-imagem-placeholder" title="[SUBSTITUIR] screenshot do braço calibrado (Estúdio)">
+          <span class="lp-placeholder-nota">[SUBSTITUIR] — screenshot do braço calibrado (Estúdio)</span>
+        </div>
+        <div class="lp-tres-blocos">
+          <div class="lp-bloco">
+            <span class="lp-bloco-icone">🎯</span>
+            <b class="lp-bloco-titulo">Calibração real</b>
+            <p class="lp-bloco-frase">Bolinhas e casas alinhadas com a foto de cada instrumento.</p>
+          </div>
+          <div class="lp-bloco">
+            <span class="lp-bloco-icone">🎸</span>
+            <b class="lp-bloco-titulo">3 instrumentos</b>
+            <p class="lp-bloco-frase">Baixo, Violão e Guitarra com braço próprio.</p>
+          </div>
+          <div class="lp-bloco">
+            <span class="lp-bloco-icone">🤘</span>
+            <b class="lp-bloco-titulo">Capotraste e pestana</b>
+            <p class="lp-bloco-frase">Transposição sonora e visual em tempo real.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Linha do tempo (invertida: texto à esquerda, imagem à direita) -->
+      <section class="lp-secao lp-invertida">
+        <div class="lp-invertida-texto">
+          <span class="lp-eyebrow">Edição fluida</span>
+          <h2 class="lp-titulo">Linha do tempo</h2>
+          <div class="lp-bloco">
+            <b class="lp-bloco-titulo">Arraste, redimensione, repita</b>
+            <p class="lp-bloco-frase">Seleção por retângulo e resize com snap direto na grade.</p>
+          </div>
+          <div class="lp-bloco">
+            <b class="lp-bloco-titulo">Repeat signs de verdade</b>
+            <p class="lp-bloco-frase">‖: :‖ com 1ª/2ª casa e loop de seção, como na partitura.</p>
+          </div>
+        </div>
+        <div class="lp-imagem-placeholder" title="[SUBSTITUIR] screenshot da Linha do Tempo com repeat signs">
+          <span class="lp-placeholder-nota">[SUBSTITUIR] — screenshot da Linha do Tempo com repeat signs</span>
+        </div>
+      </section>
+
+      <!-- 3. Casos de uso (3 cards, sem depoimento/nome de pessoa) -->
+      <section class="lp-secao">
+        <span class="lp-eyebrow">Na prática</span>
+        <h2 class="lp-titulo">Casos de uso</h2>
+        <div class="lp-tres-blocos">
+          <div class="lp-caso-card">
+            <span class="lp-bloco-icone">🎼</span>
+            <p class="lp-caso-frase">Pratique escalas guiado pelo professor virtual.</p>
+          </div>
+          <div class="lp-caso-card">
+            <span class="lp-bloco-icone">📚</span>
+            <p class="lp-caso-frase">Monte aulas completas em minutos.</p>
+          </div>
+          <div class="lp-caso-card">
+            <span class="lp-bloco-icone">📈</span>
+            <p class="lp-caso-frase">Acompanhe seu progresso semana a semana.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Acompanhamento de desempenho -->
+      <section class="lp-secao">
+        <span class="lp-eyebrow">Prática guiada</span>
+        <h2 class="lp-titulo">Acompanhamento de desempenho</h2>
+        <div class="lp-imagem-placeholder" title="[SUBSTITUIR] screenshot do painel de desempenho (cronômetros/streak)">
+          <span class="lp-placeholder-nota">[SUBSTITUIR] — screenshot do painel de desempenho (cronômetros/streak)</span>
+        </div>
+        <div class="lp-tres-blocos">
+          <div class="lp-bloco">
+            <span class="lp-bloco-icone">⏱️</span>
+            <b class="lp-bloco-titulo">Métricas por aula e exercício</b>
+            <p class="lp-bloco-frase">Tempo de prática medido onde ele acontece.</p>
+          </div>
+          <div class="lp-bloco">
+            <span class="lp-bloco-icone">📅</span>
+            <b class="lp-bloco-titulo">Sequência semanal</b>
+            <p class="lp-bloco-frase">Dias consecutivos de meta cumprida, semana a semana.</p>
+          </div>
+          <div class="lp-bloco">
+            <span class="lp-bloco-icone">📄</span>
+            <b class="lp-bloco-titulo">Exportação em PDF</b>
+            <p class="lp-bloco-frase">Exercícios e aulas prontos pra imprimir ou compartilhar.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. CTA final -->
+      <section class="lp-cta-final">
+        <h2 class="lp-cta-frase">Treine como se o professor estivesse na sua frente.</h2>
+        <a class="lp-cta-btn" href="#aluno">Começar a praticar</a>
+      </section>
+
+      <!-- 6. Footer simples -->
+      <footer class="lp-footer">
+        <img class="lp-footer-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
+        <a class="lp-footer-link" href="#gestor">Ir para o Gestor</a>
+      </footer>
       <!-- "Entrar": MOCKUP de demonstração (ver aviso no cabeçalho de
            cadastroDemo.js) — abre o mesmo modal de cadastro/login local
            de sempre, só que fora do grupo dos 3 CTAs principais: pílula
