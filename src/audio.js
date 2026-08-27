@@ -4,12 +4,15 @@
    clique do metrônomo. O agendamento com lookahead fica no player.js;
    aqui só disparamos sons pontuais. Palm Mute e ghost têm tratamento
    sonoro próprio (filtro/decay curto e ruído percussivo); Slap e Pop
-   estão SEM timbre distinto POR ENQUANTO (decisão de produto — soam
-   como nota normal; as vozes playSlap/playPop seguem no arquivo,
-   intactas e sem chamador, pra reversão fácil se a simulação
-   percussiva voltar). Slide e Ligado não mudam o timbre, só suavizam
-   o ataque da nota de DESTINO via a flag `legato` (ver
-   ehDestinoDeLigacao em edicao.js e o agendamento em player.js). */
+   do Baixo TÊM timbre distinto — biblioteca real de samples percussivos
+   (bass-slap, ver samples.js/dispararTecnica), despachada em playTone
+   antes de cair no sample normal. As vozes de síntese playSlap/playPop
+   abaixo seguem no arquivo SEM CHAMADOR (nem como fallback — se
+   dispararTecnica falhar, o despacho cai direto no sample normal/synth
+   genérico, nunca nelas), mantidas só pra reversão fácil se a
+   biblioteca real precisar sair de novo. Slide e Ligado não mudam o
+   timbre, só suavizam o ataque da nota de DESTINO via a flag `legato`
+   (ver ehDestinoDeLigacao em edicao.js e o agendamento em player.js). */
 
 import { freqOf, midiOf, STRINGS } from './modelo.js';
 import { estado } from './estado.js';
