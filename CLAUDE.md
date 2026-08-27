@@ -81,7 +81,7 @@ que o aluno assiste "como numa aula ao vivo".
   `#181b22 → #101216`, borda `rgba(255,255,255,.08)`, raio 8px, sombra em
   camadas (brilho interno no topo, sombra interna embaixo, elevação
   externa) — ver `.panel`/`.sidebar` em estilo.css.
-- Logo: src/assets/novalogo_imagem.png (wordmark "MusicPract" já
+- Logo: src/assets/logo_musicpract.png (wordmark "musicpract" já
   estilizado na própria imagem, arte escura/roxa pra fundo claro — não
   duplicar como texto ao lado, e sem filtro CSS: as superfícies sob as
   logos são claras em todas as rotas desde o redesign light).

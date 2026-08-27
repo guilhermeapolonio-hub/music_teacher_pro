@@ -3644,7 +3644,7 @@ body[data-rota="progresso"] .main-content{display:none;}
    rota é mais necessária pra fundo. */
 .home-logo{width:min(440px, 72vw);}
 /* Sem filtro na logo (rebrand MusicPract): a arte nova
-   (novalogo_imagem.png) já é escura/roxa sobre transparente, feita pra
+   (logo_musicpract.png) já é escura/roxa sobre transparente, feita pra
    fundo claro — e TODAS as superfícies sob as duas logos (Home e
    .logo-bar da sidebar) são claras hoje (medido ao vivo: sidebar
    #f7f7f7 em todas as rotas). O invert(1) hue-rotate(180deg) que
