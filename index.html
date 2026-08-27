@@ -142,13 +142,21 @@
            do app em src/assets/ ainda) — o rótulo [SUBSTITUIR] em cada
            uma marca onde trocar depois. ==== -->
 
-      <!-- 1. Braço interativo -->
-      <section class="lp-secao">
+      <!-- 1. Braço interativo (ticket "faixa laranja"): eyebrow/título/
+           imagem viraram uma faixa full-bleed laranja no padrão da faixa
+           roxa do hero — seção IRMÃ da .lp-secao (precisa de width:100%
+           real, fora do miolo de 1080px). A imagem real do braço
+           (braço000.jpeg) substitui o placeholder [SUBSTITUIR]; a frase
+           nova fica dentro da faixa, abaixo da imagem. Os 3 blocos
+           continuam FORA da faixa, na .lp-secao enxuta logo abaixo. -->
+      <section class="lp-faixa-laranja">
         <span class="lp-eyebrow">Multi-instrumento</span>
         <h2 class="lp-titulo">Braço interativo</h2>
-        <div class="lp-imagem-placeholder" title="[SUBSTITUIR] screenshot do braço calibrado (Estúdio)">
-          <span class="lp-placeholder-nota">[SUBSTITUIR] — screenshot do braço calibrado (Estúdio)</span>
-        </div>
+        <img class="lp-faixa-img" src="./src/assets/braço000.jpeg"
+             alt="Braço calibrado do Estúdio com as notas do exercício marcadas">
+        <p class="lp-faixa-frase">Acompanhe visual e sonoramente o seu exercício, e construa-o como se estivesse tocando.</p>
+      </section>
+      <section class="lp-secao lp-secao-pos-faixa">
         <div class="lp-tres-blocos">
           <div class="lp-bloco">
             <span class="lp-bloco-icone">🎯</span>
