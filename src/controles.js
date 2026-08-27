@@ -1173,16 +1173,20 @@ export function inicializarControles() {
     if (volumeGeralAluno) volumeGeralAluno.value = volumeGeralProf.value;
   });
 
-  /* --- Drive leve (rodapé do Estúdio, Guitarra só — o botão nem existe
-     visualmente fora dela, ver #driveBtn em estilo.css): religa o bus
-     do sampler pra dentro/fora do soft-clip em tempo real (setDrive em
-     audio.js). Efêmero — sem persistência, reseta em reload/troca. --- */
-  const driveBtn = $('driveBtn');
-  if (driveBtn) driveBtn.addEventListener('click', () => {
+  /* --- Drive leve (rodapé do Estúdio e da Prática, Guitarra só — os
+     botões nem existem visualmente fora dela, ver #driveBtn/
+     #driveBtnAluno em estilo.css): religa o bus do sampler pra dentro/
+     fora do soft-clip em tempo real (setDrive em audio.js). Efêmero —
+     sem persistência, reseta em reload/troca. Os 2 botões (Estúdio e
+     Prática) espelham o MESMO estado.driveAtivo — clicar em qualquer
+     um liga/desliga os dois juntos, já que é o mesmo efeito no mesmo
+     bus de áudio. --- */
+  const driveBtns = [$('driveBtn'), $('driveBtnAluno')].filter(Boolean);
+  driveBtns.forEach(btn => btn.addEventListener('click', () => {
     estado.driveAtivo = !estado.driveAtivo;
     setDrive(estado.driveAtivo);
-    driveBtn.classList.toggle('on', estado.driveAtivo);
-  });
+    driveBtns.forEach(b => b.classList.toggle('on', estado.driveAtivo));
+  }));
 
   /* --- Importar Guitar Pro (.gp/GP7, sidebar do Gestor): abre o
      seletor de arquivo, parseia (importarGp.js) e lista as faixas no

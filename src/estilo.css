@@ -2278,6 +2278,27 @@ body.mode-teacher .acordes-faixa{display:none !important;}   /* Estúdio: o prof
 .cab-btn-loop.ativo .cab-loop-texto{text-shadow:0 0 6px rgba(124,58,237,.7);}
 .cab-loop-icone{font-size:17px; line-height:1;}
 
+/* 🎛 Drive: quarto botão do transporte (Estúdio e Prática, Guitarra só
+   — ver gating #driveBtn/#driveBtnAluno acima), mesma base de vidro
+   acrílico dos irmãos — laranja (ticket "4 ajustes"), apagado quando
+   desligado, aceso (fundo âmbar-laranja) quando o soft-clip está
+   ativo (.on, ver controles.js). */
+.cab-btn-drive{border:1px solid #7c3d1a; color:#ea580c;
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.1), inset -2px -2px 5px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5);}
+.cab-btn-drive:hover{box-shadow:inset 1px 1px 2px rgba(255,255,255,.15), inset -2px -2px 5px rgba(0,0,0,.7), 0 0 14px rgba(234,88,12,.35);}
+.cab-btn-drive.on{border-color:#ea580c;
+  background:linear-gradient(145deg, #4a2410, #0d0f13);
+  box-shadow:inset -1px -1px 3px rgba(255,255,255,.05), inset 2px 2px 8px rgba(0,0,0,.8), 0 0 20px rgba(234,88,12,.45);}
+/* Rotas light: mesmo tratamento já dado ao Tocar.ativo (fundo escuro
+   de vidro acrílico destoa nos rodapés claros) — wash laranja claro. */
+body[data-rota="estudio"] .cab-btn-drive.on,
+body[data-rota="aluno"] .cab-btn-drive.on{
+  background:#fdece1;
+}
+.cab-btn-drive.on .cab-drive-icone{text-shadow:0 0 8px rgba(234,88,12,.8), 0 0 16px rgba(234,88,12,.4);}
+.cab-btn-drive.on .cab-drive-texto{text-shadow:0 0 6px rgba(234,88,12,.7);}
+.cab-drive-icone{font-size:17px; line-height:1;}
+
 /* VU meter: 5 barrinhas independentes, cada uma com seu próprio atraso —
    paradas e discretas quando o botão está no estado padrão; piscam em
    "onda" desalinhada, estilo medidor de nível de rack VST, quando ativo. */
@@ -3313,11 +3334,13 @@ body.mode-student.foco-video-ativo .btn-avancar-exercicio:hover{filter:brightnes
    tocar durante o carregamento funciona no fallback de osciladores,
    só o timbre real que ainda não chegou. */
 #playBtn.conectando, #gestorPlayBtn.conectando{opacity:.55;}
-/* Drive (rodapé do Estúdio): SÓ Guitarra — Baixo/Violão nem veem o
-   botão (mesmo gating body[data-instrumento] de sempre). Estado ligado
-   usa o .btn.ghost.on padrão do app (roxo --accent-dim). */
-#driveBtn{display:none;}
-body[data-instrumento="guitarra"] #driveBtn{display:inline-flex;}
+/* Drive (rodapé do Estúdio e da Prática): SÓ Guitarra — Baixo/Violão
+   nem veem o botão (mesmo gating body[data-instrumento] de sempre).
+   display:flex (não inline-flex) pra bater com a base .cab-btn-
+   transporte, que já é flex — ver .cab-btn-drive mais abaixo. */
+#driveBtn, #driveBtnAluno{display:none;}
+body[data-instrumento="guitarra"] #driveBtn,
+body[data-instrumento="guitarra"] #driveBtnAluno{display:flex;}
 
 /* ---- Importar Guitar Pro: modal de escolha de faixa (mesma família
    visual .modal/.modal-box; itens no padrão .seletor-opcao de lista). */
