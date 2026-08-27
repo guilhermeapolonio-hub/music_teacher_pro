@@ -3554,7 +3554,7 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    confortavelmente sem número mágico de altura total. */
 .hero-topbar{width:100%; display:flex; align-items:center; justify-content:space-between;
   gap:16px; padding:14px 24px; box-sizing:border-box; background:#ffffff;}
-.hero-topbar-logo{height:34px; width:auto; display:block;}
+.hero-topbar-logo{height:56px; width:auto; display:block;}   /* 1.65x da anterior (34px) — align-items:center absorve a diferença sem esmagar o Entrar ao lado, que mantém sua própria altura natural */
 /* Faixa full-bleed roxo-escuro da marca (#441898 — média dos pixels
    opacos da própria wordmark, medida por canvas; ver ticket). */
 .hero-faixa{position:relative; width:100%; overflow:hidden;
@@ -3575,12 +3575,17 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 .hero-nota-3{bottom:120px; left:11%; font-size:34px; color:#C8E3D4; transform:rotate(8deg); opacity:.7;}
 .hero-nota-4{bottom:40px; right:17%; font-size:40px; color:#ffffff; transform:rotate(-9deg); opacity:.8;}
 .hero-nota-5{top:52%; left:3%; font-size:26px; color:#ffffff; transform:rotate(19deg); opacity:.55;}
-/* Placeholder da arte central (ticket item 5 — [SUBSTITUIR-ARTE]):
-   banner largo vazio dentro da faixa, tracejado claro sobre o roxo. */
-.hero-arte-placeholder{width:min(760px, 92vw); aspect-ratio:3/1; border-radius:12px;
-  border:1px dashed rgba(255,255,255,.45); background:rgba(255,255,255,.06);
-  display:flex; align-items:center; justify-content:center; margin-top:14px;}
-.hero-arte-placeholder .lp-placeholder-nota{color:rgba(255,255,255,.75);}
+/* Arte central da faixa (fluxo_imagem.png — diagrama "Monte seu curso
+   → add vídeos → crie seu exercício → aluno pratica → monitore o
+   desempenho", fundo laranja arredondado JÁ NA PRÓPRIA IMAGEM, PNG com
+   alpha fora do arredondado): container só RESERVA a área/centraliza —
+   sem border-radius/overflow próprios, pra nunca cortar o arredondado
+   que já vem pronto na arte. object-fit:contain + height:auto
+   preservam a proporção original (1795×576) sem distorcer, em
+   qualquer largura de tela. */
+.hero-arte{width:min(760px, 92vw); margin-top:14px;
+  display:flex; align-items:center; justify-content:center;}
+.hero-arte img{width:100%; height:auto; object-fit:contain; display:block;}
 /* Seção branca abaixo da faixa: só os cards de ambiente e chips de
    instrumento de sempre — a logo saiu daqui, agora mora só na
    .hero-topbar do topo (ticket). */
@@ -3597,10 +3602,10 @@ body[data-rota="home"] .main-content{display:none;}
    (display:none inline via renderSessaoUI) e o badge volta pro canto
    de sempre — mesmo padrão de canto único das outras telas. z-index
    sobe acima do #view-home (45) pra ficar clicável. top recalibrado
-   pra centralizar na .hero-topbar (padding 14px + logo 34px de altura
-   ⇒ ~62px de barra); right:24px continua batendo com o Entrar porque
+   pra centralizar na .hero-topbar (padding 14px + logo 56px de altura
+   ⇒ ~84px de barra); right:24px continua batendo com o Entrar porque
    os dois herdam o MESMO padding-right:24px da barra flex. */
-body[data-rota="home"] #sessaoBadge{top:14px; right:134px; z-index:46;}
+body[data-rota="home"] #sessaoBadge{top:25px; right:134px; z-index:46;}
 body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:24px;}
 
 /* ---- Seção 2 da Home — "Seu instrumento:" (fusão da antiga vista
