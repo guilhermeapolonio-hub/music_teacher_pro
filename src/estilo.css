@@ -3187,10 +3187,17 @@ body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
   align-items:center; justify-content:center; gap:22px; padding:0 40px;}
 .boas-vindas-titulo{font-size:32px; font-weight:800; color:var(--text); margin:0; line-height:1.2;}
 .boas-vindas-msg{max-width:440px; font-size:16px; line-height:1.6; color:var(--text); font-weight:500;}
-/* Faixa do rodapé: borda a borda, altura limitada + cover pra ler como
-   banner horizontal (a arte é 807×282 — esticada em largura total, o
-   cover corta simetricamente o excesso vertical sem distorcer). */
-.boas-vindas-banner{width:100%; height:min(220px, 28vh); object-fit:cover; display:block; flex-shrink:0;}
+/* Faixa do rodapé: borda a borda, altura limitada. CONTAIN ancorado à
+   direita (não cover, ticket da troca pra fundo_pratica00.png): a arte
+   nova é 1983×793 (2.5:1) com o músico na metade DIREITA — numa faixa
+   de ~5:1, cover cortaria ~metade da altura e decapitaria o
+   personagem; como o PNG é 75% TRANSPARENTE (medido — não fundo
+   branco), contain não gera letterbox visível: o personagem fica
+   inteiro encostado na borda direita e a pauta/notas da arte entram
+   pela esquerda até onde a largura alcançar, sobre o fundo branco da
+   própria página. */
+.boas-vindas-banner{width:100%; height:min(220px, 28vh); object-fit:contain;
+  object-position:right center; display:block; flex-shrink:0;}
 
 /* ---- Modo Vídeo 100% Exclusivo (.foco-video-ativo): versão mais
    estrita do 🎬 Foco Vídeo acima — some por completo com Desempenho,
