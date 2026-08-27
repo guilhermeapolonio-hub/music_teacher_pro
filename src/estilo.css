@@ -20,6 +20,11 @@
   --amber:#f0a832; --radius:16px;
   --accent:#7c3aed; --accent-2:#6366f1;   /* roxo-azulado da logo — acento padrão do app inteiro; --neon fica só pra nota/posição do braço ativa no áudio */
   --accent-dim:rgba(124,58,237,.14);
+  /* Chrome de placa (anel preto + brilho interno + sombra lateral):
+     fonte ÚNICA do visual unificado das 3 barras laterais (ver "Chrome
+     ÚNICO" na seção light) e do card branco da seção Desempenho da
+     landing (.lp-secao-card). */
+  --chrome-placa:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
   /* Identidade por tipo de nó na árvore da Biblioteca (ver renderAulasCriadas/
      renderAlunoAulas em biblioteca.js): sidebar minimalista, sem ícone/emoji
      — cada nível se distingue só pela cor do nome/borda, pra escaneio rápido
@@ -231,13 +236,16 @@ body[data-rota="gestor"] .sidebar-toggle{
    do zerador e recebem o chrome da referência explicitamente — a
    .sidebar também perde aqui o inset -2px 0 10px pesado da regra base
    dela (mancha escura que a referência não tem; a sombra é substituída
-   por inteiro). Conteúdo interno de cada barra: intocado. ---- */
+   por inteiro). Conteúdo interno de cada barra: intocado.
+   O valor do chrome vive em --chrome-placa (:root, topo do arquivo) —
+   fonte ÚNICA, compartilhada com o card branco da seção Desempenho da
+   landing (.lp-secao-card): mudou o anel/sombra, muda nos 2 juntos. ---- */
 body[data-rota="gestor"] .sidebar, body[data-rota="estudio"] .sidebar,
 body[data-rota="aluno"] .sidebar,
 body.mode-teacher[data-rota="estudio"] .estudio-config,
 body.mode-student[data-rota="aluno"] .aluno-col-direita{
   border-top-color:var(--borda-chapa); border-bottom-color:var(--borda-chapa);
-  box-shadow:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
+  box-shadow:var(--chrome-placa);
 }
 
 /* Placeholder "➕ Novo Curso" dos seletores do Gestor: o âmbar a 55%
@@ -3826,6 +3834,18 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 /* Seção dos 3 blocos logo abaixo da faixa: padding-top padrão (72px)
    afastaria demais — os blocos pertencem visualmente à faixa. */
 .lp-secao.lp-secao-pos-faixa{padding-top:36px;}
+/* Card branco da seção "Acompanhamento de desempenho" (ticket): NÃO é
+   faixa full-bleed colorida — é um card grande na largura de conteúdo
+   da landing, com o MESMO chrome das barras laterais padronizadas
+   (--chrome-placa, fonte única em :root — anel preto + sombra). O
+   padding vira interno (dentro do card) e o respiro externo vira
+   margin. Sobre o branco, a borda da moldura de imagem troca a branca
+   sutil (invisível aqui) por uma escura sutil. */
+.lp-secao.lp-secao-card{background:#ffffff; border-radius:12px;
+  box-shadow:var(--chrome-placa);
+  padding:40px 24px 36px; margin-top:72px;}
+.lp-secao-card .lp-faixa-img,
+.lp-secao-card .lp-imagem-placeholder{border-color:rgba(0,0,0,.18);}
 .lp-tres-blocos{width:100%; display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; margin-top:6px;}
 @media (max-width:760px){ .lp-tres-blocos{grid-template-columns:1fr;} }
 .lp-bloco{display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;}
