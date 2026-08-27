@@ -3608,15 +3608,33 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 @supports (-webkit-text-stroke: 2px black) {
   .hero-nota{-webkit-text-stroke:2px #000000; text-shadow:none;}
 }
-.hero-nota-1{top:34px; left:6%; font-size:88px; transform:rotate(-14deg);}
-/* notas 2 e 4: reposicionadas pra mais perto da borda (ticket) — com o
-   dobro do tamanho, nas posições antigas a 2 invadia o parágrafo
-   (max-width 920px) e a 4 invadia a imagem do fluxo (760px), medido ao
-   vivo em 1280px; as outras 3 ficam onde estavam. */
-.hero-nota-2{top:60px; right:2.5%; font-size:116px; transform:rotate(11deg);}
-.hero-nota-3{bottom:120px; left:11%; font-size:68px; transform:rotate(8deg);}
-.hero-nota-4{bottom:40px; right:6%; font-size:80px; transform:rotate(-9deg);}
-.hero-nota-5{top:52%; left:3%; font-size:52px; transform:rotate(19deg);}
+/* Flutuação (ticket "notas dançando"): um único @keyframes
+   parametrizado por variáveis — cada nota define a própria rotação-base
+   (--rot, a MESMA que era o transform estático), amplitude de subida
+   (--amp), oscilação de giro (--osc) e duração/delay próprios,
+   DESSINCRONIZADOS de propósito (3.2-5s, delays escalonados) pra nunca
+   se moverem em uníssono. O estado de repouso (0%/100%) é exatamente a
+   pose estática de antes — com prefers-reduced-motion a animação sai e
+   sobra só o transform:rotate(var(--rot)) de sempre, posições
+   idênticas às atuais. */
+@keyframes heroNotaFlutua{
+  0%, 100%{transform:rotate(var(--rot)) translateY(0);}
+  50%{transform:rotate(calc(var(--rot) + var(--osc))) translateY(var(--amp));}
+}
+.hero-nota{transform:rotate(var(--rot));
+  animation:heroNotaFlutua var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;}
+@media (prefers-reduced-motion: reduce){
+  .hero-nota{animation:none;}
+}
+.hero-nota-1{top:34px; left:6%; font-size:88px; --rot:-14deg; --amp:-9px; --osc:4deg; --dur:3.8s; --delay:0s;}
+/* notas 2 e 4: reposicionadas pra mais perto da borda (ticket "notas
+   maiores") — com o dobro do tamanho, nas posições antigas a 2 invadia
+   o parágrafo (max-width 920px) e a 4 invadia a imagem do fluxo
+   (760px), medido ao vivo em 1280px; as outras 3 ficam onde estavam. */
+.hero-nota-2{top:60px; right:2.5%; font-size:116px; --rot:11deg; --amp:-8px; --osc:-3deg; --dur:4.6s; --delay:.6s;}
+.hero-nota-3{bottom:120px; left:11%; font-size:68px; --rot:8deg; --amp:-7px; --osc:5deg; --dur:3.2s; --delay:1.1s;}
+.hero-nota-4{bottom:40px; right:6%; font-size:80px; --rot:-9deg; --amp:-8px; --osc:-4deg; --dur:5s; --delay:.3s;}
+.hero-nota-5{top:52%; left:3%; font-size:52px; --rot:19deg; --amp:-10px; --osc:3deg; --dur:4.2s; --delay:1.7s;}
 /* Arte central da faixa (fluxo_imagem.png — diagrama "Monte seu curso
    → add vídeos → crie seu exercício → aluno pratica → monitore o
    desempenho", fundo laranja arredondado JÁ NA PRÓPRIA IMAGEM, PNG com
