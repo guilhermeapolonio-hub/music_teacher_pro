@@ -46,12 +46,10 @@ export const INSTRUMENTS = {
     label: 'Baixo',
     /* Card de seleção (#instrumento) limpo — redesign "sem fotos":
        ícone + cor de identidade (herdada das artes card_*.png antigas,
-       movidas pra referencia/). corCard do Baixo = var(--neon) por
+       movidas pra referencia/). corCard do Baixo = verde --neon por
        instrução explícita do ticket de redesign — exceção pontual e
-       consciente à regra "--neon só na nota ativa do braço" do
-       CLAUDE.md (a identidade do Baixo vinha da arte original; desde o
-       ticket "verde → laranja", --neon resolve pro laranja #ea580c —
-       este campo acompanhou junto, sem mudança aqui). */
+       consciente à regra "neon só na nota ativa do braço" do CLAUDE.md
+       (a identidade verde do Baixo vinha da arte original). */
     corCard: 'var(--neon)',
     iconeCard: '🎸',
     imgCard: imgCardBaixo,

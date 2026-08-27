@@ -15,12 +15,7 @@
 
 :root{
   --bg:#0a0a0b; --panel:#161618; --panel2:#1d1d20; --border:#2a2a2e;
-  /* --neon: NOME histórico (era o verde-neon #39FF14) — desde o ticket
-     "verde → laranja" o VALOR é o laranja padrão do app (#ea580c, o
-     mesmo do card da Prática/Drive), mas o papel semântico é o MESMO:
-     cor reservada da nota/posição ativa no áudio (ver CLAUDE.md).
-     Renomear a var tocaria braco.js (protegido) — fica o nome antigo. */
-  --text:#f2f2f2; --muted:#9a9aa0; --neon:#ea580c; --neon-dim:rgba(234,88,12,.14);
+  --text:#f2f2f2; --muted:#9a9aa0; --neon:#39FF14; --neon-dim:rgba(57,255,20,.14);
   --neon-roxo:#B026FF; --neon-roxo-2:#D946EF;   /* exclusivo de slap/pop, ver Pulse Effect */
   --amber:#f0a832; --radius:16px;
   --accent:#7c3aed; --accent-2:#6366f1;   /* roxo-azulado da logo — acento padrão do app inteiro; --neon fica só pra nota/posição do braço ativa no áudio */
@@ -894,7 +889,7 @@ input[type=range]{padding:0; height:6px;}
 /* Diâmetro/fonte SEM valor fixo aqui — vêm por elemento via style.width/
    height/fontSize (CALC_MAPA em braco.js), proporcionais à largura real
    de cada casa (mais estreita nas casas altas), sempre com respiro entre
-   vizinhas e sempre um degrau abaixo da bolinha laranja ativa (.dot, 30px)
+   vizinhas e sempre um degrau abaixo da bolinha verde ativa (.dot, 30px)
    em tamanho/brilho — nunca rivaliza com o neon da nota ativa/escala,
    que fica por cima em z-index (ver .fb-notas/.dot). */
 .fb-mapa-dot{position:absolute; border-radius:50%;
@@ -953,7 +948,7 @@ input[type=range]{padding:0; height:6px;}
    instantâneo e se desenha progressivamente (strokeDashoffset via JS,
    sem transições CSS para não brigar com a animação por frame) */
 .lig-arc{fill:none; stroke:var(--neon); stroke-width:2.5; stroke-linecap:round; opacity:0;}
-.lig-arc.on{opacity:1; filter:drop-shadow(0 0 6px rgba(234,88,12,.8));}
+.lig-arc.on{opacity:1; filter:drop-shadow(0 0 6px rgba(57,255,20,.8));}
 /* Feixe conector do slide: liga o centro da nota de origem ao centro da
    nota de destino na mesma corda. Mesmo princípio do arco de ligado
    (100% oculto fora do tempo, cresce via strokeDashoffset em JS) — ver
@@ -962,7 +957,7 @@ input[type=range]{padding:0; height:6px;}
    rotacionado, sempre apontando pro destino (o ângulo do <g> já resolve
    ascendente/descendente e a visão Instrumentista/Professor). */
 .slide-beam{fill:none; stroke:var(--neon); stroke-width:3; stroke-linecap:round; opacity:0;}
-.slide-beam.on{opacity:1; filter:drop-shadow(0 0 8px rgba(234,88,12,.85)) drop-shadow(0 0 16px rgba(234,88,12,.5));}
+.slide-beam.on{opacity:1; filter:drop-shadow(0 0 8px rgba(57,255,20,.85)) drop-shadow(0 0 16px rgba(57,255,20,.5));}
 .slide-arrows{opacity:0; transition:opacity .15s ease;}
 .slide-arrows.on{opacity:.85;}
 .dot{position:relative; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
@@ -970,7 +965,7 @@ input[type=range]{padding:0; height:6px;}
 /* Violão/Guitarra: mais casas calibradas no mesmo espaço de foto — o
    disco fixo de 30px do Baixo cobre demais cada casa. Tamanho derivado
    do teto do Mapa Completo (CALC_MAPA.max = 16px em braco.js): 20px =
-   um degrau ACIMA dele (a bolinha laranja ativa nunca pode empatar com a
+   um degrau ACIMA dele (a bolinha verde ativa nunca pode empatar com a
    referência translúcida, ver comentário em .fb-mapa-dot), ~33% menor
    que o disco do Baixo — mesma proporção do encolhimento das casas.
    Fonte acompanha (~56% do diâmetro, fracFonte do mapa → 11px). Fixo
@@ -978,25 +973,24 @@ input[type=range]{padding:0; height:6px;}
    transform do .fb-zoom-stage resolveu contra base errada no Chromium
    — testado e descartado). Baixo intacto: 30px de sempre. */
 body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11px;}
-/* leitura estática: nota do exercício sempre visível. LARANJA SÓLIDO
+/* leitura estática: nota do exercício sempre visível. VERDE SÓLIDO
    ESCURO, estático — preenchida (o contorno vazado da iteração anterior
    sumia demais), mas nunca branca/prata (se confundia com os marcadores
    físicos de casa das fotos) e nunca igual à nota ATIVA: a ativa
-   (.playing/.foco) é o laranja VIVO #ea580c (--neon) em scale(1) com
-   glow forte e halo pulsante; a próxima é este laranja mais escuro,
-   menor (scale .9), SEM glow e SEM animação — só sombra de
-   assentamento sobre a foto. */
-.cell.marcada .dot{opacity:1; transform:scale(.9); color:#2b1204;
-  background:#c2410c; border:1px solid rgba(234,88,12,.5);
+   (.playing/.foco) é o neon VIVO #39FF14 em scale(1) com glow forte e
+   halo pulsante; a próxima é este verde mais escuro, menor (scale .9),
+   SEM glow e SEM animação — só sombra de assentamento sobre a foto. */
+.cell.marcada .dot{opacity:1; transform:scale(.9); color:#062b0d;
+  background:#2f9e1a; border:1px solid rgba(57,255,20,.5);
   box-shadow:0 1px 3px rgba(0,0,0,.45);}
 .cell.marcada.ghost .dot{background:transparent; color:var(--muted); border:1.5px dashed #6f6f77;
   box-shadow:none; transform:scale(.86);}
-.cell.playing .dot, .cell.foco .dot{opacity:1; transform:scale(1); background:var(--neon); color:#2b1103;
-  box-shadow:0 0 20px 5px rgba(234,88,12,.8), 0 0 40px rgba(234,88,12,.45), inset 0 0 6px rgba(255,255,255,.55);}
+.cell.playing .dot, .cell.foco .dot{opacity:1; transform:scale(1); background:var(--neon); color:#03210a;
+  box-shadow:0 0 20px 5px rgba(57,255,20,.8), 0 0 40px rgba(57,255,20,.45), inset 0 0 6px rgba(255,255,255,.55);}
 /* fade-out suave do foco de edição (desmarcar / inatividade) */
 .cell.foco.saindo .dot{opacity:0; transition:opacity .5s ease;}
 .cell.pulse .dot{animation:placedDot .3s ease;}
-@keyframes placedDot{0%{box-shadow:0 0 24px 8px rgba(234,88,12,.9);}100%{}}
+@keyframes placedDot{0%{box-shadow:0 0 24px 8px rgba(57,255,20,.9);}100%{}}
 
 /* ---- Preview de referência de escala (Cabeçote > "Ver no braço") ----
    Camada independente da leitura do exercício: um anel discreto (raiz em
@@ -1007,7 +1001,7 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
 .cell.escala-tom:not(.marcada):not(.playing):not(.foco) .dot{opacity:.55; transform:scale(.62);
   background:transparent; color:var(--muted); border:1.5px solid var(--muted);}
 .cell.escala-raiz:not(.marcada):not(.playing):not(.foco) .dot{opacity:.9; transform:scale(.7);
-  background:transparent; color:var(--neon); border:1.5px solid var(--neon); box-shadow:0 0 10px rgba(234,88,12,.35);}
+  background:transparent; color:var(--neon); border:1.5px solid var(--neon); box-shadow:0 0 10px rgba(57,255,20,.35);}
 .cell.marcada.escala-raiz .dot,.cell.playing.escala-raiz .dot,.cell.foco.escala-raiz .dot{outline:2px solid var(--neon); outline-offset:2px;}
 .cell.marcada.escala-tom .dot,.cell.playing.escala-tom .dot,.cell.foco.escala-tom .dot{outline:1.5px solid var(--muted); outline-offset:2px;}
 /* ---- "Escolher de onde parte" (presets Padrão/Horizontal/Indo e
@@ -1037,7 +1031,7 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    sem deslocamento — roxo aqui é EXCLUSIVO do Tapping (a família Slap/
    Pop/PM do Baixo usa --neon-roxo, uma paleta própria separada, ver
    Pulse Effect abaixo — não confundir as duas). :not(.playing):not(.foco)
-   cede pro laranja --neon da nota ativa (CLAUDE.md: --neon reservado à nota
+   cede pro verde neon da nota ativa (CLAUDE.md: neon reservado à nota
    tocando/em foco), mesmo padrão do preview de escala mais acima. */
 .cell.marcada.art-tapping:not(.playing):not(.foco) .dot{
   background:var(--accent); border-color:var(--accent-2); color:#fff;
@@ -1057,16 +1051,16 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    Escopado só na nota ATIVA (tocando ou em foco de edição) — o neon
    VIVO com glow e o roxo são reservados a esse estado (CLAUDE.md:
    nunca banalizar o neon); a leitura estática do exercício fica no
-   laranja sólido escuro estático (ver .cell.marcada .dot acima), sem
+   verde sólido escuro estático (ver .cell.marcada .dot acima), sem
    glow e sem animação.
    BASE: toda nota ativa, seja qual for a técnica, ganha o efeito de
    "pop" (halo expandido + partículas sutis) — o pulso de "nota
    efetuada". Cada técnica soma um efeito extra em cima dessa base
-   (laranja --neon), exceto slap/pop, que SUBSTITUEM a base por uma versão em
+   (verde), exceto slap/pop, que SUBSTITUEM a base por uma versão em
    roxo neon exclusiva (mais intensa no caso do pop). */
 .cell.playing .dot::before, .cell.foco .dot::before{
   content:''; position:absolute; inset:-6px; border-radius:50%; pointer-events:none;
-  border:2px solid rgba(234,88,12,.7); animation:pulseHaloBase .8s ease-out infinite;
+  border:2px solid rgba(57,255,20,.7); animation:pulseHaloBase .8s ease-out infinite;
 }
 .cell.playing .dot::after, .cell.foco .dot::after{
   content:''; position:absolute; inset:-15px; border-radius:50%; pointer-events:none;
@@ -1086,8 +1080,8 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
 /* Vibrato: base + ondas concêntricas pulsantes (multi box-shadow) +
    micro-vibração horizontal já existente. */
 @keyframes vibratoRings{
-  0%{box-shadow:0 0 0 0 rgba(234,88,12,.6), 0 0 0 0 rgba(234,88,12,.35);}
-  100%{box-shadow:0 0 0 10px rgba(234,88,12,0), 0 0 0 20px rgba(234,88,12,0);}
+  0%{box-shadow:0 0 0 0 rgba(57,255,20,.6), 0 0 0 0 rgba(57,255,20,.35);}
+  100%{box-shadow:0 0 0 10px rgba(57,255,20,0), 0 0 0 20px rgba(57,255,20,0);}
 }
 .cell.playing.tecnica-vibrato .dot, .cell.foco.tecnica-vibrato .dot{animation:vibratoDisco .12s ease-in-out infinite, vibratoRings 1.1s ease-out infinite;}
 
@@ -1095,22 +1089,22 @@ body:not([data-instrumento="baixo"]) .dot{width:20px; height:20px; font-size:11p
    ancoragem (o arco luminoso entre as duas notas já é desenhado à
    parte, via SVG .lig-arc — ver braco.js/atualizarLigados). */
 .cell.playing.tecnica-ligado .dot::before, .cell.foco.tecnica-ligado .dot::before{
-  inset:-8px; border-color:rgba(234,88,12,.85); animation-duration:.9s;
+  inset:-8px; border-color:rgba(57,255,20,.85); animation-duration:.9s;
 }
 
 /* Slide: base + rastro/brilho direcional (a translação real do disco já
    é feita via JS em aplicarSlide/translateX — aqui só o brilho de
    rastro que acompanha o movimento). */
 @keyframes slideTrail{
-  0%{box-shadow:-16px 0 14px -4px rgba(234,88,12,.65), 16px 0 14px -4px rgba(234,88,12,.65);}
-  100%{box-shadow:-4px 0 8px -3px rgba(234,88,12,.2), 4px 0 8px -3px rgba(234,88,12,.2);}
+  0%{box-shadow:-16px 0 14px -4px rgba(57,255,20,.65), 16px 0 14px -4px rgba(57,255,20,.65);}
+  100%{box-shadow:-4px 0 8px -3px rgba(57,255,20,.2), 4px 0 8px -3px rgba(57,255,20,.2);}
 }
 .cell.playing.tecnica-slide .dot, .cell.foco.tecnica-slide .dot{animation:slideTrail .6s ease-out infinite;}
 
 /* Ghost note ativa: "X" neon + explosão leve (partículas mais suaves,
    sem halo forte — nota fantasma é percussiva, não sustentada). */
 .cell.playing.tecnica-ghost .dot, .cell.foco.tecnica-ghost .dot{
-  background:transparent; color:var(--neon); border:1.5px solid rgba(234,88,12,.7);
+  background:transparent; color:var(--neon); border:1.5px solid rgba(57,255,20,.7);
 }
 .cell.playing.tecnica-ghost .dot::before, .cell.foco.tecnica-ghost .dot::before{opacity:.5; border-width:1px;}
 .cell.playing.tecnica-ghost .dot::after, .cell.foco.tecnica-ghost .dot::after{opacity:.6; inset:-11px;}
@@ -1329,8 +1323,8 @@ body[data-instrumento="guitarra"] .tl-panel .tl-scroll{height:256px;}
    que as notas seguintes NÃO vão se mover ao soltar. */
 body.resize-isolado .ev.sel{box-shadow:0 0 0 2px var(--accent-2), 0 0 14px rgba(124,58,237,.45);
   border-color:var(--accent-2); border-style:dashed;}
-.ev.playing-ev{background:var(--neon); color:#2b1103;
-  box-shadow:0 0 16px rgba(234,88,12,.85), 0 0 3px rgba(234,88,12,.9);}
+.ev.playing-ev{background:var(--neon); color:#03210a;
+  box-shadow:0 0 16px rgba(57,255,20,.85), 0 0 3px rgba(57,255,20,.9);}
 .ev.playing-ev small{color:#0a4d18;}
 /* ---- Alça de duração: arrasta a borda direita do bloco pra estender/
    encurtar a nota (ver iniciarArrastoDuracao em linhaDoTempo.js) — faixa
@@ -1373,13 +1367,13 @@ body.arrastando-ev .ev{transition:none;}
 .cursor-line::after{content:'▾'; position:absolute; top:-14px; left:-5px; color:var(--amber); font-size:11px;}
 /* Modo Aluno: micro-linha de técnicas logo acima da corda G — mesmas
    siglas do Quadro de Digitação (L/slide "/"·vibrato "~"·ghost "X" em
-   laranja/neutro · slap "S"·pop "P"·palm mute "PM" em roxo), nunca
+   verde/neutro · slap "S"·pop "P"·palm mute "PM" em roxo), nunca
    abreviações externas (ver simbolosTecnica em linhaDoTempo.js). O top
    vem inline via JS (TL_TECNICA_Y), não fixo aqui. */
 .tl-tecnica-simbolo{position:absolute; transform:translateX(-50%);
   display:flex; gap:3px; font-size:10px; font-weight:800; line-height:1;
   pointer-events:none; z-index:2; white-space:nowrap;}
-.tl-tecnica-simbolo .tec-me{color:var(--neon); text-shadow:0 0 6px rgba(234,88,12,.6);}
+.tl-tecnica-simbolo .tec-me{color:var(--neon); text-shadow:0 0 6px rgba(57,255,20,.6);}
 .tl-tecnica-simbolo .tec-md{color:var(--neon-roxo-2); text-shadow:0 0 6px rgba(217,70,239,.55);}
 .tl-tecnica-simbolo .tec-ghost{color:#cfcfd6; text-shadow:0 0 4px rgba(255,255,255,.35);}
 /* separador pontilhado: marca a faixa de técnicas como um "cabeçalho
@@ -1395,7 +1389,7 @@ body.arrastando-ev .ev{transition:none;}
 .tl-tuplet-colchete span{position:absolute; top:-13px; left:50%; transform:translateX(-50%);
   font-size:9.5px; font-weight:800; color:var(--amber); font-style:italic;}
 .playhead{position:absolute; top:0; bottom:0; width:2px; background:var(--neon);
-  box-shadow:0 0 10px rgba(234,88,12,.8); pointer-events:none; display:none;}
+  box-shadow:0 0 10px rgba(57,255,20,.8); pointer-events:none; display:none;}
 /* Indicador discreto do count-in ("4... 3... 2... 1...") — ancorado no
    mesmo X do playhead (t=0, ver TL_LABEL_W em player.js), some assim que
    a contagem termina e a reprodução de verdade começa. */
@@ -2436,15 +2430,15 @@ body.mode-student #tlViewSeg .seg-rotulo-aluno{display:inline;}
    preto. border-color (não o shorthand border) pra não clobbear
    border-width:3px do tamanho maior da Prática (ver .digitacao-panel
    .mk-circ mais abaixo) — herda daqui, fundo/cor/borda transparentes.
-   Estado .on (dedo tocando agora) NÃO é tocado — mantém o glow --neon
+   Estado .on (dedo tocando agora) NÃO é tocado — mantém o glow verde
    de sempre, com o miolo agora transparente (herda o novo background). */
 body[data-rota="estudio"] .mk-circ,
 body[data-rota="aluno"] .mk-circ{
   background:transparent; border-color:#111111; color:#111111;
 }
-.mk-line{width:0; height:var(--lh,40px); border-left:2px dashed #ea580c; opacity:.45;}   /* era o verde-teal #10b981 — família laranja desde o ticket "verde → laranja" */
-.marcador.on .mk-circ{border-color:var(--neon); color:#fff3ea;
-  box-shadow:0 0 10px rgba(234,88,12,.55), inset 0 0 4px rgba(234,88,12,.25);}
+.mk-line{width:0; height:var(--lh,40px); border-left:2px dashed #10b981; opacity:.45;}
+.marcador.on .mk-circ{border-color:var(--neon); color:#eafff0;
+  box-shadow:0 0 10px rgba(57,255,20,.55), inset 0 0 4px rgba(57,255,20,.25);}
 .marcador.on .mk-line{opacity:.95; border-color:var(--neon);}
 .digitacao-centro{display:flex; flex-direction:column; align-items:center; gap:16px;
   justify-self:center; width:100%; max-width:340px; min-width:280px;}
@@ -2475,7 +2469,7 @@ body.mode-student #clearFing{display:none;}
 #ghostBtn:hover{border-color:#c8c8d0;}
 #ghostBtn.on{background:rgba(255,255,255,.12); border-color:#c8c8d0; color:#eaeaf0;}
 
-/* Duas linhas de técnica (M.E. laranja / M.D. roxo) em cima, mãos embaixo —
+/* Duas linhas de técnica (M.E. verde / M.D. roxo) em cima, mãos embaixo —
    seções próprias com divisória sutil entre as famílias de controle.
    Cabeçalho ÚNICO "Técnicas" (era 2 labels, "de M.E."/"de M.D." — ver
    .tecnicas-header abaixo) por cima das duas fileiras. */
@@ -2540,7 +2534,7 @@ body.mode-student .fbtn.art.on .fbtn-nome{color:var(--amber);}
 body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 
 .fbtn.tecnica-slide, .fbtn.tecnica-ligado, .fbtn.tecnica-vibrato, .fbtn.tecnica-ghost{
-  box-shadow:0 0 6px 1px rgba(234,88,12,.22);
+  box-shadow:0 0 6px 1px rgba(57,255,20,.22);
 }
 .fbtn.tecnica-slap, .fbtn.tecnica-pop, .fbtn.tecnica-palmmute{box-shadow:0 0 6px 1px rgba(176,38,255,.28);}
 .fbtn.tecnica-slap:hover, .fbtn.tecnica-pop:hover, .fbtn.tecnica-palmmute:hover{border-color:var(--neon-roxo);}
@@ -2554,9 +2548,9 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
 .fbtn.tecnica-slide:hover, .fbtn.tecnica-slide.on{animation:slideTrail .6s ease-out infinite;}
 .fbtn.tecnica-ligado:hover::before, .fbtn.tecnica-ligado.on::before{
   content:''; position:absolute; inset:-4px; border-radius:10px; pointer-events:none;
-  border:1.5px solid rgba(234,88,12,.85); animation:pulseHaloBase .9s ease-out infinite;
+  border:1.5px solid rgba(57,255,20,.85); animation:pulseHaloBase .9s ease-out infinite;
 }
-@keyframes ghostMiniGlow{0%,100%{box-shadow:0 0 8px 2px rgba(234,88,12,.5);} 50%{box-shadow:0 0 14px 4px rgba(234,88,12,.75);}}
+@keyframes ghostMiniGlow{0%,100%{box-shadow:0 0 8px 2px rgba(57,255,20,.5);} 50%{box-shadow:0 0 14px 4px rgba(57,255,20,.75);}}
 .fbtn.tecnica-ghost:hover, .fbtn.tecnica-ghost.on{animation:ghostMiniGlow 1.4s ease-in-out infinite;}
 .fbtn.tecnica-slap:hover::before, .fbtn.tecnica-slap.on::before{
   content:''; position:absolute; inset:-8px; border-radius:10px; pointer-events:none;
@@ -3069,7 +3063,7 @@ body.mode-student[data-bloco-tipo-aluno="parabens"] .aluno-video-panel > .panel-
 /* ---- Faixa de leitura (wrapper .balao-leitura, montado uma vez no
    boot por balaoLeitura.js): faixa VERTICAL FULL-HEIGHT glass — fundo
    escuro translúcido + blur sobre a foto clara da tela, glow ROXO/
-   indigo (--accent/--accent-2 — NUNCA o laranja --neon, reservado à nota
+   indigo (--accent/--accent-2 — NUNCA o verde --neon, reservado à nota
    ativa do braço, ver CLAUDE.md). Substitui o antigo balão de fala com
    rabicho: a faixa estica do topo à base da área de conteúdo
    (flex:1 1 auto no painel já esticado pelo foco-video-ativo), então o
@@ -3403,7 +3397,7 @@ body.mode-student .digitacao-panel .mk-line{height:calc(var(--lh,40px) - 26px); 
 
 /* ---- Indicador de palhetada (Prática, Violão/Guitarra só): palheta
    entre as setas ↓/↑, abaixo das mãos. A seta da direção da nota ATUAL
-   acende no MESMO laranja do realce dos dedos (--neon do .marcador.on),
+   acende no MESMO verde do realce dos dedos (--neon do .marcador.on),
    dirigida por :has() sobre os botões [data-rh] da coluna PLT — que
    digitacao.js (highlightGlossario/updateFingerUI) já acende/apaga
    genericamente pra QUALQUER rh, mesmo com a botoeira invisível na
@@ -3418,7 +3412,7 @@ body.mode-student:not([data-instrumento="baixo"]) .palheta-indicador{display:fle
   transition:opacity .12s, color .12s, text-shadow .12s;}
 body:has(.fc-row-plt .fbtn[data-rh="↓"].on) .palheta-seta-baixo,
 body:has(.fc-row-plt .fbtn[data-rh="↑"].on) .palheta-seta-cima{
-  opacity:1; color:var(--neon); text-shadow:0 0 12px rgba(234,88,12,.75);}
+  opacity:1; color:var(--neon); text-shadow:0 0 12px rgba(57,255,20,.75);}
 
 /* ---- Digitação no Modo Editor (Professor): sem as fotos das mãos —
    a posição já é lida no próprio Braço. O painel vive na coluna direita

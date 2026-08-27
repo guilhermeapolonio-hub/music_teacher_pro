@@ -90,15 +90,11 @@ que o aluno assiste "como numa aula ao vivo".
   estilo.css) — bordas ativas, seleção (nota da matriz cromática, figura
   rítmica, seg buttons, `.ev` da timeline, toggles do Cabeçote etc.) e
   elementos de ação primária usam essa cor em todo o app.
-- Laranja #ea580c (`--neon` — o NOME da variável é histórico, do
-  verde-neon #39FF14 que ocupava esse papel até o ticket "verde →
-  laranja"; renomeá-la tocaria braco.js, protegido) fica RESERVADO para
-  nota/posição do braço ativa no áudio: disco da nota tocando/em foco
-  (`.cell.playing`/`.cell.foco`), arco de ligado, rastro de slide,
-  bloco da timeline tocando (`.ev.playing-ev`) e o playhead. As
-  bolinhas de nota inseridas (idle, `.cell.marcada`) usam o degrau
-  escuro da mesma família (#c2410c). Nunca usar `--neon` fora desse
-  contexto; nunca banalizar essa cor.
+- Verde neon #39FF14 (`--neon`) fica RESERVADO para nota/posição do
+  braço ativa no áudio: disco da nota tocando/em foco (`.cell.playing`/
+  `.cell.foco`), arco de ligado, rastro de slide, bloco da timeline
+  tocando (`.ev.playing-ev`) e o playhead. Nunca usar `--neon` fora
+  desse contexto; nunca banalizar o neon.
 - Texto: #f2f2f2 · Secundário: #9a9aa0 · Alerta/cursor de edição: #f0a832
 - Bordas arredondadas: 8px em painéis (rack metálico), 8-12px em
   controles
