@@ -3201,16 +3201,18 @@ body.mode-student.aluno-sem-selecao .aluno-boas-vindas{
    ~5:1). */
 .boas-vindas-banner{height:min(220px, 28vh); object-position:right center;}
 /* Gestor (gestor_fundo00.png, 863×277/3.12:1, 48% transparente):
-   conteúdo nas DUAS pontas (cards à esquerda, livros à direita, vão no
-   centro) — centralizado pra manter as duas pontas visíveis
-   simetricamente; contain garante a arte inteira em qualquer largura.
-   Só na tela do mural (não no Dashboard Pro, que substitui o mural).
-   margin-top:auto: o .main-content é flex column — com conteúdo curto
-   o banner cola no rodapé da tela; com mural longo, rola após o
-   conteúdo, comportamento natural de rodapé. */
+   ancorado à DIREITA (ajuste de ticket — mesmo padrão do banner da
+   Prática: a sidebar fica à esquerda, a arte se ancora no canto
+   oposto); contain garante a arte inteira — as duas pontas dela
+   (cards à esquerda, livros à direita) seguem visíveis, só o bloco
+   todo encosta na borda direita da faixa. Só na tela do mural (não no
+   Dashboard Pro, que substitui o mural). margin-top:auto: o
+   .main-content é flex column — com conteúdo curto o banner cola no
+   rodapé da tela; com mural longo, rola após o conteúdo,
+   comportamento natural de rodapé. */
 .gestor-banner-rodape{display:none;}
 body.mode-teacher[data-rota="gestor"]:not(.gestor-dashboard-ativo) .gestor-banner-rodape{
-  display:block; height:min(200px, 26vh); object-position:center center; margin-top:auto;}
+  display:block; height:min(200px, 26vh); object-position:right center; margin-top:auto;}
 
 /* ---- Modo Vídeo 100% Exclusivo (.foco-video-ativo): versão mais
    estrita do 🎬 Foco Vídeo acima — some por completo com Desempenho,
