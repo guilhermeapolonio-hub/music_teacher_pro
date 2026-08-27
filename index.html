@@ -28,26 +28,45 @@
            (#gestor, ferramenta completa) → Modo Prática (#aluno). Sem
            trava/limite em nenhum — a diferenciação grátis/pago fica pra
            quando houver sistema de contas, ver CLAUDE.md. -->
-      <!-- CTAs limpos (redesign "sem fotos de fundo" — as artes
-           car_*.png saíram pra referencia/): superfície escura + borda
-           sutil + ícone/título/legenda em texto, hover com destaque
-           roxo — ver a.home-cta em estilo.css. Ícones = os mesmos
-           emojis que cada ambiente já usa no resto do app. -->
+      <!-- Cards estilo Gumroad blog (redesign): imagem ilustrada no
+           topo + tag de categoria sobreposta no canto inferior esquerdo
+           da imagem + título/descrição + "Abrir →" no rodapé. Cor de
+           identidade de cada ambiente via --cor-ambiente inline (mesmo
+           padrão de --cor-card dos chips de instrumento) — pinta a tag
+           e o "Abrir →". Ver a.home-cta em estilo.css. -->
       <div class="home-acoes">
-        <a class="home-cta" href="#estudio">
-          <span class="home-cta-icone">🎸</span>
-          <span class="home-cta-nome">Estúdio de Criação</span>
-          <span class="home-cta-legenda">Monte e teste um exercício na hora, sem estrutura de curso</span>
+        <a class="home-cta" href="#estudio" style="--cor-ambiente:var(--accent);">
+          <span class="home-cta-imagem-wrap">
+            <img class="home-cta-imagem" src="./src/assets/estudio_imagem.png" alt="">
+            <span class="home-cta-tag">Professor</span>
+          </span>
+          <span class="home-cta-corpo">
+            <span class="home-cta-nome">Estúdio de criação</span>
+            <span class="home-cta-legenda">Monte e teste exercícios na hora, com braço interativo e linha do tempo.</span>
+            <span class="home-cta-abrir">Abrir →</span>
+          </span>
         </a>
-        <a class="home-cta" href="#gestor">
-          <span class="home-cta-icone">📚</span>
-          <span class="home-cta-nome">Criar Meu Curso</span>
-          <span class="home-cta-legenda">Organize módulos e aulas completas pros seus alunos</span>
+        <a class="home-cta" href="#gestor" style="--cor-ambiente:#059669;">
+          <span class="home-cta-imagem-wrap">
+            <img class="home-cta-imagem" src="./src/assets/gestor_imagem.png" alt="">
+            <span class="home-cta-tag">Professor</span>
+          </span>
+          <span class="home-cta-corpo">
+            <span class="home-cta-nome">Criar meu curso</span>
+            <span class="home-cta-legenda">Organize módulos, aulas e exercícios completos para seus alunos.</span>
+            <span class="home-cta-abrir">Abrir →</span>
+          </span>
         </a>
-        <a class="home-cta" href="#aluno">
-          <span class="home-cta-icone">🎧</span>
-          <span class="home-cta-nome">Modo Prática</span>
-          <span class="home-cta-legenda">Veja como fica a experiência do aluno</span>
+        <a class="home-cta" href="#aluno" style="--cor-ambiente:#ea580c;">
+          <span class="home-cta-imagem-wrap">
+            <img class="home-cta-imagem" src="./src/assets/pratica_imagem.png" alt="">
+            <span class="home-cta-tag">Aluno</span>
+          </span>
+          <span class="home-cta-corpo">
+            <span class="home-cta-nome">Modo prática</span>
+            <span class="home-cta-legenda">Acesse seus exercícios, acompanhe o progresso e pratique no ritmo certo.</span>
+            <span class="home-cta-abrir">Abrir →</span>
+          </span>
         </a>
       </div>
       <!-- ==== Seção 2 — Instrumento (fusão da antiga #instrumento):
