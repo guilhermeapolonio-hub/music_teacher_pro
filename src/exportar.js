@@ -100,7 +100,6 @@ const CSS_EXPORT = `
     border-bottom:2px solid #111111; padding-bottom:12px; margin-bottom:16px;}
   .doc-cabecalho-esq{flex:1; min-width:0;}
   .doc-marca{font-size:12px; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px;}
-  .doc-marca .marca-pro{color:#7c3aed; font-weight:800;}
   .doc-marca .marca-music{color:#555555; font-weight:700;}
   .doc-titulo{font-size:22px; font-weight:700; margin:0 0 6px;}
   .doc-meta{display:flex; flex-wrap:wrap; gap:4px 18px; font-size:12px; color:#333333;}
@@ -149,14 +148,15 @@ async function gerarQrDataUrl(url) {
 }
 
 /* Cabeçalho compartilhado por qualquer nível exportado (Exercício/Aula/
-   Módulo/Curso) — logo "MUSIC TEACHER PRO" (PRO em roxo), avatar em
+   Módulo/Curso) — wordmark "MUSICPRACT" (rebrand; peça única, sem o
+   antigo destaque "PRO" em roxo), avatar em
    corte circular com borda em gradiente neon (roxo/verde), título e
    meta-informações livres (BPM/Nível/Instrumento variam por nível, ver
    cada chamador). */
 function blocoCabecalhoHtml(titulo, metaItens) {
   return `<div class="doc-cabecalho">
     <div class="doc-cabecalho-esq">
-      <div class="doc-marca"><span class="marca-music">MUSIC TEACHER</span> <span class="marca-pro">PRO</span></div>
+      <div class="doc-marca"><span class="marca-music">MUSICPRACT</span></div>
       <h1 class="doc-titulo">${esc(titulo)}</h1>
       <div class="doc-meta">${metaItens.map(([rotulo, valor]) => `<span><b>${esc(rotulo)}:</b> ${esc(valor)}</span>`).join('')}</div>
     </div>
@@ -164,11 +164,11 @@ function blocoCabecalhoHtml(titulo, metaItens) {
   </div>`;
 }
 
-/* Rodapé compartilhado — "Gerado por Music Teacher Pro App" + QR Code
+/* Rodapé compartilhado — "Gerado por MusicPract App" + QR Code
    dinâmico pro vídeo do item (se houver, ver gerarQrDataUrl). */
 function blocoRodapeHtml(qrDataUrl) {
   return `<div class="doc-rodape">
-    <span>Gerado por Music Teacher Pro App · ${new Date().toLocaleDateString('pt-BR')}</span>
+    <span>Gerado por MusicPract App · ${new Date().toLocaleDateString('pt-BR')}</span>
     ${qrDataUrl ? `<img class="doc-qr" src="${qrDataUrl}" alt="QR Code do vídeo">` : ''}
   </div>`;
 }
@@ -336,7 +336,7 @@ function nomeArquivo(base, ext) {
     out += /[a-z0-9]/.test(ch) ? ch : '-';
   }
   out = out.replace(/-+/g, '-').replace(/^-|-$/g, '') || 'documento';
-  return `music-teacher-${out}.${ext}`;
+  return `musicpract-${out}.${ext}`;
 }
 
 function baixarBlob(blob, nome) {
@@ -422,7 +422,7 @@ function blocoCabecalhoSvg(x, y, W, titulo, metaItens, corpoSvg) {
   corpoSvg.push(`<image href="${avatarUrl}" x="${cx - (raio - 3)}" y="${cy - (raio - 3)}" width="${(raio - 3) * 2}" height="${(raio - 3) * 2}" clip-path="url(#clipAvatar)" preserveAspectRatio="xMidYMid slice"/>`);
 
   let ty = y + 12;
-  corpoSvg.push(`<text x="${x}" y="${ty}" font-size="10" letter-spacing="1.5" fill="#555555" font-family="${FONTE_SVG}">MUSIC TEACHER <tspan fill="#7c3aed" font-weight="700">PRO</tspan></text>`);
+  corpoSvg.push(`<text x="${x}" y="${ty}" font-size="10" letter-spacing="1.5" fill="#555555" font-family="${FONTE_SVG}">MUSICPRACT</text>`);
   ty += 24;
   corpoSvg.push(`<text x="${x}" y="${ty}" font-size="20" font-weight="700" fill="#111111" font-family="${FONTE_SVG}">${esc(titulo)}</text>`);
   ty += 20;
@@ -452,7 +452,7 @@ function blocoGuiaDigitacaoSvg(x, y, W, corpoSvg) {
    sem tocar em foreignObject/rede). */
 function blocoRodapeSvg(x, y, W, qrDataUrl, corpoSvg) {
   corpoSvg.push(`<line x1="${x}" y1="${y}" x2="${W - 20}" y2="${y}" stroke="#dddddd" stroke-width="1"/>`);
-  corpoSvg.push(`<text x="${x}" y="${y + 22}" font-size="10" fill="#888888" font-family="${FONTE_SVG}">Gerado por Music Teacher Pro App · ${new Date().toLocaleDateString('pt-BR')}</text>`);
+  corpoSvg.push(`<text x="${x}" y="${y + 22}" font-size="10" fill="#888888" font-family="${FONTE_SVG}">Gerado por MusicPract App · ${new Date().toLocaleDateString('pt-BR')}</text>`);
   if (qrDataUrl) corpoSvg.push(`<image href="${qrDataUrl}" x="${W - 20 - 54}" y="${y - 6}" width="54" height="54"/>`);
   return (qrDataUrl ? 54 : 22) + 14;
 }

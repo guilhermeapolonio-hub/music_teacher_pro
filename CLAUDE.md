@@ -1,4 +1,4 @@
-# Music Teacher Pro
+# MusicPract
 
 Ferramenta de ensino para professores de baixo criarem exercícios visuais
 que o aluno assiste "como numa aula ao vivo".
@@ -81,8 +81,10 @@ que o aluno assiste "como numa aula ao vivo".
   `#181b22 → #101216`, borda `rgba(255,255,255,.08)`, raio 8px, sombra em
   camadas (brilho interno no topo, sombra interna embaixo, elevação
   externa) — ver `.panel`/`.sidebar` em estilo.css.
-- Logo: src/assets/music_logo_NOVA.png (wordmark "Music Teacher PRO" já
-  estilizado na própria imagem — não duplicar como texto ao lado).
+- Logo: src/assets/novalogo_imagem.png (wordmark "MusicPract" já
+  estilizado na própria imagem, arte escura/roxa pra fundo claro — não
+  duplicar como texto ao lado, e sem filtro CSS: as superfícies sob as
+  logos são claras em todas as rotas desde o redesign light).
 - Destaque padrão do app: roxo-azulado da logo, Indigo/Violeta
   `#7c3aed`/`#6366f1` (`--accent`/`--accent-2`/`--accent-dim` em
   estilo.css) — bordas ativas, seleção (nota da matriz cromática, figura

@@ -3612,12 +3612,13 @@ body[data-rota="progresso"] .main-content{display:none;}
    "sem fotos de fundo" (movidas pra referencia/). Nenhuma regra por
    rota é mais necessária pra fundo. */
 .home-logo{width:min(440px, 72vw);}
-/* Logo nas telas LIGHT: o wordmark é claro (feito pro dark) — inverte
-   a luminância preservando o matiz do roxo da marca (invert puro
-   deixaria o roxo esverdeado; o hue-rotate(180deg) devolve a cor).
-   Só a logo da Home — a da sidebar do Gestor fica sobre a chapa
-   escura da própria sidebar, que segue dark. */
-body[data-rota="home"] .home-logo{filter:invert(1) hue-rotate(180deg);}
+/* Sem filtro na logo (rebrand MusicPract): a arte nova
+   (novalogo_imagem.png) já é escura/roxa sobre transparente, feita pra
+   fundo claro — e TODAS as superfícies sob as duas logos (Home e
+   .logo-bar da sidebar) são claras hoje (medido ao vivo: sidebar
+   #f7f7f7 em todas as rotas). O invert(1) hue-rotate(180deg) que
+   compensava o wordmark claro antigo saiu — com a arte nova ele é que
+   estragaria a cor. */
 .home-titulo{color:var(--text); font-size:24px; font-weight:800; max-width:520px; margin:0; line-height:1.25;}
 .home-tagline{color:var(--muted); font-size:15px; max-width:420px; margin:0;}
 /* Grid de 3 colunas (padrão Gumroad blog): repeat(auto-fit) em vez de
