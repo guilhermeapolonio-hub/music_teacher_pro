@@ -2672,31 +2672,32 @@ body.mode-student .aulas-criadas-panel{ /* Aulas Criadas: gestão de aulas — t
    .main-content mais abaixo). */
 body.mode-student .aulas-panel{display:flex;}
 
-/* ---- Cronômetro de prática: visor LCD/LED retrô atrás de vidro fumê
-   (mesma linguagem dos visores do Cabeçote — fundo quase preto com
-   scanline e dígitos com glow) + dois botões roxos idênticos logo
-   abaixo. Só reflete/comanda o timer que já existe no gestorEstudos.js;
-   não guarda contagem própria (ver cronometro.js). Dimensões compactas:
-   a tela da pedaleira é pequena (~44% da altura da foto), então tudo
-   aqui é bem menor que o resto do app. ---- */
+/* ---- Cronômetro de prática: visor de relógio digital retrô — fundo
+   BRANCO, dígitos pretos, mono-espaçado (mesma família Cascadia Code/
+   Consolas já usada noutro lugar do app pra leitura tabular — dá o ar
+   "digital" sem precisar de neon), moldura fina — pense num display de
+   relógio-despertador dos anos 80/90, não numa tela LCD/LED de pedal de
+   guitarra (ver ticket "4 ajustes": item 4 pede expressamente ISSO,
+   revertendo o antigo visor "vidro fumê" verde/roxo neon). Só reflete/
+   comanda o timer que já existe no gestorEstudos.js; não guarda
+   contagem própria (ver cronometro.js). ---- */
 .cronometro-wrap{display:flex; flex-direction:column; align-items:center; gap:1px; flex-shrink:0;}
 .cronometro-rotulo{font-size:8px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);}
 
 .cronometro-visor{
-  font-size:2.2rem; font-weight:800; letter-spacing:1px; font-variant-numeric:tabular-nums;
-  color:var(--accent-2); text-shadow:0 0 8px currentColor, 0 0 18px rgba(99,102,241,.55);
+  font-family:'Cascadia Code','Consolas','Courier New',monospace;
+  font-size:2.2rem; font-weight:700; letter-spacing:1px; font-variant-numeric:tabular-nums;
+  color:#111111;
   padding:6px 14px; border-radius:5px; min-width:110px; text-align:center;
-  background:
-    repeating-linear-gradient(180deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #0a0c12, #05070a);
-  border:1px solid var(--borda-chapa); border-top-color:#555d72;
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.9), inset 0 0 10px rgba(99,102,241,.1), 0 1px 0 rgba(255,255,255,.08);
-  transition:color .2s ease, text-shadow .2s ease;}
-/* Contando: dígitos em verde (mesma leitura de "áudio ativo" do resto do
-   app — ver CLAUDE.md) e um pulsar discreto de LED aceso. */
-.cronometro-visor.rodando{color:#22c55e; text-shadow:0 0 8px currentColor, 0 0 18px rgba(34,197,94,.55);
-  animation:cronometroPulso 2s ease-in-out infinite;}
-@keyframes cronometroPulso{0%,100%{opacity:1;} 50%{opacity:.82;}}
+  background:#ffffff;
+  border:1px solid var(--border);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.08);
+  transition:opacity .2s ease;}
+/* Contando: mesmo preto — só um pulsar bem discreto (o "piscar" do
+   relógio digital antigo), sem trocar de cor (nunca o verde/âmbar LCD
+   de antes). */
+.cronometro-visor.rodando{animation:cronometroPulso 2s ease-in-out infinite;}
+@keyframes cronometroPulso{0%,100%{opacity:1;} 50%{opacity:.6;}}
 .cronometro-botoes{display:flex; gap:8px;}
 .cronometro-btn{width:48px; height:30px; display:flex; align-items:center; justify-content:center;
   border-radius:8px; cursor:pointer; font-family:inherit; color:#fff;
