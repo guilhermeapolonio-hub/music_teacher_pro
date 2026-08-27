@@ -103,8 +103,15 @@ export const INSTRUMENTS = {
         imgW: 2021, imgH: 745,
         OFFSET_NUT_X: 0.8501,      /* 1718.05/2021 — fit dos inlays reais */
         OFFSET_FRET21_X: 0.0847,   /* 171.23/2021 — idem */
-        CORDAS_Y_NUT:    [0.4173, 0.4954, 0.5413, 0.5702],
-        CORDAS_Y_BRIDGE: [0.4577, 0.4991, 0.5523, 0.6069]
+        /* Índice 0 (= corda E, a row do TOPO nesta view — stringOrder
+           inverte, ver estado.js): recalibrado por mínimos quadrados da
+           linha reta y=f(x) sobre 8 pontos reais da corda medidos na
+           foto (casas 3-19, RMS 1.49px), avaliada nos X de âncora acima
+           — a linha antiga inclinava na direção ERRADA (desvio de −22
+           a +14px ao longo do braço). Índices 1-3 (A/D/G) conferidos
+           como corretos na mesma tarefa — não recalibrados. */
+        CORDAS_Y_NUT:    [0.4602, 0.4954, 0.5413, 0.5702],
+        CORDAS_Y_BRIDGE: [0.4330, 0.4991, 0.5523, 0.6069]
       }
     }
   },
