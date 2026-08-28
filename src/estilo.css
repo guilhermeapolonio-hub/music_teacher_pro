@@ -3677,7 +3677,14 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
   gap:16px; padding:88px 16px 56px; box-sizing:border-box;}
 /* Textos sobre o roxo: branco no título, menta na tagline (mesmo verde
    #C8E3D4 da ilha do braço — cor já da paleta, ver braco-panel). */
-.hero-faixa .home-titulo{color:#ffffff; max-width:560px; font-size:30px; font-weight:700;}
+/* Título em 1 LINHA no desktop (ticket "3 ajustes no hero", item 3):
+   medido ao vivo, a frase completa ocupa 874px a 30px — o clamp escala
+   a fonte com o viewport (2.35vw → linha ≈ 68% da largura da tela,
+   sempre cabe com ~15% de calha de cada lado pras notas 1/2), com teto
+   nos 30px de sempre em telas largas e piso de 24px; abaixo de ~1000px
+   o piso faz a linha quebrar em 2 naturalmente (permitido no mobile
+   pelo ticket). max-width solto (o limite vira o padding da faixa). */
+.hero-faixa .home-titulo{color:#ffffff; max-width:none; font-size:clamp(24px, 2.35vw, 30px); font-weight:700;}
 /* max-width mais largo que o padrão da Home (420px, texto curto de
    sempre): o parágrafo novo é bem mais longo (ticket, ~4 linhas) —
    medido ao vivo, 680px dava 6 linhas; 920px fecha em 4. */
@@ -3694,7 +3701,7 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    dois somariam e engrossariam o contorno.
    pointer-events:none: são só decoração, nunca interceptam clique. */
 .hero-nota{position:absolute; line-height:1; pointer-events:none; user-select:none;
-  color:#ffffff;
+  color:#ea580c;   /* laranja padrão do app (ticket "3 ajustes no hero") — contorno preto mantido */
   text-shadow:-2px 0 #000000, 2px 0 #000000, 0 -2px #000000, 0 2px #000000;}
 @supports (-webkit-text-stroke: 2px black) {
   .hero-nota{-webkit-text-stroke:2px #000000; text-shadow:none;}
@@ -3717,31 +3724,30 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 @media (prefers-reduced-motion: reduce){
   .hero-nota{animation:none;}
 }
+/* Posições pós-arte-full-bleed (ticket "3 ajustes no hero", item 2):
+   a arte do fluxo agora atravessa a faixa inteira (banda horizontal no
+   meio), então as notas só podem viver no roxo ACIMA dela (1 e 2, nos
+   ombros do título de 1 linha — gutters laterais de ~15% do viewport,
+   ver o clamp() do título) ou na tira de 56px ABAIXO dela (3, 4 e 5,
+   encolhidas pra caber com folga contando o PICO da flutuação — a
+   animação só SOBE a partir do repouso, então a posição de repouso é a
+   mais baixa; folga = 56 − bottom − altura_glifo(~1.05×fonte) − |amp|
+   ≥ ~2px em cada uma). */
 .hero-nota-1{top:34px; left:6%; font-size:88px; --rot:-14deg; --amp:-9px; --osc:4deg; --dur:3.8s; --delay:0s;}
-/* notas 2 e 4: reposicionadas pra mais perto da borda (ticket "notas
-   maiores") — com o dobro do tamanho, nas posições antigas a 2 invadia
-   o parágrafo (max-width 920px) e a 4 invadia a imagem do fluxo
-   (760px), medido ao vivo em 1280px; as outras 3 ficam onde estavam. */
-.hero-nota-2{top:60px; right:2.5%; font-size:116px; --rot:11deg; --amp:-8px; --osc:-3deg; --dur:4.6s; --delay:.6s;}
-.hero-nota-3{bottom:120px; left:11%; font-size:68px; --rot:8deg; --amp:-7px; --osc:5deg; --dur:3.2s; --delay:1.1s;}
-.hero-nota-4{bottom:40px; right:6%; font-size:80px; --rot:-9deg; --amp:-8px; --osc:-4deg; --dur:5s; --delay:.3s;}
-.hero-nota-5{top:52%; left:3%; font-size:52px; --rot:19deg; --amp:-10px; --osc:3deg; --dur:4.2s; --delay:1.7s;}
+.hero-nota-2{top:34px; right:2.5%; font-size:116px; --rot:11deg; --amp:-8px; --osc:-3deg; --dur:4.6s; --delay:.6s;}   /* top 60→34: com o título de 1 linha a faixa encurtou e o glifo de 116px encostava na arte no repouso (medido) */
+.hero-nota-3{bottom:4px; left:12%; font-size:40px; --rot:8deg; --amp:-7px; --osc:5deg; --dur:3.2s; --delay:1.1s;}
+.hero-nota-4{bottom:4px; right:12%; font-size:40px; --rot:-9deg; --amp:-8px; --osc:-4deg; --dur:5s; --delay:.3s;}
+.hero-nota-5{bottom:6px; left:47%; font-size:32px; --rot:19deg; --amp:-10px; --osc:3deg; --dur:4.2s; --delay:1.7s;}
 /* Viewports estreitos (ticket "sobreposição das notas"): as posições
-   acima são em % da faixa, mas o conteúdo central (título 560px,
-   parágrafo 920px, arte 760px) não encolhe na mesma proporção — medido
-   ao vivo, a invasão começa entre 1050px e 1100px (nota 3 → arte) e a
-   719px TODAS as 5 invadem algo. Abaixo de 1100px as notas encolhem
-   (~55%) e colam na borda; abaixo do ponto em que nem encolhidas
-   sobra calha lateral (o parágrafo/arte viram quase full-bleed),
-   somem de vez — são só decoração, conteúdo tem prioridade. Checado
-   no PICO da flutuação (amplitude + margem de rotação), não só em
-   repouso. */
+   acima são em % da faixa, mas o título de 1 linha não encolhe na
+   mesma proporção — abaixo de 1100px as notas 1 e 2 (ombros do título)
+   encolhem e colam na borda; 3/4/5 já vivem na tira inferior de 56px
+   em tamanho pequeno e posição full-width-safe, sem precisar de
+   override. Abaixo de 900px somem todas — são só decoração, conteúdo
+   tem prioridade. Checado no PICO da flutuação, não só em repouso. */
 @media (max-width:1099px){
   .hero-nota-1{font-size:50px; left:1.5%;}
   .hero-nota-2{font-size:62px; right:1%;}
-  .hero-nota-3{font-size:40px; left:2%;}
-  .hero-nota-4{font-size:46px; right:1.5%;}
-  .hero-nota-5{font-size:32px; left:1.5%;}
 }
 @media (max-width:899px){
   .hero-nota{display:none;}
