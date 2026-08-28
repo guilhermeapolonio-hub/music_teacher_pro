@@ -3726,7 +3726,12 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 @media (max-width:899px){
   .hero-nota{display:none;}
 }
-/* Arte central da faixa (fluxo_imagem.png — diagrama "Monte seu curso
+/* Arte central da faixa (imagemhome_000.jpeg desde o ticket "fluxo de
+   6 passos" — Crie seus exercícios → Monte seu curso → Add vídeos →
+   Seu aluno pratica no app → Desempenho monitorado → Feedback, fundo
+   laranja SÓLIDO na própria arte, 1798×576 ≈ mesma proporção 3.12:1
+   da anterior; o container continua agnóstico e sem moldura.
+   Nota histórica sobre a fluxo_imagem.png — diagrama "Monte seu curso
    → add vídeos → crie seu exercício → aluno pratica → monitore o
    desempenho", fundo laranja arredondado JÁ NA PRÓPRIA IMAGEM, PNG com
    alpha fora do arredondado): container só RESERVA a área/centraliza —
