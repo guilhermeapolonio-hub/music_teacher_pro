@@ -344,9 +344,15 @@ export function recalcularPalhetada() {
 /* Escreve uma nota no cursor. Shift (chord) empilha na mesma batida. */
 export function placeNote(s, f, cellEl, chord) {
   if (emModoAluno()) return;   /* modo aluno: braço é só leitura */
+  /* A âncora de acorde é lida ANTES do snapshot — snapshot() a zera
+     (semântica "qualquer edição invalida a âncora"), e ler depois
+     matava o empilhamento por Shift+clique pra sempre (bug corrigido
+     no ticket "double stop"): stack nunca era true. A ordem do
+     snapshot em si não muda — continua antes de qualquer mutação. */
+  const ancora = estado.lastNoteStart;
   snapshot();
-  const stack = chord && estado.lastNoteStart !== null;   /* Shift: empilha na mesma batida */
-  const start = stack ? estado.lastNoteStart : estado.cursor;
+  const stack = chord && ancora !== null;   /* Shift: empilha na mesma batida */
+  const start = stack ? ancora : estado.cursor;
   const dur = proximaDuracao();
   const novo = { string: s, fret: f, start, dur, rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
   tagTuplet(novo);
@@ -376,9 +382,10 @@ export function placeNote(s, f, cellEl, chord) {
 export function placeChord(notas, chord) {
   if (emModoAluno()) return;
   if (!notas.length) return;
+  const ancora = estado.lastNoteStart;   /* antes do snapshot, mesmo motivo de placeNote */
   snapshot();
-  const stack = chord && estado.lastNoteStart !== null;
-  const start = stack ? estado.lastNoteStart : estado.cursor;
+  const stack = chord && ancora !== null;
+  const start = stack ? ancora : estado.cursor;
   const dur = proximaDuracao();
   const novos = notas.map(({ string: s, fret: f }) => {
     const novo = { string: s, fret: f, start, dur, rest: false, lh: '', rh: '', tec: '', art: '', ghost: false };
