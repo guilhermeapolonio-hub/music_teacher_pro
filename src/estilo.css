@@ -3726,19 +3726,17 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 @media (max-width:899px){
   .hero-nota{display:none;}
 }
-/* Arte central da faixa (imagemhome_000.jpeg desde o ticket "fluxo de
-   6 passos" — Crie seus exercícios → Monte seu curso → Add vídeos →
-   Seu aluno pratica no app → Desempenho monitorado → Feedback, fundo
-   laranja SÓLIDO na própria arte, 1798×576 ≈ mesma proporção 3.12:1
-   da anterior; o container continua agnóstico). A arte nova tem cantos
-   RETOS (JPEG sem alpha) — o arredondado agora vem do CONTAINER
-   (border-radius 12px, raio padrão dos cards, + overflow:hidden pra
-   cortar a arte junto), diferente da era fluxo_imagem.png, quando o
-   arredondado vinha embutido na própria arte e o container não podia
-   ter radius/overflow. object-fit:contain + height:auto preservam a
-   proporção original sem distorcer, em qualquer largura de tela.
-   Ordem no DOM desde o ticket "2 ajustes no hero": título → arte →
-   parágrafo (mesmo padrão das faixas da landing). */
+/* Arte central da faixa (imagemhome_000.png desde o ticket "imagem sem
+   fundo" — fluxo de 6 passos: Crie seus exercícios → Monte seu curso →
+   Add vídeos → Seu aluno pratica no app → Desempenho monitorado →
+   Feedback, PNG 1798×576 com ALPHA REAL: o roxo da faixa aparece pelos
+   vãos, arte "solta"). O border-radius/overflow abaixo ficaram INERTES
+   com a arte transparente (nada nos cantos pra cortar) — mantidos de
+   propósito: se voltar uma arte de fundo sólido (como a .jpeg
+   anterior), os cantos arredondados do ticket "2 ajustes no hero"
+   voltam sozinhos. object-fit:contain + height:auto preservam a
+   proporção sem distorcer em qualquer largura. Ordem no DOM: título →
+   arte → parágrafo (mesmo padrão das faixas da landing). */
 .hero-arte{width:min(760px, 92vw); margin-top:14px;
   border-radius:12px; overflow:hidden;
   display:flex; align-items:center; justify-content:center;}
