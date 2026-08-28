@@ -3934,16 +3934,8 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
    — Linha do tempo, hoje uma .lp-faixa verde, ver acima.) */
 /* (.lp-caso-card/.lp-caso-frase saíram junto com a seção "Casos de
    uso", removida da landing por ticket.) */
-/* CTA final: frase grande + botão de ação padrão Gumroad (mesmo preto
-   do "Entrar" da Home — ver .home-entrar-btn nas rotas light). */
-.lp-cta-final{width:min(1080px, 92vw); margin:0 auto; padding:88px 0 72px; flex-shrink:0;
-  display:flex; flex-direction:column; align-items:center; gap:22px;}
-.lp-cta-frase{font-size:28px; font-weight:800; color:var(--text); margin:0; line-height:1.25; max-width:560px;}
-.lp-cta-btn{display:inline-flex; align-items:center; padding:13px 30px;
-  background:#111111; color:#ffffff; border-radius:6px;
-  font-size:15px; font-weight:700; text-decoration:none; letter-spacing:.2px;
-  transition:background .15s;}
-.lp-cta-btn:hover{background:#2a2a2a;}
+/* (O CTA final — .lp-cta-* — saiu junto com a seção, removida por
+   ticket.) */
 /* Footer simples: logo pequena + único link real (Gestor) — sem redes
    sociais/links fictícios (ticket). */
 /* Bloco SOBRE no rodapé (ticket de correção — movido do hero pra cá):
