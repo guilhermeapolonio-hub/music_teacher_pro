@@ -3818,6 +3818,27 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 /* laranja = #ea580c (card Modo Prática/.home-cta e botão Drive);
    verde = #059669 (emerald do card "Criar meu curso"/tag Professor). */
 .lp-faixa-laranja{--lp-faixa-cor:#ea580c; --lp-faixa-texto-suave:#ffedd5;}
+/* Modificador SPLIT (ticket "layout lado a lado" — só a faixa Braço
+   interativo; as outras 3 seguem coluna-centrada da base): vira flex
+   ROW sem padding no lado da arte — bracos_vivos000.png (2.64:1, PNG
+   com alpha, cortes na lateral do baixo e no topo dos headstocks)
+   ancora no canto superior-esquerdo ENCOSTANDO nas bordas
+   (align-self:flex-start + padding 0 à esquerda/topo), o laranja da
+   faixa aparece pelos vãos transparentes. Texto do lado oposto,
+   centralizado na vertical (align-items:center do row), alinhado à
+   esquerda. No estreito empilha TEXTO EM CIMA (order) e a arte fecha a
+   faixa colada nas bordas inferior/laterais em largura total. */
+.lp-faixa-split{flex-direction:row; align-items:center; gap:40px;
+  padding:0 40px 0 0; text-align:left;}
+.lp-split-img{width:52%; height:auto; display:block; align-self:flex-start; min-width:0;}
+.lp-split-texto{flex:1; min-width:0; display:flex; flex-direction:column;
+  align-items:flex-start; gap:12px; padding:48px 0;}
+.lp-split-texto .lp-faixa-frase{max-width:560px;}
+@media (max-width:880px){
+  .lp-faixa-split{flex-direction:column; gap:24px; padding:48px 0 0;}
+  .lp-split-texto{order:1; padding:0 16px; align-items:center; text-align:center;}
+  .lp-split-img{order:2; width:100%; align-self:stretch;}
+}
 .lp-faixa-verde{--lp-faixa-cor:#059669; --lp-faixa-texto-suave:#d1fae5;}
 .lp-faixa-img{width:min(920px, 92vw); height:auto; display:block; margin-top:8px;
   border-radius:12px; border:1px solid rgba(255,255,255,.4);

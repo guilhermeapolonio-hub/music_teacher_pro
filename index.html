@@ -142,19 +142,25 @@
            do app em src/assets/ ainda) — o rótulo [SUBSTITUIR] em cada
            uma marca onde trocar depois. ==== -->
 
-      <!-- 1. Braço interativo (ticket "faixa laranja"): eyebrow/título/
-           imagem viraram uma faixa full-bleed laranja no padrão da faixa
-           roxa do hero — seção IRMÃ da .lp-secao (precisa de width:100%
-           real, fora do miolo de 1080px). A imagem real do braço
-           (braço000.jpeg) substitui o placeholder [SUBSTITUIR]; a frase
-           nova fica dentro da faixa, abaixo da imagem. Os 3 blocos
-           continuam FORA da faixa, na .lp-secao enxuta logo abaixo. -->
-      <section class="lp-faixa lp-faixa-laranja">
-        <span class="lp-eyebrow">Multi-instrumento</span>
-        <h2 class="lp-titulo">Braço interativo</h2>
-        <img class="lp-faixa-img" src="./src/assets/braço000.jpeg"
-             alt="Braço calibrado do Estúdio com as notas do exercício marcadas">
-        <p class="lp-faixa-frase">Acompanhe visual e sonoramente o seu exercício, e construa-o como se estivesse tocando.</p>
+      <!-- 1. Braço interativo (ticket "faixa laranja", redesenhada pelo
+           ticket "layout lado a lado"): faixa full-bleed laranja, seção
+           IRMÃ da .lp-secao (precisa de width:100% real, fora do miolo
+           de 1080px). Composição SPLIT, diferente das outras 3 faixas:
+           a arte bracos_vivos000.png (3 braços diagonais com bolinhas
+           acesas, PNG com alpha, 2.64:1, cortada na lateral do baixo e
+           no topo dos headstocks) ancora no canto SUPERIOR-ESQUERDO
+           vazando até as bordas; eyebrow/título/parágrafos ficam à
+           direita, centralizados na vertical. Os 3 blocos continuam
+           FORA da faixa, na .lp-secao enxuta logo abaixo. -->
+      <section class="lp-faixa lp-faixa-laranja lp-faixa-split">
+        <img class="lp-split-img" src="./src/assets/bracos_vivos000.png"
+             alt="Braços de baixo, violão e guitarra com as notas do exercício acesas">
+        <div class="lp-split-texto">
+          <span class="lp-eyebrow">Multi-instrumento</span>
+          <h2 class="lp-titulo">Braço interativo</h2>
+          <p class="lp-faixa-frase">Para o professor: monte o exercício direto no braço — clique nas casas, insira escalas, acordes e arpejos, e defina a digitação (dedos, técnicas, articulações) nota por nota.</p>
+          <p class="lp-faixa-frase">Para o aluno: as bolinhas ganham vida no braço do seu instrumento, acendendo exatamente onde o dedo deve pressionar — espelhando a digitação real, nota por nota, casa por casa, nos 3 instrumentos (Baixo, Violão e Guitarra), no ritmo que você escolher.</p>
+        </div>
       </section>
       <section class="lp-secao lp-secao-pos-faixa">
         <div class="lp-tres-blocos">
