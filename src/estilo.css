@@ -3874,12 +3874,8 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 .lp-bloco-frase{font-size:13px; color:var(--muted); line-height:1.5; margin:0; max-width:280px;}
 /* (As regras .lp-invertida saíram junto com a única seção que as usava
    — Linha do tempo, hoje uma .lp-faixa verde, ver acima.) */
-/* Casos de uso: cards com a borda fina padrão dos cards do redesign —
-   sem foto/nome de pessoa (nunca depoimento inventado, ver ticket). */
-.lp-caso-card{display:flex; flex-direction:column; align-items:center; gap:10px;
-  padding:26px 20px; background:var(--panel); border:0.5px solid var(--border);
-  border-radius:12px;}
-.lp-caso-frase{font-size:14px; font-weight:600; color:var(--text); line-height:1.5; margin:0;}
+/* (.lp-caso-card/.lp-caso-frase saíram junto com a seção "Casos de
+   uso", removida da landing por ticket.) */
 /* CTA final: frase grande + botão de ação padrão Gumroad (mesmo preto
    do "Entrar" da Home — ver .home-entrar-btn nas rotas light). */
 .lp-cta-final{width:min(1080px, 92vw); margin:0 auto; padding:88px 0 72px; flex-shrink:0;
