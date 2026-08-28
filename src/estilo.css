@@ -3737,7 +3737,11 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    largura (medido em 1920px no ticket, sem precisar de teto de
    max-width). A era .hero-arte (card centralizado de 760px, radius
    12px) saiu junto com o parágrafo do hero. */
-.hero-arte-faixa{align-self:stretch; margin:14px -16px 0;}
+/* margin-top 40px (era 14): 40 + o gap de 16px da coluna = 56px de
+   roxo entre o título e a arte — MESMO respiro do padding-bottom da
+   faixa abaixo dela (ticket "imagem centralizada verticalmente":
+   medido 30px acima vs 56px abaixo antes do ajuste). */
+.hero-arte-faixa{align-self:stretch; margin:40px -16px 0;}
 .hero-arte-faixa img{width:100%; height:auto; display:block;}
 /* Seção branca abaixo da faixa: só os cards de ambiente e chips de
    instrumento de sempre — a logo saiu daqui, agora mora só na
