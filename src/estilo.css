@@ -3834,11 +3834,20 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 .instrumento-card-img{display:block; width:100%; height:auto; pointer-events:none;}
 .instrumento-chip:hover:not(:disabled):not(.ativo){transform:translateY(-3px);
   filter:drop-shadow(0 4px 8px rgba(0,0,0,.18));}
-/* Ativo: contorno roxo --accent abraçando a silhueta da arte (4
-   drop-shadows de 2.5px = anel contínuo seguindo o alpha). */
+/* Ativo (ticket "destaque laranja"): contorno LARANJA #ea580c — o
+   padrão do app — abraçando a silhueta da arte. O roxo --accent
+   anterior sumia contra os fundos coloridos dos cards (azul/verde/
+   roxo); o laranja contrasta com os 3. Mesma técnica de sempre
+   (drop-shadows de deslocamento seguindo o alpha, não um quadrado),
+   reforçada: 4 ortogonais MAIS GROSSOS (3px, era 2.5) + 4 diagonais
+   (2px) fecham o anel também nos 45°, + um glow suave por fora pra
+   destacar do branco da página. */
 .instrumento-chip.ativo{filter:
-  drop-shadow(2.5px 0 0 var(--accent)) drop-shadow(-2.5px 0 0 var(--accent))
-  drop-shadow(0 2.5px 0 var(--accent)) drop-shadow(0 -2.5px 0 var(--accent));}
+  drop-shadow(3px 0 0 #ea580c) drop-shadow(-3px 0 0 #ea580c)
+  drop-shadow(0 3px 0 #ea580c) drop-shadow(0 -3px 0 #ea580c)
+  drop-shadow(2px 2px 0 #ea580c) drop-shadow(-2px -2px 0 #ea580c)
+  drop-shadow(2px -2px 0 #ea580c) drop-shadow(-2px 2px 0 #ea580c)
+  drop-shadow(0 0 6px rgba(234,88,12,.55));}
 .instrumento-chip.indisponivel{cursor:not-allowed; opacity:.5;}
 /* Fallback: instrumento futuro SEM imgCard renderiza o chip de texto
    antigo (ícone+nome — ver o else de chipInstrumento). */
