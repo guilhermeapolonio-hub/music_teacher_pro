@@ -3648,6 +3648,14 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    faixa roxa, como pedido — sem virar 0 puro pra não parecer cortado. */
 .hero-topbar{width:100%; display:flex; align-items:center; justify-content:space-between;
   gap:16px; padding:var(--hero-tb-pad-y) 24px; box-sizing:border-box; background:#ffffff;}
+/* Marca do topo (ticket "sublogo"): ícone do músico + wordmark lado a
+   lado, centro vertical comum. Ícone a ~78% da altura da wordmark
+   (56px vs 72px — complementa, não compete), SEM filtro CSS (regra do
+   rebrand, ver nota "Sem filtro na logo" mais abaixo). Abaixo de 560px
+   o ícone some — a barra estreita fica só com wordmark + Entrar. */
+.hero-topbar-marca{display:flex; align-items:center; gap:10px; min-width:0;}
+.hero-topbar-sublogo{height:56px; width:auto; display:block;}
+@media (max-width:560px){ .hero-topbar-sublogo{display:none;} }
 .hero-topbar-logo{height:var(--hero-tb-logo-h); width:auto; display:block;}
 /* Faixa full-bleed roxo-escuro da marca (#441898 — média dos pixels
    opacos da própria wordmark, medida por canvas; ver ticket). */
