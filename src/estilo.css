@@ -3800,15 +3800,15 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
    internos (320px na linha 1, 210px na linha 2). ---- */
 .selecao-linha{width:min(1000px, 92vw);
   display:flex; flex-direction:column; align-items:center; gap:16px;}
-.selecao-cab{width:100%; display:flex; align-items:center; gap:10px; text-align:left;}
-.selecao-num{flex:0 0 auto; width:36px; height:36px; border-radius:50%;
-  display:flex; align-items:center; justify-content:center;
-  background:#441898; color:#ffffff; font-size:13px; font-weight:700;}
+/* Cabeçalho CENTRALIZADO e sem numeração (ticket "2 ajustes nas
+   linhas"): os badges 1º/2º saíram (.selecao-num removida junto) e o
+   label fica centrado acima da linha de cards. */
+.selecao-cab{width:100%; display:flex; align-items:center; justify-content:center;
+  gap:10px; text-align:center;}
 .selecao-label{font-size:19px; font-weight:700; color:var(--text);}
-/* Label da Linha 1 em destaque (ticket "selecione o instrumento"):
-   MESMA tipografia do título do hero — o clamp é o da
-   .hero-faixa .home-titulo (Sora já vem da Home inteira, peso 700 já
-   vem da .selecao-label). A Linha 2 segue nos 19px de sempre. */
+/* Labels em destaque (os DOIS agora, ticket): MESMA tipografia do
+   título do hero — o clamp é o da .hero-faixa .home-titulo (Sora já
+   vem da Home inteira, peso 700 já vem da .selecao-label). */
 .selecao-label-destaque{font-size:clamp(24px, 2.35vw, 30px);}
 /* Linha 2 — cards ILUSTRADOS de instrumento (artes *_000.png, nome
    embutido — ver chipInstrumento em telaInstrumento.js). Clicar troca
