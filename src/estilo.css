@@ -22,8 +22,9 @@
   --accent-dim:rgba(124,58,237,.14);
   /* Chrome de placa (anel preto + brilho interno + sombra lateral):
      fonte ÚNICA do visual unificado das 3 barras laterais (ver "Chrome
-     ÚNICO" na seção light) e do card branco da seção Desempenho da
-     landing (.lp-secao-card). */
+     ÚNICO" na seção light). A faixa branca de Desempenho da landing,
+     que também lia daqui, virou verde split e saiu — hoje só as
+     barras usam. */
   --chrome-placa:0 0 0 1px #000, inset 0 1px 0 rgba(255,255,255,.15), 4px 0 24px rgba(0,0,0,.6);
   /* Identidade por tipo de nó na árvore da Biblioteca (ver renderAulasCriadas/
      renderAlunoAulas em biblioteca.js): sidebar minimalista, sem ícone/emoji
@@ -238,8 +239,9 @@ body[data-rota="gestor"] .sidebar-toggle{
    dela (mancha escura que a referência não tem; a sombra é substituída
    por inteiro). Conteúdo interno de cada barra: intocado.
    O valor do chrome vive em --chrome-placa (:root, topo do arquivo) —
-   fonte ÚNICA, compartilhada com o card branco da seção Desempenho da
-   landing (.lp-secao-card): mudou o anel/sombra, muda nos 2 juntos. ---- */
+   fonte ÚNICA (a faixa branca de Desempenho da landing também leu
+   daqui até virar verde split): mudou o anel/sombra, muda em todas as
+   barras juntas. ---- */
 body[data-rota="gestor"] .sidebar, body[data-rota="estudio"] .sidebar,
 body[data-rota="aluno"] .sidebar,
 body.mode-teacher[data-rota="estudio"] .estudio-config,
@@ -3798,10 +3800,8 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 .lp-eyebrow{font-size:12px; font-weight:700; color:var(--accent);
   text-transform:uppercase; letter-spacing:1.2px;}
 .lp-titulo{font-size:26px; font-weight:800; color:var(--text); margin:0; line-height:1.2;}
-.lp-imagem-placeholder{width:100%; aspect-ratio:21/9; border-radius:12px;
-  background:#f0f0f0; border:1px dashed #c9c9ce;
-  display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;}
-.lp-placeholder-nota{font-size:13px; font-weight:600; color:var(--muted); letter-spacing:.3px;}
+/* (.lp-imagem-placeholder/.lp-placeholder-nota saíram: o último
+   [SUBSTITUIR] da landing virou a arte real da faixa Desempenho.) */
 /* Faixas coloridas das seções de feature (tickets "faixa laranja" e
    "faixa verde"): mesmo padrão da .hero-faixa roxa (full-bleed, coluna
    centrada) — base .lp-faixa GENERALIZADA, parametrizada por 2
@@ -3854,39 +3854,18 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
   .lp-split-img{order:2; width:100%; align-self:stretch;}
 }
 .lp-faixa-verde{--lp-faixa-cor:#059669; --lp-faixa-texto-suave:#d1fae5;}
-.lp-faixa-img{width:min(920px, 92vw); height:auto; display:block; margin-top:8px;
-  border-radius:12px; border:1px solid rgba(255,255,255,.4);
-  box-shadow:0 8px 24px rgba(0,0,0,.18);}
+/* (.lp-faixa-img — a moldura das faixas centralizadas — saiu: as 4
+   faixas de feature são split hoje, artes soltas sem frame. Os
+   overrides de .lp-bloco em faixa também: nenhum .lp-bloco vive mais
+   dentro de faixa desde que a branca de Desempenho virou verde split.) */
 .lp-faixa-frase{color:var(--lp-faixa-texto-suave); font-size:15px; line-height:1.55;
   max-width:640px; margin:0;}
-/* (A grade .lp-faixa-blocos saiu junto com os 2 blocos da faixa verde
-   — ticket "split verde"; os overrides de cor abaixo seguem valendo
-   pros .lp-bloco da faixa BRANCA de Desempenho.) */
-.lp-faixa .lp-bloco-titulo{color:#ffffff;}
-.lp-faixa .lp-bloco-frase{color:var(--lp-faixa-texto-suave);}
 /* Seção dos 3 blocos logo abaixo da faixa: padding-top padrão (72px)
    afastaria demais — os blocos pertencem visualmente à faixa. */
 .lp-secao.lp-secao-pos-faixa{padding-top:36px;}
-/* Faixa BRANCA da seção "Acompanhamento de desempenho" (ticket de
-   correção — era pra ser full-bleed como as outras 3, não o card
-   contido da 1ª versão): mesma base .lp-faixa, cor branca. Como branco
-   sobre a página branca não teria contraste, a faixa ganha o chrome
-   unificado das barras laterais (--chrome-placa, fonte única em :root
-   — anel preto + sombra). Textos em cor escura normal (fundo claro):
-   eyebrow volta ao accent padrão da landing, título/blocos escuros.
-   A moldura de imagem troca a borda branca sutil (invisível sobre
-   branco) por uma escura sutil. */
-.lp-faixa-branca{--lp-faixa-cor:#ffffff; --lp-faixa-texto-suave:var(--muted);
-  box-shadow:var(--chrome-placa);}
-.lp-faixa-branca .lp-eyebrow{color:var(--accent);}
-.lp-faixa-branca .lp-titulo{color:var(--text);}
-.lp-faixa-branca .lp-bloco-titulo{color:var(--text);}
-.lp-faixa-branca .lp-faixa-img,
-.lp-faixa-branca .lp-imagem-placeholder{border-color:rgba(0,0,0,.18);}
-/* Dentro de faixa full-bleed, placeholder e grade de 3 blocos não
-   podem esticar de ponta a ponta — mesma largura de miolo da imagem. */
-.lp-faixa .lp-imagem-placeholder,
-.lp-faixa .lp-tres-blocos{width:min(920px, 92vw);}
+/* (.lp-faixa-branca e seus overrides saíram: a faixa Desempenho virou
+   verde split — ticket "arte gestorhome". O --chrome-placa que ela
+   usava segue vivo em :root, é das barras laterais.) */
 .lp-tres-blocos{width:100%; display:grid; grid-template-columns:repeat(3, 1fr); gap:20px; margin-top:6px;}
 @media (max-width:760px){ .lp-tres-blocos{grid-template-columns:1fr;} }
 .lp-bloco{display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;}

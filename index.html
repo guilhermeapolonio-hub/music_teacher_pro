@@ -282,36 +282,27 @@
         </div>
       </section>
 
-      <!-- 4. Acompanhamento de desempenho (ticket de correção): faixa
-           full-bleed BRANCA na mesma base .lp-faixa das outras 3 — com
-           o chrome das barras laterais (anel preto + sombra,
-           --chrome-placa) pra se destacar da página branca; textos
-           escuros (fundo claro). A imagem real ainda NÃO existe em
-           src/assets/ (nada tipo desempenho000) — o placeholder
-           [SUBSTITUIR] fica dentro da faixa até o asset ser enviado. -->
-      <section class="lp-faixa lp-faixa-branca">
-        <span class="lp-eyebrow">Prática guiada</span>
-        <h2 class="lp-titulo">Acompanhamento de desempenho</h2>
-        <div class="lp-imagem-placeholder" title="[SUBSTITUIR] screenshot do painel de desempenho (cronômetros/streak)">
-          <span class="lp-placeholder-nota">[SUBSTITUIR] — screenshot do painel de desempenho (cronômetros/streak)</span>
+      <!-- 4. Acompanhamento de desempenho (ticket "arte gestorhome"):
+           virou faixa VERDE split invertida (texto à esquerda, arte à
+           direita) — a era-branca-com-chrome saiu junto com o
+           placeholder [SUBSTITUIR] (era o último da landing). A arte
+           gestorhome_000.png (dashboard com anel de progresso, PNG com
+           alpha, 2.33:1) tem o único corte real no TOPO (cards
+           truncados no topo-direita; bbox de alpha medido por pixel —
+           laterais com margem real), então ancora no canto
+           SUPERIOR-DIREITO como a arte da Linha do tempo. Os 3 blocos
+           que viviam aqui dentro (Métricas/Sequência/Exportação PDF)
+           saíram — os parágrafos novos cobrem o conteúdo (ver ticket).
+           Última seção antes do CTA final/footer. -->
+      <section class="lp-faixa lp-faixa-verde lp-faixa-split lp-faixa-split-inverso">
+        <div class="lp-split-texto">
+          <span class="lp-eyebrow">Prática guiada</span>
+          <h2 class="lp-titulo">Acompanhamento de desempenho</h2>
+          <p class="lp-faixa-frase">Para o professor: acompanhe a evolução de cada aluno num dashboard próprio — tempo praticado por dia, progresso por aula e por curso, sempre atualizado.</p>
+          <p class="lp-faixa-frase">Para o aluno: veja seu desempenho em tempo real, exercício por exercício — percentual concluído, sequência semanal de prática e tempo dedicado a cada aula.</p>
         </div>
-        <div class="lp-tres-blocos">
-          <div class="lp-bloco">
-            <span class="lp-bloco-icone">⏱️</span>
-            <b class="lp-bloco-titulo">Métricas por aula e exercício</b>
-            <p class="lp-bloco-frase">Tempo de prática medido onde ele acontece.</p>
-          </div>
-          <div class="lp-bloco">
-            <span class="lp-bloco-icone">📅</span>
-            <b class="lp-bloco-titulo">Sequência semanal</b>
-            <p class="lp-bloco-frase">Dias consecutivos de meta cumprida, semana a semana.</p>
-          </div>
-          <div class="lp-bloco">
-            <span class="lp-bloco-icone">📄</span>
-            <b class="lp-bloco-titulo">Exportação em PDF</b>
-            <p class="lp-bloco-frase">Exercícios e aulas prontos pra imprimir ou compartilhar.</p>
-          </div>
-        </div>
+        <img class="lp-split-img" src="./src/assets/gestorhome_000.png"
+             alt="Painel de desempenho com anel de progresso, cronômetros, sequência semanal e gráfico de evolução">
       </section>
 
       <!-- 5. CTA final -->
