@@ -137,10 +137,19 @@ function lerNota(e) {
   return { string, fret, start, dur, rest: !!e.rest, ghost: !!e.ghost, rh: e.rh, tec: e.tec || '', art: e.art || '' };
 }
 
-/* Posição X (centro do bloco de tempo) de uma nota já validada por
-   lerNota — mesma convenção "centro a centro" usada pela Linha do
-   Tempo pra ancorar cabeça de nota, número da TAB e ligaduras. */
-const centroX = (e, ppt) => TL_LABEL_W + e.start * ppt + (e.dur * ppt) / 2;
+/* Posição X de desenho de uma nota já validada por lerNota. Até a
+   semínima (960 ticks) é o centro do bloco de tempo — mesma convenção
+   "centro a centro" da Linha do Tempo. Nota LONGA (mínima/semibreve,
+   ticket "2 ajustes na Tablatura") NÃO centraliza no compasso: o
+   centramento é limitado a meia semínima, então ela ancora exatamente
+   onde uma nota curta do MESMO tempo ficaria (convenção impressa — a
+   sustentação vira linha tracejada na TAB, ver LONGA_MIN abaixo).
+   Vale pra pauta E TAB (a exportação 'ambas' ficaria desalinhada se só
+   uma mudasse). */
+const centroX = (e, ppt) => TL_LABEL_W + e.start * ppt + (Math.min(e.dur, 960) * ppt) / 2;
+/* Duração a partir da qual a nota é "longa" (mínima = 1920 ticks):
+   ganha a linha de sustentação na TAB. */
+const LONGA_MIN = 1920;
 
 /* ---- Desenho de UM SISTEMA (uma linha de pauta+tab) — conteúdo
    INTERNO puro, sem a tag <svg> de fora (quem chama decide como
@@ -236,6 +245,12 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
 
   const notasValidas = (eventos || []).map(lerNota).filter(Boolean);
 
+  /* Quantas notas (não-pausa) começam em cada tick — detecta ACORDE
+     (2+ simultâneas) pro posicionamento por corda das letras de dedo
+     (ticket "2 ajustes na Tablatura", item 1). */
+  const notasNoTick = new Map();
+  notasValidas.forEach(e => { if (!e.rest) notasNoTick.set(e.start, (notasNoTick.get(e.start) || 0) + 1); });
+
   notasValidas.forEach(e => {
     const x = centroX(e, ppt);
     const f = figuraDe(e.dur);
@@ -264,10 +279,33 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
       const li = order.indexOf(e.string);
       const ty = geo.tabTop + li * geo.tabLineGap;
       const casa = e.ghost ? 'X' : String(e.fret);
+      /* Nota LONGA (mínima/semibreve — ticket): número ancorado no
+         INÍCIO (ver centroX) + linha tracejada de sustentação na
+         própria linha da corda até o fim da duração — mesma família
+         visual do pontilhado do Palm Mute logo abaixo. Desenhada ANTES
+         do rect branco do número, que a recorta na largura da cabeça. */
+      if (e.dur >= LONGA_MIN) {
+        const xFimNota = TL_LABEL_W + (e.start + e.dur) * ppt - 3;
+        svg += `<line x1="${x + 8 * s}" y1="${ty}" x2="${xFimNota}" y2="${ty}" stroke="#1a1a1a" stroke-width="1.2" stroke-dasharray="4,3"/>`;
+      }
       svg += `<rect x="${x - 8 * s}" y="${ty - 6 * s}" width="${16 * s}" height="${12 * s}" fill="#ffffff"/>`;
       svg += `<text x="${x}" y="${ty + 4 * s}" font-size="${11 * s}" font-weight="700" text-anchor="middle" fill="#000000">${esc(casa)}</text>`;
       const dedo = rhSimbolo(e.rh);
-      if (dedo) svg += `<text x="${x}" y="${geo.tabBottom + 14 * s}" font-size="${9 * s}" text-anchor="middle" fill="#1a1a1a">${esc(dedo)}</text>`;
+      if (dedo) {
+        /* Letra de dedo da mão direita (P/I/M/A): nota SOLTA (ou o
+           polegar, que por convenção fica embaixo) mantém a posição de
+           sempre abaixo da TAB. Em ACORDE (2+ notas no mesmo tick),
+           I/M/A não podem empilhar no mesmo ponto — cada letra vai
+           JUNTO À LINHA DA PRÓPRIA CORDA (mesmo Y `ty` do número de
+           casa), à direita do número pra não cobri-lo (ticket, item 1;
+           não existe convenção de agrupar — distribui espacialmente). */
+        const acorde = (notasNoTick.get(e.start) || 0) > 1;
+        if (acorde && e.rh !== 'P') {
+          svg += `<text x="${x + 12 * s}" y="${ty + 3.5 * s}" font-size="${8.5 * s}" font-weight="600" text-anchor="start" fill="#1a1a1a">${esc(dedo)}</text>`;
+        } else {
+          svg += `<text x="${x}" y="${geo.tabBottom + 14 * s}" font-size="${9 * s}" text-anchor="middle" fill="#1a1a1a">${esc(dedo)}</text>`;
+        }
+      }
 
       /* ---- técnica de ataque: sigla acima do número da TAB (S/P/PM) —
          Ghost já virou 'X' na própria cabeça, sem badge redundante. Palm
