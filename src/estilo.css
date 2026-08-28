@@ -3842,6 +3842,12 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
    adiante no arquivo) vence e o empilhamento genérico via order vale
    pros dois lados. */
 .lp-faixa-split-inverso{padding:0 0 0 40px;}
+/* Âncora inferior (faixa Digitação guiada): a arte das mãos é cortada
+   na borda de BAIXO (pulsos vazam), não no topo como as do braço/
+   timeline — mesmo princípio, borda cortada encosta na borda da faixa.
+   Antes do @media de propósito: no estreito o align-self:stretch da
+   media query (mais adiante) vence e o empilhamento fica igual. */
+.lp-split-img-baixo{align-self:flex-end;}
 @media (max-width:880px){
   .lp-faixa-split{flex-direction:column; gap:24px; padding:48px 0 0;}
   .lp-split-texto{order:1; padding:0 16px; align-items:center; text-align:center;}

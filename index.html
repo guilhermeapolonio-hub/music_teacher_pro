@@ -200,19 +200,24 @@
              alt="Partitura e tablatura da linha do tempo com o cursor de reprodução aceso">
       </section>
 
-      <!-- 2b. Digitação guiada (ticket): faixa laranja no padrão
-           CENTRALIZADO original da base .lp-faixa (a arte
-           digitaçãohome_000.png é simétrica — 2 mãos numeradas + palheta
-           no centro, PNG com alpha, 2.33:1 — sem lado natural pra
-           ancorar, então NADA de .lp-faixa-split aqui). Zero CSS novo:
-           só as classes já existentes. -->
-      <section class="lp-faixa lp-faixa-laranja">
-        <span class="lp-eyebrow">Precisão no dedilhado</span>
-        <h2 class="lp-titulo">Digitação guiada</h2>
-        <img class="lp-faixa-img" src="./src/assets/digitaçãohome_000.png"
+      <!-- 2b. Digitação guiada (ticket "split sem moldura"): mesmo
+           split da faixa Braço interativo (arte à ESQUERDA, texto à
+           direita), arte solta sem frame (classe lp-split-img no lugar
+           da lp-faixa-img — a moldura vive na classe, não em regra
+           extra). A arte digitaçãohome_000.png é simétrica (2 mãos +
+           palheta, PNG com alpha) e é cortada na borda INFERIOR (pulsos
+           vazam por baixo) — por isso a âncora aqui é EMBAIXO
+           (lp-split-img-baixo), mesmo princípio das outras artes split:
+           a borda cortada da arte encosta na borda da faixa. -->
+      <section class="lp-faixa lp-faixa-laranja lp-faixa-split">
+        <img class="lp-split-img lp-split-img-baixo" src="./src/assets/digitaçãohome_000.png"
              alt="Mãos esquerda (dedos 1 a 4) e direita (P, I, M, A) com a palheta no centro">
-        <p class="lp-faixa-frase">Para o professor: defina o dedo exato de cada mão (esquerda e direita) em cada nota do exercício — uma vez configurado, a digitação certa se repete sempre que o aluno praticar, garantindo que ele desenvolva a técnica correta desde o início.</p>
-        <p class="lp-faixa-frase">Para o aluno: veja exatamente qual dedo usar em cada nota, com mais segurança e assertividade na execução — sem depender de memória ou repetição verbal, só olhar e tocar certo.</p>
+        <div class="lp-split-texto">
+          <span class="lp-eyebrow">Precisão no dedilhado</span>
+          <h2 class="lp-titulo">Digitação guiada</h2>
+          <p class="lp-faixa-frase">Para o professor: defina o dedo exato de cada mão (esquerda e direita) em cada nota do exercício — uma vez configurado, a digitação certa se repete sempre que o aluno praticar, garantindo que ele desenvolva a técnica correta desde o início.</p>
+          <p class="lp-faixa-frase">Para o aluno: veja exatamente qual dedo usar em cada nota, com mais segurança e assertividade na execução — sem depender de memória ou repetição verbal, só olhar e tocar certo.</p>
+        </div>
       </section>
 
       <!-- 3. Casos de uso (3 cards, sem depoimento/nome de pessoa) -->
