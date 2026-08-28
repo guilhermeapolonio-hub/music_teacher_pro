@@ -4027,20 +4027,67 @@ body[data-rota="progresso"] .main-content{display:none;}
 .progresso-grafico-cab{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
 .progresso-grafico-cab b{font-size:13.5px; color:var(--text);}
 .progresso-grafico svg{display:block; width:100%; height:180px;}
-.progresso-barra{fill:var(--accent-2); opacity:.75;}
-.progresso-barra.hoje{fill:var(--accent); opacity:1;}
+/* Barras em MENTA com HOJE em laranja (redesign dos dashboards) —
+   mesmo padrão de destaque laranja do resto do app. */
+.progresso-barra{fill:#C8E3D4; opacity:1;}
+.progresso-barra.hoje{fill:#ea580c;}
 .progresso-barra-rotulo{fill:var(--muted); font-size:10px; text-anchor:middle; font-family:inherit;}
-.progresso-barra-rotulo.hoje{fill:var(--accent-2); font-weight:700;}
-.progresso-eixo{stroke:rgba(255,255,255,.14); stroke-width:1;}
+.progresso-barra-rotulo.hoje{fill:#ea580c; font-weight:700;}
+.progresso-eixo{stroke:rgba(0,0,0,.3); stroke-width:1;}
 .progresso-vazio{font-size:13px; color:var(--muted); margin:6px 0; line-height:1.6;}
 .progresso-aulas-panel{display:flex; flex-direction:column; gap:10px;}
 .progresso-aulas-titulo{font-size:13.5px; color:var(--text);}
 .progresso-aulas-titulo small{font-weight:400; color:var(--muted);}
-.progresso-aula-linha{display:flex; align-items:center; gap:12px;}
-.progresso-aula-nome{flex:0 0 220px; font-size:12.5px; color:var(--text);
+
+/* ==== Redesign dos dashboards (ticket "nova referência visual"):
+   chrome de card claro compartilhado pelas 2 telas — borda preta 1px +
+   sombra leve + cantos arredondados sobre fundo branco. A classe
+   .dash-card entra nos templates (progresso.js/dashboardPro.js); a
+   dupla-rota na regra dá a MESMA especificidade (0,2,1) do zerador de
+   sombras do tema light (linha ~214), e vir depois no arquivo garante
+   a vitória — sem ela, box-shadow:none do zerador venceria nos
+   elementos que também são .panel. ==== */
+body[data-rota="progresso"] .dash-card, body[data-rota="gestor"] .dash-card{
+  background:#ffffff; border:1px solid #111111; border-radius:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.10);}
+
+/* Mini-anel de progresso (card Curso: Aulas X/Y · Exercícios X/Y —
+   dados REAIS agregados de statusAula, ver progresso.js). SVG inline,
+   trilho cinza + arco colorido por modificador. */
+.dash-aneis{display:flex; flex-direction:column; gap:6px; margin-top:2px;}
+.dash-anel-item{display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted);}
+.dash-anel{width:26px; height:26px; flex-shrink:0;}
+.dash-anel-fundo{fill:none; stroke:#e4e4e7; stroke-width:4;}
+.dash-anel-fill{fill:none; stroke-width:4; stroke-linecap:round;}
+.dash-anel-aulas .dash-anel-fill{stroke:var(--accent);}
+.dash-anel-ex .dash-anel-fill{stroke:#ea580c;}
+
+/* Avanço por Aula em GRADE de cards (era lista vertical): cada aula =
+   card pequeno com nome + barra + pct; 'nao-iniciado' esmaecido (NÃO
+   existe conceito de aula bloqueada no app — sem trava, ver CLAUDE.md;
+   o esmaecido representa "ainda não começou"). */
+.progresso-aulas-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px;}
+.progresso-aula-card{display:flex; flex-direction:column; gap:8px; padding:12px 14px;
+  background:#ffffff; border:1px solid #111111; border-radius:10px;
+  box-shadow:0 2px 5px rgba(0,0,0,.07);}
+.progresso-aula-card.nao-iniciada{opacity:.55; background:#f4f4f5;
+  border-color:#9a9aa0; box-shadow:none;}
+.progresso-aula-nome{font-size:12.5px; font-weight:600; color:var(--text);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.progresso-aula-barra{flex:1 1 auto; margin-top:0;}
-.progresso-aula-pct{flex:0 0 auto; font-size:11.5px; font-weight:600; color:var(--muted); white-space:nowrap;}
+.progresso-aula-barra{margin-top:0;}
+.progresso-aula-pct{font-size:11.5px; font-weight:600; color:var(--muted); white-space:nowrap; align-self:flex-end;}
+
+/* Ícones de ação da linha de aluno (Dashboard Pro): perfil abre o
+   detalhe (a ação real); mensagem/config são INERTES — não existe
+   feature por trás, ficam como demonstração com tooltip explicando
+   (mesmo contrato de mockup do painel inteiro). */
+.dashboard-aluno-acoes{display:flex; gap:6px; flex-shrink:0; margin-left:auto;}
+.dashboard-acao-btn{width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  border:1px solid #111111; border-radius:8px; background:#ffffff; cursor:pointer;
+  font-size:14px; line-height:1; transition:background .15s;}
+.dashboard-acao-btn:hover{background:#f4f4f5;}
+.dashboard-acao-btn.inerte{cursor:default; opacity:.55;}
+.dashboard-acao-btn.inerte:hover{background:#ffffff;}
 
 /* Fundos das abas de trabalho (Estúdio/Gestor/Aluno/foco-vídeo): o
    var(--bg) neutro do body base — as fotos por rota (fundo_gestor.png/

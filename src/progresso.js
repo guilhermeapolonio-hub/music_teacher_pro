@@ -95,13 +95,45 @@ export function svgGrafico(serie) {
     `<line x1="0" y1="${H - PAD_B}" x2="${W}" y2="${H - PAD_B}" class="progresso-eixo"></line>${barras}</svg>`;
 }
 
-export function cartao(titulo, valor, detalhe, barraPct) {
-  return `<section class="panel progresso-cartao">
+/* extraHtml (redesign dos dashboards): conteúdo adicional já-escapado
+   pelo chamador (ex.: os mini-anéis do card Curso) — os chamadores
+   antigos de 3/4 argumentos seguem funcionando sem mudança. */
+export function cartao(titulo, valor, detalhe, barraPct, extraHtml = '') {
+  return `<section class="panel progresso-cartao dash-card">
     <span class="progresso-cartao-titulo">${esc(titulo)}</span>
     <b class="progresso-cartao-valor">${esc(valor)}</b>
     ${detalhe ? `<span class="progresso-cartao-detalhe">${esc(detalhe)}</span>` : ''}
     ${barraPct != null ? `<div class="checklist-barra progresso-cartao-barra"><div class="checklist-barra-fill" style="width:${Math.min(100, Math.round(barraPct))}%"></div></div>` : ''}
+    ${extraHtml}
   </section>`;
+}
+
+/* Mini-anel de progresso (redesign): SVG inline, trilho + arco
+   proporcional — `classe` escolhe a cor (dash-anel-aulas roxo /
+   dash-anel-ex laranja, ver estilo.css). */
+export function anelIndicador(rotulo, feitos, total, classe) {
+  const pct = total ? Math.min(100, (feitos / total) * 100) : 0;
+  const r = 11, c = 2 * Math.PI * r;
+  return `<span class="dash-anel-item ${classe}">
+    <svg class="dash-anel" viewBox="0 0 30 30" aria-hidden="true">
+      <circle class="dash-anel-fundo" cx="15" cy="15" r="${r}"></circle>
+      <circle class="dash-anel-fill" cx="15" cy="15" r="${r}"
+        stroke-dasharray="${(pct / 100 * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 15 15)"></circle>
+    </svg>
+    <span>${esc(rotulo)}: ${feitos}/${total}</span>
+  </span>`;
+}
+
+/* Card de aula da grade "Avanço por Aula" (redesign — era lista
+   vertical): compartilhado com o detalhe de aluno do Dashboard Pro.
+   `naoIniciada` esmaece (não há bloqueio de aula no app — representa
+   "ainda não começou"). */
+export function cardAulaHtml(nome, concluidos, total, pct, naoIniciada) {
+  return `<div class="progresso-aula-card${naoIniciada ? ' nao-iniciada' : ''}">
+    <span class="progresso-aula-nome" title="${esc(nome)}">${esc(nome)}</span>
+    <div class="checklist-barra progresso-aula-barra"><div class="checklist-barra-fill" style="width:${pct}%"></div></div>
+    <span class="progresso-aula-pct">${concluidos}/${total} · ${pct}%</span>
+  </div>`;
 }
 
 export function renderProgresso() {
@@ -117,6 +149,11 @@ export function renderProgresso() {
   const status = aulas.map(a => ({ aula: a, st: statusAula(a) }));
   const concluidas = status.filter(s => s.st.estado === 'concluido').length;
   const pctCurso = aulas.length ? Math.round((concluidas / aulas.length) * 100) : null;
+  /* Agregados REAIS pros mini-anéis do card Curso (redesign): soma dos
+     blocos-exercício concluídos/totais de todas as aulas — a mesma
+     régua statusAula do checklist, só agregada. */
+  const exTotal = status.reduce((s, x) => s + x.st.total, 0);
+  const exConcluidos = status.reduce((s, x) => s + x.st.concluidos, 0);
 
   let ultimaTexto = '—', ultimaDetalhe = 'nenhuma prática registrada';
   if (ultimaMs != null) {
@@ -138,11 +175,12 @@ export function renderProgresso() {
     <div class="progresso-cartoes">
       ${cartao('Esta semana', formatarMin(semanaSeg), `meta semanal: ${metaSemanaMin}min`, (semanaSeg / 60 / Math.max(1, metaSemanaMin)) * 100)}
       ${cartao('Este mês', formatarMin(mesSeg), null, null)}
-      ${curso ? cartao(`Curso: ${curso.nome}`, pctCurso != null ? pctCurso + '%' : '—', `${concluidas}/${aulas.length} aulas concluídas hoje`, pctCurso || 0) : ''}
+      ${curso ? cartao(`Curso: ${curso.nome}`, pctCurso != null ? pctCurso + '%' : '—', null, null,
+        `<div class="dash-aneis">${anelIndicador('Aulas', concluidas, aulas.length, 'dash-anel-aulas')}${anelIndicador('Exercícios', exConcluidos, exTotal, 'dash-anel-ex')}</div>`) : ''}
       ${cartao('Última prática', ultimaTexto, ultimaDetalhe, null)}
     </div>
 
-    <section class="panel progresso-grafico-panel">
+    <section class="panel progresso-grafico-panel dash-card">
       <div class="progresso-grafico-cab">
         <b>Tempo praticado por dia</b>
         <div class="seg progresso-janelas" role="group" aria-label="Janela do gráfico">
@@ -156,16 +194,14 @@ export function renderProgresso() {
         : `<div class="progresso-grafico">${svgGrafico(serie)}</div>`}
     </section>
 
-    ${curso && aulas.length ? `<section class="panel progresso-aulas-panel">
+    ${curso && aulas.length ? `<section class="panel progresso-aulas-panel dash-card">
       <b class="progresso-aulas-titulo">Avanço por Aula — ${esc(curso.nome)} <small>(régua diária, a mesma do checklist da Prática)</small></b>
+      <div class="progresso-aulas-grid">
       ${status.map(({ aula, st }) => {
         const pct = st.total ? Math.round((st.concluidos / st.total) * 100) : 0;
-        return `<div class="progresso-aula-linha">
-          <span class="progresso-aula-nome" title="${esc(aula.nome)}">${esc(aula.nome)}</span>
-          <div class="checklist-barra progresso-aula-barra"><div class="checklist-barra-fill" style="width:${pct}%"></div></div>
-          <span class="progresso-aula-pct">${st.concluidos}/${st.total} · ${pct}%</span>
-        </div>`;
+        return cardAulaHtml(aula.nome, st.concluidos, st.total, pct, st.estado === 'nao-iniciado');
       }).join('')}
+      </div>
     </section>` : ''}
   `;
 

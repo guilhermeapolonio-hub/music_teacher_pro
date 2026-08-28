@@ -35,7 +35,7 @@ import { $ } from './dom.js';
 import { estado } from './estado.js';
 import { carregarCursos, carregarModulos, carregarAulas } from './storage.js';
 import { carregarAlunosDemo, alunoAtribuidoId } from './cadastroDemo.js';
-import { cartao, svgGrafico, esc, formatarMin } from './progresso.js';
+import { cartao, svgGrafico, esc, formatarMin, anelIndicador, cardAulaHtml } from './progresso.js';
 
 let filtroCursoId = '';       /* '' = todos os cursos — lista, independente de estado.cursoAtivoId */
 let alunoDetalheId = null;    /* null = mostrando a lista; senão, id do aluno em detalhe */
@@ -132,7 +132,7 @@ function aulasDoCurso(curso) {
 
 function montarLinhaAluno(lista, aluno) {
   const linha = document.createElement('div');
-  linha.className = 'dashboard-aluno-linha dashboard-aluno-linha-clicavel';
+  linha.className = 'dashboard-aluno-linha dashboard-aluno-linha-clicavel dash-card';
   linha.tabIndex = 0;
   linha.setAttribute('role', 'button');
   linha.title = `Ver detalhe de ${aluno.nome || 'aluno'}`;
@@ -182,6 +182,30 @@ function montarLinhaAluno(lista, aluno) {
   ritmoTxt.textContent = `${pct}% da meta (${metaSemanalMin}min/sem)`;
   ritmo.append(ritmoRotulo, barra, ritmoTxt);
   linha.appendChild(ritmo);
+
+  /* Ícones de ação (redesign): só "perfil" tem função real — abre o
+     detalhe (a mesma ação do clique na linha). Mensagem/config NÃO
+     existem como feature: ficam inertes com tooltip de demonstração,
+     coerente com o contrato de mockup do painel inteiro (aviso no
+     topo do arquivo). stopPropagation nos 3 pra não disparar o clique
+     da linha por baixo. */
+  const acoes = document.createElement('div');
+  acoes.className = 'dashboard-aluno-acoes';
+  const mkAcao = (icone, titulo, inerte, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dashboard-acao-btn' + (inerte ? ' inerte' : '');
+    b.textContent = icone;
+    b.title = titulo;
+    b.addEventListener('click', ev => { ev.stopPropagation(); if (fn) fn(); });
+    return b;
+  };
+  acoes.append(
+    mkAcao('💬', 'Mensagem (em breve — demonstração)', true, null),
+    mkAcao('👤', `Ver perfil/detalhe de ${aluno.nome || 'aluno'}`, false, abrir),
+    mkAcao('⚙️', 'Configurações do aluno (em breve — demonstração)', true, null)
+  );
+  linha.appendChild(acoes);
 
   lista.appendChild(linha);
 }
@@ -300,18 +324,23 @@ function montarDetalheAluno(painel, alunoId) {
   const segSemana = Math.round((pctSemana / 100) * metaSemanaMin * 60);
   const segMes = segMesSimulado(aluno.id);
 
+  /* Agregados dos mini-anéis (redesign) — SIMULADOS como todo o resto
+     do detalhe (soma dos statusAulaSimulada, ver aviso no topo). */
+  const exTotal = statusPorAula.reduce((s, x) => s + x.st.total, 0);
+  const exConcluidos = statusPorAula.reduce((s, x) => s + x.st.concluidos, 0);
   const cartoes = document.createElement('div');
   cartoes.className = 'progresso-cartoes';
   cartoes.innerHTML =
     cartao('Esta semana', formatarMin(segSemana), `meta semanal: ${metaSemanaMin}min`, pctSemana) +
     cartao('Este mês', formatarMin(segMes), null, null) +
     (curso
-      ? cartao(`Curso: ${curso.nome}`, pctCurso != null ? pctCurso + '%' : '—', `${concluidas}/${aulas.length} aulas concluídas`, pctCurso || 0)
+      ? cartao(`Curso: ${curso.nome}`, pctCurso != null ? pctCurso + '%' : '—', null, null,
+          `<div class="dash-aneis">${anelIndicador('Aulas', concluidas, aulas.length, 'dash-anel-aulas')}${anelIndicador('Exercícios', exConcluidos, exTotal, 'dash-anel-ex')}</div>`)
       : cartao('Curso', '—', 'Nenhum curso atribuído ainda', null));
   painel.appendChild(cartoes);
 
   const graficoPanel = document.createElement('section');
-  graficoPanel.className = 'panel progresso-grafico-panel';
+  graficoPanel.className = 'panel progresso-grafico-panel dash-card';
   const serie = serieDiariaSimulada(aluno.id, janelaGraficoDetalhe);
   graficoPanel.innerHTML = `
     <div class="progresso-grafico-cab">
@@ -331,15 +360,12 @@ function montarDetalheAluno(painel, alunoId) {
 
   if (curso && aulas.length) {
     const aulasPanel = document.createElement('section');
-    aulasPanel.className = 'panel progresso-aulas-panel';
+    aulasPanel.className = 'panel progresso-aulas-panel dash-card';
     aulasPanel.innerHTML = `
       <b class="progresso-aulas-titulo">Avanço por Aula — ${esc(curso.nome)} <small>(simulado, mesmo visual do checklist da Prática)</small></b>
-      ${statusPorAula.map(({ aula, st }) => `
-        <div class="progresso-aula-linha">
-          <span class="progresso-aula-nome" title="${esc(aula.nome)}">${esc(aula.nome)}</span>
-          <div class="checklist-barra progresso-aula-barra"><div class="checklist-barra-fill" style="width:${st.pct}%"></div></div>
-          <span class="progresso-aula-pct">${st.concluidos}/${st.total} · ${st.pct}%</span>
-        </div>`).join('')}
+      <div class="progresso-aulas-grid">
+      ${statusPorAula.map(({ aula, st }) => cardAulaHtml(aula.nome, st.concluidos, st.total, st.pct, st.concluidos === 0)).join('')}
+      </div>
     `;
     painel.appendChild(aulasPanel);
   } else {
