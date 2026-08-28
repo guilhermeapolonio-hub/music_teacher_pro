@@ -377,18 +377,11 @@ body{
    redor, .logo-bar, continua none — sem área morta clicável sobrando
    fora da arte da logo). Sem popover, clique simples; leve feedback de
    hover/active pra indicar que é clicável. */
-/* Marca ícone+wordmark na sidebar (ticket "sublogo em todo o app"):
-   --marca-h = 76px, a MESMA altura em que a wordmark já era desenhada
-   pelo object-fit:contain na caixa de 88px (medido ao vivo — escala
-   visual preservada); o ícone entra a 78% via .marca-sublogo. Total
-   ícone+gap+wordmark ≈ 287px, cabe nos 328px úteis da barra em
-   qualquer viewport (largura FIXA de 340px — sem hide responsivo). */
 .logo-link{display:flex; width:100%; height:100%; pointer-events:auto; cursor:pointer;
-  align-items:center; justify-content:center; gap:10px; --marca-h:76px;
   transition:opacity .15s ease;}
 .logo-link:hover{opacity:.85;}
 .logo-link:active{opacity:.7;}
-.logo-bar .logo-img{height:var(--marca-h); width:auto; display:block;}
+.logo-bar .logo-img{width:100%; height:100%; object-fit:contain; display:block;}
 
 .sidebar{
   position:absolute; top:0; left:0; bottom:0; width:340px;
@@ -3667,19 +3660,10 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    faixa roxa, como pedido — sem virar 0 puro pra não parecer cortado. */
 .hero-topbar{width:100%; display:flex; align-items:center; justify-content:space-between;
   gap:16px; padding:var(--hero-tb-pad-y) 24px; box-sizing:border-box; background:#ffffff;}
-/* Marca do topo (ticket "sublogo", GENERALIZADA no ticket seguinte):
-   ícone do músico + wordmark lado a lado, centro vertical comum. A
-   proporção ícone/wordmark (78%) é ÚNICA no app — vive em
-   .marca-sublogo, parametrizada por --marca-h (a altura da wordmark do
-   contexto): Home 72px, sidebar 76px, footer da landing 26px. SEM
-   filtro CSS em nenhuma imagem (regra do rebrand, ver nota "Sem filtro
-   na logo" mais abaixo). Na Home, abaixo de 560px o ícone some — a
-   barra estreita fica só com wordmark + Entrar (a sidebar tem largura
-   fixa de 340px, sempre cabe — sem hide lá). */
-.marca-sublogo{height:calc(var(--marca-h) * .78); width:auto; display:block;}
-.hero-topbar-marca{display:flex; align-items:center; gap:10px; min-width:0;
-  --marca-h:var(--hero-tb-logo-h);}
-@media (max-width:560px){ .hero-topbar-marca .marca-sublogo{display:none;} }
+/* (O sublogo do músico ao lado da wordmark — .marca-sublogo/--marca-h,
+   tickets "sublogo" — foi REMOVIDO por ticket: wordmark sozinha de
+   volta em todos os pontos; sublogo_musico.png segue em src/assets/,
+   sem referência.) */
 .hero-topbar-logo{height:var(--hero-tb-logo-h); width:auto; display:block;}
 /* Faixa full-bleed roxo-escuro da marca (#441898 — média dos pixels
    opacos da própria wordmark, medida por canvas; ver ticket). */
@@ -3958,9 +3942,6 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 .lp-footer{width:100%; flex-shrink:0; display:flex; align-items:center; justify-content:space-between;
   gap:16px; padding:20px min(4vw, 40px); box-sizing:border-box;
   border-top:1px solid var(--border);}
-/* Marca do footer (ticket "sublogo em todo o app"): mesma proporção
-   78% na escala mínima do contexto (wordmark 26px → ícone ~20px). */
-.lp-footer-marca{display:flex; align-items:center; gap:8px; --marca-h:26px;}
 .lp-footer-logo{height:26px; width:auto;}
 .lp-footer-link{font-size:13px; font-weight:600; color:var(--muted); text-decoration:none;
   transition:color .15s;}
