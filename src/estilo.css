@@ -2610,9 +2610,21 @@ body.mode-student .fbtn.ghostbtn.on .fbtn-nome{color:#eaeaf0;}
   content:''; position:absolute; inset:3px; border-radius:6px; pointer-events:none;
   border:1px solid rgba(176,38,255,.7); opacity:.85;
 }
-.cell .rhb{position:absolute; top:2px; right:5px; font-size:9px; font-weight:800; color:#cfcfd6;
+/* Etiquetas de dedo (.rhb) e técnica/articulação (.artb) da bolinha —
+   ACIMA do disco, fora dele (ticket "marcações sobre as bolinhas"): o
+   antigo top:2px/right-left:5px carimbava as letras DENTRO do disco,
+   cobrindo o conteúdo — pior no Violão/Guitarra (disco de 20px vs 30px
+   do Baixo). bottom:100% da .nota-marca (o box da marca É o disco) põe
+   a etiqueta rente ao topo da bolinha em qualquer tamanho de disco —
+   regra única pros 3 instrumentos, e o zoom escala junto (transform do
+   .fb-zoom-stage). Técnica à ESQUERDA do centro, dedo à DIREITA: par
+   lado a lado quando a nota tem os dois, sem colidirem. */
+.cell .rhb{position:absolute; bottom:100%; left:50%; margin-bottom:2px;
+  font-size:9px; font-weight:800; line-height:1; color:#cfcfd6;
   z-index:3; text-shadow:0 1px 2px rgba(0,0,0,.7); pointer-events:none;}
-.cell .artb{position:absolute; top:2px; left:5px; font-size:10px; font-weight:800; color:var(--amber);
+.cell .artb{position:absolute; bottom:100%; left:50%; margin-bottom:2px;
+  transform:translateX(calc(-100% - 1px));
+  font-size:10px; font-weight:800; line-height:1; color:var(--amber);
   z-index:3; text-shadow:0 1px 2px rgba(0,0,0,.7); pointer-events:none;}
 
 .modal{position:fixed; inset:0; background:rgba(0,0,0,.72); display:none;
