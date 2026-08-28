@@ -3726,21 +3726,19 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
 @media (max-width:899px){
   .hero-nota{display:none;}
 }
-/* Arte central da faixa (imagemhome_000.png desde o ticket "imagem sem
-   fundo" — fluxo de 6 passos: Crie seus exercícios → Monte seu curso →
-   Add vídeos → Seu aluno pratica no app → Desempenho monitorado →
-   Feedback, PNG 1798×576 com ALPHA REAL: o roxo da faixa aparece pelos
-   vãos, arte "solta"). O border-radius/overflow abaixo ficaram INERTES
-   com a arte transparente (nada nos cantos pra cortar) — mantidos de
-   propósito: se voltar uma arte de fundo sólido (como a .jpeg
-   anterior), os cantos arredondados do ticket "2 ajustes no hero"
-   voltam sozinhos. object-fit:contain + height:auto preservam a
-   proporção sem distorcer em qualquer largura. Ordem no DOM: título →
-   arte → parágrafo (mesmo padrão das faixas da landing). */
-.hero-arte{width:min(760px, 92vw); margin-top:14px;
-  border-radius:12px; overflow:hidden;
-  display:flex; align-items:center; justify-content:center;}
-.hero-arte img{width:100%; height:auto; object-fit:contain; display:block;}
+/* Arte do fluxo compacto FULL-BLEED (fluxo_home_faixa.jpeg desde o
+   ticket "fluxo compacto" — 5 ícones sem texto, fundo laranja sólido
+   na própria arte, 2928×352 ≈ 8.3:1): estica de borda a borda da
+   faixa roxa — align-self:stretch fura o align-items:center da coluna
+   e as margens negativas anulam o padding lateral de 16px da
+   .hero-faixa. Cantos RETOS (encosta nas bordas, ticket). width:100% +
+   height:auto = escala UNIFORME: em tela larga os ícones ficam
+   maiores, nunca menores/espalhados — a composição não muda com a
+   largura (medido em 1920px no ticket, sem precisar de teto de
+   max-width). A era .hero-arte (card centralizado de 760px, radius
+   12px) saiu junto com o parágrafo do hero. */
+.hero-arte-faixa{align-self:stretch; margin:14px -16px 0;}
+.hero-arte-faixa img{width:100%; height:auto; display:block;}
 /* Seção branca abaixo da faixa: só os cards de ambiente e chips de
    instrumento de sempre — a logo saiu daqui, agora mora só na
    .hero-topbar do topo (ticket). */

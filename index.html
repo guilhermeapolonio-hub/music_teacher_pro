@@ -28,10 +28,11 @@
            com headline/tagline de sempre (conteúdo intocado, cor
            invertida pra branco/menta via CSS), notas musicais
            decorativas soltas nos cantos (assimétricas, como os recibos
-           da referência) e o diagrama de fluxo do produto (.hero-arte,
-           imagemhome_000.png — fluxo de 6 passos SEM FUNDO, PNG com
-           alpha: o roxo da faixa aparece pelos vãos; object-fit:contain
-           sem cortar). Cards de ambiente + chips de instrumento
+           da referência) e a tira de fluxo compacto full-bleed
+           (.hero-arte-faixa, fluxo_home_faixa.jpeg — 5 ícones sem
+           texto, laranja sólido, de borda a borda; o parágrafo do hero
+           saiu, ver comentário [TEXTO DE RODAPÉ DO HERO] abaixo).
+           Cards de ambiente + chips de instrumento
            ficam na seção BRANCA logo abaixo da faixa (.hero-abaixo) —
            a logo SAIU de lá (ticket: agora vive só na barra do topo). ==== -->
       <div class="home-hero">
@@ -54,12 +55,17 @@
         <span class="hero-nota hero-nota-4" aria-hidden="true">♫</span>
         <span class="hero-nota hero-nota-5" aria-hidden="true">♪</span>
         <h1 class="home-titulo">O momento mais importante da sua evolução é a prática.</h1>
-        <!-- Ordem título → imagem → parágrafo (ticket "2 ajustes no
-             hero") — mesmo padrão das faixas da landing. -->
-        <div class="hero-arte">
-          <img src="./src/assets/imagemhome_000.png" alt="Fluxo: crie seus exercícios, monte seu curso, adicione vídeos, seu aluno pratica no app, desempenho monitorado, feedback">
+        <!-- Arte do fluxo compacto FULL-BLEED (ticket "fluxo compacto"):
+             5 ícones sem texto, fundo laranja sólido na própria arte
+             (2928×352), de borda a borda da faixa — cantos retos, sem
+             container limitado (ver .hero-arte-faixa em estilo.css). -->
+        <div class="hero-arte-faixa">
+          <img src="./src/assets/fluxo_home_faixa.jpeg" alt="Fluxo: crie exercícios, adicione vídeos, seu aluno pratica no app, desempenho monitorado, ciclo de feedback">
         </div>
-        <p class="home-tagline">O musicpract foi criado para proporcionar mais eficiência e autonomia para o aluno, permitindo que ele pratique com feedback instantâneo no braço interativo. Ao mesmo tempo, oferece precisão e clareza para o professor, que pode criar conteúdos guiados e monitorar o progresso real sem interrupções. É a ponte perfeita que une a paixão do aluno à expertise do mestre, simplificando o aprendizado musical.</p>
+        <!-- [TEXTO DE RODAPÉ DO HERO] — o parágrafo "O musicpract foi
+             criado para..." saiu por ticket, sem substituto por ora;
+             um texto novo de rodapé do hero pode entrar AQUI depois
+             (padrão .home-tagline, abaixo da arte). -->
       </div>
       <div class="hero-abaixo">
       <!-- ==== Seleção em 2 LINHAS NUMERADAS (ticket): mesma largura de
