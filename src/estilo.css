@@ -3685,6 +3685,14 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    sempre): o parágrafo novo é bem mais longo (ticket, ~4 linhas) —
    medido ao vivo, 680px dava 6 linhas; 920px fecha em 4. */
 .hero-faixa .home-tagline{color:#C8E3D4; font-size:16px; max-width:920px; line-height:1.55;}
+/* Rodapé "SOBRE" do hero (ticket): eyebrow no estilo dos da landing
+   (uppercase, letter-spacing) na cor menta do hero, com respiro extra
+   abaixo da arte full-bleed; o parágrafo reusa o tratamento do
+   .home-tagline acima, com teto de leitura de 760px (ticket pediu
+   700-800px, não o full-width). */
+.hero-sobre-eyebrow{margin-top:24px; font-size:12px; font-weight:700;
+  text-transform:uppercase; letter-spacing:1.2px; color:#C8E3D4;}
+.hero-faixa .hero-sobre-texto{max-width:760px;}
 /* Notas musicais decorativas soltas: espalhadas ASSIMETRICAMENTE pelos
    cantos (nunca espelhadas) — rotações e tamanhos variados, como os
    recibos soltos da referência. Ticket "notas maiores": tamanhos
