@@ -276,18 +276,17 @@
       <!-- (A seção "Casos de uso" — 3 cards Na prática — foi removida
            por ticket; as classes .lp-caso-* saíram do CSS junto.) -->
 
-      <!-- 4. Acompanhamento de desempenho (ticket "arte gestorhome"):
-           virou faixa VERDE split invertida (texto à esquerda, arte à
-           direita) — a era-branca-com-chrome saiu junto com o
-           placeholder [SUBSTITUIR] (era o último da landing). A arte
-           gestorhome_000.png (dashboard com anel de progresso, PNG com
-           alpha, 2.33:1) tem o único corte real no TOPO (cards
-           truncados no topo-direita; bbox de alpha medido por pixel —
-           laterais com margem real), então ancora no canto
-           SUPERIOR-DIREITO como a arte da Linha do tempo. Os 3 blocos
-           que viviam aqui dentro (Métricas/Sequência/Exportação PDF)
-           saíram — os parágrafos novos cobrem o conteúdo (ver ticket).
-           Última seção antes do CTA final/footer. -->
+      <!-- 4. Acompanhamento de desempenho: faixa VERDE split invertida
+           (texto à esquerda, arte à direita, ancorada no canto
+           SUPERIOR-DIREITO — estrutura mantida desde o ticket "arte
+           gestorhome"; a era-branca-com-chrome saiu junto com o último
+           placeholder [SUBSTITUIR] da landing). Arte ATUAL:
+           dashfaixa_000.png (ticket "trocar só a imagem" — dashboard,
+           PNG com alpha, 1408×768 ≈ 1.83:1, margens transparentes nos
+           4 lados; a gestorhome_000.png anterior foi pra referencia/).
+           Os 3 blocos que viviam aqui dentro (Métricas/Sequência/
+           Exportação PDF) saíram — os parágrafos cobrem o conteúdo.
+           Última seção antes do bloco SOBRE/footer. -->
       <section class="lp-faixa lp-faixa-verde lp-faixa-split lp-faixa-split-inverso">
         <div class="lp-split-texto">
           <span class="lp-eyebrow">Prática guiada</span>
@@ -295,7 +294,7 @@
           <p class="lp-faixa-frase">Para o professor: acompanhe a evolução de cada aluno num dashboard próprio — tempo praticado por dia, progresso por aula e por curso, sempre atualizado.</p>
           <p class="lp-faixa-frase">Para o aluno: veja seu desempenho em tempo real, exercício por exercício — percentual concluído, sequência semanal de prática e tempo dedicado a cada aula.</p>
         </div>
-        <img class="lp-split-img" src="./src/assets/gestorhome_000.png"
+        <img class="lp-split-img" src="./src/assets/dashfaixa_000.png"
              alt="Painel de desempenho com anel de progresso, cronômetros, sequência semanal e gráfico de evolução">
       </section>
 
