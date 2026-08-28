@@ -49,7 +49,7 @@
              duas (regra estabelecida). Em telas estreitas o ícone some
              e fica só a wordmark (ver .hero-topbar-sublogo). -->
         <span class="hero-topbar-marca">
-          <img class="hero-topbar-sublogo" src="./src/assets/sublogo_musico.png" alt="">
+          <img class="marca-sublogo" src="./src/assets/sublogo_musico.png" alt="">
           <img class="hero-topbar-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
         </span>
         <button type="button" class="home-entrar-btn" id="cadastroAbrirBtn" title="Entrar / Criar conta — demonstração local">
@@ -314,13 +314,22 @@
 
       <!-- 6. Footer simples -->
       <footer class="lp-footer">
-        <img class="lp-footer-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
+        <!-- Marca ícone+wordmark também aqui (ticket "sublogo em todo o
+             app") — escala do contexto (26px), mesma proporção 78%. -->
+        <span class="lp-footer-marca">
+          <img class="marca-sublogo" src="./src/assets/sublogo_musico.png" alt="">
+          <img class="lp-footer-logo" src="./src/assets/logo_musicpract.png" alt="MusicPract">
+        </span>
         <a class="lp-footer-link" href="#gestor">Ir para o Gestor</a>
       </footer>
     </section>
 
     <div class="logo-bar">
+      <!-- Marca ícone+wordmark (ticket "sublogo em todo o app"): mesmo
+           padrão da .hero-topbar-marca da Home — ícone a 78% da
+           wordmark (proporção única em .marca-sublogo/--marca-h). -->
       <a class="logo-link" href="#home" title="Início">
+        <img class="marca-sublogo" src="./src/assets/sublogo_musico.png" alt="">
         <img class="logo-img" src="./src/assets/logo_musicpract.png" alt="MusicPract">
       </a>
     </div>
