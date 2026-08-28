@@ -369,8 +369,11 @@ body{
    a logo flutua por cima (z-index maior) do topo da própria chapa. O
    padding-top da sidebar abre o respiro pro conteúdo real (Modo de uso
    etc.) começar só depois da altura da logo. */
+/* padding 6→0 (ticket "logo final maior"): a wordmark desenhada pelo
+   contain sobe de 76 pra 88px (+15.8%) DENTRO da mesma caixa de
+   340×88 — nada ao redor muda. */
 .logo-bar{position:absolute; top:0; left:0; width:340px; height:88px; z-index:21;
-  display:flex; align-items:center; justify-content:center; padding:6px; pointer-events:none;
+  display:flex; align-items:center; justify-content:center; padding:0; pointer-events:none;
   transition:transform .3s ease, opacity .3s ease;}
 /* Logo clicável (→ #home, ver index.html) — botão de Início agora que a
    nav do topo saiu. pointer-events:auto só no link em si (a chapa ao
@@ -3632,7 +3635,10 @@ body.mode-teacher[data-rota="estudio"] .estudio-config .digitacao-panel{
    de novo — sem isso as 2 regras driftam em silêncio (var() indefinida
    invalida o calc() inteiro, sem erro visível — foi exatamente o que
    aconteceu aqui: medido ao vivo, badge caiu pra top:0 sem avisar). */
-body[data-rota="home"]{--hero-tb-pad-y:8px; --hero-tb-logo-h:72px;}
+/* Logo +14% (ticket "logo final maior"): 72→82px, compensado no
+   padding (8→3px) pra barra MANTER os 88px de altura — nada é
+   empurrado; o #sessaoBadge se recentra sozinho pelas mesmas vars. */
+body[data-rota="home"]{--hero-tb-pad-y:3px; --hero-tb-logo-h:82px;}
 body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-index:45;
   flex-direction:column; align-items:center; text-align:center;
   overflow-y:auto;
