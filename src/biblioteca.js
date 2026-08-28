@@ -279,7 +279,12 @@ function aplicarExercicioNoEditor(bloco) {
     capoEl.value = String(capoValor);
     capoEl.dispatchEvent(new Event('change'));
   }
-  estado.cursor = estado.events.length ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
+  /* Cursor pós-carga por MODO (ticket "6 ajustes", item 6): o professor
+     continua de onde o exercício termina (pronto pra acrescentar notas);
+     o aluno SEMPRE abre do zero — sem isso, ele herdava a posição em que
+     o professor largou o cursor ao editar (exercício "começando" do fim). */
+  estado.cursor = (!emModoAluno() && estado.events.length)
+    ? Math.max(...estado.events.map(e => e.start + e.dur)) : 0;
   estado.selectedEv = null;
   estado.exercicioAtivoId = bloco.id;
   /* Alternada e Sweep (PLT, Violão/Guitarra) são configs POR EXERCÍCIO —
