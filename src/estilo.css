@@ -3730,16 +3730,17 @@ body[data-rota="home"] #view-home{display:flex; position:absolute; inset:0; z-in
    6 passos" — Crie seus exercícios → Monte seu curso → Add vídeos →
    Seu aluno pratica no app → Desempenho monitorado → Feedback, fundo
    laranja SÓLIDO na própria arte, 1798×576 ≈ mesma proporção 3.12:1
-   da anterior; o container continua agnóstico e sem moldura.
-   Nota histórica sobre a fluxo_imagem.png — diagrama "Monte seu curso
-   → add vídeos → crie seu exercício → aluno pratica → monitore o
-   desempenho", fundo laranja arredondado JÁ NA PRÓPRIA IMAGEM, PNG com
-   alpha fora do arredondado): container só RESERVA a área/centraliza —
-   sem border-radius/overflow próprios, pra nunca cortar o arredondado
-   que já vem pronto na arte. object-fit:contain + height:auto
-   preservam a proporção original (1795×576) sem distorcer, em
-   qualquer largura de tela. */
+   da anterior; o container continua agnóstico). A arte nova tem cantos
+   RETOS (JPEG sem alpha) — o arredondado agora vem do CONTAINER
+   (border-radius 12px, raio padrão dos cards, + overflow:hidden pra
+   cortar a arte junto), diferente da era fluxo_imagem.png, quando o
+   arredondado vinha embutido na própria arte e o container não podia
+   ter radius/overflow. object-fit:contain + height:auto preservam a
+   proporção original sem distorcer, em qualquer largura de tela.
+   Ordem no DOM desde o ticket "2 ajustes no hero": título → arte →
+   parágrafo (mesmo padrão das faixas da landing). */
 .hero-arte{width:min(760px, 92vw); margin-top:14px;
+  border-radius:12px; overflow:hidden;
   display:flex; align-items:center; justify-content:center;}
 .hero-arte img{width:100%; height:auto; object-fit:contain; display:block;}
 /* Seção branca abaixo da faixa: só os cards de ambiente e chips de
