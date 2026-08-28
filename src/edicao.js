@@ -3,8 +3,8 @@
    física (monofonia por corda) e do desfazer. */
 
 import { $ } from './dom.js';
-import { estado, curDur, emModoAluno } from './estado.js';
-import { STRINGS, FIGURAS, duracoesTuplet } from './modelo.js';
+import { estado, curDur, emModoAluno, pxPerTick } from './estado.js';
+import { STRINGS, FIGURAS, duracoesTuplet, TL_LABEL_W } from './modelo.js';
 import { previewSound } from './audio.js';
 import { renderTimeline, getMedidas, ticksPorPulso } from './linhaDoTempo.js';
 import { flashNota, vibrarCorda } from './braco.js';
@@ -19,6 +19,22 @@ export function snapshot() {
   estado.undoStack.push(JSON.stringify({ events: estado.events, cursor: estado.cursor, acordesFaixa: estado.acordesFaixa, repeticoes: estado.repeticoes }));
   if (estado.undoStack.length > 60) estado.undoStack.shift();
   estado.lastNoteStart = null;   /* qualquer edição invalida a âncora de acorde; placeNote redefine */
+}
+
+/* A Linha do Tempo acompanha a construção (ticket "6 ajustes", item 1):
+   depois de cada inserção (nota/acorde/pausa), rola o #tlScroll pra
+   manter o PONTO DE INSERÇÃO (estado.cursor, onde a próxima nota vai
+   cair) visível — mesma fórmula tick→px e mesma zona de leitura (~30%
+   da largura) da rolagem do playback (player.js) e do destaque de
+   compasso (controles.js). Só rola quando o cursor saiu da janela
+   visível — construção dentro da tela não mexe no scroll do professor. */
+function manterCursorVisivelNaTimeline() {
+  const sc = $('tlScroll');
+  if (!sc || !sc.clientWidth) return;
+  const px = TL_LABEL_W + estado.cursor * pxPerTick();
+  if (px < sc.scrollLeft + 20 || px > sc.scrollLeft + sc.clientWidth - 40) {
+    sc.scrollLeft = Math.max(0, px - sc.clientWidth * 0.3);
+  }
 }
 
 /* Nota é o DESTINO de uma ligadura (hammer-on/pull-off) ou slide: a
@@ -341,6 +357,7 @@ export function placeNote(s, f, cellEl, chord) {
   cellEl.classList.remove('pulse'); void cellEl.offsetWidth; cellEl.classList.add('pulse');
   previewSound(s, f);
   renderTimeline();
+  manterCursorVisivelNaTimeline();
   flashNota(novo);   /* disco acende agora e faz fade após ~1,5s de inatividade */
   vibrarCorda(s, f);   /* corda "treme" no braço vetorial — ver braco.js */
 }
@@ -379,6 +396,7 @@ export function placeChord(notas, chord) {
     previewSound(s, f);
   });
   renderTimeline();
+  manterCursorVisivelNaTimeline();
   novos.forEach(novo => flashNota(novo));
   notas.forEach(({ string: s, fret: f }) => vibrarCorda(s, f));
 }
@@ -394,6 +412,7 @@ export function placeRest() {
   estado.cursor += dur;
   avancarTuplet();
   renderTimeline();
+  manterCursorVisivelNaTimeline();
 }
 
 /* Shift+clique na Linha do Tempo: seleciona o intervalo CONTÍGUO (por

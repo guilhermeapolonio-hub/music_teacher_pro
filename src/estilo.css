@@ -2395,8 +2395,18 @@ body[data-rota="aluno"] .cab-btn-drive.on{
    no intervalo Shift+clique (ver atualizarBarraSelecaoMultipla em
    linhaDoTempo.js) — fica ACIMA de .tl-scroll (fora da área que rola),
    pra continuar visível qualquer que seja a posição do scroll. */
-.tl-bulk-bar{display:none; align-items:center; gap:10px; flex-wrap:wrap;
-  margin:8px 0; padding:7px 10px; border-radius:9px;
+/* Altura NEUTRALIZADA no fluxo (ticket "6 ajustes", item 2): a barra
+   aparecia empurrando o .tl-scroll ~55px pra baixo — em janelas mais
+   baixas os blocos saíam da área visível no exato momento da seleção
+   ("as notas somem"). margin-bottom negativo do mesmo tamanho do bloco
+   (8 topo + ~47 de altura) faz a barra flutuar SOBRE a faixa da régua
+   do tl (74px reservados, ver TL_TOP) sem deslocar nada; nowrap +
+   altura fixa mantêm a conta estável (o display inline vem de
+   linhaDoTempo.js, intocado). */
+.tl-bulk-bar{display:none; align-items:center; gap:10px; flex-wrap:nowrap;
+  margin:8px 0 -45px; height:45px; box-sizing:border-box;   /* -45 e não -(8+45): com a barra oculta as margens dos vizinhos colapsam 8px que voltam quando ela entra no fluxo — medido ao vivo */
+  position:relative; z-index:6; width:max-content; max-width:100%;
+  padding:7px 10px; border-radius:9px;
   background:var(--accent-dim); border:1px solid rgba(124,58,237,.4);}
 .tl-bulk-count{font-size:11px; font-weight:700; color:var(--accent-2); white-space:nowrap;}
 .tl-bulk-grupo{display:flex; gap:4px; padding-left:8px; border-left:1px solid rgba(124,58,237,.3);}
@@ -3147,6 +3157,19 @@ body.mode-student[data-bloco-tipo-aluno="texto"] .video-orientacoes-corpo,
 body.mode-student[data-bloco-tipo-aluno="preparo"] .video-orientacoes-corpo,
 body.mode-student[data-bloco-tipo-aluno="parabens"] .video-orientacoes-corpo{
   display:block;}
+
+/* ---- Tela de Texto LIMPA (ticket "6 ajustes", item 5 — overrides
+   DEPOIS das regras compartilhadas, mesma especificidade, ordem
+   decide): na leitura de bloco de Texto o avatar (caneta/boas-vindas)
+   some, a coluna reservada pra ele volta ao padding normal e o balão
+   glass escuro perde fundo/borda/sombra — texto direto sobre o fundo
+   claro da tela. Preparação (inerte) e Parabéns seguem intocados. ---- */
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-leitura-avatar-wrap{display:none;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .aluno-video-panel{padding:20px 28px;}
+body.mode-student[data-bloco-tipo-aluno="texto"] .balao-leitura{
+  background:transparent;
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  border:none; box-shadow:none;}
 
 /* ---- Tela de Parabéns — layout EXCLUSIVO (overrides DEPOIS das regras
    compartilhadas acima, mesma especificidade — a ordem decide; Texto/
@@ -4453,6 +4476,12 @@ body.mode-teacher[data-rota="gestor"] .importar-panel{display:block;}
    mutuamente exclusivas). ---- */
 #irEstudioItem{display:none;}
 body.mode-teacher[data-rota="gestor"] #irEstudioItem{display:block;}
+/* "Ir para Prática" (ticket "6 ajustes", item 4): companheiro do "Ir
+   para o Estúdio" no Gestor — desde ele, o Gestor mostra 2 itens de
+   navegação (a nota antiga de "nunca 2 visíveis" valia pro trio
+   original). */
+#irPraticaItem{display:none;}
+body.mode-teacher[data-rota="gestor"] #irPraticaItem{display:block;}
 #irGestorItem{display:none;}
 body.mode-teacher[data-rota="estudio"] #irGestorItem{display:block;}
 #meuDesempenhoItem{display:none;}
