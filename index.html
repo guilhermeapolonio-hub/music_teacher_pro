@@ -182,26 +182,22 @@
         </div>
       </section>
 
-      <!-- 2. Linha do tempo (ticket "faixa verde"): mesmo padrão da
-           faixa laranja acima — o layout invertido texto|imagem saiu; a
-           imagem real (linhadotempo000.jpeg) substitui o placeholder
-           [SUBSTITUIR] e os 2 blocos textuais de sempre entram na faixa,
-           abaixo da imagem. -->
-      <section class="lp-faixa lp-faixa-verde">
-        <span class="lp-eyebrow">Edição fluida</span>
-        <h2 class="lp-titulo">Linha do tempo</h2>
-        <img class="lp-faixa-img" src="./src/assets/linhadotempo000.jpeg"
-             alt="Linha do tempo do Estúdio com notas, compassos e playhead">
-        <div class="lp-faixa-blocos">
-          <div class="lp-bloco">
-            <b class="lp-bloco-titulo">Arraste, redimensione, repita</b>
-            <p class="lp-bloco-frase">Seleção por retângulo e resize com snap direto na grade.</p>
-          </div>
-          <div class="lp-bloco">
-            <b class="lp-bloco-titulo">Repeat signs de verdade</b>
-            <p class="lp-bloco-frase">‖: :‖ com 1ª/2ª casa e loop de seção, como na partitura.</p>
-          </div>
+      <!-- 2. Linha do tempo (ticket "split verde"): mesmo tratamento
+           split da faixa laranja, INVERTIDO — texto à esquerda, arte
+           linha_do_tempo_viva000.png (partitura/tab diagonal com cursor
+           aceso, PNG com alpha, 2.33:1, cortada no topo e na direita)
+           ancorada no canto SUPERIOR-DIREITO vazando até as bordas. Os
+           2 blocos textuais antigos saíram — o texto revisado
+           (professor/aluno) os substitui. -->
+      <section class="lp-faixa lp-faixa-verde lp-faixa-split lp-faixa-split-inverso">
+        <div class="lp-split-texto">
+          <span class="lp-eyebrow">Edição fluida</span>
+          <h2 class="lp-titulo">Linha do tempo</h2>
+          <p class="lp-faixa-frase">Para o professor: arraste, redimensione e repita notas com precisão. Adicione repeat signs, monte a estrutura rítmica do exercício, e edite várias notas de uma vez.</p>
+          <p class="lp-faixa-frase">Para o aluno: acompanhe o cursor avançando nota por nota — pause, retome de onde parou, toque em loop, e ajuste a velocidade até dominar a passagem.</p>
         </div>
+        <img class="lp-split-img" src="./src/assets/linha_do_tempo_viva000.png"
+             alt="Partitura e tablatura da linha do tempo com o cursor de reprodução aceso">
       </section>
 
       <!-- 3. Casos de uso (3 cards, sem depoimento/nome de pessoa) -->

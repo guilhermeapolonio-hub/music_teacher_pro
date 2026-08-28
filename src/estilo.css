@@ -3834,6 +3834,14 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
 .lp-split-texto{flex:1; min-width:0; display:flex; flex-direction:column;
   align-items:flex-start; gap:12px; padding:48px 0;}
 .lp-split-texto .lp-faixa-frase{max-width:560px;}
+/* Inverso (ticket "split verde" — faixa Linha do tempo): texto à
+   ESQUERDA e arte ancorada no canto superior-DIREITO (a arte nova é
+   cortada no topo e na direita) — só o padding espelhado; a ordem
+   texto→arte já vem do DOM. Fica ANTES do @media abaixo de propósito:
+   no estreito a regra da media query (mesma especificidade, mais
+   adiante no arquivo) vence e o empilhamento genérico via order vale
+   pros dois lados. */
+.lp-faixa-split-inverso{padding:0 0 0 40px;}
 @media (max-width:880px){
   .lp-faixa-split{flex-direction:column; gap:24px; padding:48px 0 0;}
   .lp-split-texto{order:1; padding:0 16px; align-items:center; text-align:center;}
@@ -3845,11 +3853,9 @@ body[data-rota="home"]:has(#cadastroAbrirBtn[style*="none"]) #sessaoBadge{right:
   box-shadow:0 8px 24px rgba(0,0,0,.18);}
 .lp-faixa-frase{color:var(--lp-faixa-texto-suave); font-size:15px; line-height:1.55;
   max-width:640px; margin:0;}
-/* Blocos textuais DENTRO de faixa (seção Linha do tempo): 2 colunas
-   sob a imagem, empilhando no estreito; cores adaptadas ao fundo. */
-.lp-faixa-blocos{width:min(920px, 92vw); display:grid;
-  grid-template-columns:repeat(2, minmax(0, 1fr)); gap:20px 40px; margin-top:6px;}
-@media (max-width:760px){ .lp-faixa-blocos{grid-template-columns:1fr;} }
+/* (A grade .lp-faixa-blocos saiu junto com os 2 blocos da faixa verde
+   — ticket "split verde"; os overrides de cor abaixo seguem valendo
+   pros .lp-bloco da faixa BRANCA de Desempenho.) */
 .lp-faixa .lp-bloco-titulo{color:#ffffff;}
 .lp-faixa .lp-bloco-frase{color:var(--lp-faixa-texto-suave);}
 /* Seção dos 3 blocos logo abaixo da faixa: padding-top padrão (72px)
