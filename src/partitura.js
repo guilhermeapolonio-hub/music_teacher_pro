@@ -205,8 +205,15 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
     if (mk) {
       const xF = TL_LABEL_W + (m.startTick + m.ticks) * ppt;
       if (mk.start) {
-        if (geo.comPauta) svg += barraRepeticao(x, geo.staffTopY, geo.staffBottomY, 'start');
-        if (geo.comTab) svg += barraRepeticao(x, geo.tabTop, geo.tabBottom, 'start');
+        /* Zona morta da CLAVE (ticket "colisões da Partitura", item 1):
+           no compasso 1, os pontos da repetição caíam sobre o glifo da
+           clave de Fá (que começa em x=4 e ocupa ~36px) — o bloco
+           inteiro de repeat-start desloca 40·s pra direita SÓ no
+           primeiro compasso (na pauta E na TAB, pra seguirem
+           alinhados; na TAB também limpa o rótulo "TAB" rotacionado). */
+        const xIni = mi === 0 ? x + 40 * s : x;
+        if (geo.comPauta) svg += barraRepeticao(xIni, geo.staffTopY, geo.staffBottomY, 'start');
+        if (geo.comTab) svg += barraRepeticao(xIni, geo.tabTop, geo.tabBottom, 'start');
       }
       if (mk.end) {
         if (geo.comPauta) svg += barraRepeticao(xF, geo.staffTopY, geo.staffBottomY, 'end');
@@ -245,11 +252,19 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
 
   const notasValidas = (eventos || []).map(lerNota).filter(Boolean);
 
-  /* Quantas notas (não-pausa) começam em cada tick — detecta ACORDE
-     (2+ simultâneas) pro posicionamento por corda das letras de dedo
-     (ticket "2 ajustes na Tablatura", item 1). */
-  const notasNoTick = new Map();
-  notasValidas.forEach(e => { if (!e.rest) notasNoTick.set(e.start, (notasNoTick.get(e.start) || 0) + 1); });
+  /* Grupo de notas (não-pausa) por tick — detecta ACORDE (2+
+     simultâneas) pro posicionamento por corda das letras de dedo na
+     TAB (ticket "2 ajustes na Tablatura") e pro engraving de haste
+     única/deslocamento de 2ª na pauta (ticket "colisões da
+     Partitura", item 2). */
+  const grupoNoTick = new Map();
+  notasValidas.forEach(e => {
+    if (e.rest) return;
+    const arr = grupoNoTick.get(e.start) || [];
+    arr.push(e);
+    grupoNoTick.set(e.start, arr);
+  });
+  const notasNoTick = { get: t => (grupoNoTick.get(t) || []).length };
 
   notasValidas.forEach(e => {
     const x = centroX(e, ppt);
@@ -262,7 +277,13 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
       return;
     }
     if (geo.comPauta) {
-      /* ---- pauta: cabeça+haste (o glifo unicode já traz os dois juntos) ---- */
+      /* ---- pauta: cabeça+haste (o glifo unicode já traz os dois
+         juntos). Em ACORDE (ticket "colisões da Partitura", item 2):
+         haste COMPLETA só na nota mais aguda; as demais desenham só a
+         cabeça (elipse SVG — mais robusto que glifo de cabeça unicode,
+         que falha em várias fontes), oca pra mínima+, cheia pro resto.
+         Intervalo de 2ª (passos vizinhos): a cabeça sem haste desloca
+         ~9·s pra direita, convenção de engraving. ---- */
       const midi = STRINGS[e.string].open + e.fret;
       const { passo, sustenido } = passoDiatonico(midi);
       const y = yDoPasso(geo, passo);
@@ -270,8 +291,26 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
         const ly = yDoPasso(geo, p);
         svg += `<line x1="${x - 9 * s}" y1="${ly}" x2="${x + 9 * s}" y2="${ly}" stroke="#1a1a1a" stroke-width="1"/>`;
       });
-      if (sustenido) svg += `<text x="${x - 13 * s}" y="${y + 5 * s}" font-size="${13 * s}" fill="#000000">♯</text>`;
-      svg += `<text x="${x}" y="${y + 5 * s}" font-size="${20 * s}" text-anchor="middle" fill="#000000">${f.sym}</text>`;
+      const grupo = grupoNoTick.get(e.start) || [e];
+      let soCabeca = false, xCabeca = x;
+      if (grupo.length > 1) {
+        const midiDe = n => STRINGS[n.string].open + n.fret;
+        const maisAguda = grupo.reduce((a, b) => midiDe(b) > midiDe(a) ? b : a);
+        soCabeca = e !== maisAguda;
+        if (soCabeca) {
+          const meuPasso = passo;
+          const temSegunda = grupo.some(o => o !== e && Math.abs(passoDiatonico(midiDe(o)).passo - meuPasso) === 1);
+          if (temSegunda) xCabeca = x + 9 * s;
+        }
+      }
+      if (sustenido) svg += `<text x="${xCabeca - 13 * s}" y="${y + 5 * s}" font-size="${13 * s}" fill="#000000">♯</text>`;
+      if (soCabeca) {
+        const oca = f.dur >= 1920;   /* mínima/semibreve: cabeça vazada */
+        svg += `<ellipse cx="${xCabeca}" cy="${y}" rx="${5.4 * s}" ry="${3.8 * s}" transform="rotate(-14 ${xCabeca} ${y})" ` +
+          (oca ? `fill="none" stroke="#000000" stroke-width="${1.4 * s}"` : `fill="#000000"`) + `/>`;
+      } else {
+        svg += `<text x="${x}" y="${y + 5 * s}" font-size="${20 * s}" text-anchor="middle" fill="#000000">${f.sym}</text>`;
+      }
     }
 
     if (geo.comTab) {
@@ -334,10 +373,15 @@ function desenharSistemaInterno(eventos, medidas, T, order, ppt, numeroCompassoB
       const tracejado = a.art === 'slide' ? ' stroke-dasharray="3,2"' : '';
       const xa = centroX(a, ppt), xb = centroX(b, ppt);
       if (geo.comPauta) {
+        /* Âncora no TOPO REAL do glifo (ticket "colisões da
+           Partitura", item 3): o glifo cabeça+haste sobe ~15·s acima
+           da linha da cabeça — o antigo y−3·s fazia o arco atravessar
+           as hastes. ~20·s cobre o glifo com folga; o controle da
+           curva sobe mais 8·s. */
         const midiA = STRINGS[a.string].open + a.fret, midiB = STRINGS[b.string].open + b.fret;
         const ya = yDoPasso(geo, passoDiatonico(midiA).passo), yb = yDoPasso(geo, passoDiatonico(midiB).passo);
-        const topoPauta = Math.min(ya, yb) - 10 * s;
-        svg += `<path d="M ${xa} ${ya - 3 * s} Q ${(xa + xb) / 2} ${topoPauta} ${xb} ${yb - 3 * s}" fill="none" stroke="#1a1a1a" stroke-width="1.2"${tracejado}/>`;
+        const topoPauta = Math.min(ya, yb) - 28 * s;
+        svg += `<path d="M ${xa} ${ya - 20 * s} Q ${(xa + xb) / 2} ${topoPauta} ${xb} ${yb - 20 * s}" fill="none" stroke="#1a1a1a" stroke-width="1.2"${tracejado}/>`;
       }
       if (geo.comTab) {
         const liA = order.indexOf(a.string);
