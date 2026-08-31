@@ -67,7 +67,11 @@ function copiarExercicioProSlot(origem) {
   const nomeSlot = aula.blocos[idx].name;
   const copia = JSON.parse(JSON.stringify(origem.bloco));
   copia.id = slotAlvo.blocoId;
-  copia.name = (nomeSlot && nomeSlot !== 'Novo Exercício') ? nomeSlot : origem.bloco.name;
+  /* Sufixo "(cópia)" quando o nome vem do ORIGINAL (ticket "3x na
+     Biblioteca", fix B): a cópia é independente por design, então
+     nascer homônima do original fazia a Biblioteca parecer duplicada.
+     Slot já batizado pelo professor mantém o nome dele, como sempre. */
+  copia.name = (nomeSlot && nomeSlot !== 'Novo Exercício') ? nomeSlot : `${origem.bloco.name} (cópia)`;
   /* pct pertence à AULA (slot), nunca vem da origem — o mesmo exercício
      pode viver em várias aulas com percentuais diferentes. Slot sem pct
      (legado): redistribui a aula inteira pra soma fechar 100. */
@@ -108,8 +112,17 @@ function listaExerciciosPreenchidos() {
   };
   carregarAulas().forEach(aula => {
     if (instrumentoDaAula(aula) !== ativo) return;
+    /* Homônimos NA MESMA AULA ganham numerador no rótulo (ticket "3x
+       na Biblioteca", fix A): são objetos distintos por design (cópia
+       independente via "Usar existente" / avulso anexado), mas com
+       rótulo idêntico ficavam indistinguíveis na lista. Conta só os
+       LISTADOS (com events) — a régua do numerador é a própria lista. */
+    const homonimos = new Map();
     blocosExercicioDaAula(aula).forEach(ex => {
-      if ((ex.events || []).length) out.push({ aulaId: aula.id, bloco: ex, rotulo: `${aula.nome} — ${ex.name}` });
+      if (!(ex.events || []).length) return;
+      const n = (homonimos.get(ex.name) || 0) + 1;
+      homonimos.set(ex.name, n);
+      out.push({ aulaId: aula.id, bloco: ex, rotulo: `${aula.nome} — ${ex.name}${n > 1 ? ` (${n})` : ''}` });
     });
   });
   carregarExerciciosAvulsos().forEach(ex => {
